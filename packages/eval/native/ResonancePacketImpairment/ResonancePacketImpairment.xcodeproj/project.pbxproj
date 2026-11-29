@@ -28,6 +28,10 @@
 		B10000000000000000000013 /* PacketShaper in Frameworks */ = {isa = PBXBuildFile; fileRef = P10000000000000000000001 /* libPacketShaper.a */; };
 		B10000000000000000000014 /* PacketTunnel.systemextension in Embed PacketTunnel */ = {isa = PBXBuildFile; fileRef = P10000000000000000000004 /* PacketTunnel.systemextension */; };
 		B10000000000000000000015 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000012 /* main.swift */; };
+		B10000000000000000000016 /* DriverInvocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000013 /* DriverInvocation.swift */; };
+		B10000000000000000000017 /* RuntimeEvidence.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000014 /* RuntimeEvidence.swift */; };
+		B10000000000000000000018 /* RuntimeIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000015 /* RuntimeIdentity.swift */; };
+		B10000000000000000000019 /* PacketRuntimeDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000016 /* PacketRuntimeDriver.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -106,6 +110,10 @@
 		F10000000000000000000010 /* ControllerApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ControllerApp.entitlements; sourceTree = "<group>"; };
 		F10000000000000000000011 /* PacketTunnel.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PacketTunnel.entitlements; sourceTree = "<group>"; };
 		F10000000000000000000012 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		F10000000000000000000013 /* DriverInvocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriverInvocation.swift; sourceTree = "<group>"; };
+		F10000000000000000000014 /* RuntimeEvidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeEvidence.swift; sourceTree = "<group>"; };
+		F10000000000000000000015 /* RuntimeIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeIdentity.swift; sourceTree = "<group>"; };
+		F10000000000000000000016 /* PacketRuntimeDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketRuntimeDriver.swift; sourceTree = "<group>"; };
 		P10000000000000000000001 /* libPacketShaper.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libPacketShaper.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		P10000000000000000000002 /* PacketShaperTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PacketShaperTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		P10000000000000000000003 /* ControllerApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ControllerApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -162,6 +170,10 @@
 				F1000000000000000000000D /* PacketTunnelBridge.swift */,
 				F1000000000000000000000E /* PacketTunnelController.swift */,
 				F10000000000000000000009 /* PacketTunnelProvider.swift */,
+				F10000000000000000000013 /* DriverInvocation.swift */,
+				F10000000000000000000014 /* RuntimeEvidence.swift */,
+				F10000000000000000000015 /* RuntimeIdentity.swift */,
+				F10000000000000000000016 /* PacketRuntimeDriver.swift */,
 			);
 			path = TunnelControl;
 			sourceTree = "<group>";
@@ -371,6 +383,10 @@
 				B1000000000000000000000B /* PacketTunnelBridge.swift in Sources */,
 				B1000000000000000000000C /* PacketTunnelController.swift in Sources */,
 				B10000000000000000000007 /* PacketTunnelProvider.swift in Sources */,
+				B10000000000000000000016 /* DriverInvocation.swift in Sources */,
+				B10000000000000000000017 /* RuntimeEvidence.swift in Sources */,
+				B10000000000000000000018 /* RuntimeIdentity.swift in Sources */,
+				B10000000000000000000019 /* PacketRuntimeDriver.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

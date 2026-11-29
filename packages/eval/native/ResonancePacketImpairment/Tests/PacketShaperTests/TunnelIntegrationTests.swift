@@ -410,3 +410,144 @@ final class TunnelIntegrationTests: XCTestCase {
     }
   }
 }
+
+final class RuntimeDriverTests: XCTestCase {
+  private func arguments(
+    _ action: String,
+    destination: String = "192.0.2.10",
+    localAddress: String = "192.0.2.1",
+    profile: String = "enabled"
+  ) -> [String] {
+    [
+      "ControllerApp", action,
+      "--destination", destination,
+      "--local-address", localAddress,
+      "--profile", profile,
+    ]
+  }
+
+  func testDefaultAndValidateDoNotExecuteLifecycle() throws {
+    XCTAssertNil(try DriverInvocation.parse([]))
+    XCTAssertNil(try DriverInvocation.parse(["ControllerApp"]))
+    let invocation = try XCTUnwrap(DriverInvocation.parse(arguments("validate")))
+    XCTAssertNil(PacketRuntimeDriver().execute(invocation))
+  }
+
+  func testRunRequiresExactEnabledProfileAndSingleHostConfiguration() throws {
+    let invocation = try XCTUnwrap(DriverInvocation.parse(arguments("run")))
+    let configuration = invocation.configuration()
+    XCTAssertEqual(configuration.testDestinations, [try PacketAddress("192.0.2.10")])
+    XCTAssertEqual(configuration.localAddresses, [try PacketAddress("192.0.2.1")])
+    XCTAssertEqual(configuration.tunnelRemoteAddress, "192.0.2.1")
+    XCTAssertTrue(configuration.enabled)
+    XCTAssertThrowsError(try DriverInvocation.parse(arguments("run", profile: "disabled")))
+    XCTAssertThrowsError(try DriverInvocation.parse(arguments("cleanup")))
+    XCTAssertNoThrow(try DriverInvocation.parse(arguments("cleanup", profile: "disabled")))
+  }
+
+  func testArgumentValidationRejectsInvalidMissingAndMismatchedValues() {
+    XCTAssertThrowsError(try DriverInvocation.parse(arguments("run", destination: "not-an-ip")))
+    XCTAssertThrowsError(try DriverInvocation.parse(arguments("run", localAddress: "not-an-ip")))
+    XCTAssertThrowsError(try DriverInvocation.parse(arguments("unknown")))
+    XCTAssertThrowsError(try DriverInvocation.parse(arguments("run", profile: "unknown")))
+    XCTAssertThrowsError(try DriverInvocation.parse([
+      "ControllerApp", "run", "--destination", "192.0.2.10", "--profile", "enabled",
+    ]))
+    XCTAssertThrowsError(try DriverInvocation.parse(arguments(
+      "run",
+      destination: "2001:db8::10",
+      localAddress: "192.0.2.1"
+    )))
+    XCTAssertThrowsError(try DriverInvocation.parse(arguments("run") + ["--repository", ""]))
+    XCTAssertThrowsError(try DriverInvocation.parse(arguments("validate") + ["--timeout", "1"]))
+  }
+
+  func testEvidenceSchemaOmitsUnverifiedOptionalIdentity() throws {
+    let invocation = try XCTUnwrap(DriverInvocation.parse(arguments("run")))
+    let timestamp = Date(timeIntervalSince1970: 0)
+    var evidence = RuntimeEvidence(invocation: invocation, startedAt: timestamp)
+    evidence.completedAt = timestamp
+    evidence.succeeded = true
+    evidence.events = [RuntimeLifecycleEvent(sequence: 1, name: "activate", timestamp: timestamp)]
+    let object = try XCTUnwrap(JSONSerialization.jsonObject(with: evidence.jsonData()) as? [String: Any])
+    XCTAssertEqual(object["schemaVersion"] as? Int, 1)
+    XCTAssertEqual(object["operation"] as? String, "run")
+    XCTAssertEqual(object["profile"] as? String, "enabled")
+    XCTAssertEqual(object["destination"] as? String, "192.0.2.10")
+    XCTAssertEqual(object["localAddress"] as? String, "192.0.2.1")
+    XCTAssertEqual(object["succeeded"] as? Bool, true)
+    XCTAssertNil(object["signedBuild"])
+    XCTAssertNil(object["sourceIdentity"])
+    XCTAssertNil(object["counters"])
+    XCTAssertNil(object["probe"])
+    XCTAssertEqual((object["events"] as? [[String: Any]])?.count, 1)
+  }
+
+  func testFailedLifecycleOmitsVerifiedIdentityAndSourceIsNotBinaryProof() throws {
+    let invocation = try XCTUnwrap(DriverInvocation.parse(arguments("run")))
+    let timestamp = Date(timeIntervalSince1970: 0)
+    var evidence = RuntimeEvidence(invocation: invocation, startedAt: timestamp)
+    evidence.succeeded = false
+    let signedBuild = SignedBuildEvidence(
+      bundleIdentifier: PacketImpairmentIdentity.controllerBundleIdentifier,
+      systemExtensionBundleIdentifier: PacketImpairmentIdentity.tunnelBundleIdentifier,
+      teamIdentifier: PacketImpairmentIdentity.teamIdentifier,
+      authorities: ["Apple Development"],
+      systemExtensionAuthorities: ["Apple Development"],
+      strictlyVerifiedTargets: ["ControllerApp.app", "PacketTunnel.systemextension"],
+      verifiedAt: timestamp
+    )
+    let sourceIdentity = SourceIdentityEvidence(
+      headSHA: String(repeating: "a", count: 40),
+      sourceSHA256: ["main.swift": String(repeating: "b", count: 64)],
+      capturedBeforeLifecycle: true,
+      provesBinaryContents: false
+    )
+    let verified = RuntimeVerifiedIdentity(
+      signedBuild: signedBuild,
+      sourceIdentity: sourceIdentity
+    )
+
+    PacketRuntimeDriver.attachVerifiedIdentity(verified, to: &evidence)
+    XCTAssertNil(evidence.signedBuild)
+    XCTAssertNil(evidence.sourceIdentity)
+
+    evidence.succeeded = true
+    PacketRuntimeDriver.attachVerifiedIdentity(verified, to: &evidence)
+    XCTAssertEqual(evidence.signedBuild, signedBuild)
+    XCTAssertEqual(evidence.sourceIdentity, sourceIdentity)
+    XCTAssertEqual(evidence.sourceIdentity?.capturedBeforeLifecycle, true)
+    XCTAssertEqual(evidence.sourceIdentity?.provesBinaryContents, false)
+  }
+
+  func testProbeEvidenceUsesOnlyParsedMeasurements() throws {
+    let output = """
+    PING 192.0.2.10 (192.0.2.10): 56 data bytes
+    64 bytes from 192.0.2.10: icmp_seq=0 ttl=51 time=20.0 ms
+
+    --- 192.0.2.10 ping statistics ---
+    5 packets transmitted, 3 packets received, 40% packet loss, time 4002ms
+    round-trip min/avg/max/stddev = 20.0/25.0/30.0/5.0 ms
+    """
+    let evidence = try RuntimeEvidence.parseProbeOutput(
+      output,
+      command: "/sbin/ping -c 5 192.0.2.10",
+      destination: "192.0.2.10",
+      exitStatus: 1
+    )
+    XCTAssertEqual(evidence.transmitted, 5)
+    XCTAssertEqual(evidence.received, 3)
+    XCTAssertEqual(evidence.packetLossPercent, 40)
+    XCTAssertEqual(evidence.minimumRTTMilliseconds, 20)
+    XCTAssertEqual(evidence.averageRTTMilliseconds, 25)
+    XCTAssertEqual(evidence.maximumRTTMilliseconds, 30)
+    XCTAssertEqual(evidence.standardDeviationRTTMilliseconds, 5)
+    XCTAssertEqual(evidence.exitStatus, 1)
+    XCTAssertThrowsError(try RuntimeEvidence.parseProbeOutput(
+      "unmeasured output",
+      command: "probe",
+      destination: "192.0.2.10",
+      exitStatus: 1
+    ))
+  }
+}

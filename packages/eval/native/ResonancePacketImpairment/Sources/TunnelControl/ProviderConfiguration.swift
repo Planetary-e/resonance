@@ -3,8 +3,10 @@ import Foundation
 import PacketShaper
 
 public enum PacketImpairmentIdentity {
+  public static let teamIdentifier = "RT86W9R3J5"
+  public static let controllerBundleIdentifier = "org.planetary.resonance.packetimpairment.controller"
   public static let tunnelBundleIdentifier = "org.planetary.resonance.packetimpairment.controller.tunnel"
-  public static let appGroupIdentifier = "RT86W9R3J5.org.planetary.resonance.packetimpairment"
+  public static let appGroupIdentifier = "\(teamIdentifier).org.planetary.resonance.packetimpairment"
 }
 
 public enum ProviderConfigurationError: Error, Equatable, LocalizedError {
