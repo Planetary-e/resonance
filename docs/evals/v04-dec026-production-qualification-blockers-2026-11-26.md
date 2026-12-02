@@ -11,6 +11,10 @@
 - Three fresh-seed burst8 executions: **3006/3006 good**, with the same operation/latency/network/disk passes.
 - Three real protected-admission executions: 15 queue-to-settlement decisions with correct outcomes and durable history; maximum **208.001 ms** against the 3,000 ms deadline, with actual policy/history preparation, four-of-five witness votes and durable spend commitment.
 - Live integration, real process-death and ordered-TCP fault controls exist. Ordered TCP proxy evidence is not below-TCP packet impairment evidence.
+- The real desktop client-held lifecycle is integrated at `fea6617`: configured admission/private routing, renewal, offline drain, explicit content authorization, restart/rebind, owner pause, and graceful shutdown. Independent protocol/application/evidence reviews accepted the corrected local candidate.
+- Trusted WSS with protected four-of-five authorization, witness loss/recovery, exact replay, and policy rejection passes locally.
+- Configured real-desktop SIGKILL tests cover publication, deposit, inbox, ACK, and content request/response durable barriers with exact replay and no duplicate logical effect or accepted admission binding. These are child-process barriers, not host/kernel crashes.
+- Root TypeScript and app Vite builds pass. Tauri source is unverified because `cargo`, `rustc`, and `rustfmt` are unavailable. See `docs/evals/v04-client-held-application-integration-2026-12-03.md` for the exact composed result.
 
 ## Open blockers
 

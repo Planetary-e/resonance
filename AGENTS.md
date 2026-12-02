@@ -1,5 +1,16 @@
 # Working on Resonance
 
+## Current client-held integration — December 2026
+
+For the current desktop integration, read
+[the client-held application receipt](docs/evals/v04-client-held-application-integration-2026-12-03.md).
+`feature/client-held-discovery` at `fea6617` integrates the real desktop lifecycle
+and has independent local protocol/application/evidence acceptance. This does not
+change FEAT-001 suspension, any K1–K8 gate, resource/privacy limits, or production
+routing prohibition. Packet impairment remains deferred. Tauri compilation is
+unverified because the local Rust toolchain is unavailable. Preserve the unrelated
+untracked delivery artifacts and do not infer production qualification from commits.
+
 ## Portable resume entry — October 24, 2026
 
 Read [HANDOVER](HANDOVER.md), then the [single active checkpoint](docs/developers/v0.4-completion-plan.md).
