@@ -24,9 +24,11 @@ import {
   parseOfflineDiscoveryAckV1,
   parseOfflineDiscoveryDepositV1,
   serializeLeasedIndexOperationV1,
+  serializeOfflineDiscoveryAckV1,
   serializeOfflineDiscoveryDepositV1,
   verifyLeasedIndexV1,
   verifyLeasedIndexWithdrawalV1,
+  verifyOfflineAckFetchRequestV1,
   verifyOfflineDiscoveryAckForDepositV1,
   verifyOfflineDiscoveryAckV1,
   verifyOfflineDiscoveryDepositV1,
@@ -34,6 +36,7 @@ import {
   type Identity,
   type LeasedIndexV1,
   type LeasedIndexWithdrawalV1,
+  type OfflineAckFetchRequestV1,
   type OfflineDiscoveryAckV1,
   type OfflineDiscoveryDepositV1,
   type OfflineDiscoveryQuotaLimitsV1,
@@ -70,6 +73,10 @@ export interface GenerationMailboxDepositResult {
 export interface GenerationMailboxAckResult {
   status: 'acknowledged' | 'duplicate' | 'unknown_ack' | 'expired' | 'invalid' | 'withdrawn';
 }
+
+export type GenerationMailboxAckFetchResult =
+  | { status: 'acknowledged'; ackBytes: string }
+  | { status: 'pending' | 'not_found' };
 
 interface AdmissionRecord {
   depositBytes: string;
@@ -451,6 +458,21 @@ export class MailboxGenerationStore {
     }
     return result.sort((a, b) => a.key.localeCompare(b.key))
       .slice(0, Math.max(0, Math.min(limit, 64))).map(item => item.bytes);
+  }
+
+  fetchAck(request: OfflineAckFetchRequestV1, now: number): GenerationMailboxAckFetchResult {
+    if (!verifyOfflineAckFetchRequestV1(request) || !Number.isSafeInteger(now)
+      || now < request.createdAt || now >= request.expiresAt) return { status: 'not_found' };
+    const generation = this.findGeneration(
+      request.clientLeaseId,
+      request.offlineRequestId,
+      request.generationId,
+    );
+    if (!generation || generation.deposit.senderRequestKey !== request.senderRequestKey) {
+      return { status: 'not_found' };
+    }
+    if (!generation.ack) return { status: 'pending' };
+    return { status: 'acknowledged', ackBytes: serializeOfflineDiscoveryAckV1(generation.ack) };
   }
 
   syncEvents(cursor: number, limit = MAX_SYNC_EVENTS): { events: OfflineDiscoverySyncEventV1[]; nextCursor: number } {

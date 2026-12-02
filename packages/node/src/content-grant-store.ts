@@ -26,8 +26,11 @@ import { openEncryptedLocalState } from './encrypted-local-state.js';
 const MAX_LOCAL_BYTES = 16 * 1024 * 1024;
 const MAX_CONTENT_RECORDS = 64;
 
-type DeliveryState = 'held' | 'sending' | 'outcome-unknown' | 'completed' | 'superseded' | 'expired';
-type GrantState = 'active' | 'sending' | 'outcome-unknown' | 'used' | 'denied';
+export type ContentDeliveryStateV1 = 'held' | 'sending' | 'outcome-unknown' | 'completed' | 'superseded' | 'expired' | 'denied';
+export type ContentGrantStateV1 = 'active' | 'sending' | 'outcome-unknown' | 'used' | 'denied';
+
+type DeliveryState = ContentDeliveryStateV1;
+type GrantState = ContentGrantStateV1;
 
 export interface ContentChannelContextV1 {
   channelId: string;
@@ -39,6 +42,57 @@ export interface ContentChannelContextV1 {
   partnerRelationshipKey: string;
   sharedKey: Uint8Array;
 }
+
+export interface ContentChannelSummaryV1 {
+  readonly channelId: string;
+  readonly localPublicationId: string;
+  readonly partnerPublicationId: string;
+  readonly consentActive: boolean;
+}
+
+export interface ContentRequestSummaryV1 {
+  readonly requestId: string;
+  readonly channelId: string;
+  readonly direction: 'outbound' | 'inbound';
+  readonly state: ContentDeliveryStateV1;
+  readonly publicationId: string;
+  readonly generationId: string;
+  readonly requesterPublicationId: string;
+  readonly requesterRelationshipId: string;
+  readonly createdAt: number;
+  readonly expiresAt: number;
+  readonly responseReceived: boolean;
+}
+
+export interface ContentGrantSummaryV1 {
+  readonly grantId: string;
+  readonly requestId: string;
+  readonly channelId: string;
+  readonly state: ContentGrantStateV1;
+  readonly publicationId: string;
+  readonly generationId: string;
+  readonly requesterPublicationId: string;
+  readonly createdAt: number;
+  readonly expiresAt: number;
+  readonly responsePrepared: boolean;
+}
+
+export type ContentPendingOperationSummaryV1 = {
+  readonly kind: 'request';
+  readonly requestId: string;
+  readonly channelId: string;
+  readonly state: ContentDeliveryStateV1;
+  readonly expiresAt: number;
+  readonly operationBytes: string;
+} | {
+  readonly kind: 'response';
+  readonly grantId: string;
+  readonly requestId: string;
+  readonly channelId: string;
+  readonly state: ContentGrantStateV1;
+  readonly expiresAt: number;
+  readonly operationBytes: string;
+};
 
 interface StoredKeyPair {
   publicKey: string;
@@ -222,6 +276,93 @@ export class ContentGrantStore {
     });
   }
 
+  listChannels(): readonly ContentChannelSummaryV1[] {
+    this.ensureOpen();
+    return Object.freeze(this.snapshot.read().channels.map(channel => Object.freeze({
+      channelId: channel.context.channelId,
+      localPublicationId: channel.context.localPublicationId,
+      partnerPublicationId: channel.context.partnerPublicationId,
+      consentActive: channel.consentActive,
+    })));
+  }
+
+  listRequests(): readonly ContentRequestSummaryV1[] {
+    this.ensureOpen();
+    return Object.freeze(this.snapshot.read().requests.map(request => {
+      const parsed = parseRequest(request.requestBytes);
+      return Object.freeze({
+        requestId: parsed.requestId,
+        channelId: request.channelId,
+        direction: request.direction,
+        state: request.state,
+        publicationId: parsed.publicationId,
+        generationId: parsed.generationId,
+        requesterPublicationId: parsed.requesterPublicationId,
+        requesterRelationshipId: parsed.requesterRelationshipId,
+        createdAt: parsed.createdAt,
+        expiresAt: parsed.expiresAt,
+        responseReceived: request.responseBytes !== null,
+      });
+    }));
+  }
+
+  listGrants(): readonly ContentGrantSummaryV1[] {
+    this.ensureOpen();
+    return Object.freeze(this.snapshot.read().grants.map(grant => {
+      const parsed = parseGrant(grant.grantBytes);
+      return Object.freeze({
+        grantId: parsed.grantId,
+        requestId: parsed.requestId,
+        channelId: parsed.channelId,
+        state: grant.state,
+        publicationId: parsed.publicationId,
+        generationId: parsed.generationId,
+        requesterPublicationId: parsed.requesterPublicationId,
+        createdAt: parsed.createdAt,
+        expiresAt: parsed.expiresAt,
+        responsePrepared: grant.responseBytes !== null,
+      });
+    }));
+  }
+
+  listPendingOperations(): readonly ContentPendingOperationSummaryV1[] {
+    this.ensureOpen();
+    const state = this.snapshot.read();
+    const now = this.now();
+    const operations: ContentPendingOperationSummaryV1[] = [];
+    const consentActive = new Map(state.channels.map(channel => [channel.context.channelId, channel.consentActive]));
+    for (const request of state.requests) {
+      if (request.direction !== 'outbound' || !request.pendingOperationBytes
+        || !consentActive.get(request.channelId)
+        || !['sending', 'outcome-unknown'].includes(request.state)) continue;
+      const parsed = parseRequest(request.requestBytes);
+      if (now >= parsed.expiresAt) continue;
+      operations.push(Object.freeze({
+        kind: 'request',
+        requestId: parsed.requestId,
+        channelId: request.channelId,
+        state: request.state,
+        expiresAt: parsed.expiresAt,
+        operationBytes: request.pendingOperationBytes,
+      }));
+    }
+    for (const grant of state.grants) {
+      if (!grant.pendingOperationBytes || !['sending', 'outcome-unknown'].includes(grant.state)) continue;
+      const parsed = parseGrant(grant.grantBytes);
+      if (!consentActive.get(parsed.channelId) || now >= parsed.expiresAt) continue;
+      operations.push(Object.freeze({
+        kind: 'response',
+        grantId: parsed.grantId,
+        requestId: parsed.requestId,
+        channelId: parsed.channelId,
+        state: grant.state,
+        expiresAt: parsed.expiresAt,
+        operationBytes: grant.pendingOperationBytes,
+      }));
+    }
+    return Object.freeze(operations);
+  }
+
   retainOriginal(index: LeasedIndexV1, originalBytes: Uint8Array, commitmentKey: Uint8Array): void {
     this.ensureOpen();
     if (!verifyLeasedIndexV1(index)
@@ -308,12 +449,12 @@ export class ContentGrantStore {
     this.ensureOpen();
     const state = this.snapshot.read();
     const request = this.request(state, requestId, 'outbound');
-    if (request.pendingOperationBytes) {
-      return { operationBytes: request.pendingOperationBytes, state: request.state };
-    }
     const parsed = parseRequest(request.requestBytes);
     if (this.now() >= parsed.expiresAt) throw new Error('Content request expired');
     const channel = this.usableChannel(state, request.channelId);
+    if (request.pendingOperationBytes) {
+      return { operationBytes: request.pendingOperationBytes, state: request.state };
+    }
     const operation = createContentChannelOperationV2({
       record: parsed,
       recipientRelationshipId: channel.context.partnerRelationshipId,
@@ -347,6 +488,22 @@ export class ContentGrantStore {
       ...state,
       requests: state.requests.map(item => item === request
         ? { ...item, state: 'held' }
+        : item),
+    });
+  }
+
+  markRequestOutcomeUnknown(requestId: string): void {
+    this.ensureOpen();
+    const state = this.snapshot.read();
+    const request = this.request(state, requestId, 'outbound');
+    if (!request.pendingOperationBytes || !['sending', 'outcome-unknown'].includes(request.state)) {
+      throw new Error('No in-flight content request');
+    }
+    if (request.state === 'outcome-unknown') return;
+    this.snapshot.write({
+      ...state,
+      requests: state.requests.map(item => item === request
+        ? { ...item, state: 'outcome-unknown' }
         : item),
     });
   }
@@ -386,6 +543,32 @@ export class ContentGrantStore {
     return { status: 'received', requestId: record.requestId };
   }
 
+  denyRequest(requestId: string): void {
+    this.ensureOpen();
+    const state = this.snapshot.read();
+    const request = this.request(state, requestId, 'inbound');
+    const grants = state.grants.filter(grant => parseGrant(grant.grantBytes).requestId === requestId);
+    const now = this.now();
+    if (grants.some(grant => (grant.pendingOperationBytes !== null
+      || ['sending', 'outcome-unknown'].includes(grant.state))
+      && now < parseGrant(grant.grantBytes).expiresAt)) {
+      throw new Error('Content request has an unresolved content response');
+    }
+    if (request.state === 'denied') return;
+    if (grants.some(grant => grant.state === 'used')) {
+      throw new Error('Content request has already been fulfilled');
+    }
+    this.snapshot.write({
+      ...state,
+      requests: state.requests.map(item => item === request
+        ? { ...item, state: 'denied' as const }
+        : item),
+      grants: state.grants.map(grant => grants.includes(grant)
+        ? { ...grant, state: 'denied' as const, pendingOperationBytes: null }
+        : grant),
+    });
+  }
+
   grantRequest(input: {
     requestId: string;
     createdAt: number;
@@ -396,6 +579,7 @@ export class ContentGrantStore {
     const state = this.snapshot.read();
     const request = this.request(state, input.requestId, 'inbound');
     const parsedRequest = parseRequest(request.requestBytes);
+    if (request.state === 'denied') throw new Error('Content request is denied');
     const channel = this.usableChannel(state, request.channelId);
     const original = this.original(state, parsedRequest.publicationId, parsedRequest.generationId);
     if (!original || original.withdrawn) throw new Error('Original is unavailable or withdrawn');
@@ -437,13 +621,16 @@ export class ContentGrantStore {
     this.ensureOpen();
     const state = this.snapshot.read();
     const grant = this.grant(state, grantId);
+    const parsedGrant = parseGrant(grant.grantBytes);
+    const request = this.request(state, parsedGrant.requestId, 'inbound');
+    if (request.state === 'denied') throw new Error('Content request is denied');
+    if (grant.state === 'denied') throw new Error('Content grant is not active');
+    if (this.now() >= parsedGrant.expiresAt) throw new Error('Content grant expired');
+    const channel = this.usableChannel(state, request.channelId);
     if (grant.pendingOperationBytes) {
       return { operationBytes: grant.pendingOperationBytes, state: grant.state };
     }
     if (grant.state !== 'active') throw new Error('Content grant is not active');
-    const parsedGrant = parseGrant(grant.grantBytes);
-    const request = this.request(state, parsedGrant.requestId, 'inbound');
-    const channel = this.usableChannel(state, request.channelId);
     const original = this.original(state, parsedGrant.publicationId, parsedGrant.generationId);
     if (!original || original.withdrawn || this.now() >= parsedGrant.expiresAt) {
       throw new Error('Withdrawn, expired, or missing original cannot be transmitted');
@@ -493,6 +680,22 @@ export class ContentGrantStore {
       ...state,
       grants: state.grants.map(item => item === grant
         ? { ...item, state: 'used', pendingOperationBytes: null }
+        : item),
+    });
+  }
+
+  markResponseOutcomeUnknown(grantId: string): void {
+    this.ensureOpen();
+    const state = this.snapshot.read();
+    const grant = this.grant(state, grantId);
+    if (!grant.pendingOperationBytes || !['sending', 'outcome-unknown'].includes(grant.state)) {
+      throw new Error('No in-flight content response');
+    }
+    if (grant.state === 'outcome-unknown') return;
+    this.snapshot.write({
+      ...state,
+      grants: state.grants.map(item => item === grant
+        ? { ...item, state: 'outcome-unknown' }
         : item),
     });
   }
@@ -725,7 +928,8 @@ function isContentState(value: unknown): value is ContentState {
     for (const request of state.requests) {
       const parsed = parseRequest(request.requestBytes);
       const key = `${request.direction}:${parsed.requestId}`;
-      if (requestIds.has(key) || !['held', 'sending', 'outcome-unknown', 'completed', 'superseded', 'expired'].includes(request.state)
+      if (requestIds.has(key)
+        || !['held', 'sending', 'outcome-unknown', 'completed', 'superseded', 'expired', 'denied'].includes(request.state)
         || (request.responseBytes !== null && !verifyContentResponseV1(parseResponse(request.responseBytes)))) return false;
       requestIds.add(key);
     }

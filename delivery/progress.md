@@ -447,3 +447,21 @@
 - **Resource claim:** Expected memory reductions are not measured claims. Historical offset eviction, full base JSON parsing, leased-log compaction, shared-source publish limits and physical power remain open.
 - **Receipt:** `docs/evals/v04-dec023-memory-corrections-review-2026-11-24.md`.
 - **Next action:** Rerun the unchanged nominal workload and review actual resource results. No production/K/R acceptance.
+
+## 2026-12-02T10:55:20Z — Owner-authorized client-held application integration
+
+- **Scope:** Preparatory R5/FEAT-007 application integration on `feature/client-held-discovery` at `7444e5db089601bd1552c8bb535f512d09e8a5c9`; FEAT-001 remains blocked and FEAT-007 is not marked ready or complete.
+- **Observable result:** Real desktop publish/search, lease renewal, offline request draining, restart recovery, explicit content authorization, relay rebinding, and graceful shutdown must use the client-held stores through configured admission and private transport.
+- **Invariants:** Preserve legacy records/outboxes, exact retries, per-destination admission, all existing quotas/deadlines, explicit owner grants, encrypted original storage, and no-direct-downgrade behavior. No `live-test-v1` or dummy capability may enter production code.
+- **Exclusions:** Packet impairment, stopped recovery/privacy campaigns, independent deployment, production routing, release, and K1–K8 acceptance are outside this block.
+- **Resource checkpoint:** No new resource campaign is authorized. Existing DEC-024 2 GiB application/512 MiB relay limits and thin-headroom risk remain unchanged; measure only the frozen integrated candidate after correctness review if separately warranted.
+- **Next action:** Run the existing client-held characterization baseline, close sender-ACK/content-crash/durable-enumeration/admission-replay gaps with independent protocol review, then implement the session-owned runtime and real application integration.
+
+## 2026-12-02T23:11:11Z — Client-held desktop candidate preserved for final composition
+
+- **Implementation:** Real desktop client-held publish/search/renew/withdraw, offline draining, explicit content grant/deny, restart recovery, relay rebind, owner pause, lock, and graceful shutdown are implemented with configured admission and legacy compatibility. New desktop send operations default to the runtime; the legacy opt-out remains.
+- **Review:** Independent protocol, integrated application, and final evidence reviews returned ACCEPT after distinguishing corrections. No production/K/R acceptance follows.
+- **Evidence:** Trusted WSS with protected four-of-five admission and witness loss/recovery passes. Real configured desktop SIGKILL tests cover publication/deposit/inbox/ACK/content barriers with exact replay and no duplicate logical effect or accepted spend binding.
+- **Validation status:** The final affected composition is still running. Earlier focused runtime/store/app/UI suites and root/app builds pass. Tauri compilation is blocked because cargo/rustc/rustfmt are unavailable.
+- **Receipt:** `docs/evals/v04-client-held-application-integration-2026-12-03.md`.
+- **Next action:** Commit and push the reviewed candidate immediately, then record the final composition and build results without inferring production qualification.

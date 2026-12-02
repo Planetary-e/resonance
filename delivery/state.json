@@ -12,12 +12,12 @@
   "worktree": {
     "path": "/Users/marcos/Documents/Codex/2026-09-15/i-x20/resonance-v04",
     "branch": "feature/client-held-discovery",
-    "head": "6e32770",
+    "head": "7444e5d",
     "dirty_tree_preserved": true,
     "session_only_installation": true
   },
   "current_feature_id": "FEAT-001",
-  "next_action": "DEC-023 memory/persistence corrections accepted after 80 focused tests. Rerun unchanged nominal workload and review resource results. No production/K/R acceptance.",
+  "next_action": "Client-held desktop integration and independent protocol/application/evidence reviews are complete. The full affected composition is running; preserve the candidate on GitHub, then record its final result and builds. WSS/protected quorum and six desktop crash barriers pass locally. Tauri compilation is unavailable; production/K/R acceptance remains open.",
   "pending_decision_ids": [],
   "approvals": {
     "product_scope": "approved",
@@ -29,6 +29,6 @@
   "session": {
     "id": "kimi-resonance-v04-20261025T190412Z",
     "started_at": "2026-10-25T19:04:12Z",
-    "updated_at": "2026-11-24T18:40:01Z"
+    "updated_at": "2026-12-02T23:11:11Z"
   }
 }

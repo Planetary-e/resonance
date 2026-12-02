@@ -10,6 +10,7 @@ import { inventoryRelayHistoryStorage, retainRelayStorageDirectories, retainRela
 import { parseStorageDirectories } from '@resonance/relay';
 import {
   assertSecureRelayTransportEndpoint,
+  relayTlsClientOptions,
   EmbeddingEngine,
   assertEmbeddingText,
   perturbWithLevel,
@@ -18,11 +19,19 @@ import {
   createPublicationRecord,
   createPublicationTombstone,
   generatePublicationKeyMaterial,
+  createPairwiseChannelId,
+  decodeBase64,
+  deriveSharedSecret,
+  generateRelationshipKeyMaterial,
+  hammingSimilarity,
+  isLeasedIndexActiveV1,
+  verifyRelayDescriptorV1,
   DEFAULT_RELAY_PORT,
   BOOTSTRAP_RELAYS,
   type Identity,
   type PrivacyLevel,
   type ItemType,
+  type LeasedIndexV1,
   type PublicationKeyMaterial,
 } from '@resonance/core';
 import {
@@ -35,6 +44,11 @@ import {
   derivePrivateRequestOutboxKey,
   deriveAdmissionWalletKey,
   openManagedAdmissionWallet,
+  ClientHeldRuntime,
+  type ClientHeldChannelRegistration,
+  type ClientHeldRelayClient,
+  type ClientHeldRelayDestination,
+  type ClientHeldRuntimeOptions,
   type ManagedAdmissionWallet,
   type AdmissionWalletRetirementPlan,
   guardRelayClient,
@@ -55,9 +69,26 @@ import {
   type PairwiseChannelManagerV2,
   type IdentityManager,
 } from '@resonance/node';
+import {
+  CLIENT_HELD_DESKTOP_REPLY_KIND,
+  CLIENT_HELD_DESKTOP_REQUEST_KIND,
+  decodeDesktopOriginal,
+  desktopChannelMatchSimilarity,
+  desktopMatchSimilarity,
+  desktopReplyCapability,
+  encodeDesktopOriginal,
+  encodeDesktopReply,
+  encodeDesktopRequest,
+  newDesktopMatchId,
+  openClientHeldSessionState,
+  parseDesktopPayload,
+  publicRelationship,
+  type ClientHeldSessionState,
+} from './client-held-session.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { chmodSync, readFileSync, writeFileSync, existsSync, lstatSync, readdirSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
+import { get as httpsGet } from 'node:https';
 import { beginRelayMaintenance, readRelayMaintenance, assertRelayNotInMaintenance, acquireStoppedRelayMaintenance, finishRelayMaintenance, RELAY_MAINTENANCE_FILENAME,
   readOperatorJson, writeOperatorJsonAtomic, parseRelayHistoryHealth, type RelayHistoryHealth } from '@resonance/relay';
 import {
@@ -107,6 +138,10 @@ export interface Session {
   policyUpdate?: AbortController;
   mailboxSync?: { controller: AbortController; client: RelayClient; pending: Promise<number> };
   privatePublicationRoute?: PrivatePublicationRoute;
+  clientHeldRuntime: ClientHeldRuntime;
+  clientHeldState: ClientHeldSessionState;
+  clientHeldSearchIndexes: Map<string, LeasedIndexV1>;
+  clientHeldDiscovery: { refreshRequired: boolean; failures: number; nextAttemptAt: number };
 }
 
 function configuredPrivateRoute(): PrivatePublicationRoute | undefined {
@@ -116,11 +151,15 @@ function configuredPrivateRoute(): PrivatePublicationRoute | undefined {
   if (urls.length < 2) {
     throw new Error('Experimental private transport needs an entry URL followed by at least one destination URL');
   }
-  return { relayUrl: urls[1], fallbackUrls: urls.slice(2), privateEntryUrls: [urls[0]] };
+  const privateEntryUrls = process.env.RESONANCE_EXPERIMENTAL_PRIVATE_ENTRY_URLS
+    ? [...new Set(process.env.RESONANCE_EXPERIMENTAL_PRIVATE_ENTRY_URLS.split(',').map(url => url.trim()).filter(Boolean))]
+    : [urls[0]];
+  if (privateEntryUrls.length === 0) throw new Error('Experimental private transport needs an entry relay');
+  return { relayUrl: urls[1], fallbackUrls: urls.slice(2), privateEntryUrls };
 }
 
 function createSessionRelayClient(urls: string[], identity: Identity,
-  route = session?.privatePublicationRoute ?? configuredPrivateRoute(), wallet = session?.admissionWallet): RelayClient {
+  route = session?.privatePublicationRoute ?? configuredPrivateRoute(), wallet = session?.admissionWallet): ClientHeldRelayClient {
   const provider = wallet?.provider();
   return createRelayClient({
     ...(route ?? { relayUrl: urls[0] ?? '', fallbackUrls: urls.slice(1) }),
@@ -135,6 +174,113 @@ function createSessionRelayClient(urls: string[], identity: Identity,
       },
     }) : undefined,
   });
+}
+
+function clientHeldEnabled(): boolean {
+  return !['0', 'off', 'legacy'].includes((process.env.RESONANCE_CLIENT_HELD ?? '').toLowerCase());
+}
+
+function configuredClientHeldUrls(s: Session, fallbackUrls: readonly string[]): string[] {
+  if (s.privatePublicationRoute) return [s.privatePublicationRoute.relayUrl, ...s.privatePublicationRoute.fallbackUrls];
+  return s.admissionWallet.configured() ? [] : [...fallbackUrls];
+}
+
+function fetchClientHeldDescriptor(endpoint: URL, signal: AbortSignal): Promise<Response> {
+  if (endpoint.protocol === 'http:') return fetch(endpoint, { signal });
+  return new Promise((resolve, reject) => {
+    httpsGet(endpoint, { ...relayTlsClientOptions, signal }, response => {
+      const chunks: Buffer[] = [];
+      response.on('data', chunk => chunks.push(Buffer.from(chunk)));
+      response.on('end', () => resolve(new Response(Buffer.concat(chunks).toString('utf8'), { status: response.statusCode ?? 500 })));
+      response.on('error', reject);
+    }).on('error', reject);
+  });
+}
+
+async function discoverClientHeldDestinations(urls: readonly string[], signal?: AbortSignal): Promise<ClientHeldRelayDestination[]> {
+  const destinations: ClientHeldRelayDestination[] = [];
+  for (const relayUrl of [...new Set(urls)].slice(0, 5)) {
+    try {
+      const endpoint = new URL(relayUrl);
+      if (endpoint.protocol !== 'ws:' && endpoint.protocol !== 'wss:') continue;
+      endpoint.protocol = endpoint.protocol === 'ws:' ? 'http:' : 'https:';
+      endpoint.pathname = '/relay-descriptor';
+      endpoint.search = '';
+      endpoint.hash = '';
+      const timeout = AbortSignal.timeout(2_000);
+      const response = await fetchClientHeldDescriptor(endpoint, signal ? AbortSignal.any([signal, timeout]) : timeout);
+      if (!response.ok) continue;
+      const descriptor = await response.json() as unknown;
+      if (!verifyRelayDescriptorV1(descriptor) || descriptor.reachability !== 'direct'
+        || !descriptor.endpoints.includes(relayUrl)) continue;
+      destinations.push({ relayId: descriptor.relayId, relayUrl });
+    } catch {
+      if (signal?.aborted) throw signal.reason;
+    }
+  }
+  return destinations;
+}
+
+const CLIENT_HELD_DISCOVERY_RETRY_MS = 1_000;
+const CLIENT_HELD_DISCOVERY_MAX_BACKOFF_MS = 30_000;
+
+function noteClientHeldOperationEvidence(s: Session, errors: readonly string[]): boolean {
+  if (!errors.some(error => /relay identity|invalid signature|exact deposit receipt|signed transport key/i.test(error))) return false;
+  s.clientHeldDiscovery.refreshRequired = true;
+  return true;
+}
+
+async function refreshClientHeldDestinations(
+  s: Session,
+  fallbackUrls: readonly string[],
+  signal?: AbortSignal,
+  force = false,
+): Promise<ClientHeldRelayDestination[]> {
+  const configured = configuredClientHeldUrls(s, fallbackUrls);
+  const saved = s.clientHeldState.destinations().filter(destination => configured.includes(destination.relayUrl));
+  if (saved.length && !force && !s.clientHeldDiscovery.refreshRequired) return saved;
+  if (!configured.length || Date.now() < s.clientHeldDiscovery.nextAttemptAt) return saved;
+  const discovered = await discoverClientHeldDestinations(configured, signal);
+  if (discovered.length) {
+    s.clientHeldState.setDestinations(discovered);
+    s.clientHeldDiscovery = { refreshRequired: false, failures: 0, nextAttemptAt: 0 };
+    return discovered;
+  }
+  const failures = Math.min(6, s.clientHeldDiscovery.failures + 1);
+  s.clientHeldDiscovery.failures = failures;
+  s.clientHeldDiscovery.nextAttemptAt = Date.now() + Math.min(
+    CLIENT_HELD_DISCOVERY_MAX_BACKOFF_MS,
+    CLIENT_HELD_DISCOVERY_RETRY_MS * 2 ** Math.max(0, failures - 1),
+  );
+  return saved;
+}
+
+function createClientHeldTransportFactory(identity: Identity, route: PrivatePublicationRoute | undefined,
+  wallet: ManagedAdmissionWallet): ClientHeldRuntimeOptions['transportFactory'] {
+  return destination => {
+    const exactRoute = route ? { ...route, relayUrl: destination.relayUrl, fallbackUrls: [] } : undefined;
+    return createSessionRelayClient([destination.relayUrl], identity, exactRoute, wallet);
+  };
+}
+
+function clientHeldNeedsRebind(s: Session, destinations: readonly ClientHeldRelayDestination[]): boolean {
+  const publications = s.clientHeldRuntime.listPublications();
+  return publications.length === 0 || publications.some(publication => (
+    JSON.stringify(publication.selectedRelays) !== JSON.stringify(destinations)
+  ));
+}
+
+async function rebindClientHeld(s: Session, fallbackUrls: readonly string[]): Promise<void> {
+  const destinations = await refreshClientHeldDestinations(s, fallbackUrls, undefined, true);
+  if (!destinations.length || session !== s) return;
+  if (clientHeldNeedsRebind(s, destinations)) await s.clientHeldRuntime.rebind(destinations);
+  if (session !== s) throw new Error('Session locked during client-held relay rebind');
+}
+
+async function recoverClientHeldDestinations(s: Session, errors: readonly string[], signal?: AbortSignal): Promise<void> {
+  if (!noteClientHeldOperationEvidence(s, errors)) return;
+  const destinations = await refreshClientHeldDestinations(s, s.remoteRelayUrls, signal);
+  if (destinations.length && clientHeldNeedsRebind(s, destinations)) await s.clientHeldRuntime.rebind(destinations);
 }
 
 export class WalletLoadError extends Error {
@@ -417,15 +563,19 @@ async function startRelayModeUnlocked(
   if (!running) throw new Error('The supervised relay is installed but has not responded; check its status and service log');
 
   // If session is active, reconnect client to local relay
-  if (session) {
-    session.relayClient.disconnect();
-    session.remoteRelayUrls = [...new Set([...contacts, ...session.remoteRelayUrls])];
-    const localClient = createSessionRelayClient(
-      [`ws://localhost:${p}`, ...session.remoteRelayUrls], session.identity,
-    );
-    session.relayClient = localClient;
-    session.pairwiseChannelMgr = createPairwiseChannelManagerV2(session.store, localClient);
-    wireEvents(session);
+  const active = session;
+  if (active) {
+    const nextUrls = [...new Set([`ws://localhost:${p}`, ...contacts, ...active.remoteRelayUrls])];
+    await quiesceAutomaticMailboxSync(active);
+    if (session !== active) throw new Error('Session locked during relay start');
+    await rebindClientHeld(active, nextUrls);
+    if (session !== active) throw new Error('Session locked during relay start');
+    active.relayClient.disconnect();
+    active.remoteRelayUrls = [...new Set([...contacts, ...active.remoteRelayUrls])];
+    const localClient = createSessionRelayClient(nextUrls, active.identity);
+    active.relayClient = localClient;
+    active.pairwiseChannelMgr = createPairwiseChannelManagerV2(active.store, localClient);
+    wireEvents(active);
   }
 
   return { port: p };
@@ -448,15 +598,20 @@ async function stopRelayModeUnlocked(keepMaintenance = false): Promise<void> {
     const stopped = await claimStoppedRelay(); stopped.close();
     withPrepaidRelayControls(() => finishRelayMaintenance(join(getDataDir(), 'relay-data')));
   }
-  if (session) {
-    session.relayClient.disconnect();
-    const urls = session.remoteRelayUrls;
+  const active = session;
+  if (active) {
+    const urls = active.remoteRelayUrls;
+    await quiesceAutomaticMailboxSync(active);
+    if (session !== active) throw new Error('Session locked during relay stop');
+    await rebindClientHeld(active, urls);
+    if (session !== active) throw new Error('Session locked during relay stop');
+    active.relayClient.disconnect();
     const remoteClient = createSessionRelayClient(
-      urls.length > 0 ? urls : ['ws://localhost:9090'], session.identity,
+      urls.length > 0 ? urls : ['ws://localhost:9090'], active.identity,
     );
-    session.relayClient = remoteClient;
-    session.pairwiseChannelMgr = createPairwiseChannelManagerV2(session.store, remoteClient);
-    wireEvents(session);
+    active.relayClient = remoteClient;
+    active.pairwiseChannelMgr = createPairwiseChannelManagerV2(active.store, remoteClient);
+    wireEvents(active);
   }
 }
 
@@ -932,6 +1087,8 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
   let admissionWallet: ManagedAdmissionWallet | undefined;
   let walletProofStorage: ReturnType<typeof openWalletProofStorageSelection>;
   let relayClient: RelayClient;
+  let clientHeldState: ClientHeldSessionState | undefined;
+  let clientHeldRuntime: ClientHeldRuntime | undefined;
   try {
     currentUnlock();
     privatePublicationRoute = configuredPrivateRoute();
@@ -977,7 +1134,27 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
       try { relayClient = createSessionRelayClient(urls, identity, privatePublicationRoute, admissionWallet); }
       catch (error) { requestOutbox.close(); throw error; }
     } catch (error) { publicationOutbox.close(); throw error; }
+    try {
+      clientHeldState = openClientHeldSessionState({
+        path: join(getDataDir(), 'client-held-session.json'),
+        encryptionKey: deriveStoreKey(identity),
+      });
+      clientHeldRuntime = await ClientHeldRuntime.start({
+        directory: join(getDataDir(), 'client-held'),
+        identity,
+        admissionWallet,
+        transportFactory: createClientHeldTransportFactory(identity, privatePublicationRoute, admissionWallet),
+        contentPollMs: 10_000,
+        contentPollIntervalMs: 5_000,
+      });
+    } catch (error) {
+      requestOutbox.close();
+      publicationOutbox.close();
+      throw error;
+    }
   } catch (error) {
+    await clientHeldRuntime?.stop().catch(() => {});
+    clientHeldState?.close();
     try { admissionWallet?.close(); } finally { walletProofStorage?.close(); store.close(); identity.secretKey.fill(0); }
     throw error;
   }
@@ -989,9 +1166,17 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
   session = {
     identity, store, engine, relayClient, pairwiseChannelMgr,
     identityMgr: mgr, remoteRelayUrls: uniqueRemoteUrls, publicationOutbox, requestOutbox, privatePublicationRoute, admissionWallet, walletProofStorage,
+    clientHeldRuntime: clientHeldRuntime!, clientHeldState: clientHeldState!, clientHeldSearchIndexes: new Map(),
+    clientHeldDiscovery: { refreshRequired: false, failures: 0, nextAttemptAt: 0 },
   };
-  try { reconcileDeliveredPublications(session); }
-  catch (error) { lockSession(); throw error; }
+  try {
+    reconcileDeliveredPublications(session);
+    const destinations = await refreshClientHeldDestinations(session, urls, signal);
+    if (destinations.length && clientHeldNeedsRebind(session, destinations)) {
+      await session.clientHeldRuntime.rebind(destinations);
+    }
+    currentUnlock();
+  } catch (error) { lockSession(); throw error; }
   relayActivity = 'not-checked';
   wireEvents(session);
   resetInactivityTimer();
@@ -1010,25 +1195,43 @@ export function resetInactivityTimer(): void {
   }
 }
 
+let sessionDrain: Promise<void> = Promise.resolve();
+
 export function lockSession(): void {
   lockEpoch = {};
   revokeSessionToken();
   cancelSessionStorageReview();
   relayHistoryOperationAbort?.abort();
   if (inactivityTimer) { clearTimeout(inactivityTimer); inactivityTimer = null; }
-  if (!session) return;
-  void releaseEmbeddingEngine(session.engine);
-  stopAutomaticMailboxSync(session);
-  session.policyUpdate?.abort();
-  session.requestOutbox.close();
-  session.publicationOutbox.close();
-  // VULN-16: Zero key material
-  session.identity.secretKey.fill(0);
-  session.relayClient.disconnect();
-  try { session.admissionWallet.close(); } finally { session.walletProofStorage?.close(); }
-  session.store.close();
+  const current = session;
   session = null;
   relayActivity = 'not-checked';
+  if (!current) return;
+  void releaseEmbeddingEngine(current.engine);
+  stopAutomaticMailboxSync(current);
+  current.policyUpdate?.abort();
+  current.requestOutbox.close();
+  current.publicationOutbox.close();
+  current.identity.secretKey.fill(0);
+  current.relayClient.disconnect();
+  const stopping = current.clientHeldRuntime.stop();
+  const draining = (async () => {
+    try {
+      await stopping;
+      await current.mailboxSync?.pending;
+      current.clientHeldState.close();
+      try { current.admissionWallet.close(); } finally { current.walletProofStorage?.close(); }
+      current.store.close();
+    } catch (error) {
+      console.error('Client-held session drain failed; restart before reopening local state', error);
+    }
+  })();
+  sessionDrain = Promise.all([sessionDrain, draining]).then(() => undefined);
+}
+
+export async function closeSession(): Promise<void> {
+  lockSession();
+  await sessionDrain;
 }
 
 export async function publishItem(text: string, type: ItemType, privacy: PrivacyLevel, delivery: 'send' | 'hold' = 'send', signal?: AbortSignal): Promise<{
@@ -1046,8 +1249,39 @@ export async function publishItem(text: string, type: ItemType, privacy: Privacy
 
   // Still store perturbed locally for backward compat, but relay gets hash
   const { perturbed, epsilon } = perturbWithLevel(embedding, privacy);
-  const keys = generatePublicationKeyMaterial();
   const now = Date.now();
+  if (clientHeldEnabled() && delivery === 'send') {
+    const originalBytes = encodeDesktopOriginal({
+      text,
+      itemType: type,
+      privacyLevel: privacy,
+      epsilon,
+      fingerprint: Buffer.from(hash).toString('base64'),
+    });
+    let published = await s.clientHeldRuntime.publish({
+      originalBytes,
+      groupId: 'public',
+      itemType: type,
+      derivationId: `desktop-${id}`,
+      fingerprintEpoch: 'pilot-static-v1',
+      fingerprint: hash,
+      selectedRelays: [],
+      createdAt: now,
+      expiresAt: now + 7 * 24 * 60 * 60 * 1000,
+    });
+    const destinations = await refreshClientHeldDestinations(s, s.remoteRelayUrls, signal);
+    if (destinations.length) {
+      await s.clientHeldRuntime.rebind(destinations);
+      const report = await s.clientHeldRuntime.runOnce();
+      await recoverClientHeldDestinations(s, report.errors, signal);
+      published = report.publications.find(candidate => candidate.publicationId === published.publicationId) ?? published;
+    }
+    if (session !== s) throw new Error('Session locked during client-held publication');
+    relayActivity = published.state === 'ready' ? 'succeeded' : 'failed';
+    const status = published.state === 'ready' ? 'published' : published.state === 'withdrawn' ? 'withdrawn' : published.state === 'conflict' ? 'conflict' : 'pending';
+    return { id: published.publicationId, status, dims: embedding.length };
+  }
+  const keys = generatePublicationKeyMaterial();
   const record = createPublicationRecord({
     groupId: 'public',
     fingerprintEpoch: 'pilot-static-v1',
@@ -1127,7 +1361,22 @@ export function listSessionItems() {
     if (!s.store.getItem(local.id)) held.push({ id: local.id, type: local.type, rawText: local.rawText,
       privacyLevel: local.privacyLevel, epsilon: local.epsilon, createdAt: local.createdAt, status: 'local' });
   }
-  return [...held, ...s.store.listItems()].map(item => ({
+  const clientHeld = s.clientHeldRuntime.listPublications().map(publication => {
+    const bytes = s.clientHeldRuntime.original(publication.publicationId, publication.semanticRevision);
+    if (!bytes) throw new Error('Client-held original is unavailable');
+    const original = decodeDesktopOriginal(bytes);
+    return {
+      id: publication.publicationId,
+      type: original.itemType,
+      rawText: original.text,
+      privacyLevel: original.privacyLevel,
+      epsilon: original.epsilon,
+      createdAt: new Date(publication.createdAt).toISOString(),
+      status: publication.state === 'ready' ? 'published' : publication.state === 'waiting' ? 'pending' : publication.state,
+      delivery: undefined,
+    };
+  });
+  return [...clientHeld, ...held, ...s.store.listItems()].map(item => ({
     id: item.id, type: item.type, rawText: item.rawText, privacyLevel: item.privacyLevel,
     epsilon: item.epsilon, createdAt: item.createdAt, status: item.status, delivery: deliveries.get(item.id),
   }));
@@ -1150,6 +1399,12 @@ export function removeHeldPublication(id: string): void {
 
 export async function withdrawItem(itemId: string): Promise<void> {
   const s = session!;
+  if (s.clientHeldRuntime.listPublications().some(publication => publication.publicationId === itemId)) {
+    const withdrawn = await s.clientHeldRuntime.withdraw(itemId);
+    if (session !== s) throw new Error('Session locked during client-held withdrawal');
+    relayActivity = withdrawn.state === 'withdrawn' ? 'succeeded' : 'failed';
+    return;
+  }
   const publication = s.store.getPublicationForItem(itemId);
   if (!publication) throw new Error(`No protocol v2 publication found for item ${itemId}`);
   const tombstone = publication.tombstone ?? createPublicationTombstone(
@@ -1173,6 +1428,13 @@ export async function withdrawItem(itemId: string): Promise<void> {
 function stopAutomaticMailboxSync(s: Session): void {
   s.mailboxSync?.controller.abort(new Error('Automatic mailbox checks paused'));
   s.mailboxSync?.client.disconnect();
+}
+
+async function quiesceAutomaticMailboxSync(s: Session): Promise<void> {
+  const active = s.mailboxSync;
+  stopAutomaticMailboxSync(s);
+  await active?.pending;
+  if (s.mailboxSync === active) s.mailboxSync = undefined;
 }
 
 export async function syncMatchMailboxes(): Promise<number> {
@@ -1367,6 +1629,41 @@ export async function searchRelay(text: string, type: ItemType, signal?: AbortSi
   // LSH: hash the query — relay sees only the binary hash, not the embedding
   const hash = hashEmbedding(embedding, getSharedProjectionMatrix());
   try {
+    if (clientHeldEnabled()) {
+      const destinations = await refreshClientHeldDestinations(s, s.remoteRelayUrls, signal);
+      if (!destinations.length) throw new Error('No verified client-held relay destinations are available');
+      const operations = await s.clientHeldRuntime.search({
+        groupId: 'public',
+        itemType: type,
+        fingerprintEpoch: 'pilot-static-v1',
+        fingerprint: hash,
+        limit: 10,
+        destinations,
+      });
+      signal?.throwIfAborted();
+      if (session !== s) throw new Error('Session locked during client-held search');
+      const activeOperations = operations.filter(operation => isLeasedIndexActiveV1(operation, Date.now())
+        && operation.groupId === 'public' && operation.fingerprint.epoch === 'pilot-static-v1'
+        && operation.itemType === (type === 'need' ? 'offer' : 'need'));
+      for (const operation of activeOperations.slice(0, 10)) s.clientHeldSearchIndexes.set(operation.publicationId, operation);
+      if (s.clientHeldSearchIndexes.size > 10) {
+        for (const publicationId of s.clientHeldSearchIndexes.keys()) {
+          if (s.clientHeldSearchIndexes.size <= 10) break;
+          s.clientHeldSearchIndexes.delete(publicationId);
+        }
+      }
+      const results = activeOperations.map(operation => ({
+          publicationId: operation.publicationId,
+          itemType: operation.itemType,
+          similarity: hammingSimilarity(hash, decodeBase64(operation.fingerprint.value)),
+        }))
+        .filter(result => result.similarity >= 0.65)
+        .sort((first, second) => second.similarity - first.similarity
+          || first.publicationId.localeCompare(second.publicationId))
+        .slice(0, 10);
+      relayActivity = 'succeeded';
+      return results;
+    }
     const results = await s.relayClient.searchV2({
       groupId: 'public',
       fingerprintEpoch: 'pilot-static-v1',
@@ -1378,9 +1675,240 @@ export async function searchRelay(text: string, type: ItemType, signal?: AbortSi
     relayActivity = 'succeeded';
     return results.results;
   } catch (error) {
+    noteClientHeldOperationEvidence(s, [error instanceof Error ? error.message : String(error)]);
     relayActivity = 'failed';
     throw error;
   }
+}
+
+function clientHeldOriginal(s: Session, publicationId: string) {
+  const publication = s.clientHeldRuntime.listPublications().find(candidate => candidate.publicationId === publicationId);
+  if (!publication) throw new Error('Client-held publication not found');
+  const bytes = s.clientHeldRuntime.original(publicationId, publication.semanticRevision);
+  if (!bytes) throw new Error('Client-held original is unavailable');
+  return decodeDesktopOriginal(bytes);
+}
+
+async function currentClientHeldIndex(s: Session, publicationId: string): Promise<LeasedIndexV1> {
+  const original = clientHeldOriginal(s, publicationId);
+  const operation = s.clientHeldRuntime.currentIndex(publicationId);
+  if (!operation || operation.fingerprint.value !== original.fingerprint
+    || operation.itemType !== original.itemType || !isLeasedIndexActiveV1(operation, Date.now())) {
+    throw new Error(`Active local client-held generation is unavailable for ${publicationId}`);
+  }
+  return operation;
+}
+
+async function findClientHeldIndex(s: Session, fingerprint: string, itemType: ItemType,
+  publicationId: string, signal?: AbortSignal): Promise<LeasedIndexV1> {
+  const retained = s.clientHeldSearchIndexes.get(publicationId);
+  if (retained && retained.fingerprint.value === fingerprint
+    && retained.itemType === (itemType === 'need' ? 'offer' : 'need')
+    && isLeasedIndexActiveV1(retained, Date.now())) return retained;
+  const destinations = await refreshClientHeldDestinations(s, s.remoteRelayUrls, signal);
+  if (!destinations.length) throw new Error('No verified client-held relay destinations are available');
+  const operations = await s.clientHeldRuntime.search({
+    groupId: 'public', itemType, fingerprintEpoch: 'pilot-static-v1',
+    fingerprint: decodeBase64(fingerprint), limit: 10, destinations,
+  }).catch(error => {
+    noteClientHeldOperationEvidence(s, [error instanceof Error ? error.message : String(error)]);
+    throw error;
+  });
+  const operation = operations.find(candidate => candidate.publicationId === publicationId
+    && isLeasedIndexActiveV1(candidate, Date.now()));
+  if (!operation) {
+    throw new Error(`Active client-held publication generation is unavailable for ${publicationId}: ${JSON.stringify({ operation, operations, itemType })}`);
+  }
+  s.clientHeldSearchIndexes.set(operation.publicationId, operation);
+  return operation;
+}
+
+async function currentPartnerIndex(s: Session, index: LeasedIndexV1): Promise<LeasedIndexV1> {
+  if (isLeasedIndexActiveV1(index, Date.now())) return index;
+  return findClientHeldIndex(s, index.fingerprint.value, index.itemType, index.publicationId);
+}
+
+async function sendDesktopPayloadOnce(s: Session, input: {
+  index: LeasedIndexV1;
+  payload: string;
+  matchId: string;
+  expiresAt?: number;
+}): Promise<string> {
+  const existing = s.clientHeldRuntime.listOfflineRequests().find(entry => {
+    try { return parseDesktopPayload(entry.payload).matchId === input.matchId; }
+    catch { return false; }
+  });
+  if (existing) {
+    if (existing.payload !== input.payload) throw new Error('A different desktop request already uses this match ID');
+    await s.clientHeldRuntime.runOnce();
+    await processClientHeldInbox(s);
+    return existing.requestId;
+  }
+  const destinations = await refreshClientHeldDestinations(s, s.remoteRelayUrls);
+  if (!destinations.length) throw new Error('No verified client-held relay destinations are available');
+  const createdAt = Date.now();
+  const result = await s.clientHeldRuntime.requestOfflineDiscovery({
+    index: input.index,
+    destinations,
+    payload: input.payload,
+    replyCapability: desktopReplyCapability(input.matchId),
+    createdAt,
+    expiresAt: Math.min(input.expiresAt ?? input.index.expiresAt, createdAt + 7 * 24 * 60 * 60 * 1000),
+  }).catch(error => {
+    noteClientHeldOperationEvidence(s, [error instanceof Error ? error.message : String(error)]);
+    throw error;
+  });
+  if (session !== s) throw new Error('Session locked during desktop discovery request');
+  await processClientHeldInbox(s);
+  return result.requestId;
+}
+
+export async function runClientHeldOnce(): Promise<void> {
+  const s = session!;
+  const report = await s.clientHeldRuntime.runOnce();
+  await recoverClientHeldDestinations(s, report.errors);
+  if (session !== s) return;
+  await processClientHeldInbox(s);
+  for (const channel of s.clientHeldState.listChannels().filter(candidate => candidate.replyPayload && !candidate.replySent)) {
+    if (!channel.replyPayload || !channel.replyIndex) continue;
+    await sendDesktopPayloadOnce(s, {
+      index: channel.replyIndex,
+      payload: channel.replyPayload,
+      matchId: channel.matchId,
+      expiresAt: channel.replyIndex.expiresAt,
+    });
+    if (session === s) s.clientHeldState.markReplySent(channel.matchId);
+  }
+}
+
+async function processClientHeldInbox(s: Session): Promise<void> {
+  for (const request of s.clientHeldRuntime.listOfflineInbox()) {
+    let payload: ReturnType<typeof parseDesktopPayload>;
+    try { payload = parseDesktopPayload(request.payload); }
+    catch { continue; }
+    if (payload.kind !== CLIENT_HELD_DESKTOP_REPLY_KIND) continue;
+    const pending = s.clientHeldState.pending(payload.matchId);
+    if (!pending || request.publicationId !== pending.localPublicationId
+      || payload.responderIndex.publicationId !== pending.partnerPublicationId) continue;
+    const localIndex = s.clientHeldRuntime.currentIndex(pending.localPublicationId);
+    if (!localIndex) continue;
+    try { desktopMatchSimilarity(payload.responderIndex, localIndex, Date.now()); }
+    catch { continue; }
+    const channelId = createPairwiseChannelId(
+      pending.matchId,
+      pending.localRelationshipKeys.relationshipId,
+      payload.relationship.relationshipId,
+    );
+    const registration: ClientHeldChannelRegistration = {
+      channelId,
+      localPublicationId: pending.localPublicationId,
+      partnerPublicationId: pending.partnerPublicationId,
+      localRelationshipKeys: pending.localRelationshipKeys,
+      partnerRelationshipId: payload.relationship.relationshipId,
+      partnerRelationshipKey: payload.relationship.relationshipKey,
+      sharedKey: deriveSharedSecret(
+        pending.localRelationshipKeys.channelKeyPair.secretKey,
+        decodeBase64(payload.relationship.channelKey),
+      ),
+    };
+    await s.clientHeldRuntime.registerContentChannel(registration);
+    if (session !== s) throw new Error('Session locked during desktop reply commit');
+    s.clientHeldState.saveChannel({
+      matchId: pending.matchId,
+      channelId,
+      localPublicationId: pending.localPublicationId,
+      partnerPublicationId: pending.partnerPublicationId,
+      partnerIndex: payload.responderIndex,
+      similarity: pending.similarity,
+      replyPayload: null,
+      replyIndex: null,
+      replySent: true,
+      active: true,
+      createdAt: pending.createdAt,
+    });
+    s.clientHeldState.removePending(pending.matchId);
+  }
+}
+
+export async function requestClientHeldOffline(sourcePublicationId: string, targetPublicationId: string): Promise<{
+  requestId: string;
+  matchId: string;
+}> {
+  const s = session!;
+  if (sourcePublicationId === targetPublicationId) throw new Error('Choose a different publication');
+  const requesterIndex = await currentClientHeldIndex(s, sourcePublicationId);
+  const targetIndex = await findClientHeldIndex(
+    s,
+    requesterIndex.fingerprint.value,
+    requesterIndex.itemType,
+    targetPublicationId,
+  );
+  const similarity = hammingSimilarity(
+    decodeBase64(requesterIndex.fingerprint.value),
+    decodeBase64(targetIndex.fingerprint.value),
+  );
+  if (similarity < 0.65) throw new Error('The publications no longer meet the local matching threshold');
+  const matchId = newDesktopMatchId();
+  const localRelationshipKeys = generateRelationshipKeyMaterial();
+  s.clientHeldState.savePending({
+    matchId,
+    localPublicationId: sourcePublicationId,
+    partnerPublicationId: targetPublicationId,
+    partnerIndex: targetIndex,
+    localRelationshipKeys,
+    similarity,
+    createdAt: Date.now(),
+  });
+  const payload = encodeDesktopRequest({
+    version: 1,
+    kind: CLIENT_HELD_DESKTOP_REQUEST_KIND,
+    matchId,
+    requesterIndex,
+    relationship: publicRelationship(localRelationshipKeys),
+    similarity,
+  });
+  const requestId = await sendDesktopPayloadOnce(s, { index: targetIndex, payload, matchId });
+  return { requestId, matchId };
+}
+
+export function listClientHeldMatches() {
+  const s = session!;
+  const matches = new Map<string, {
+    id: string; itemId: string; partnerDID: string; similarity: number;
+    protocolVersion: 2; clientHeld: true; channelStatus: string | null;
+  }>();
+  for (const pending of s.clientHeldState.listPending()) matches.set(pending.matchId, {
+    id: pending.matchId, itemId: pending.localPublicationId, partnerDID: pending.partnerPublicationId,
+    similarity: pending.similarity, protocolVersion: 2, clientHeld: true, channelStatus: 'pending',
+  });
+  for (const request of s.clientHeldRuntime.listOfflineInbox()) {
+    let payload: ReturnType<typeof parseDesktopPayload>;
+    try { payload = parseDesktopPayload(request.payload); }
+    catch { continue; }
+    if (payload.kind !== CLIENT_HELD_DESKTOP_REQUEST_KIND) continue;
+    const target = s.clientHeldRuntime.currentIndex(request.publicationId);
+    if (!target) continue;
+    let similarity: number;
+    try { similarity = desktopMatchSimilarity(target, payload.requesterIndex, Date.now()); }
+    catch { continue; }
+    matches.set(payload.matchId, {
+      id: payload.matchId, itemId: request.publicationId, partnerDID: payload.requesterIndex.publicationId,
+      similarity, protocolVersion: 2, clientHeld: true, channelStatus: null,
+    });
+  }
+  for (const channel of s.clientHeldState.listChannels()) {
+    const existing = matches.get(channel.matchId);
+    matches.set(channel.matchId, {
+      id: channel.matchId,
+      itemId: existing?.itemId ?? channel.localPublicationId,
+      partnerDID: channel.partnerPublicationId,
+      similarity: channel.similarity,
+      protocolVersion: 2,
+      clientHeld: true,
+      channelStatus: channel.active ? 'active' : 'closed',
+    });
+  }
+  return [...matches.values()];
 }
 
 export async function initiateChannel(matchId: string): Promise<{ channelId: string }> {
@@ -1390,5 +1918,159 @@ export async function initiateChannel(matchId: string): Promise<{ channelId: str
     const channel = await s.pairwiseChannelMgr.initiate(matchId);
     return { channelId: channel.channelId ?? channel.localKeys.relationshipId };
   }
-  throw new Error('Protocol v2 mailbox match not found');
+  const existingChannel = s.clientHeldState.channelByMatch(matchId);
+  if (existingChannel) {
+    if (!existingChannel.replySent) await runClientHeldOnce();
+    return { channelId: existingChannel.channelId };
+  }
+  const incoming = s.clientHeldRuntime.listOfflineInbox().find(request => {
+    try {
+      const payload = parseDesktopPayload(request.payload);
+      return payload.kind === CLIENT_HELD_DESKTOP_REQUEST_KIND && payload.matchId === matchId;
+    } catch { return false; }
+  });
+  if (!incoming) throw new Error('Protocol v2 mailbox match not found');
+  const payload = parseDesktopPayload(incoming.payload);
+  if (payload.kind !== CLIENT_HELD_DESKTOP_REQUEST_KIND) throw new Error('Invalid client-held match');
+  const target = s.clientHeldRuntime.currentIndex(incoming.publicationId);
+  if (!target) throw new Error('Client-held target generation is unavailable');
+  const similarity = desktopChannelMatchSimilarity(target, payload, Date.now());
+  const pending = s.clientHeldState.pending(matchId);
+  const localRelationshipKeys = pending?.localRelationshipKeys ?? generateRelationshipKeyMaterial();
+  if (!pending) s.clientHeldState.savePending({
+    matchId,
+    localPublicationId: incoming.publicationId,
+    partnerPublicationId: payload.requesterIndex.publicationId,
+    partnerIndex: payload.requesterIndex,
+    localRelationshipKeys,
+    similarity,
+    createdAt: Date.now(),
+  });
+  const channelId = createPairwiseChannelId(matchId, localRelationshipKeys.relationshipId, payload.relationship.relationshipId);
+  await s.clientHeldRuntime.registerContentChannel({
+    channelId,
+    localPublicationId: incoming.publicationId,
+    partnerPublicationId: payload.requesterIndex.publicationId,
+    localRelationshipKeys,
+    partnerRelationshipId: payload.relationship.relationshipId,
+    partnerRelationshipKey: payload.relationship.relationshipKey,
+    sharedKey: deriveSharedSecret(
+      localRelationshipKeys.channelKeyPair.secretKey,
+      decodeBase64(payload.relationship.channelKey),
+    ),
+  });
+  if (session !== s) throw new Error('Session locked during client-held channel authorization');
+  const responderIndex = await currentClientHeldIndex(s, incoming.publicationId);
+  const replyPayload = encodeDesktopReply({
+    version: 1,
+    kind: CLIENT_HELD_DESKTOP_REPLY_KIND,
+    matchId,
+    responderIndex,
+    relationship: publicRelationship(localRelationshipKeys),
+  });
+  s.clientHeldState.saveChannel({
+    matchId,
+    channelId,
+    localPublicationId: incoming.publicationId,
+    partnerPublicationId: payload.requesterIndex.publicationId,
+    partnerIndex: payload.requesterIndex,
+    similarity,
+    replyPayload,
+    replyIndex: responderIndex,
+    replySent: false,
+    active: true,
+    createdAt: pending?.createdAt ?? Date.now(),
+  });
+  s.clientHeldState.removePending(matchId);
+  await sendDesktopPayloadOnce(s, {
+    index: payload.requesterIndex,
+    payload: replyPayload,
+    matchId,
+    expiresAt: Math.min(responderIndex.expiresAt, payload.requesterIndex.expiresAt),
+  });
+  s.clientHeldState.markReplySent(matchId);
+  sessionEvents.onChannelReady?.(channelId, matchId);
+  return { channelId };
+}
+
+export function listClientHeldChannels() {
+  const s = session!;
+  return s.clientHeldState.listChannels().map(channel => ({
+    id: channel.channelId,
+    matchId: channel.matchId,
+    partnerDID: channel.partnerPublicationId,
+    state: channel.active ? 'open' : 'closed',
+    createdAt: new Date(channel.createdAt).toISOString(),
+    protocolVersion: 2,
+    clientHeld: true,
+    messages: [],
+  }));
+}
+
+export async function closeClientHeldChannel(channelId: string): Promise<void> {
+  const s = session!;
+  if (!s.clientHeldState.channelById(channelId)) throw new Error('Client-held channel not found');
+  await s.clientHeldRuntime.setContentConsent(channelId, false);
+  if (session !== s) throw new Error('Session locked during channel close');
+  s.clientHeldState.setChannelActive(channelId, false);
+  sessionEvents.onClose?.(channelId);
+}
+
+export async function requestClientHeldContent(channelId: string): Promise<{ requestId: string }> {
+  const s = session!;
+  const channel = s.clientHeldState.channelById(channelId);
+  if (!channel?.active) throw new Error('Active client-held channel not found');
+  const partnerIndex = await currentPartnerIndex(s, channel.partnerIndex);
+  const createdAt = Date.now();
+  const requestId = await s.clientHeldRuntime.requestContent({
+    channelId,
+    index: partnerIndex,
+    createdAt,
+    expiresAt: Math.min(partnerIndex.expiresAt, createdAt + 60_000),
+  });
+  return { requestId };
+}
+
+export function listClientHeldContentRequests() {
+  const s = session!;
+  return s.clientHeldRuntime.listContentRequests().map(request => {
+    const grant = s.clientHeldRuntime.listContentGrants().find(candidate => candidate.requestId === request.requestId);
+    const received = request.direction === 'outbound' && request.responseReceived
+      ? s.clientHeldRuntime.receivedContent(request.requestId)
+      : undefined;
+    return {
+      requestId: request.requestId,
+      channelId: request.channelId,
+      direction: request.direction,
+      state: request.state,
+      publicationId: request.publicationId,
+      createdAt: request.createdAt,
+      expiresAt: request.expiresAt,
+      responseReceived: request.responseReceived,
+      grantId: grant?.grantId ?? null,
+      grantState: grant?.state ?? null,
+      ...(received ? { receivedText: decodeDesktopOriginal(received).text } : {}),
+    };
+  });
+}
+
+export async function grantClientHeldContent(requestId: string) {
+  const s = session!;
+  const request = s.clientHeldRuntime.listContentRequests().find(candidate => candidate.requestId === requestId
+    && candidate.direction === 'inbound');
+  if (!request) throw new Error('Inbound content request not found');
+  const createdAt = Date.now();
+  return s.clientHeldRuntime.grantContent({
+    requestId,
+    createdAt,
+    expiresAt: Math.min(request.expiresAt, createdAt + 60_000),
+  });
+}
+
+export async function denyClientHeldContent(requestId: string): Promise<void> {
+  const s = session!;
+  const request = s.clientHeldRuntime.listContentRequests().find(candidate => candidate.requestId === requestId
+    && candidate.direction === 'inbound');
+  if (!request) throw new Error('Inbound content request not found');
+  await s.clientHeldRuntime.denyContent(requestId);
 }

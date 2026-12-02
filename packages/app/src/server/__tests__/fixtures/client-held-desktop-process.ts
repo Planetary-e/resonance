@@ -1,0 +1,42 @@
+import { EmbeddingEngine } from '@resonance/core';
+
+let clockOffset = Number(process.env.RESONANCE_TEST_CLOCK_OFFSET) || 0;
+const systemNow = Date.now;
+Date.now = () => systemNow() + clockOffset;
+
+EmbeddingEngine.prototype.initialize = async function () {};
+EmbeddingEngine.prototype.embedForMatching = async function () {
+  return new Float32Array(768).fill(1 / Math.sqrt(768));
+};
+
+process.on('message', (message: unknown) => {
+  if (!message || typeof message !== 'object') return;
+  const value = message as { type?: string; offset?: number; id?: number };
+  if (value.type === 'advance-clock') {
+    clockOffset += Number(value.offset) || 0;
+    process.send?.({ type: 'clock-advanced', id: value.id, offset: clockOffset });
+    return;
+  }
+  if (value.type !== 'snapshot') return;
+  void import('../../session.js').then(session => {
+    const current = session.getSession();
+    process.send?.({
+      type: 'snapshot',
+      id: value.id,
+      publications: current?.clientHeldRuntime.listPublications() ?? [],
+      indexes: current?.clientHeldRuntime.listPublications().map(publication => ({
+        publicationId: publication.publicationId,
+        operation: current.clientHeldRuntime.currentIndex(publication.publicationId),
+      })) ?? [],
+      offline: current?.clientHeldRuntime.listOfflineRequests() ?? [],
+      content: current?.clientHeldRuntime.listContentRequests() ?? [],
+      grants: current?.clientHeldRuntime.listContentGrants() ?? [],
+      pendingOperations: current?.clientHeldRuntime.listContentPendingOperations() ?? [],
+      channels: current?.clientHeldState.listChannels() ?? [],
+      wallet: current?.admissionWallet.status() ?? null,
+      unlocked: current !== null,
+    });
+  });
+});
+
+void import('../../start.js');

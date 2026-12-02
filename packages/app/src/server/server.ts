@@ -9,7 +9,7 @@ import { join, extname, dirname } from 'node:path';
 import type { Socket } from 'node:net';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { handleApi } from './api.js';
-import { isUnlocked, setSessionEvents } from './session.js';
+import { closeSession, isUnlocked, setSessionEvents } from './session.js';
 import { localHttpBoundary } from './local-http-boundary.js';
 import { localUiFile } from './local-ui-files.js';
 import { matchesSessionToken, onSessionTokenChange } from './local-session-auth.js';
@@ -178,6 +178,7 @@ export function createAppServer(config: AppServerConfig): AppServer {
     },
 
     async stop(): Promise<void> {
+      await closeSession();
       unsubscribeToken?.(); unsubscribeToken = undefined;
       for (const ws of wsClients.keys()) ws.terminate();
       wsClients.clear();

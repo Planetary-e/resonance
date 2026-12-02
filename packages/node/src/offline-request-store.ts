@@ -5,9 +5,11 @@ import {
   createOfflineDiscoveryDepositV1,
   createOfflineDiscoveryRequestV1,
   decryptOfflineDiscoveryEnvelopeV1,
+  didToPublicKey,
   encodeBase64,
   encryptOfflineDiscoveryRequestV1,
   generateSigningKeyPair,
+  offlineDiscoveryAdmissionBindingV1,
   parseLeasedIndexOperationV1,
   parseOfflineDiscoveryAckV1,
   parseOfflineDiscoveryDepositV1,
@@ -15,6 +17,8 @@ import {
   serializeOfflineDiscoveryAckV1,
   serializeOfflineDiscoveryDepositV1,
   verifyLeasedIndexV1,
+  verifyAdmissionCapabilityV2,
+  verifyOfflineDiscoveryAckForDepositV1,
   verifyOfflineDiscoveryAckV1,
   verifyOfflineDiscoveryReceiptForDepositV1,
   verifyOfflineDiscoveryReceiptV1,
@@ -27,7 +31,8 @@ import {
   type OfflineDiscoveryReplicaReceiptV1,
   type OfflineDiscoveryRequestV1,
 } from '@resonance/core';
-import { randomBytes } from 'node:crypto';
+import { normalizeAdmissionRelay } from '@resonance/core/admission-policy';
+import { createHash, randomBytes } from 'node:crypto';
 import { openEncryptedLocalState } from './encrypted-local-state.js';
 
 const MAX_OUTBOX_ENTRIES = 64;
@@ -42,10 +47,36 @@ export type OfflineRequestDeliveryState =
   | 'acknowledged'
   | 'expired';
 
+export interface OfflineRequestDestinationV1 {
+  relayId: string;
+  relayUrl: string;
+}
+
+export interface OfflineRequestAdmissionReservationV1 extends OfflineRequestDestinationV1 {
+  depositDigest: string;
+  requestBinding: string;
+  admissionDigest: string;
+  admission: AdmissionCapabilityV2;
+}
+
+export interface OfflineRequestAdmissionReservationInputV1 extends OfflineRequestDestinationV1 {
+  depositBytes: string;
+  deposit: OfflineDiscoveryDepositV1;
+  depositDigest: string;
+  requestBinding: string;
+}
+
+export type OfflineRequestAdmissionReserverV1 = (
+  input: OfflineRequestAdmissionReservationInputV1,
+) => AdmissionCapabilityV2 | undefined;
+
 export interface OfflineRequestGenerationStateV1 {
   generationId: string;
   depositBytes: string;
-  admission: AdmissionCapabilityV2;
+  indexBytes?: string;
+  destinations: OfflineRequestDestinationV1[];
+  admission: AdmissionCapabilityV2 | null;
+  reservations: OfflineRequestAdmissionReservationV1[];
   receipts: OfflineDiscoveryReplicaReceiptV1[];
   ackBytes: string | null;
 }
@@ -66,6 +97,7 @@ export interface OfflineInboxStateV1 {
   requestId: string;
   requestBytes: string;
   committedAt: number;
+  sourceRelays?: OfflineRequestDestinationV1[];
 }
 
 export interface OfflineMailboxGenerationStateV1 {
@@ -86,11 +118,42 @@ export interface OfflineRequestLocalStateV1 {
   withdrawnLeases: string[];
 }
 
+export type OfflineRequestCreateOptionsV1 = {
+  index: LeasedIndexV1;
+  requestNonce: Uint8Array;
+  payload: string;
+  replyCapability: string;
+  createdAt: number;
+  expiresAt: number;
+} & ({
+  admission: AdmissionCapabilityV2;
+  selectedRelayIds: readonly string[];
+  destinations?: never;
+  reserveAdmission?: never;
+} | {
+  admission?: never;
+  selectedRelayIds?: never;
+  destinations: readonly OfflineRequestDestinationV1[];
+  reserveAdmission: OfflineRequestAdmissionReserverV1;
+});
+
+export type OfflineRequestRedepositOptionsV1 = {
+  requestId: string;
+  index: LeasedIndexV1;
+} & ({
+  admission: AdmissionCapabilityV2;
+  reserveAdmission?: never;
+} | {
+  admission?: never;
+  reserveAdmission: OfflineRequestAdmissionReserverV1;
+});
+
 export interface OfflineRequestDepositResultV1 {
   requestId: string;
   generationId: string;
   depositBytes: string;
-  admission: AdmissionCapabilityV2;
+  admission: AdmissionCapabilityV2 | null;
+  reservations: OfflineRequestAdmissionReservationV1[];
   transportId: string;
 }
 
@@ -115,9 +178,20 @@ export class OfflineRequestStore {
     this.snapshot = snapshot;
     this.now = now;
     const state = snapshot.read();
-    const reopened = state.outbox.map(entry => entry.state === 'sending'
-      ? { ...entry, state: 'outcome-unknown' as const, activeGenerationId: null }
-      : entry);
+    const reopened = state.outbox.map(entry => {
+      const generations = entry.generations.map(generation => {
+        const reservations = Array.isArray(generation.reservations) ? generation.reservations : [];
+        const destinations = Array.isArray(generation.destinations) ? generation.destinations : [];
+        return reservations === generation.reservations && destinations === generation.destinations
+          ? generation
+          : { ...generation, reservations, destinations };
+      });
+      const generationsChanged = generations.some((generation, index) => generation !== entry.generations[index]);
+      if (entry.state === 'sending') {
+        return { ...entry, generations, state: 'outcome-unknown' as const, activeGenerationId: null };
+      }
+      return generationsChanged ? { ...entry, generations } : entry;
+    });
     if (reopened.some((entry, index) => entry !== state.outbox[index])) {
       snapshot.write({ ...state, outbox: reopened });
     }
@@ -171,23 +245,18 @@ export class OfflineRequestStore {
     this.snapshot.write({ ...state, generations: [...state.generations, generation] });
   }
 
-  createDeposit(options: {
-    index: LeasedIndexV1;
-    requestNonce: Uint8Array;
-    payload: string;
-    replyCapability: string;
-    createdAt: number;
-    expiresAt: number;
-    admission: AdmissionCapabilityV2;
-    selectedRelayIds: readonly string[];
-  }): OfflineRequestDepositResultV1 {
+  createDeposit(options: OfflineRequestCreateOptionsV1): OfflineRequestDepositResultV1 {
     this.ensureOpen();
     if (this.now() < options.createdAt || this.now() >= options.expiresAt) {
       throw new Error('Offline request is not currently valid');
     }
-    if (!verifyLeasedIndexV1(options.index) || options.selectedRelayIds.length < 1
-      || options.selectedRelayIds.length > 5
-      || new Set(options.selectedRelayIds).size !== options.selectedRelayIds.length) {
+    const destinations = options.destinations ? normalizeDestinations(options.destinations) : [];
+    const selectedRelayIds = destinations.length > 0
+      ? destinations.map(destination => destination.relayId)
+      : [...(options.selectedRelayIds ?? [])];
+    if (!verifyLeasedIndexV1(options.index) || selectedRelayIds.length < 1
+      || selectedRelayIds.length > 5
+      || new Set(selectedRelayIds).size !== selectedRelayIds.length) {
       throw new Error('Invalid offline outbox input');
     }
     const sender = generateSigningKeyPair();
@@ -207,7 +276,10 @@ export class OfflineRequestStore {
     const generation: OfflineRequestGenerationStateV1 = {
       generationId: request.generationId,
       depositBytes,
-      admission: structuredClone(options.admission),
+      indexBytes: serializeLeasedIndexOperationV1(options.index),
+      destinations,
+      admission: options.admission === undefined ? null : structuredClone(options.admission),
+      reservations: [],
       receipts: [],
       ackBytes: null,
     };
@@ -217,25 +289,17 @@ export class OfflineRequestStore {
       senderSecretKey: bytesToString(sender.secretKey),
       originalRequestBytes: JSON.stringify(request),
       generations: [generation],
-      selectedRelayIds: [...options.selectedRelayIds],
+      selectedRelayIds,
       state: 'held',
       activeGenerationId: null,
     };
     this.snapshot.write({ ...state, outbox: [...state.outbox, entry] });
-    return {
-      requestId: request.requestId,
-      generationId: request.generationId,
-      depositBytes,
-      admission: structuredClone(options.admission),
-      transportId: randomBytes(16).toString('base64url'),
-    };
+    return options.reserveAdmission
+      ? this.resumeReservations(request.requestId, request.generationId, options.reserveAdmission)
+      : depositResult(request.requestId, generation);
   }
 
-  redeposit(options: {
-    requestId: string;
-    index: LeasedIndexV1;
-    admission: AdmissionCapabilityV2;
-  }): OfflineRequestDepositResultV1 {
+  redeposit(options: OfflineRequestRedepositOptionsV1): OfflineRequestDepositResultV1 {
     this.ensureOpen();
     const state = this.snapshot.read();
     const entry = this.findOutbox(state, options.requestId);
@@ -263,10 +327,17 @@ export class OfflineRequestStore {
       previousEnvelopeId: previousDeposit.envelopeId,
     }, options.index, sender);
     if (request.requestId !== entry.requestId) throw new Error('Refreshed request changed logical identity');
+    const depositBytes = encryptedDeposit(request, sender);
+    if (options.reserveAdmission && previous.reservations.length !== previous.destinations.length) {
+      throw new Error('Previous generation reservations are incomplete');
+    }
     const generation: OfflineRequestGenerationStateV1 = {
       generationId: request.generationId,
-      depositBytes: encryptedDeposit(request, sender),
-      admission: structuredClone(options.admission),
+      depositBytes,
+      indexBytes: serializeLeasedIndexOperationV1(options.index),
+      destinations: structuredClone(previous.destinations),
+      admission: options.admission === undefined ? null : structuredClone(options.admission),
+      reservations: [],
       receipts: [],
       ackBytes: null,
     };
@@ -279,13 +350,51 @@ export class OfflineRequestStore {
         activeGenerationId: null,
       } : item),
     });
-    return {
-      requestId: request.requestId,
-      generationId: request.generationId,
-      depositBytes: generation.depositBytes,
-      admission: structuredClone(options.admission),
-      transportId: randomBytes(16).toString('base64url'),
-    };
+    return options.reserveAdmission
+      ? this.resumeReservations(request.requestId, request.generationId, options.reserveAdmission)
+      : depositResult(request.requestId, generation);
+  }
+
+  resumeReservations(
+    requestId: string,
+    generationId: string,
+    reserveAdmission: OfflineRequestAdmissionReserverV1,
+  ): OfflineRequestDepositResultV1 {
+    this.ensureOpen();
+    while (true) {
+      const state = this.snapshot.read();
+      const entry = this.findOutbox(state, requestId);
+      const generation = entry.generations.find(item => item.generationId === generationId);
+      if (!generation) throw new Error('Offline request reservation plan not found');
+      if (entry.state === 'expired'
+        || this.now() >= parseOfflineDiscoveryDepositV1(generation.depositBytes).expiresAt) {
+        throw new Error('Offline request expired');
+      }
+      if (generation.admission !== null
+        || generation.destinations.length !== entry.selectedRelayIds.length) {
+        throw new Error('Offline request reservation plan not found');
+      }
+      if (generation.reservations.length === generation.destinations.length) {
+        return depositResult(requestId, generation);
+      }
+      const destination = generation.destinations[generation.reservations.length];
+      const reservation = reserveDestination(generation.depositBytes, destination, reserveAdmission);
+      const latest = this.snapshot.read();
+      const latestEntry = this.findOutbox(latest, requestId);
+      const latestGeneration = latestEntry.generations.find(item => item.generationId === generationId)!;
+      if (latestGeneration.reservations.length !== generation.reservations.length) {
+        throw new Error('Offline request reservations changed during recovery');
+      }
+      this.snapshot.write({
+        ...latest,
+        outbox: latest.outbox.map(item => item.requestId === requestId ? {
+          ...item,
+          generations: item.generations.map(candidate => candidate.generationId === generationId
+            ? { ...candidate, reservations: [...candidate.reservations, reservation] }
+            : candidate),
+        } : item),
+      });
+    }
   }
 
   retry(requestId: string, generationId?: string): OfflineRequestDepositResultV1 {
@@ -299,9 +408,29 @@ export class OfflineRequestStore {
       requestId,
       generationId: generation.generationId,
       depositBytes: generation.depositBytes,
-      admission: structuredClone(generation.admission),
+      admission: generation.admission === null ? null : structuredClone(generation.admission),
+      reservations: structuredClone(generation.reservations),
       transportId: randomBytes(16).toString('base64url'),
     };
+  }
+
+  reservationFor(
+    requestId: string,
+    generationId: string,
+    relayId: string,
+    relayUrl: string,
+  ): OfflineRequestAdmissionReservationV1 {
+    this.ensureOpen();
+    const entry = this.findOutbox(this.snapshot.read(), requestId);
+    const generation = entry.generations.find(item => item.generationId === generationId);
+    const normalizedUrl = normalizeAdmissionRelay(relayUrl);
+    const reservation = generation?.reservations.find(item => (
+      item.relayId === relayId && item.relayUrl === normalizedUrl
+    ));
+    if (!generation || !reservation || !isReservation(reservation, generation.depositBytes)) {
+      throw new Error('Exact destination reservation not found');
+    }
+    return structuredClone(reservation);
   }
 
   beginSend(requestId: string, generationId: string): OfflineRequestDepositResultV1 {
@@ -310,6 +439,9 @@ export class OfflineRequestStore {
     const entry = this.findOutbox(state, requestId);
     const generation = entry.generations.find(item => item.generationId === generationId);
     if (!generation || generation.ackBytes) throw new Error('Offline request generation cannot be sent');
+    if (generation.admission === null && generation.reservations.length !== generation.destinations.length) {
+      throw new Error('Offline request reservations are incomplete');
+    }
     if (this.now() >= parseOfflineDiscoveryDepositV1(generation.depositBytes).expiresAt) {
       throw new Error('Offline request expired');
     }
@@ -364,12 +496,24 @@ export class OfflineRequestStore {
     return nextState;
   }
 
-  receiveMany(raw: readonly string[], now: number): OfflineRequestReceiveResultV1[] {
+  receiveMany(
+    raw: readonly string[],
+    now: number,
+    sources?: Readonly<Record<string, OfflineRequestDestinationV1 | readonly OfflineRequestDestinationV1[]>>,
+  ): OfflineRequestReceiveResultV1[] {
     this.ensureOpen();
-    return Array.from(new Set(raw)).sort().map(bytes => this.receive(bytes, now));
+    return Array.from(new Set(raw)).sort().map(bytes => {
+      const source = sources?.[bytes];
+      const candidates: readonly (OfflineRequestDestinationV1 | undefined)[] = Array.isArray(source)
+        ? source.length ? source : [undefined]
+        : [source as OfflineRequestDestinationV1 | undefined];
+      let result: OfflineRequestReceiveResultV1 | undefined;
+      for (const candidate of candidates) result = this.receive(bytes, now, candidate);
+      return result!;
+    });
   }
 
-  receive(raw: string, now: number): OfflineRequestReceiveResultV1 {
+  receive(raw: string, now: number, source?: OfflineRequestDestinationV1): OfflineRequestReceiveResultV1 {
     this.ensureOpen();
     const deposit = parseOfflineDiscoveryDepositV1(raw);
     const state = this.snapshot.read();
@@ -385,18 +529,32 @@ export class OfflineRequestStore {
     if (now >= request.expiresAt || request.generationId !== retained.generationId
       || request.publicationId !== index.publicationId
       || request.clientLeaseId !== index.clientLeaseId) throw new Error('Expired or mismatched offline request');
+    const verifiedSource = source ? normalizeDestinations([source])[0] : undefined;
     const ackId = createOfflineDiscoveryAckIdV1(request);
     const existingAck = state.pendingAcks.find(bytes => parseOfflineDiscoveryAckV1(bytes).ackId === ackId);
-    const duplicate = state.inbox.some(item => item.clientLeaseId === request.clientLeaseId
+    const existing = state.inbox.find(item => item.clientLeaseId === request.clientLeaseId
       && item.requestId === request.requestId);
+    const duplicate = existing !== undefined;
+    const sourceRelays = [...(existing?.sourceRelays ?? [])];
+    if (verifiedSource && !sourceRelays.some(item => item.relayId === verifiedSource.relayId
+      && item.relayUrl === verifiedSource.relayUrl)) {
+      if (sourceRelays.length >= 5) throw new Error('Offline request source capacity reached');
+      sourceRelays.push(verifiedSource);
+    }
     if (!duplicate) {
       const committed: OfflineInboxStateV1 = {
         clientLeaseId: request.clientLeaseId,
         requestId: request.requestId,
         requestBytes: JSON.stringify(request),
         committedAt: now,
+        ...(sourceRelays.length ? { sourceRelays } : {}),
       };
       this.snapshot.write({ ...state, inbox: [...state.inbox, committed] });
+    } else if (sourceRelays.length !== (existing.sourceRelays?.length ?? 0)) {
+      this.snapshot.write({
+        ...state,
+        inbox: state.inbox.map(item => item === existing ? { ...item, sourceRelays } : item),
+      });
     }
     if (existingAck) return { status: duplicate ? 'duplicate' : 'committed', request, ackBytes: existingAck };
     const afterInbox = this.snapshot.read();
@@ -420,6 +578,12 @@ export class OfflineRequestStore {
     const generation = entry.generations.find(item => item.generationId === ack.generationId);
     if (!generation) throw new Error('ACK generation not found');
     const deposit = parseOfflineDiscoveryDepositV1(generation.depositBytes);
+    if (!generation.indexBytes) throw new Error('ACK requires the retained signed leased index');
+    const indexOperation = parseLeasedIndexOperationV1(generation.indexBytes);
+    if (indexOperation.kind !== 'leased-discovery-index'
+      || !verifyOfflineDiscoveryAckForDepositV1(ack, deposit, indexOperation)) {
+      throw new Error('ACK does not verify against the retained index and exact deposit');
+    }
     if (ack.envelopeId !== deposit.envelopeId || ack.requestExpiresAt !== deposit.expiresAt) {
       throw new Error('ACK does not match the exact deposit');
     }
@@ -506,9 +670,92 @@ export class OfflineRequestStore {
   }
 }
 
+function depositResult(
+  requestId: string,
+  generation: OfflineRequestGenerationStateV1,
+): OfflineRequestDepositResultV1 {
+  return {
+    requestId,
+    generationId: generation.generationId,
+    depositBytes: generation.depositBytes,
+    admission: generation.admission === null ? null : structuredClone(generation.admission),
+    reservations: structuredClone(generation.reservations),
+    transportId: randomBytes(16).toString('base64url'),
+  };
+}
+
 function encryptedDeposit(request: OfflineDiscoveryRequestV1, sender: ReturnType<typeof generateSigningKeyPair>): string {
   const envelope = encryptOfflineDiscoveryRequestV1(request);
   return serializeOfflineDiscoveryDepositV1(createOfflineDiscoveryDepositV1(envelope, request, sender));
+}
+
+function normalizeDestinations(
+  destinations: readonly OfflineRequestDestinationV1[],
+): OfflineRequestDestinationV1[] {
+  const normalized = destinations.map(destination => ({
+    relayId: destination.relayId,
+    relayUrl: normalizeAdmissionRelay(destination.relayUrl),
+  }));
+  if (new Set(normalized.map(destination => destination.relayUrl)).size !== normalized.length
+    || normalized.some(destination => didToPublicKey(destination.relayId).length !== 32)) {
+    throw new Error('Invalid offline reservation destination');
+  }
+  return normalized;
+}
+
+function reserveDestination(
+  depositBytes: string,
+  destination: OfflineRequestDestinationV1,
+  reserve: OfflineRequestAdmissionReserverV1,
+): OfflineRequestAdmissionReservationV1 {
+  const deposit = parseOfflineDiscoveryDepositV1(depositBytes);
+  const digest = depositDigest(depositBytes);
+  const requestBinding = offlineDiscoveryAdmissionBindingV1(deposit);
+  const admission = reserve({
+    ...destination,
+    depositBytes,
+    deposit: structuredClone(deposit),
+    depositDigest: digest,
+    requestBinding,
+  });
+  if (!admission || !verifyAdmissionCapabilityV2(admission)) {
+    throw new Error('Exact destination admission reservation required');
+  }
+  const retained = structuredClone(admission);
+  return {
+    ...destination,
+    depositDigest: digest,
+    requestBinding,
+    admissionDigest: admissionDigest(retained),
+    admission: retained,
+  };
+}
+
+function depositDigest(depositBytes: string): string {
+  return `sha256:${createHash('sha256').update(depositBytes).digest('hex')}`;
+}
+
+function admissionDigest(admission: AdmissionCapabilityV2): string {
+  return `sha256:${createHash('sha256').update(JSON.stringify(admission)).digest('hex')}`;
+}
+
+function isReservation(value: unknown, depositBytes: string): value is OfflineRequestAdmissionReservationV1 {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const reservation = value as OfflineRequestAdmissionReservationV1;
+  if (Object.keys(reservation).sort().join(',')
+    !== 'admission,admissionDigest,depositDigest,relayId,relayUrl,requestBinding') return false;
+  try {
+    return didToPublicKey(reservation.relayId).length === 32
+      && normalizeAdmissionRelay(reservation.relayUrl) === reservation.relayUrl
+      && reservation.depositDigest === depositDigest(depositBytes)
+      && reservation.requestBinding === offlineDiscoveryAdmissionBindingV1(
+        parseOfflineDiscoveryDepositV1(depositBytes),
+      )
+      && verifyAdmissionCapabilityV2(reservation.admission)
+      && reservation.admissionDigest === admissionDigest(reservation.admission);
+  } catch {
+    return false;
+  }
 }
 
 function generationIdOf(index: LeasedIndexV1): string {
@@ -552,6 +799,23 @@ function decodeBytes(value: string): Uint8Array {
   return Uint8Array.from(Buffer.from(value, 'base64url'));
 }
 
+function indexForDeposit(raw: string, deposit: OfflineDiscoveryDepositV1): LeasedIndexV1 | undefined {
+  try {
+    const operation = parseLeasedIndexOperationV1(raw);
+    if (operation.kind !== 'leased-discovery-index'
+      || serializeLeasedIndexOperationV1(operation) !== raw
+      || !verifyLeasedIndexV1(operation)
+      || createLeasedIndexGenerationIdV1(operation) !== deposit.generationId
+      || operation.clientLeaseId !== deposit.clientLeaseId
+      || operation.publicationId !== deposit.publicationId
+      || operation.mailbox.id !== deposit.mailboxId
+      || operation.mailbox.encryptionKey !== deposit.envelope.mailboxEncryptionKey) return undefined;
+    return operation;
+  } catch {
+    return undefined;
+  }
+}
+
 function isLocalState(value: unknown): value is OfflineRequestLocalStateV1 {
   if (!value || typeof value !== 'object' || Array.isArray(value)
     || Object.keys(value).sort().join(',') !== 'generations,inbox,outbox,pendingAcks,version,withdrawnLeases') return false;
@@ -574,18 +838,48 @@ function isLocalState(value: unknown): value is OfflineRequestLocalStateV1 {
       const generations = new Set<string>();
       for (const generation of entry.generations) {
         const deposit = parseOfflineDiscoveryDepositV1(generation.depositBytes);
+        const reservations = generation.reservations ?? [];
+        const destinations = generation.destinations ?? [];
+        const reserved = generation.admission === null;
+        const retainedIndex = generation.indexBytes === undefined
+          ? undefined
+          : indexForDeposit(generation.indexBytes, deposit);
+        const ack = generation.ackBytes === null ? undefined : parseOfflineDiscoveryAckV1(generation.ackBytes);
         if (generations.has(generation.generationId) || deposit.generationId !== generation.generationId
           || deposit.requestId !== entry.requestId || !Array.isArray(generation.receipts)
           || generation.receipts.length > 5
           || !generation.receipts.every(receipt => verifyOfflineDiscoveryReceiptForDepositV1(receipt, deposit))
-          || (generation.ackBytes !== null && !verifyOfflineDiscoveryAckV1(parseOfflineDiscoveryAckV1(generation.ackBytes)))) return false;
+          || (generation.indexBytes !== undefined && !retainedIndex)
+          || (ack && (retainedIndex
+            ? !verifyOfflineDiscoveryAckForDepositV1(ack, deposit, retainedIndex)
+            : !verifyOfflineDiscoveryAckV1(ack)))
+          || (!reserved && !verifyAdmissionCapabilityV2(generation.admission))
+          || !Array.isArray(reservations) || !Array.isArray(destinations)
+          || (reserved
+            ? destinations.length !== entry.selectedRelayIds.length
+              || reservations.length > destinations.length
+            : destinations.length !== 0 || reservations.length !== 0)
+          || new Set(destinations.map(destination => destination.relayUrl)).size !== destinations.length
+          || !destinations.every((destination, index) => (
+            destination.relayId === entry.selectedRelayIds[index]
+            && normalizeAdmissionRelay(destination.relayUrl) === destination.relayUrl
+            && didToPublicKey(destination.relayId).length === 32
+          ))
+          || !reservations.every((reservation, index) => isReservation(reservation, generation.depositBytes)
+            && reservation.relayId === destinations[index]?.relayId
+            && reservation.relayUrl === destinations[index]?.relayUrl)) return false;
         generations.add(generation.generationId);
       }
     }
     const inboxKeys = new Set<string>();
     for (const item of state.inbox) {
       const key = `${item.clientLeaseId}\n${item.requestId}`;
-      if (inboxKeys.has(key) || parseOriginalRequest(item.requestBytes).requestId !== item.requestId) return false;
+      const sources = item.sourceRelays ?? [];
+      if (inboxKeys.has(key) || parseOriginalRequest(item.requestBytes).requestId !== item.requestId
+        || !Array.isArray(sources) || sources.length > 5
+        || new Set(sources.map(source => `${source.relayId}\n${source.relayUrl}`)).size !== sources.length
+        || !sources.every(source => didToPublicKey(source.relayId).length === 32
+          && normalizeAdmissionRelay(source.relayUrl) === source.relayUrl)) return false;
       inboxKeys.add(key);
     }
     for (const generation of state.generations) {

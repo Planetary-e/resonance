@@ -11,6 +11,7 @@ import {
   createLeasedIndexGenerationIdV1,
   createLeasedIndexV1,
   createLeasedIndexWithdrawalV1,
+  createOfflineAckFetchRequestV1,
   createOfflineDiscoveryAckV1,
   createOfflineDiscoveryDepositV1,
   createOfflineDiscoveryRequestV1,
@@ -25,6 +26,7 @@ import {
   serializeOfflineDiscoveryAckV1,
   serializeOfflineDiscoveryDepositV1,
   verifyLeasedIndexWithdrawalV1,
+  verifyOfflineAckFetchRequestV1,
   verifyOfflineDiscoveryReceiptForDepositV1,
   OFFLINE_DISCOVERY_FIXED_RESERVE_BYTES,
   OFFLINE_DISCOVERY_REQUEST_RESERVE_BYTES,
@@ -239,6 +241,60 @@ describe('generation drain and observed-remove ACKs', () => {
     expect(env.store.deposit(third.raw, ADMISSION, NOW + 2_000).status).toBe('stored');
     expect(env.store.acknowledge(serializeOfflineDiscoveryAckV1(oldAck), NOW + 2_000).status).toBe('duplicate');
     expect(env.store.fetch(env.indexes[0].mailbox.id, NOW + 2_000).sort()).toEqual([second.raw, third.raw].sort());
+  });
+
+  it('returns an exact stored ACK only for the signed logical request and generation', () => {
+    const env = environment();
+    const first = depositFor(env.indexes[0], env.sender, env.input);
+    const second = depositFor(env.indexes[1], env.sender, env.input, first);
+    const third = depositFor(env.indexes[2], env.sender, env.input, second);
+    const other = depositFor(env.indexes[0], env.sender, {
+      ...env.input,
+      requestNonce: new Uint8Array(16).fill(8),
+    });
+    env.store.deposit(first.raw, ADMISSION, NOW);
+    env.setCurrent(env.indexes[1]);
+    env.store.deposit(second.raw, ADMISSION, NOW + 1_000);
+    env.setCurrent(env.indexes[2]);
+    expect(env.store.deposit(third.raw, ADMISSION, NOW + 2_000).status).toBe('drain_required');
+
+    const input = {
+      offlineRequestId: first.request.requestId,
+      clientLeaseId: first.request.clientLeaseId,
+      generationId: first.request.generationId,
+      createdAt: NOW + 2_000,
+      expiresAt: NOW + 30_000,
+    };
+    const fetch = createOfflineAckFetchRequestV1(input, env.sender);
+    expect(env.store.fetchAck(fetch, NOW + 2_000)).toEqual({ status: 'pending' });
+    expect(env.store.fetchAck(createOfflineAckFetchRequestV1({
+      ...input,
+      offlineRequestId: other.request.requestId,
+    }, env.sender), NOW + 2_000)).toEqual({ status: 'not_found' });
+    expect(env.store.fetchAck(createOfflineAckFetchRequestV1({
+      ...input,
+      generationId: third.request.generationId,
+    }, env.sender), NOW + 2_000)).toEqual({ status: 'not_found' });
+    expect(env.store.fetchAck(createOfflineAckFetchRequestV1(
+      input,
+      generateSigningKeyPair(),
+    ), NOW + 2_000)).toEqual({ status: 'not_found' });
+    const forged = { ...fetch, generationId: second.request.generationId };
+    expect(verifyOfflineAckFetchRequestV1(forged)).toBe(false);
+    expect(env.store.fetchAck(forged, NOW + 2_000)).toEqual({ status: 'not_found' });
+
+    const oldAck = createOfflineDiscoveryAckV1(first.request, env.indexes[0], env.keys, NOW + 2_000);
+    const ackBytes = serializeOfflineDiscoveryAckV1(oldAck);
+    expect(env.store.acknowledge(ackBytes, NOW + 2_000).status).toBe('acknowledged');
+    expect(env.store.fetchAck(fetch, NOW + 2_000)).toEqual({ status: 'acknowledged', ackBytes });
+    expect(env.store.fetchAck(createOfflineAckFetchRequestV1({
+      ...input,
+      generationId: second.request.generationId,
+    }, env.sender), NOW + 2_000)).toEqual({ status: 'pending' });
+
+    const reopened = new MailboxGenerationStore(env.options);
+    expect(reopened.fetchAck(fetch, NOW + 2_000)).toEqual({ status: 'acknowledged', ackBytes });
+    expect(reopened.deposit(third.raw, ADMISSION, NOW + 2_000).status).toBe('stored');
   });
 
   it('retains changed ciphertext as a bounded conflict after ACK without resurrection', () => {

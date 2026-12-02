@@ -5,12 +5,14 @@ import { createHash, randomBytes } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   createClientHeldRepairRequestV1,
+  createContentDeliveryAckV1,
   createContentPollRequestV1,
   createLeasedIndexGenerationIdV1,
   createLeasedIndexLookupRequestV1,
   createLeasedIndexSearchRequestV1,
   createLeasedIndexV1,
   createLeasedIndexWithdrawalV1,
+  createOfflineAckFetchRequestV1,
   createOfflineDiscoveryDepositV1,
   createOfflineDiscoveryRequestV1,
   createOfflineFetchRequestV1,
@@ -180,10 +182,14 @@ function contentStores(directory: string) {
 async function sendOnline(
   network: ReturnType<typeof client>,
   operationBytes: string,
+  receive: () => Promise<void>,
 ): Promise<void> {
+  const receiving = receive();
+  receiving.catch(() => {});
   for (let attempt = 0; attempt < 50; attempt++) {
     try {
-      await network.sendContentOperation(operationBytes);
+      expect((await network.sendContentOperation(operationBytes)).status).toBe('ok');
+      await receiving;
       return;
     } catch (error) {
       if (!(error instanceof Error) || !error.message.includes('counterparty_offline')) throw error;
@@ -214,8 +220,17 @@ async function deliverContent(
     expiresAt: Date.now() + 30_000,
   }, channel.ownerRelationship));
   await new Promise(resolve => setTimeout(resolve, 30));
-  await sendOnline(network, requestOperation);
-  owner.receiveRequest(await ownerPoll, Date.now());
+  await sendOnline(network, requestOperation, async () => {
+    const rawRequest = await ownerPoll;
+    owner.receiveRequest(rawRequest, Date.now());
+    const requestDeliveryAck = createContentDeliveryAckV1({
+      operationBytes: rawRequest,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 30_000,
+    }, channel.ownerRelationship);
+    expect((await network.acknowledgeContentOperation(requestDeliveryAck)).status).toBe('ok');
+    expect((await network.acknowledgeContentOperation(requestDeliveryAck)).status).toBe('ok');
+  });
   const grant = owner.grantRequest({
     requestId,
     createdAt,
@@ -229,9 +244,18 @@ async function deliverContent(
     expiresAt: Date.now() + 30_000,
   }, channel.requesterRelationship));
   await new Promise(resolve => setTimeout(resolve, 30));
-  await sendOnline(network, responseOperation);
-  const response = requester.receiveResponse(await requesterPoll, Date.now());
-  return response.originalBytes;
+  let response: ReturnType<ContentGrantStore['receiveResponse']> | undefined;
+  await sendOnline(network, responseOperation, async () => {
+    const rawResponse = await requesterPoll;
+    response = requester.receiveResponse(rawResponse, Date.now());
+    expect((await network.acknowledgeContentOperation(createContentDeliveryAckV1({
+      operationBytes: rawResponse,
+      createdAt: Date.now(),
+      expiresAt: createdAt + 30_000,
+    }, channel.requesterRelationship))).status).toBe('ok');
+  });
+  owner.markResponseSent(grant.grantId!);
+  return response?.originalBytes;
 }
 
 function changedOfflineDeposit(sender: OfflineRequestStore, index: LeasedIndexV1): string {
@@ -277,6 +301,131 @@ afterEach(async () => {
 });
 
 describe('live client-held discovery integration', () => {
+  it('retrieves a sender-signed exact generation ACK and persists it locally', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'resonance-client-held-ack-fetch-'));
+    directories.push(directory);
+    const running = await relay(join(directory, 'relay'));
+    const network = client(running.endpoint);
+    const keys = generateLeasedIndexKeyMaterialV1();
+    const index = fixedLiveIndex(keys, Date.now() - 1_000, Date.now() + DAY);
+    expect((await network.submitLeasedIndexOperation(JSON.stringify(index))).status).toBe('ok');
+    const sender = open(OfflineRequestStore.open({
+      path: join(directory, 'sender.json'), encryptionKey: randomBytes(32),
+    }));
+    const recipient = open(OfflineRequestStore.open({
+      path: join(directory, 'recipient.json'), encryptionKey: randomBytes(32),
+    }));
+    recipient.retainGeneration(index, keys);
+    const value = sender.createDeposit({
+      index, requestNonce: new Uint8Array(16).fill(11), payload: 'signed ACK retrieval',
+      replyCapability: 'reply-capability', createdAt: Date.now() - 1_000, expiresAt: Date.now() + 60_000,
+      admission: ADMISSION_FOR_LOCAL,
+      selectedRelayIds: [running.server.getRelayDescriptor()!.relayId],
+    });
+    expect((await network.depositOfflineDiscovery(value.depositBytes)).status).toBe('stored');
+
+    const entry = sender.listOutbox()[0];
+    const secretKey = Uint8Array.from(Buffer.from(entry.senderSecretKey, 'base64url'));
+    const senderKeys = { publicKey: secretKey.slice(32), secretKey };
+    const input = {
+      offlineRequestId: value.requestId,
+      clientLeaseId: index.clientLeaseId,
+      generationId: value.generationId,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 30_000,
+    };
+    const request = createOfflineAckFetchRequestV1(input, senderKeys);
+    expect(await network.fetchOfflineDiscoveryAck(request)).toEqual({ status: 'pending' });
+    expect(await network.fetchOfflineDiscoveryAck(createOfflineAckFetchRequestV1({
+      ...input,
+      offlineRequestId: `oreq_${'W'.repeat(43)}`,
+    }, senderKeys))).toEqual({ status: 'not_found' });
+    expect(await network.fetchOfflineDiscoveryAck(createOfflineAckFetchRequestV1({
+      ...input,
+      generationId: `gen_${'G'.repeat(43)}`,
+    }, senderKeys))).toEqual({ status: 'not_found' });
+    await expect(network.fetchOfflineDiscoveryAck({
+      ...request,
+      generationId: `gen_${'F'.repeat(43)}`,
+    })).rejects.toThrow();
+
+    const unadmitted = createRelayClient({ relayUrl: running.endpoint });
+    clients.push(unadmitted);
+    await expect(unadmitted.fetchOfflineDiscoveryAck(
+      createOfflineAckFetchRequestV1(input, senderKeys),
+    )).rejects.toThrow('admission_required');
+
+    const deposits = await network.fetchOfflineDiscovery(createOfflineFetchRequestV1({
+      index, createdAt: Date.now(), expiresAt: Date.now() + 30_000,
+    }, keys));
+    const received = recipient.receive(deposits[0], Date.now());
+    expect((await network.acknowledgeOfflineDiscovery(received.ackBytes)).status).toBe('ok');
+    const retrieved = await network.fetchOfflineDiscoveryAck(
+      createOfflineAckFetchRequestV1(input, senderKeys),
+    );
+    expect(retrieved).toEqual({ status: 'acknowledged', ackBytes: received.ackBytes });
+    if (retrieved.status !== 'acknowledged') throw new Error('Expected stored ACK');
+    sender.recordGenerationAck(value.requestId, retrieved.ackBytes);
+    expect(sender.listOutbox()[0].state).toBe('acknowledged');
+    expect(sender.listOutbox()[0].generations[0].ackBytes).toBe(received.ackBytes);
+  }, 30_000);
+
+  it('releases online sender success only for the genuine post-commit operation ACK', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'resonance-client-held-content-ack-'));
+    directories.push(directory);
+    const running = await relay(join(directory, 'relay'));
+    const network = client(running.endpoint);
+    const ownerKeys = generateLeasedIndexKeyMaterialV1();
+    const requesterKeys = generateLeasedIndexKeyMaterialV1();
+    const content = contentStores(directory);
+    const channel = contentChannels(ownerKeys, requesterKeys, content.owner, content.requester);
+    const index = fixedLiveIndex(ownerKeys, Date.now() - 1_000, Date.now() + DAY);
+    const requestId = content.requester.createRequest({
+      channelId: channel.channelId,
+      index,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 60_000,
+    });
+    const operationBytes = content.requester.prepareRequest(requestId).operationBytes;
+    const otherRequestId = content.requester.createRequest({
+      channelId: channel.channelId,
+      index,
+      createdAt: Date.now() + 1,
+      expiresAt: Date.now() + 60_000,
+    });
+    const otherOperation = content.requester.prepareRequest(otherRequestId).operationBytes;
+    const ownerPoll = network.pollContent(createContentPollRequestV1({
+      channelId: channel.channelId,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 30_000,
+    }, channel.ownerRelationship));
+    await new Promise(resolve => setTimeout(resolve, 30));
+    let senderSettled = false;
+    const send = network.sendContentOperation(operationBytes);
+    void send.then(() => { senderSettled = true; }, () => { senderSettled = true; });
+    const raw = await ownerPoll;
+    const genuineAck = createContentDeliveryAckV1({
+      operationBytes: raw,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 30_000,
+    }, channel.ownerRelationship);
+    const wrongOperationAck = createContentDeliveryAckV1({
+      operationBytes: otherOperation,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 30_000,
+    }, channel.ownerRelationship);
+    await expect(network.acknowledgeContentOperation(wrongOperationAck)).rejects.toThrow('unknown_operation');
+    await expect(network.acknowledgeContentOperation({
+      ...genuineAck,
+      channelId: `chn_${'F'.repeat(43)}`,
+    })).rejects.toThrow();
+    expect(senderSettled).toBe(false);
+    expect(content.owner.receiveRequest(raw, Date.now()).status).toBe('received');
+    expect((await network.acknowledgeContentOperation(genuineAck)).status).toBe('ok');
+    expect((await send).status).toBe('ok');
+    expect(senderSettled).toBe(true);
+  }, 30_000);
+
   it('composes real publish/search/repair/restart, queued mailbox, ACK, and online content operations', async () => {
     const base = Date.now();
     const directory = mkdtempSync(join(tmpdir(), 'resonance-client-held-live-'));

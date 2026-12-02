@@ -282,4 +282,301 @@ describe('durable pending content operations', () => {
     expect(disk).not.toContain('exact original revision one');
     expect(disk).not.toContain(Buffer.from(env.owner.signingKeyPair.secretKey).toString('base64'));
   });
+
+  it('marks an interrupted request send uncertain and retries only the exact ciphertext', () => {
+    const env = fixture();
+    const requestId = request(env, env.index1);
+    const prepared = env.requesterStore.prepareRequest(requestId);
+    env.requesterStore.markRequestOutcomeUnknown(requestId);
+    env.requesterStore.markRequestOutcomeUnknown(requestId);
+
+    expect(env.requesterStore.requestState(requestId)).toBe('outcome-unknown');
+    expect(env.requesterStore.listPendingOperations()).toEqual([{
+      kind: 'request',
+      requestId,
+      channelId: env.requesterContext.channelId,
+      state: 'outcome-unknown',
+      expiresAt: NOW + DAY,
+      operationBytes: prepared.operationBytes,
+    }]);
+    const replay = env.requesterStore.prepareRequest(requestId);
+    expect(replay.operationBytes).toBe(prepared.operationBytes);
+    expect(env.ownerStore.receiveRequest(replay.operationBytes, NOW + 2).status).toBe('received');
+    expect(env.ownerStore.receiveRequest(replay.operationBytes, NOW + 2).status).toBe('duplicate');
+    env.requesterStore.markRequestSent(requestId);
+    expect(env.requesterStore.listPendingOperations()).toEqual([]);
+    expect(() => env.requesterStore.markRequestOutcomeUnknown(requestId)).toThrow('No in-flight');
+  });
+
+  it('marks an interrupted response send uncertain without duplicating its logical effect', () => {
+    const env = fixture();
+    const requestId = request(env, env.index1);
+    const outbound = env.requesterStore.prepareRequest(requestId);
+    env.ownerStore.receiveRequest(outbound.operationBytes, NOW + 2);
+    const granted = grantCurrent(env, requestId);
+    const prepared = env.ownerStore.prepareResponse(granted.grantId!);
+    env.ownerStore.markResponseOutcomeUnknown(granted.grantId!);
+    env.ownerStore.markResponseOutcomeUnknown(granted.grantId!);
+
+    expect(env.ownerStore.grantState(granted.grantId!)).toBe('outcome-unknown');
+    expect(env.ownerStore.listPendingOperations()).toEqual([{
+      kind: 'response',
+      grantId: granted.grantId,
+      requestId,
+      channelId: env.ownerContext.channelId,
+      state: 'outcome-unknown',
+      expiresAt: NOW + 3_600_000,
+      operationBytes: prepared.operationBytes,
+    }]);
+    const replay = env.ownerStore.prepareResponse(granted.grantId!);
+    expect(replay.operationBytes).toBe(prepared.operationBytes);
+    expect(env.requesterStore.receiveResponse(replay.operationBytes, NOW + 4).status).toBe('received');
+    expect(env.requesterStore.receiveResponse(replay.operationBytes, NOW + 4).status).toBe('duplicate');
+    env.ownerStore.markResponseSent(granted.grantId!);
+    expect(env.ownerStore.grantState(granted.grantId!)).toBe('used');
+    expect(env.ownerStore.listPendingOperations()).toEqual([]);
+    expect(() => env.ownerStore.markResponseOutcomeUnknown(granted.grantId!)).toThrow('No in-flight');
+  });
+});
+
+describe('restart-safe content enumeration and denial', () => {
+  it('resumes from immutable summaries and exact pending operations without caller-held IDs', () => {
+    const env = fixture();
+    const requestId = request(env, env.index1);
+    const outbound = env.requesterStore.prepareRequest(requestId);
+    env.ownerStore.receiveRequest(outbound.operationBytes, NOW + 2);
+    const granted = grantCurrent(env, requestId);
+    const response = env.ownerStore.prepareResponse(granted.grantId!);
+
+    const channels = env.requesterStore.listChannels();
+    expect(channels).toEqual([{
+      channelId: env.requesterContext.channelId,
+      localPublicationId: env.requester.publicationId,
+      partnerPublicationId: env.owner.publicationId,
+      consentActive: true,
+    }]);
+    expect(env.requesterStore.listRequests()).toEqual([expect.objectContaining({
+      requestId,
+      channelId: env.requesterContext.channelId,
+      direction: 'outbound',
+      state: 'sending',
+      publicationId: env.owner.publicationId,
+      generationId: createLeasedIndexGenerationIdV1(env.index1),
+      responseReceived: false,
+    })]);
+    expect(env.ownerStore.listRequests()).toEqual([expect.objectContaining({
+      requestId,
+      direction: 'inbound',
+      state: 'held',
+    })]);
+    expect(env.ownerStore.listGrants()).toEqual([expect.objectContaining({
+      grantId: granted.grantId,
+      requestId,
+      channelId: env.ownerContext.channelId,
+      state: 'sending',
+      responsePrepared: true,
+    })]);
+    expect(env.requesterStore.listPendingOperations()[0]?.operationBytes).toBe(outbound.operationBytes);
+    expect(env.ownerStore.listPendingOperations()[0]?.operationBytes).toBe(response.operationBytes);
+    expect(Object.isFrozen(channels)).toBe(true);
+    expect(Object.isFrozen(channels[0])).toBe(true);
+    expect(Object.isFrozen(env.ownerStore.listGrants()[0])).toBe(true);
+    expect(Object.isFrozen(env.ownerStore.listPendingOperations())).toBe(true);
+    const mutableChannel = channels[0] as { channelId: string };
+    expect(() => { mutableChannel.channelId = 'changed'; }).toThrow(TypeError);
+    expect(env.requesterStore.listChannels()[0]?.channelId).toBe(env.requesterContext.channelId);
+
+    env.requesterStore.close();
+    env.ownerStore.close();
+    const requester = open(ContentGrantStore.open({
+      path: join(env.directory, 'requester.json'),
+      encryptionKey: env.requesterKey,
+      now: env.now,
+    }));
+    const owner = open(ContentGrantStore.open({
+      path: join(env.directory, 'owner.json'),
+      encryptionKey: env.ownerKey,
+      now: env.now,
+    }));
+    const pendingRequest = requester.listPendingOperations()[0];
+    expect(pendingRequest).toMatchObject({ kind: 'request', state: 'outcome-unknown' });
+    if (pendingRequest?.kind !== 'request') throw new Error('Missing resumed request');
+    expect(owner.receiveRequest(pendingRequest.operationBytes, NOW + 2).status).toBe('duplicate');
+    expect(requester.prepareRequest(pendingRequest.requestId).operationBytes).toBe(outbound.operationBytes);
+
+    const resumedGrant = owner.listGrants()[0];
+    const pendingResponse = owner.listPendingOperations()[0];
+    expect(resumedGrant).toMatchObject({ requestId: pendingRequest.requestId, state: 'outcome-unknown' });
+    expect(pendingResponse).toMatchObject({ kind: 'response', state: 'outcome-unknown' });
+    if (!resumedGrant || pendingResponse?.kind !== 'response') throw new Error('Missing resumed response');
+    expect(owner.prepareResponse(resumedGrant.grantId).operationBytes).toBe(response.operationBytes);
+    expect(requester.receiveResponse(pendingResponse.operationBytes, NOW + 4).status).toBe('received');
+    expect(new TextDecoder().decode(requester.receivedContent(pendingRequest.requestId)))
+      .toBe('exact original revision one');
+    owner.markResponseSent(resumedGrant.grantId);
+    expect(owner.listPendingOperations()).toEqual([]);
+  });
+
+  it('persists explicit inbound denial and refuses every later grant', () => {
+    const env = fixture();
+    const requestId = request(env, env.index1);
+    const outbound = env.requesterStore.prepareRequest(requestId);
+    env.ownerStore.receiveRequest(outbound.operationBytes, NOW + 2);
+    env.ownerStore.denyRequest(requestId);
+    env.ownerStore.denyRequest(requestId);
+    expect(env.ownerStore.requestState(requestId)).toBe('denied');
+    expect(() => grantCurrent(env, requestId)).toThrow('denied');
+    env.ownerStore.close();
+
+    const reopened = open(ContentGrantStore.open({
+      path: join(env.directory, 'owner.json'),
+      encryptionKey: env.ownerKey,
+      now: env.now,
+    }));
+    const denied = reopened.listRequests().find(item => item.direction === 'inbound');
+    expect(denied).toMatchObject({ requestId, state: 'denied' });
+    expect(() => reopened.grantRequest({
+      requestId: denied!.requestId,
+      createdAt: NOW + 2,
+      expiresAt: NOW + 3_600_000,
+    })).toThrow('denied');
+    expect(reopened.listGrants()).toEqual([]);
+    expect(reopened.listPendingOperations()).toEqual([]);
+  });
+
+  it('rejects denial while a relay retains an unresolved response and preserves delivery evidence', () => {
+    const env = fixture();
+    const requestId = request(env, env.index1);
+    const outbound = env.requesterStore.prepareRequest(requestId);
+    env.ownerStore.receiveRequest(outbound.operationBytes, NOW + 2);
+    const granted = grantCurrent(env, requestId);
+    const relayRetained = env.ownerStore.prepareResponse(granted.grantId!).operationBytes;
+
+    expect(() => env.ownerStore.denyRequest(requestId)).toThrow('unresolved');
+    expect(env.ownerStore.requestState(requestId)).toBe('held');
+    expect(env.ownerStore.grantState(granted.grantId!)).toBe('sending');
+    expect(env.ownerStore.listPendingOperations()[0]?.operationBytes).toBe(relayRetained);
+    env.ownerStore.markResponseOutcomeUnknown(granted.grantId!);
+    env.ownerStore.close();
+
+    const reopened = open(ContentGrantStore.open({
+      path: join(env.directory, 'owner.json'),
+      encryptionKey: env.ownerKey,
+      now: env.now,
+    }));
+    expect(reopened.requestState(requestId)).toBe('held');
+    expect(reopened.grantState(granted.grantId!)).toBe('outcome-unknown');
+    expect(reopened.listPendingOperations()[0]?.operationBytes).toBe(relayRetained);
+    expect(() => reopened.denyRequest(requestId)).toThrow('unresolved');
+    expect(reopened.prepareResponse(granted.grantId!).operationBytes).toBe(relayRetained);
+
+    expect(env.requesterStore.receiveResponse(relayRetained, NOW + 4).status).toBe('received');
+    reopened.markResponseSent(granted.grantId!);
+    expect(reopened.grantState(granted.grantId!)).toBe('used');
+    expect(() => reopened.denyRequest(requestId)).toThrow('fulfilled');
+    expect(new TextDecoder().decode(env.requesterStore.receivedContent(requestId)))
+      .toBe('exact original revision one');
+  });
+
+  it('fences response replay while consent is closed and retains exact evidence across restart', () => {
+    const env = fixture();
+    const requestId = request(env, env.index1);
+    const outbound = env.requesterStore.prepareRequest(requestId);
+    env.ownerStore.receiveRequest(outbound.operationBytes, NOW + 2);
+    const granted = grantCurrent(env, requestId);
+    const prepared = env.ownerStore.prepareResponse(granted.grantId!).operationBytes;
+    env.ownerStore.setConsent(env.ownerContext.channelId, false);
+
+    expect(env.ownerStore.listPendingOperations()).toEqual([]);
+    expect(() => env.ownerStore.prepareResponse(granted.grantId!)).toThrow('consent');
+    env.ownerStore.close();
+
+    const reopened = open(ContentGrantStore.open({
+      path: join(env.directory, 'owner.json'),
+      encryptionKey: env.ownerKey,
+      now: env.now,
+    }));
+    expect(reopened.listChannels()[0]?.consentActive).toBe(false);
+    expect(reopened.grantState(granted.grantId!)).toBe('outcome-unknown');
+    expect(reopened.listGrants()[0]).toMatchObject({ responsePrepared: true, state: 'outcome-unknown' });
+    expect(reopened.listPendingOperations()).toEqual([]);
+    expect(() => reopened.prepareResponse(granted.grantId!)).toThrow('consent');
+
+    reopened.setConsent(env.ownerContext.channelId, true);
+    expect(reopened.listPendingOperations()).toEqual([expect.objectContaining({
+      kind: 'response',
+      grantId: granted.grantId,
+      state: 'outcome-unknown',
+      operationBytes: prepared,
+    })]);
+    expect(reopened.prepareResponse(granted.grantId!).operationBytes).toBe(prepared);
+    expect(env.requesterStore.receiveResponse(prepared, NOW + 4).status).toBe('received');
+    reopened.markResponseSent(granted.grantId!);
+    env.requesterStore.setConsent(env.requesterContext.channelId, false);
+    expect(new TextDecoder().decode(env.requesterStore.receivedContent(requestId)))
+      .toBe('exact original revision one');
+  });
+
+  it.each(['prepared', 'outcome-unknown'] as const)(
+    'fences expired %s responses and permits terminal denial only after expiry',
+    responseState => {
+      const env = fixture();
+      const requestId = request(env, env.index1);
+      const outbound = env.requesterStore.prepareRequest(requestId);
+      env.ownerStore.receiveRequest(outbound.operationBytes, NOW + 2);
+      const granted = grantCurrent(env, requestId);
+      const prepared = env.ownerStore.prepareResponse(granted.grantId!).operationBytes;
+      if (responseState === 'outcome-unknown') env.ownerStore.markResponseOutcomeUnknown(granted.grantId!);
+
+      expect(() => env.ownerStore.denyRequest(requestId)).toThrow('unresolved');
+      expect(env.ownerStore.prepareResponse(granted.grantId!).operationBytes).toBe(prepared);
+      expect(env.ownerStore.listPendingOperations()).toEqual([expect.objectContaining({
+        kind: 'response',
+        grantId: granted.grantId,
+        state: responseState === 'prepared' ? 'sending' : 'outcome-unknown',
+        operationBytes: prepared,
+      })]);
+
+      env.setNow(NOW + 3_600_000);
+      expect(env.ownerStore.listPendingOperations()).toEqual([]);
+      expect(() => env.ownerStore.prepareResponse(granted.grantId!)).toThrow('expired');
+      env.ownerStore.denyRequest(requestId);
+      expect(env.ownerStore.requestState(requestId)).toBe('denied');
+      expect(env.ownerStore.grantState(granted.grantId!)).toBe('denied');
+      expect(env.ownerStore.listPendingOperations()).toEqual([]);
+      env.ownerStore.close();
+
+      const reopened = open(ContentGrantStore.open({
+        path: join(env.directory, 'owner.json'),
+        encryptionKey: env.ownerKey,
+        now: env.now,
+      }));
+      expect(reopened.requestState(requestId)).toBe('denied');
+      expect(reopened.grantState(granted.grantId!)).toBe('denied');
+      expect(reopened.listPendingOperations()).toEqual([]);
+      expect(() => reopened.prepareResponse(granted.grantId!)).toThrow('denied');
+    },
+  );
+
+  it('fences an expired retained request without discarding its evidence', () => {
+    const env = fixture();
+    const requestId = request(env, env.index1);
+    const prepared = env.requesterStore.prepareRequest(requestId).operationBytes;
+    expect(env.requesterStore.prepareRequest(requestId).operationBytes).toBe(prepared);
+    expect(env.requesterStore.listPendingOperations()[0]?.operationBytes).toBe(prepared);
+
+    env.setNow(NOW + DAY);
+    expect(env.requesterStore.listPendingOperations()).toEqual([]);
+    expect(() => env.requesterStore.prepareRequest(requestId)).toThrow('expired');
+    env.requesterStore.close();
+
+    const reopened = open(ContentGrantStore.open({
+      path: join(env.directory, 'requester.json'),
+      encryptionKey: env.requesterKey,
+      now: env.now,
+    }));
+    expect(reopened.requestState(requestId)).toBe('outcome-unknown');
+    expect(reopened.listPendingOperations()).toEqual([]);
+    expect(() => reopened.prepareRequest(requestId)).toThrow('expired');
+  });
 });

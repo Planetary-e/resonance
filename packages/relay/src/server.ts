@@ -184,12 +184,14 @@ import {
 import {
   CLIENT_HELD_RESPONSE_MESSAGE_TYPE,
   CLIENT_HELD_REPAIR_FRAME_TYPE,
+  CONTENT_ACK_FRAME_TYPE,
   CONTENT_POLL_FRAME_TYPE,
   CONTENT_SEND_FRAME_TYPE,
   LEASED_INDEX_LOOKUP_FRAME_TYPE,
   LEASED_INDEX_OPERATION_FRAME_TYPE,
   LEASED_INDEX_SEARCH_FRAME_TYPE,
   OFFLINE_ACK_FRAME_TYPE,
+  OFFLINE_ACK_FETCH_FRAME_TYPE,
   OFFLINE_DEPOSIT_FRAME_TYPE,
   OFFLINE_FETCH_FRAME_TYPE,
   OFFLINE_SYNC_FRAME_TYPE,
@@ -654,6 +656,20 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     expiresAt: number;
     deliver(raw: string): void;
     timer: ReturnType<typeof setTimeout>;
+  }>();
+  const contentDeliveries = new Map<string, {
+    channelId: string;
+    relationshipId: string;
+    sequence: number;
+    digest: string;
+    operationBytes: string | null;
+    expiresAt: number;
+    acknowledged: boolean;
+    timer?: ReturnType<typeof setTimeout>;
+    sender?: {
+      socket: WebSocket;
+      finish(status: 'ok' | 'error', message: string): void;
+    };
   }>();
   const replicaStorageLedger = new ReplicaStorageLedger();
   const trafficMeter = cfg.resourceMeter ?? new RelayTrafficMeter(cfg.persistDir);
@@ -3541,7 +3557,16 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         if (operation.kind === 'leased-discovery-index' && !isLeasedIndexActiveV1(operation, now)) {
           sendOperationAck(ws, operation.publicationId, 'error', 'expired'); return;
         }
-        if (!await authorizeAdmission(
+        const exactReplay = operation.kind === 'leased-discovery-index'
+          ? leasedIndexes.getExactBytes(
+            operation.publicationId,
+            createLeasedIndexGenerationIdV1(operation),
+          ) === frame.operationBytes
+          : leasedIndexes.getExactBytes(operation.publicationId) === frame.operationBytes;
+        if (!exactReplay && cfg.acceptNewWork?.(Buffer.byteLength(frame.operationBytes)) === false) {
+          sendOperationAck(ws, operation.publicationId, 'error', 'owner_limited'); return;
+        }
+        if (!exactReplay && !await authorizeAdmission(
           ws, operation.publicationId, frame.admission, 'publication-write', operation, now,
         )) return;
         if (!rateLimiter.check(`transport:${ip}`, 'publish')) {
@@ -3593,6 +3618,11 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       if (frame.type === OFFLINE_DEPOSIT_FRAME_TYPE) {
         const deposit = parseOfflineDiscoveryDepositV1(frame.depositBytes);
         let result = generationMailbox.preflightDeposit(frame.depositBytes, now);
+        if ((result.status === 'admission_required' || result.status === 'conflicting_request')
+          && cfg.acceptNewWork?.(Buffer.byteLength(frame.depositBytes)) === false) {
+          respondClientHeld(deposit.requestId, { kind: 'offline-deposit', status: 'owner_limited' });
+          return;
+        }
         if (result.status === 'admission_required') {
           if (!await authorizeAdmission(
             ws, deposit.requestId, frame.admission, 'mailbox-deposit', deposit, now,
@@ -3621,6 +3651,22 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         if (!await authorizeAdmission(ws, request.requestId, frame.admission, 'mailbox-fetch', request, now)) return;
         respondClientHeld(request.requestId, {
           kind: 'offline-fetch', depositBytes: generationMailbox.fetch(request.mailboxId, now),
+        });
+        return;
+      }
+      if (frame.type === OFFLINE_ACK_FETCH_FRAME_TYPE) {
+        const request = frame.request;
+        if (now < request.createdAt || now >= request.expiresAt) {
+          sendOperationAck(ws, request.requestId, 'error', 'expired'); return;
+        }
+        if (!await authorizeAdmission(ws, request.requestId, frame.admission, 'mailbox-fetch', request, now)) return;
+        if (!rateLimiter.check(`transport:${ip}`, 'search')) {
+          sendOperationAck(ws, request.requestId, 'error', 'rate_limited'); return;
+        }
+        const result = generationMailbox.fetchAck(request, now);
+        respondClientHeld(request.requestId, {
+          kind: 'offline-ack-fetch', status: result.status,
+          ...(result.status === 'acknowledged' ? { ackBytes: result.ackBytes } : {}),
         });
         return;
       }
@@ -3674,6 +3720,14 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           sendOperationAck(ws, request.pollId, 'error', 'expired'); return;
         }
         if (!await authorizeAdmission(ws, request.pollId, frame.admission, 'mailbox-fetch', request, now)) return;
+        const retained = Array.from(contentDeliveries.values()).filter(candidate => (
+          !candidate.acknowledged && candidate.operationBytes !== null
+          && candidate.channelId === request.channelId && candidate.relationshipId === request.relationshipId
+        )).sort((a, b) => a.sequence - b.sequence)[0];
+        if (retained?.operationBytes) {
+          respondClientHeld(request.pollId, { kind: 'content', operationBytes: retained.operationBytes });
+          return;
+        }
         if (pendingContentPolls.size >= 256 && !pendingContentPolls.has(request.pollId)) {
           sendOperationAck(ws, request.pollId, 'error', 'online_capacity'); return;
         }
@@ -3700,25 +3754,102 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         });
         return;
       }
+      if (frame.type === CONTENT_ACK_FRAME_TYPE) {
+        const request = frame.request;
+        if (now < request.createdAt || now >= request.expiresAt) {
+          sendOperationAck(ws, request.ackId, 'error', 'expired'); return;
+        }
+        const delivery = contentDeliveries.get(request.operationId);
+        if (!delivery || delivery.channelId !== request.channelId
+          || delivery.relationshipId !== request.relationshipId) {
+          sendOperationAck(ws, request.ackId, 'error', 'unknown_operation'); return;
+        }
+        if (delivery.acknowledged) {
+          sendOperationAck(ws, request.ackId, 'ok', 'duplicate_delivery'); return;
+        }
+        delivery.acknowledged = true;
+        delivery.operationBytes = null;
+        const sender = delivery.sender;
+        delivery.sender = undefined;
+        if (sender?.socket.readyState === WebSocket.OPEN) sender.finish('ok', 'delivered_online');
+        sendOperationAck(ws, request.ackId, 'ok', 'acknowledged');
+        return;
+      }
       if (frame.type === CONTENT_SEND_FRAME_TYPE) {
         const operation = parseContentChannelOperationV2(frame.operationBytes);
         if (now < operation.createdAt || now >= operation.expiresAt) {
           sendOperationAck(ws, operation.channelId, 'error', 'expired'); return;
         }
-        if (!await authorizeAdmission(
+        const digest = createHash('sha256').update(frame.operationBytes).digest('base64url');
+        let delivery = contentDeliveries.get(operation.messageId);
+        if (delivery?.acknowledged) {
+          if (delivery.digest !== digest) sendOperationAck(ws, operation.channelId, 'error', 'conflicting_operation');
+          else sendOperationAck(ws, operation.channelId, 'ok', 'delivered_online');
+          return;
+        }
+        if (delivery && delivery.digest !== digest) {
+          sendOperationAck(ws, operation.channelId, 'error', 'conflicting_operation'); return;
+        }
+        if (!delivery && cfg.acceptNewWork?.(Buffer.byteLength(frame.operationBytes)) === false) {
+          sendOperationAck(ws, operation.channelId, 'error', 'owner_limited'); return;
+        }
+        if (!delivery && !await authorizeAdmission(
           ws, operation.channelId, frame.admission, 'mailbox-deposit', operation, now,
         )) return;
+        if (delivery?.sender?.socket.readyState === WebSocket.OPEN) {
+          sendOperationAck(ws, operation.channelId, 'error', 'operation_inflight'); return;
+        }
         const pending = Array.from(pendingContentPolls.values()).find(candidate => (
           candidate.channelId === operation.channelId
           && candidate.relationshipId === operation.recipientRelationshipId
         ));
-        if (!pending) {
+        if (!delivery && !pending) {
           sendOperationAck(ws, operation.channelId, 'error', 'counterparty_offline'); return;
         }
-        clearTimeout(pending.timer);
-        pendingContentPolls.delete(pending.pollId);
-        pending.deliver(frame.operationBytes);
-        sendOperationAck(ws, operation.channelId, 'ok', 'forwarded_online');
+        if (!delivery) {
+          if (contentDeliveries.size >= 256) {
+            const reclaimable = Array.from(contentDeliveries.entries()).find(([, candidate]) => (
+              candidate.acknowledged || candidate.expiresAt <= now
+            ));
+            if (reclaimable) {
+              if (reclaimable[1].timer) clearTimeout(reclaimable[1].timer);
+              contentDeliveries.delete(reclaimable[0]);
+            } else {
+              sendOperationAck(ws, operation.channelId, 'error', 'online_capacity'); return;
+            }
+          }
+          contentDeliveries.set(operation.messageId, {
+            channelId: operation.channelId,
+            relationshipId: operation.recipientRelationshipId,
+            sequence: operation.sequence,
+            digest,
+            operationBytes: frame.operationBytes,
+            expiresAt: operation.expiresAt,
+            acknowledged: false,
+          });
+          delivery = contentDeliveries.get(operation.messageId)!;
+          const created = delivery;
+          created.timer = setTimeout(() => {
+            contentDeliveries.delete(operation.messageId);
+            const sender = created.sender;
+            created.sender = undefined;
+            if (sender?.socket.readyState === WebSocket.OPEN) sender.finish('error', 'delivery_expired');
+          }, operation.expiresAt - now);
+        }
+        const retained = delivery!;
+        retained.sender = {
+          socket: ws,
+          finish(status, message) { sendOperationAck(ws, operation.channelId, status, message); },
+        };
+        ws.once('close', () => {
+          if (retained.sender?.socket === ws) retained.sender = undefined;
+        });
+        if (pending && retained.operationBytes) {
+          clearTimeout(pending.timer);
+          pendingContentPolls.delete(pending.pollId);
+          pending.deliver(retained.operationBytes);
+        }
+        return;
       }
     }
 
@@ -3746,8 +3877,9 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       try { frameCandidate = JSON.parse(raw); } catch { /* handled by v1 parser below */ }
       if (isObject(frameCandidate) && new Set<string>([
         LEASED_INDEX_OPERATION_FRAME_TYPE, LEASED_INDEX_LOOKUP_FRAME_TYPE, LEASED_INDEX_SEARCH_FRAME_TYPE,
-        OFFLINE_DEPOSIT_FRAME_TYPE, OFFLINE_FETCH_FRAME_TYPE, OFFLINE_ACK_FRAME_TYPE,
+        OFFLINE_DEPOSIT_FRAME_TYPE, OFFLINE_FETCH_FRAME_TYPE, OFFLINE_ACK_FRAME_TYPE, OFFLINE_ACK_FETCH_FRAME_TYPE,
         CLIENT_HELD_REPAIR_FRAME_TYPE, OFFLINE_SYNC_FRAME_TYPE, CONTENT_SEND_FRAME_TYPE, CONTENT_POLL_FRAME_TYPE,
+        CONTENT_ACK_FRAME_TYPE,
       ]).has(String(frameCandidate.type))) {
         clearTimeout(authTimeout);
         try { await handleClientHeld(parseClientHeldFrameV1(raw)); }
@@ -3845,8 +3977,10 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
               OFFLINE_DEPOSIT_FRAME_TYPE,
               OFFLINE_FETCH_FRAME_TYPE,
               OFFLINE_ACK_FRAME_TYPE,
+              OFFLINE_ACK_FETCH_FRAME_TYPE,
               CONTENT_SEND_FRAME_TYPE,
               CONTENT_POLL_FRAME_TYPE,
+              CONTENT_ACK_FRAME_TYPE,
             ]).has(operation.type as string)) throw new Error('Unsupported private operation');
             privateReply = {
               responseKey: opened.responseKey,
@@ -4698,6 +4832,10 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         for (const controller of privateForwardControllers) controller.abort();
         for (const pending of pendingContentPolls.values()) clearTimeout(pending.timer);
         pendingContentPolls.clear();
+        for (const delivery of contentDeliveries.values()) {
+          if (delivery.timer) clearTimeout(delivery.timer);
+        }
+        contentDeliveries.clear();
         if (publicationExpiryTimer) clearTimeout(publicationExpiryTimer);
         if (cleanupTimer) clearInterval(cleanupTimer);
         if (resourceCheckpointTimer) clearInterval(resourceCheckpointTimer);

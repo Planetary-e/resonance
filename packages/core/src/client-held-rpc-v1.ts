@@ -33,10 +33,12 @@ export const LEASED_INDEX_SEARCH_FRAME_TYPE = 'leased_index_search' as const;
 export const OFFLINE_DEPOSIT_FRAME_TYPE = 'offline_discovery_deposit' as const;
 export const OFFLINE_FETCH_FRAME_TYPE = 'offline_discovery_fetch' as const;
 export const OFFLINE_ACK_FRAME_TYPE = 'offline_discovery_ack' as const;
+export const OFFLINE_ACK_FETCH_FRAME_TYPE = 'offline_discovery_ack_fetch' as const;
 export const CLIENT_HELD_REPAIR_FRAME_TYPE = 'client_held_repair' as const;
 export const OFFLINE_SYNC_FRAME_TYPE = 'offline_discovery_sync' as const;
 export const CONTENT_SEND_FRAME_TYPE = 'content_operation_send' as const;
 export const CONTENT_POLL_FRAME_TYPE = 'content_operation_poll' as const;
+export const CONTENT_ACK_FRAME_TYPE = 'content_operation_ack' as const;
 
 export interface LeasedIndexOperationFrameV1 {
   type: typeof LEASED_INDEX_OPERATION_FRAME_TYPE;
@@ -85,10 +87,36 @@ export interface OfflineFetchRequestV1 {
   signature: string;
 }
 
+export interface OfflineAckFetchRequestV1 {
+  version: 1;
+  kind: 'offline-discovery-ack-fetch';
+  requestId: string;
+  offlineRequestId: string;
+  clientLeaseId: string;
+  generationId: string;
+  senderRequestKey: string;
+  createdAt: number;
+  expiresAt: number;
+  signature: string;
+}
+
 export interface ContentPollRequestV1 {
   version: 1;
   kind: 'content-operation-poll';
   pollId: string;
+  channelId: string;
+  relationshipId: string;
+  relationshipKey: string;
+  createdAt: number;
+  expiresAt: number;
+  signature: string;
+}
+
+export interface ContentDeliveryAckV1 {
+  version: 1;
+  kind: 'content-delivery-ack';
+  ackId: string;
+  operationId: string;
   channelId: string;
   relationshipId: string;
   relationshipKey: string;
@@ -129,16 +157,19 @@ export type ClientHeldFrameV1 =
   | { type: typeof OFFLINE_DEPOSIT_FRAME_TYPE; depositBytes: string; admission?: AdmissionCapabilityV2 }
   | { type: typeof OFFLINE_FETCH_FRAME_TYPE; request: OfflineFetchRequestV1; admission?: AdmissionCapabilityV2 }
   | { type: typeof OFFLINE_ACK_FRAME_TYPE; ackBytes: string }
+  | { type: typeof OFFLINE_ACK_FETCH_FRAME_TYPE; request: OfflineAckFetchRequestV1; admission?: AdmissionCapabilityV2 }
   | { type: typeof CLIENT_HELD_REPAIR_FRAME_TYPE; request: ClientHeldRepairRequestV1 }
   | { type: typeof OFFLINE_SYNC_FRAME_TYPE; request: OfflineSyncRequestV1 }
   | { type: typeof CONTENT_SEND_FRAME_TYPE; operationBytes: string; admission?: AdmissionCapabilityV2 }
-  | { type: typeof CONTENT_POLL_FRAME_TYPE; request: ContentPollRequestV1; admission?: AdmissionCapabilityV2 };
+  | { type: typeof CONTENT_POLL_FRAME_TYPE; request: ContentPollRequestV1; admission?: AdmissionCapabilityV2 }
+  | { type: typeof CONTENT_ACK_FRAME_TYPE; request: ContentDeliveryAckV1 };
 
 export type ClientHeldResponsePayloadV1 =
   | { requestId: string; kind: 'lookup'; operationBytes: string | null }
   | { requestId: string; kind: 'search'; operationBytes: string[] }
   | { requestId: string; kind: 'offline-fetch'; depositBytes: string[] }
   | { requestId: string; kind: 'offline-deposit'; status: string; receipt?: unknown }
+  | { requestId: string; kind: 'offline-ack-fetch'; status: 'acknowledged' | 'pending' | 'not_found'; ackBytes?: string }
   | { requestId: string; kind: 'sync'; events: OfflineDiscoverySyncEventV1[]; nextCursor: number }
   | { requestId: string; kind: 'content'; operationBytes: string };
 
@@ -269,6 +300,42 @@ export function verifyOfflineFetchRequestV1(value: unknown): value is OfflineFet
     && verifySignedBody(body, signature, body.publicationKey);
 }
 
+export function createOfflineAckFetchRequestV1(input: {
+  offlineRequestId: string;
+  clientLeaseId: string;
+  generationId: string;
+  createdAt: number;
+  expiresAt: number;
+}, keys: SigningKeyPair): OfflineAckFetchRequestV1 {
+  const body = {
+    version: 1 as const,
+    kind: 'offline-discovery-ack-fetch' as const,
+    requestId: requestId(),
+    offlineRequestId: input.offlineRequestId,
+    clientLeaseId: input.clientLeaseId,
+    generationId: input.generationId,
+    senderRequestKey: encodeBase64(keys.publicKey),
+    createdAt: input.createdAt,
+    expiresAt: input.expiresAt,
+  };
+  const request = signBody(body, keys);
+  if (!verifyOfflineAckFetchRequestV1(request)) throw new Error('Invalid offline ACK fetch input');
+  return request;
+}
+
+export function verifyOfflineAckFetchRequestV1(value: unknown): value is OfflineAckFetchRequestV1 {
+  if (!isObject(value) || !hasOnlyKeys(value, [
+    'clientLeaseId', 'createdAt', 'expiresAt', 'generationId', 'kind', 'offlineRequestId',
+    'requestId', 'senderRequestKey', 'signature', 'version',
+  ])) return false;
+  const { signature, ...body } = value;
+  return isBase64(signature, 64) && body.version === 1 && body.kind === 'offline-discovery-ack-fetch'
+    && isOpaque(body.requestId, 'rpc') && isOpaque(body.offlineRequestId, 'oreq')
+    && isOpaque(body.clientLeaseId, 'lease') && isOpaque(body.generationId, 'gen')
+    && isBase64(body.senderRequestKey, 32) && validTimes(body)
+    && verifySignedBody(body, signature, body.senderRequestKey);
+}
+
 export function createContentPollRequestV1(input: {
   channelId: string;
   createdAt: number;
@@ -297,6 +364,44 @@ export function verifyContentPollRequestV1(value: unknown): value is ContentPoll
   const { signature, ...body } = value;
   return isBase64(signature, 64) && body.version === 1 && body.kind === 'content-operation-poll'
     && isOpaque(body.pollId, 'rpc') && isOpaque(body.channelId, 'chn')
+    && isOpaque(body.relationshipId, 'rel') && isBase64(body.relationshipKey, 32)
+    && body.relationshipId === idFromKey('rel', body.relationshipKey) && validTimes(body)
+    && verifySignedBody(body, signature, body.relationshipKey);
+}
+
+export function createContentDeliveryAckV1(input: {
+  operationBytes: string;
+  createdAt: number;
+  expiresAt: number;
+}, keys: RelationshipKeyMaterial): ContentDeliveryAckV1 {
+  const operation = parseContentChannelOperationV2(input.operationBytes);
+  if (keys.relationshipId !== operation.recipientRelationshipId || input.expiresAt > operation.expiresAt) {
+    throw new Error('Invalid content delivery ACK input');
+  }
+  const body = {
+    version: 1 as const,
+    kind: 'content-delivery-ack' as const,
+    ackId: requestId(),
+    operationId: operation.messageId,
+    channelId: operation.channelId,
+    relationshipId: keys.relationshipId,
+    relationshipKey: encodeBase64(keys.signingKeyPair.publicKey),
+    createdAt: input.createdAt,
+    expiresAt: input.expiresAt,
+  };
+  const request = signBody(body, keys.signingKeyPair);
+  if (!verifyContentDeliveryAckV1(request)) throw new Error('Invalid content delivery ACK');
+  return request;
+}
+
+export function verifyContentDeliveryAckV1(value: unknown): value is ContentDeliveryAckV1 {
+  if (!isObject(value) || !hasOnlyKeys(value, [
+    'ackId', 'channelId', 'createdAt', 'expiresAt', 'kind', 'operationId', 'relationshipId',
+    'relationshipKey', 'signature', 'version',
+  ])) return false;
+  const { signature, ...body } = value;
+  return isBase64(signature, 64) && body.version === 1 && body.kind === 'content-delivery-ack'
+    && isOpaque(body.ackId, 'rpc') && isOpaque(body.operationId, 'msg') && isOpaque(body.channelId, 'chn')
     && isOpaque(body.relationshipId, 'rel') && isBase64(body.relationshipKey, 32)
     && body.relationshipId === idFromKey('rel', body.relationshipKey) && validTimes(body)
     && verifySignedBody(body, signature, body.relationshipKey);
@@ -433,6 +538,12 @@ export function parseClientHeldFrameV1(raw: string): ClientHeldFrameV1 {
       if (!hasOnlyKeys(value, ['ackBytes', 'type']) || typeof value.ackBytes !== 'string') throw new Error('Invalid offline ACK');
       parseOfflineDiscoveryAckV1(value.ackBytes);
       return { type: value.type, ackBytes: value.ackBytes };
+    case OFFLINE_ACK_FETCH_FRAME_TYPE:
+      if (!hasOnlyKeys(value, ['request', 'type', ...('admission' in value ? ['admission'] : [])])
+        || !verifyOfflineAckFetchRequestV1(value.request)
+        || (value.admission && !verifyAdmissionCapabilityV2(value.admission))) throw new Error('Invalid offline ACK fetch');
+      return { type: value.type, request: value.request,
+        ...(value.admission ? { admission: value.admission as AdmissionCapabilityV2 } : {}) };
     case CLIENT_HELD_REPAIR_FRAME_TYPE:
       if (!hasOnlyKeys(value, ['request', 'type']) || !verifyClientHeldRepairRequestV1(value.request)) throw new Error('Invalid repair frame');
       return { type: value.type, request: value.request };
@@ -451,6 +562,11 @@ export function parseClientHeldFrameV1(raw: string): ClientHeldFrameV1 {
         || (value.admission && !verifyAdmissionCapabilityV2(value.admission))) throw new Error('Invalid content poll');
       return { type: value.type, request: value.request,
         ...(value.admission ? { admission: value.admission as AdmissionCapabilityV2 } : {}) };
+    case CONTENT_ACK_FRAME_TYPE:
+      if (!hasOnlyKeys(value, ['request', 'type']) || !verifyContentDeliveryAckV1(value.request)) {
+        throw new Error('Invalid content delivery ACK');
+      }
+      return { type: value.type, request: value.request };
     default:
       throw new Error('Unknown client-held RPC');
   }
@@ -476,6 +592,13 @@ export function parseClientHeldResponsePayloadV1(
     if (!hasOnlyKeys(value, ['depositBytes', 'kind', 'requestId']) || !Array.isArray(value.depositBytes)
       || value.depositBytes.length > 64) throw new Error('Invalid offline fetch response');
     value.depositBytes.forEach(bytes => parseOfflineDiscoveryDepositV1(bytes));
+  } else if (kind === 'offline-ack-fetch') {
+    const hasAck = 'ackBytes' in value;
+    if (!hasOnlyKeys(value, ['kind', 'requestId', 'status', ...(hasAck ? ['ackBytes'] : [])])
+      || !['acknowledged', 'pending', 'not_found'].includes(String(value.status))
+      || (value.status === 'acknowledged') !== hasAck
+      || (hasAck && typeof value.ackBytes !== 'string')) throw new Error('Invalid offline ACK fetch response');
+    if (hasAck) parseOfflineDiscoveryAckV1(value.ackBytes as string);
   } else if (kind === 'sync') {
     if (!hasOnlyKeys(value, ['events', 'kind', 'nextCursor', 'requestId'])
       || !Array.isArray(value.events) || value.events.length > 8 || !value.events.every(isSyncEvent)

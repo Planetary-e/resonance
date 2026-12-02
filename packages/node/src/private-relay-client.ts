@@ -1,6 +1,7 @@
 /** Short-lived personal-client transport through two authenticated relay hops. */
 
-import { randomInt } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
+import { normalizeAdmissionRelay } from '@resonance/core/admission-policy';
 import { mailboxAcknowledgementBatches } from './mailbox-ack-batches.js';
 import { parseAdmissionPolicyObservers, parseAdmissionPolicyHead } from '@resonance/core/admission-policy-freshness';
 import { verifyAdmissionPolicy } from '@resonance/core/admission-policy';
@@ -41,6 +42,7 @@ import {
   decryptRelationshipMessage,
   encodeUTF8,
   isRelayTransportKeyActiveV1,
+  offlineDiscoveryAdmissionBindingV1,
   openPrivateResponseV1,
   parseMessage,
   parsePrivateResponseV1,
@@ -53,6 +55,7 @@ import {
   serializeRelationshipMailboxDepositFrameV2,
   serializeRelationshipMailboxRequestFrameV2,
   serializeSearchRequestFrameV2,
+  verifyAdmissionCapabilityV2,
   verifyMessage,
   verifyPrivateDiscoveryResponseV1,
   verifySearchResponsePayloadV2,
@@ -72,12 +75,14 @@ import {
   type SearchResponsePayloadV2,
 } from '@resonance/core';
 import {
+  CONTENT_ACK_FRAME_TYPE,
   CONTENT_POLL_FRAME_TYPE,
   CONTENT_SEND_FRAME_TYPE,
   LEASED_INDEX_LOOKUP_FRAME_TYPE,
   LEASED_INDEX_OPERATION_FRAME_TYPE,
   LEASED_INDEX_SEARCH_FRAME_TYPE,
   OFFLINE_ACK_FRAME_TYPE,
+  OFFLINE_ACK_FETCH_FRAME_TYPE,
   OFFLINE_DEPOSIT_FRAME_TYPE,
   OFFLINE_FETCH_FRAME_TYPE,
   parseClientHeldResponsePayloadV1,
@@ -85,9 +90,11 @@ import {
   parseLeasedIndexOperationV1,
   parseOfflineDiscoveryAckV1,
   parseOfflineDiscoveryDepositV1,
+  type ContentDeliveryAckV1,
   type ContentPollRequestV1,
   type LeasedIndexLookupRequestV1,
   type LeasedIndexSearchRequestV1,
+  type OfflineAckFetchRequestV1,
   type OfflineFetchRequestV1,
   type OfflineDiscoveryReplicaReceiptV1,
 } from '@resonance/core';
@@ -98,7 +105,9 @@ import { createPrivateOperation, PrivateOperationError, type PrivateOperation } 
 import type {
   MailboxFetchResult, ClientHeldRelayClient, RelayClientConfig, RelayClientEvents,
   RelationshipMailboxFetchResult, OfflineDepositNetworkResult, OfflineSyncNetworkResult,
+  OfflineAckFetchNetworkResult,
 } from './relay-client.js';
+import type { OfflineRequestAdmissionReservationV1 } from './offline-request-store.js';
 
 interface PreparedPrivateRequest { raw: string; valid: () => void }
 type PrivateRequestBuilder = () => string | PreparedPrivateRequest | Promise<string | PreparedPrivateRequest>;
@@ -108,6 +117,23 @@ interface PrivateContact {
   key: NonNullable<Awaited<ReturnType<typeof discoverRelayContactV1>>['transportKey']>;
 }
 type DiscoveredPrivateRoute = { entry: PrivateContact; destination: PrivateContact };
+
+function validateOfflineReservation(
+  depositBytes: string,
+  deposit: ReturnType<typeof parseOfflineDiscoveryDepositV1>,
+  reservation: OfflineRequestAdmissionReservationV1,
+  configuredUrl: string,
+): void {
+  const digest = `sha256:${createHash('sha256').update(depositBytes).digest('hex')}`;
+  const admissionDigest = `sha256:${createHash('sha256').update(JSON.stringify(reservation.admission)).digest('hex')}`;
+  if (normalizeAdmissionRelay(configuredUrl) !== reservation.relayUrl
+    || reservation.depositDigest !== digest
+    || reservation.admissionDigest !== admissionDigest
+    || reservation.requestBinding !== offlineDiscoveryAdmissionBindingV1(deposit)
+    || !verifyAdmissionCapabilityV2(reservation.admission)) {
+    throw new Error('Offline deposit reservation does not match exact destination');
+  }
+}
 
 export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldRelayClient {
   const destinations = [...new Set([config.relayUrl, ...(config.fallbackUrls ?? [])])];
@@ -134,7 +160,8 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
   }
 
   async function admittedRequest(url: string, action: RelayAdmissionActionV2, request: unknown,
-    serialize: (capability: AdmissionCapabilityV2 | undefined) => string, operation: PrivateOperation, signal: AbortSignal, requestValid = () => {}): Promise<PreparedPrivateRequest> {
+    serialize: (capability: AdmissionCapabilityV2 | undefined) => string, operation: PrivateOperation, signal: AbortSignal, requestValid = () => {},
+    retained?: AdmissionCapabilityV2): Promise<PreparedPrivateRequest> {
     const provider = config.admissionCapabilityProvider;
     const context = provider?.policyObservers?.();
     let policyObservation: WalletPolicyObservation | undefined;
@@ -162,7 +189,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       provider?.assertCurrent?.(capabilityContext);
     };
     valid();
-    const capability = provider?.(capabilityContext);
+    const capability = retained ?? provider?.(capabilityContext);
     valid();
     return { raw: serialize(capability), valid };
   }
@@ -380,6 +407,19 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     }, operation.signal);
   }
 
+  function singleReply(
+    operation: PrivateOperation,
+    url: string,
+    makeRaw: (url: string, signal: AbortSignal) => ReturnType<PrivateRequestBuilder>,
+  ): Promise<Message> {
+    return scheduler.schedule(async signal => {
+      operation.check(signal);
+      const reply = await sendTo(url, () => makeRaw(url, signal), operation, signal);
+      operation.check(signal);
+      return reply;
+    }, operation.signal);
+  }
+
   function expectedAck(message: Message, ref: string): AckPayload {
     if (message.type !== MessageTypes.ACK) throw new Error('Unexpected private relay response');
     const ack = parseRelayAcknowledgement(message.payload);
@@ -452,6 +492,41 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       signal?.addEventListener('abort', abort, { once: true });
       try { signal?.throwIfAborted(); return await work(operation); }
       finally { signal?.removeEventListener('abort', abort); }
+    });
+  }
+
+  async function depositOffline(
+    depositBytes: string,
+    reservation?: OfflineRequestAdmissionReservationV1,
+  ): Promise<OfflineDepositNetworkResult> {
+    return runOperation(async operation => {
+      const deposit = parseOfflineDiscoveryDepositV1(depositBytes);
+      if (reservation) validateOfflineReservation(depositBytes, deposit, reservation, config.relayUrl);
+      let payload;
+      if (reservation) {
+        const reply = await singleReply(operation, config.relayUrl, (url, signal) => admittedRequest(
+          url, 'mailbox-deposit', deposit, admission => JSON.stringify({
+            type: OFFLINE_DEPOSIT_FRAME_TYPE, depositBytes, admission,
+          }), operation, signal, undefined, reservation.admission,
+        ));
+        if (reply.from !== reservation.relayId) throw new Error('Relay identity does not match offline reservation');
+        if (reply.type === MessageTypes.ACK) {
+          const ack = parseRelayAcknowledgement(reply.payload);
+          throw new Error(ack.message ?? 'Private client-held request rejected');
+        }
+        payload = parseClientHeldResponsePayloadV1(reply.payload, deposit.requestId, 'offline-deposit');
+      } else {
+        payload = await clientHeldResponse(operation, deposit.requestId, 'offline-deposit',
+          (url, signal) => admittedRequest(url, 'mailbox-deposit', deposit, admission => JSON.stringify({
+            type: OFFLINE_DEPOSIT_FRAME_TYPE, depositBytes, admission,
+          }), operation, signal));
+      }
+      if (payload.kind !== 'offline-deposit') throw new Error('Invalid private offline deposit response');
+      operation.check();
+      return {
+        status: payload.status,
+        ...(payload.receipt ? { receipt: payload.receipt as OfflineDiscoveryReplicaReceiptV1 } : {}),
+      };
     });
   }
 
@@ -600,20 +675,15 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         return payload.operationBytes;
       });
     },
-    async depositOfflineDiscovery(depositBytes: string): Promise<OfflineDepositNetworkResult> {
-      return runOperation(async operation => {
-        const deposit = parseOfflineDiscoveryDepositV1(depositBytes);
-        const payload = await clientHeldResponse(operation, deposit.requestId, 'offline-deposit',
-          (url, signal) => admittedRequest(url, 'mailbox-deposit', deposit, admission => JSON.stringify({
-            type: OFFLINE_DEPOSIT_FRAME_TYPE, depositBytes, admission,
-          }), operation, signal));
-        if (payload.kind !== 'offline-deposit') throw new Error('Invalid private offline deposit response');
-        operation.check();
-        return {
-          status: payload.status,
-          ...(payload.receipt ? { receipt: payload.receipt as OfflineDiscoveryReplicaReceiptV1 } : {}),
-        };
-      });
+    depositOfflineDiscovery(depositBytes: string): Promise<OfflineDepositNetworkResult> {
+      return depositOffline(depositBytes);
+    },
+    depositOfflineDiscoveryReserved(
+      depositBytes: string,
+      reservation: OfflineRequestAdmissionReservationV1,
+    ): Promise<OfflineDepositNetworkResult> {
+      if (!reservation) return Promise.reject(new Error('Exact destination admission reservation required'));
+      return depositOffline(depositBytes, reservation);
     },
     async fetchOfflineDiscovery(request: OfflineFetchRequestV1): Promise<string[]> {
       return runOperation(async operation => {
@@ -624,6 +694,21 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         if (payload.kind !== 'offline-fetch') throw new Error('Invalid private offline fetch response');
         operation.check();
         return payload.depositBytes;
+      });
+    },
+    async fetchOfflineDiscoveryAck(request: OfflineAckFetchRequestV1): Promise<OfflineAckFetchNetworkResult> {
+      return runOperation(async operation => {
+        const payload = await clientHeldResponse(operation, request.requestId, 'offline-ack-fetch',
+          (url, signal) => admittedRequest(url, 'mailbox-fetch', request, admission => JSON.stringify({
+            type: OFFLINE_ACK_FETCH_FRAME_TYPE, request, admission,
+          }), operation, signal));
+        if (payload.kind !== 'offline-ack-fetch') throw new Error('Invalid private offline ACK fetch response');
+        operation.check();
+        if (payload.status !== 'acknowledged') return { status: payload.status };
+        const ack = parseOfflineDiscoveryAckV1(payload.ackBytes!);
+        if (ack.requestId !== request.offlineRequestId || ack.clientLeaseId !== request.clientLeaseId
+          || ack.generationId !== request.generationId) throw new Error('Offline ACK does not match fetch request');
+        return { status: 'acknowledged', ackBytes: payload.ackBytes! };
       });
     },
     async acknowledgeOfflineDiscovery(ackBytes: string): Promise<AckPayload> {
@@ -664,6 +749,15 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         if (payload.kind !== 'content') throw new Error('Invalid private content response');
         operation.check();
         return payload.operationBytes;
+      });
+    },
+    async acknowledgeContentOperation(request: ContentDeliveryAckV1): Promise<AckPayload> {
+      return runOperation(async operation => {
+        const reply = await firstReply(operation, url => maintenanceRequest(
+          url, JSON.stringify({ type: CONTENT_ACK_FRAME_TYPE, request }),
+        ), undefined, url => config.admissionCapabilityProvider?.assertMaintenanceDestination?.(url));
+        operation.check();
+        return expectedAck(reply, request.ackId);
       });
     },
     async fetchMailbox(record: PublicationRecord, keys: PublicationKeyMaterial): Promise<MailboxFetchResult> {

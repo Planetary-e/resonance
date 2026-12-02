@@ -8,6 +8,7 @@ import {
   verifyAdmissionCapabilityV2,
   type AdmissionCapabilityV2,
   type LeasedIndexKeyMaterialV1,
+  type RelationshipKeyMaterial,
   type RelayDescriptorV1,
 } from '@resonance/core';
 import type {
@@ -98,6 +99,7 @@ class FixtureProcess {
           clearTimeout(timeout);
           reject(new Error(message.error));
         }
+        this.event(message);
         if (typeof message.id !== 'number') return;
         const request = this.pending.get(message.id);
         if (!request) return;
@@ -115,6 +117,7 @@ class FixtureProcess {
   }
 
   protected readyMessage(_message: any): void {}
+  protected event(_message: any): void {}
 
   request(command: string, fields: Record<string, unknown> = {}): Promise<any> {
     const id = ++this.nextId;
@@ -142,14 +145,14 @@ export class ProcessRelay extends FixtureProcess {
   descriptor!: RelayDescriptorV1;
   endpoint!: string;
 
-  private constructor(persistDir: string, approvedRelays: string[]) {
+  private constructor(persistDir: string, approvedRelays: string[], port: number) {
     super('client-held-relay-process.ts', {
-      RESONANCE_TEST_CLIENT_HELD_RELAY: JSON.stringify({ persistDir, approvedRelays }),
+      RESONANCE_TEST_CLIENT_HELD_RELAY: JSON.stringify({ persistDir, approvedRelays, port }),
     });
   }
 
-  static async start(persistDir: string, approvedRelays: string[] = []): Promise<ProcessRelay> {
-    const relay = new ProcessRelay(persistDir, approvedRelays);
+  static async start(persistDir: string, approvedRelays: string[] = [], port = 0): Promise<ProcessRelay> {
+    const relay = new ProcessRelay(persistDir, approvedRelays, port);
     await relay.ready;
     return relay;
   }
@@ -195,5 +198,62 @@ export class LocalProcess extends FixtureProcess {
     const source = options.raw ?? options.recordId;
     if (!source) throw new Error('A local crash barrier requires an exact operation or record');
     return this.request('run', { barrier, ...options, binding: digest(source) });
+  }
+}
+
+export class ContentRequesterProcess extends FixtureProcess {
+  private resolveReceipt!: (operationId: string) => void;
+  readonly networkReceipt: Promise<string>;
+
+  private constructor(options: {
+    path: string;
+    key: Uint8Array;
+    relayUrl: string;
+    channelId: string;
+    relationship: RelationshipKeyMaterial;
+  }) {
+    const encode = (value: Uint8Array) => Buffer.from(value).toString('base64');
+    super('client-held-content-requester-process.ts', {
+      RESONANCE_TEST_CLIENT_HELD_CONTENT_REQUESTER: JSON.stringify({
+        path: options.path,
+        key: Buffer.from(options.key).toString('base64url'),
+        relayUrl: options.relayUrl,
+        channelId: options.channelId,
+        relationship: {
+          relationshipId: options.relationship.relationshipId,
+          mailboxId: options.relationship.mailboxId,
+          signingPublicKey: encode(options.relationship.signingKeyPair.publicKey),
+          signingSecretKey: encode(options.relationship.signingKeyPair.secretKey),
+          channelPublicKey: encode(options.relationship.channelKeyPair.publicKey),
+          channelSecretKey: encode(options.relationship.channelKeyPair.secretKey),
+          mailboxPublicKey: encode(options.relationship.mailboxKeyPair.publicKey),
+          mailboxSecretKey: encode(options.relationship.mailboxKeyPair.secretKey),
+        },
+      }),
+    });
+    this.networkReceipt = new Promise(resolve => { this.resolveReceipt = resolve; });
+  }
+
+  static async start(options: {
+    path: string;
+    key: Uint8Array;
+    relayUrl: string;
+    channelId: string;
+    relationship: RelationshipKeyMaterial;
+  }): Promise<ContentRequesterProcess> {
+    const process = new ContentRequesterProcess(options);
+    await process.ready;
+    return process;
+  }
+
+  protected event(message: any): void {
+    if (message.event === 'network-receipt' && typeof message.operationId === 'string') {
+      this.resolveReceipt(message.operationId);
+    }
+  }
+
+  run(operationId: string): Promise<any> {
+    this.lastBarrier = 'content-network-receipt-before-commit';
+    return this.request('run', { operationId });
   }
 }

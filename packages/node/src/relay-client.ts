@@ -4,9 +4,12 @@ import type { AdmissionPolicyQuery } from '@resonance/core/admission-policy-quer
  */
 
 import WebSocket from 'ws';
+import { createHash } from 'node:crypto';
+import { normalizeAdmissionRelay } from '@resonance/core/admission-policy';
 import { mailboxAcknowledgementBatches } from './mailbox-ack-batches.js';
 import { parseRelayAcknowledgement, parseRelayMailbox } from './relay-response.js';
 import { createPrivateRelayClient } from './private-relay-client.js';
+import type { OfflineRequestAdmissionReservationV1 } from './offline-request-store.js';
 import type { PrivateTrafficScheduleOptions } from './private-traffic-scheduler.js';
 import type { AdmissionPolicyObservers } from '@resonance/core/admission-policy-freshness';
 import type { WalletPolicyObservation } from './wallet-policy-freshness.js';
@@ -30,6 +33,7 @@ import {
   createRelationshipMailboxRequestV2,
   decryptMatchNotice,
   decryptRelationshipMessage,
+  offlineDiscoveryAdmissionBindingV1,
   serializeMailboxDepositFrame,
   serializeMailboxRequestFrame,
   serializePublicationOperationFrame,
@@ -37,6 +41,7 @@ import {
   serializeRelationshipMailboxDepositFrameV2,
   serializeRelationshipMailboxRequestFrameV2,
   parseMessage,
+  verifyAdmissionCapabilityV2,
   verifyMessage,
   verifySearchResponsePayloadV2,
   type Identity,
@@ -70,12 +75,14 @@ import {
 } from '@resonance/core';
 import {
   CLIENT_HELD_REPAIR_FRAME_TYPE,
+  CONTENT_ACK_FRAME_TYPE,
   CONTENT_POLL_FRAME_TYPE,
   CONTENT_SEND_FRAME_TYPE,
   LEASED_INDEX_LOOKUP_FRAME_TYPE,
   LEASED_INDEX_OPERATION_FRAME_TYPE,
   LEASED_INDEX_SEARCH_FRAME_TYPE,
   OFFLINE_ACK_FRAME_TYPE,
+  OFFLINE_ACK_FETCH_FRAME_TYPE,
   OFFLINE_DEPOSIT_FRAME_TYPE,
   OFFLINE_FETCH_FRAME_TYPE,
   OFFLINE_SYNC_FRAME_TYPE,
@@ -87,8 +94,10 @@ import {
   type ClientHeldRepairRequestV1,
   type LeasedIndexLookupRequestV1,
   type LeasedIndexSearchRequestV1,
+  type OfflineAckFetchRequestV1,
   type OfflineFetchRequestV1,
   type OfflineSyncRequestV1,
+  type ContentDeliveryAckV1,
   type ContentPollRequestV1,
   type OfflineDiscoveryReplicaReceiptV1,
   type OfflineDiscoverySyncEventV1,
@@ -118,6 +127,23 @@ function openRelaySocket(url: string): WebSocket {
     followRedirects: false,
     perMessageDeflate: false,
   });
+}
+
+function validateOfflineReservation(
+  depositBytes: string,
+  deposit: ReturnType<typeof parseOfflineDiscoveryDepositV1>,
+  reservation: OfflineRequestAdmissionReservationV1,
+  configuredUrl: string,
+): void {
+  const digest = `sha256:${createHash('sha256').update(depositBytes).digest('hex')}`;
+  const admissionDigest = `sha256:${createHash('sha256').update(JSON.stringify(reservation.admission)).digest('hex')}`;
+  if (normalizeAdmissionRelay(configuredUrl) !== reservation.relayUrl
+    || reservation.depositDigest !== digest
+    || reservation.admissionDigest !== admissionDigest
+    || reservation.requestBinding !== offlineDiscoveryAdmissionBindingV1(deposit)
+    || !verifyAdmissionCapabilityV2(reservation.admission)) {
+    throw new Error('Offline deposit reservation does not match exact destination');
+  }
 }
 
 export interface AdmissionCapabilityRequestContextV2 {
@@ -201,17 +227,27 @@ export interface OfflineSyncNetworkResult {
   nextCursor: number;
 }
 
+export type OfflineAckFetchNetworkResult =
+  | { status: 'acknowledged'; ackBytes: string }
+  | { status: 'pending' | 'not_found' };
+
 export interface ClientHeldRelayClient extends RelayClient {
   submitLeasedIndexOperation(operationBytes: string): Promise<AckPayload>;
   lookupLeasedIndex(request: LeasedIndexLookupRequestV1): Promise<string | null>;
   searchLeasedIndexes(request: LeasedIndexSearchRequestV1): Promise<string[]>;
   depositOfflineDiscovery(depositBytes: string): Promise<OfflineDepositNetworkResult>;
+  depositOfflineDiscoveryReserved(
+    depositBytes: string,
+    reservation: OfflineRequestAdmissionReservationV1,
+  ): Promise<OfflineDepositNetworkResult>;
   fetchOfflineDiscovery(request: OfflineFetchRequestV1): Promise<string[]>;
+  fetchOfflineDiscoveryAck(request: OfflineAckFetchRequestV1): Promise<OfflineAckFetchNetworkResult>;
   acknowledgeOfflineDiscovery(ackBytes: string): Promise<AckPayload>;
   repairClientHeld(request: ClientHeldRepairRequestV1): Promise<AckPayload>;
   syncOfflineDiscovery(request: OfflineSyncRequestV1): Promise<OfflineSyncNetworkResult>;
   sendContentOperation(operationBytes: string): Promise<AckPayload>;
   pollContent(request: ContentPollRequestV1): Promise<string>;
+  acknowledgeContentOperation(request: ContentDeliveryAckV1): Promise<AckPayload>;
 }
 
 export interface MailboxFetchResult {
@@ -349,8 +385,12 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
     requestId: string,
     kind: Parameters<typeof parseClientHeldResponsePayloadV1>[2],
     deadline: number,
+    expectedRelayId?: string,
   ) {
     return exchange(url, () => JSON.stringify(frame), message => {
+      if (expectedRelayId && message.from !== expectedRelayId) {
+        throw new Error('Relay identity does not match offline reservation');
+      }
       if (message.type === MessageTypes.ACK) {
         const ack = parseRelayAcknowledgement(message.payload);
         throw new Error(ack.message ?? 'Client-held relay rejected request');
@@ -394,6 +434,30 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
       try { return await sendMailboxRequestToUrl(url, request, deadline); } catch (error) { lastError = rememberFailure(error); }
     }
     throw lastError instanceof Error ? lastError : new Error('All relay URLs failed');
+  }
+
+  async function depositOffline(
+    depositBytes: string,
+    reservation?: OfflineRequestAdmissionReservationV1,
+  ): Promise<OfflineDepositNetworkResult> {
+    const deposit = parseOfflineDiscoveryDepositV1(depositBytes);
+    if (reservation) validateOfflineReservation(depositBytes, deposit, reservation, config.relayUrl);
+    const payload = reservation
+      ? await clientHeldToUrl(config.relayUrl, {
+        type: OFFLINE_DEPOSIT_FRAME_TYPE,
+        depositBytes,
+        admission: reservation.admission,
+      }, deposit.requestId, 'offline-deposit', directDeadline(), reservation.relayId)
+      : await clientHeldAll(url => ({
+        type: OFFLINE_DEPOSIT_FRAME_TYPE,
+        depositBytes,
+        admission: admissionFor(url, 'mailbox-deposit', deposit),
+      }), deposit.requestId, 'offline-deposit');
+    if (payload.kind !== 'offline-deposit') throw new Error('Invalid offline deposit response');
+    return {
+      status: payload.status,
+      ...(payload.receipt ? { receipt: payload.receipt as OfflineDiscoveryReplicaReceiptV1 } : {}),
+    };
   }
 
   return {
@@ -575,18 +639,15 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
       if (payload.kind !== 'search') throw new Error('Invalid leased search response');
       return payload.operationBytes;
     },
-    async depositOfflineDiscovery(depositBytes: string): Promise<OfflineDepositNetworkResult> {
-      const deposit = parseOfflineDiscoveryDepositV1(depositBytes);
-      const payload = await clientHeldAll(url => ({
-        type: OFFLINE_DEPOSIT_FRAME_TYPE,
-        depositBytes,
-        admission: admissionFor(url, 'mailbox-deposit', deposit),
-      }), deposit.requestId, 'offline-deposit');
-      if (payload.kind !== 'offline-deposit') throw new Error('Invalid offline deposit response');
-      return {
-        status: payload.status,
-        ...(payload.receipt ? { receipt: payload.receipt as OfflineDiscoveryReplicaReceiptV1 } : {}),
-      };
+    depositOfflineDiscovery(depositBytes: string): Promise<OfflineDepositNetworkResult> {
+      return depositOffline(depositBytes);
+    },
+    depositOfflineDiscoveryReserved(
+      depositBytes: string,
+      reservation: OfflineRequestAdmissionReservationV1,
+    ): Promise<OfflineDepositNetworkResult> {
+      if (!reservation) return Promise.reject(new Error('Exact destination admission reservation required'));
+      return depositOffline(depositBytes, reservation);
     },
     async fetchOfflineDiscovery(request: OfflineFetchRequestV1): Promise<string[]> {
       const payload = await clientHeldAll(url => ({
@@ -596,6 +657,19 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
       }), request.requestId, 'offline-fetch');
       if (payload.kind !== 'offline-fetch') throw new Error('Invalid offline fetch response');
       return payload.depositBytes;
+    },
+    async fetchOfflineDiscoveryAck(request: OfflineAckFetchRequestV1): Promise<OfflineAckFetchNetworkResult> {
+      const payload = await clientHeldAll(url => ({
+        type: OFFLINE_ACK_FETCH_FRAME_TYPE,
+        request,
+        admission: admissionFor(url, 'mailbox-fetch', request),
+      }), request.requestId, 'offline-ack-fetch');
+      if (payload.kind !== 'offline-ack-fetch') throw new Error('Invalid offline ACK fetch response');
+      if (payload.status !== 'acknowledged') return { status: payload.status };
+      const ack = parseOfflineDiscoveryAckV1(payload.ackBytes!);
+      if (ack.requestId !== request.offlineRequestId || ack.clientLeaseId !== request.clientLeaseId
+        || ack.generationId !== request.generationId) throw new Error('Offline ACK does not match fetch request');
+      return { status: 'acknowledged', ackBytes: payload.ackBytes! };
     },
     async acknowledgeOfflineDiscovery(ackBytes: string): Promise<AckPayload> {
       const ack = parseOfflineDiscoveryAckV1(ackBytes);
@@ -626,6 +700,9 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
       }), request.pollId, 'content');
       if (payload.kind !== 'content') throw new Error('Invalid content poll response');
       return payload.operationBytes;
+    },
+    async acknowledgeContentOperation(request: ContentDeliveryAckV1): Promise<AckPayload> {
+      return clientHeldAck(() => ({ type: CONTENT_ACK_FRAME_TYPE, request }), request.ackId);
     },
 
     search(): Promise<SearchResultsPayload> { return Promise.reject(new Error('Legacy search is unavailable; use searchV2')); },

@@ -1,0 +1,1547 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { isAbsolute, join, relative, resolve } from 'node:path';
+import {
+  MAX_LEASE_DURATION_MS,
+  createContentDeliveryAckV1,
+  createContentPollRequestV1,
+  createLeasedIndexGenerationIdV1,
+  createLeasedIndexLookupRequestV1,
+  createLeasedIndexSearchRequestV1,
+  createOfflineAckFetchRequestV1,
+  createOfflineFetchRequestV1,
+  didToPublicKey,
+  encodeBase64,
+  generateLeasedIndexKeyMaterialV1,
+  generateSigningKeyPair,
+  parseContentChannelOperationV2,
+  parseLeasedIndexOperationV1,
+  parseOfflineDiscoveryAckV1,
+  parseOfflineDiscoveryDepositV1,
+  verifyLeasedIndexV1,
+  type Identity,
+  type LeasedIndexKeyMaterialV1,
+  type LeasedIndexV1,
+  type OfflineDiscoveryRequestV1,
+} from '@resonance/core';
+import { normalizeAdmissionRelay } from '@resonance/core/admission-policy';
+import {
+  deriveClientHeldContentStoreKey,
+  deriveClientHeldOfflineStoreKey,
+  deriveClientHeldRegistryKey,
+} from './config.js';
+import {
+  ContentGrantStore,
+  type ContentChannelContextV1,
+  type ContentChannelSummaryV1,
+  type ContentGrantResultV1,
+  type ContentGrantSummaryV1,
+  type ContentPendingOperationSummaryV1,
+  type ContentRequestSummaryV1,
+} from './content-grant-store.js';
+import { openEncryptedLocalState } from './encrypted-local-state.js';
+import {
+  LeasedIndexLocalStore,
+  type LeaseWriterReconciliationResultV1,
+  type ReviseLeasedIndexInputV1,
+} from './leased-index-store.js';
+import type { ManagedAdmissionWallet } from './managed-admission-wallet.js';
+import {
+  OfflineRequestStore,
+  type OfflineRequestDeliveryState,
+  type OfflineRequestDestinationV1,
+} from './offline-request-store.js';
+import { PRIVATE_OPERATION_DEADLINE_MS } from './private-operation.js';
+import {
+  createRelayClient,
+  type AdmissionCapabilityProviderV2,
+  type ClientHeldRelayClient,
+  type RelayClientConfig,
+} from './relay-client.js';
+
+export const CLIENT_HELD_MIN_REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000;
+export const CLIENT_HELD_MAX_SELECTED_RELAYS = 5;
+export const CLIENT_HELD_MAX_CONTENT_POLLS_PER_RUN = 8;
+
+const REGISTRY_BYTES = 16 * 1024 * 1024;
+const DEFAULT_RETRY_DELAY_MS = 1_000;
+const MAX_RETRY_DELAY_MS = 30_000;
+const DEFAULT_CONTENT_POLL_MS = 1_000;
+const DEFAULT_CONTENT_POLL_INTERVAL_MS = 5_000;
+const OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS = 60_000;
+
+export interface ClientHeldRelayDestination extends OfflineRequestDestinationV1 {}
+
+export interface ClientHeldPublicationInput {
+  originalBytes: Uint8Array;
+  groupId: string;
+  itemType: 'need' | 'offer';
+  derivationId: string;
+  fingerprintEpoch: string;
+  fingerprint: Uint8Array;
+  selectedRelays?: readonly ClientHeldRelayDestination[];
+  createdAt?: number;
+  expiresAt?: number;
+}
+
+export interface ClientHeldPublicationSummary {
+  publicationId: string;
+  clientLeaseId: string;
+  state: LeaseWriterReconciliationResultV1['status'];
+  generationId: string | null;
+  semanticRevision: number;
+  createdAt: number;
+  expiresAt: number | null;
+  selectedRelays: ClientHeldRelayDestination[];
+  pending: boolean;
+  errors: string[];
+}
+
+export interface ClientHeldOfflineRequestInput {
+  index: LeasedIndexV1;
+  destinations: readonly ClientHeldRelayDestination[];
+  payload: string;
+  replyCapability: string;
+  createdAt?: number;
+  expiresAt: number;
+  requestNonce?: Uint8Array;
+}
+
+export interface ClientHeldOfflineGenerationSummary {
+  generationId: string;
+  receiptCount: number;
+  acknowledged: boolean;
+}
+
+export interface ClientHeldOfflineRequestSummary {
+  requestId: string;
+  clientLeaseId: string;
+  publicationId: string;
+  payload: string;
+  replyCapability: string;
+  state: OfflineRequestDeliveryState | 'drain_required';
+  activeGenerationId: string | null;
+  selectedRelayIds: string[];
+  generations: ClientHeldOfflineGenerationSummary[];
+}
+
+export interface ClientHeldSearchInput {
+  groupId: string;
+  itemType: 'need' | 'offer';
+  fingerprintEpoch: string;
+  fingerprint: Uint8Array;
+  limit?: number;
+  destinations?: readonly ClientHeldRelayDestination[];
+}
+
+export type ClientHeldChannelRegistration = Omit<
+  ContentChannelContextV1,
+  'localPublicationId' | 'publicationKeys'
+> & { localPublicationId: string };
+
+export interface ClientHeldRunReport {
+  publications: ClientHeldPublicationSummary[];
+  offlineRequests: ClientHeldOfflineRequestSummary[];
+  contentRequests: readonly ContentRequestSummaryV1[];
+  contentGrants: readonly ContentGrantSummaryV1[];
+  errors: string[];
+}
+
+export interface ClientHeldRuntimeOptions {
+  directory: string;
+  identity: Identity;
+  admissionWallet: Pick<ManagedAdmissionWallet, 'provider'>;
+  now?: () => number;
+  random?: () => number;
+  transportFactory?: ClientHeldTransportFactory;
+  transport?: Omit<RelayClientConfig, 'relayUrl' | 'identity' | 'admissionCapabilityProvider'>;
+  autoSchedule?: boolean;
+  contentPollMs?: number;
+  contentPollIntervalMs?: number;
+  contentPollLimit?: number;
+  scheduler?: ClientHeldScheduler;
+}
+
+export type ClientHeldTransportFactory = (
+  destination: ClientHeldRelayDestination,
+  admissionCapabilityProvider: AdmissionCapabilityProviderV2,
+) => ClientHeldRelayClient;
+
+export interface ClientHeldScheduler {
+  setTimeout(callback: () => void, delayMs: number): unknown;
+  clearTimeout(handle: unknown): void;
+}
+
+interface RegistryPublication {
+  publicationId: string;
+  clientLeaseId: string;
+  storePath: string;
+  leaseDurationMs: number;
+  selectedRelays: ClientHeldRelayDestination[];
+}
+
+interface RegistryChannel {
+  channelId: string;
+  context: string;
+}
+
+interface ClientHeldRegistryState {
+  version: 1;
+  publications: RegistryPublication[];
+  channels: RegistryChannel[];
+}
+
+interface RegistrySnapshot {
+  read(): ClientHeldRegistryState;
+  write(value: ClientHeldRegistryState): void;
+  close(): void;
+}
+
+interface OpenedPublication {
+  record: RegistryPublication;
+  store: LeasedIndexLocalStore;
+}
+
+export class ClientHeldRuntime {
+  private readonly directory: string;
+  private readonly provider: AdmissionCapabilityProviderV2;
+  private readonly now: () => number;
+  private readonly random: () => number;
+  private readonly transportFactory: ClientHeldTransportFactory;
+  private readonly autoSchedule: boolean;
+  private readonly contentPollMs: number;
+  private readonly contentPollIntervalMs: number;
+  private readonly contentPollLimit: number;
+  private readonly scheduler: ClientHeldScheduler;
+  private registry?: RegistrySnapshot;
+  private offline?: OfflineRequestStore;
+  private content?: ContentGrantStore;
+  private readonly publications = new Map<string, OpenedPublication>();
+  private readonly clients = new Map<string, ClientHeldRelayClient>();
+  private readonly publicationStates = new Map<string, ClientHeldPublicationSummary['state']>();
+  private readonly errors = new Map<string, string[]>();
+  private readonly locks = new Map<string, Promise<void>>();
+  private readonly tasks = new Set<Promise<unknown>>();
+  private readonly retryCounts = new Map<string, number>();
+  private readonly lastPublicationAttempts = new Map<string, number>();
+  private readonly forceSubmit = new Set<string>();
+  private readonly lookupOutages = new Set<string>();
+  private channelCursor = 0;
+  private nextOfflineInboxMaintenanceAt = 0;
+  private epoch = 0;
+  private accepting = false;
+  private stopped = false;
+  private opened = false;
+  private runFlight?: Promise<ClientHeldRunReport>;
+  private rebindFlight?: Promise<void>;
+  private stopFlight?: Promise<void>;
+  private scheduled?: unknown;
+
+  private constructor(private readonly options: ClientHeldRuntimeOptions) {
+    this.directory = resolve(options.directory);
+    this.provider = options.admissionWallet.provider();
+    this.now = options.now ?? Date.now;
+    this.random = options.random ?? Math.random;
+    this.transportFactory = options.transportFactory ?? (destination => createRelayClient({
+      ...options.transport,
+      relayUrl: destination.relayUrl,
+      identity: options.identity,
+      admissionCapabilityProvider: this.provider,
+    }));
+    this.autoSchedule = options.autoSchedule ?? true;
+    this.contentPollMs = boundedInteger(options.contentPollMs ?? DEFAULT_CONTENT_POLL_MS, 1, PRIVATE_OPERATION_DEADLINE_MS, 'content poll');
+    this.contentPollIntervalMs = boundedInteger(options.contentPollIntervalMs ?? DEFAULT_CONTENT_POLL_INTERVAL_MS, 1, 60_000, 'content poll interval');
+    this.contentPollLimit = boundedInteger(options.contentPollLimit ?? CLIENT_HELD_MAX_CONTENT_POLLS_PER_RUN, 1, 64, 'content poll limit');
+    this.scheduler = options.scheduler ?? {
+      setTimeout: (callback, delay) => {
+        const timer = setTimeout(callback, delay);
+        timer.unref();
+        return timer;
+      },
+      clearTimeout: handle => clearTimeout(handle as NodeJS.Timeout),
+    };
+  }
+
+  static async start(options: ClientHeldRuntimeOptions): Promise<ClientHeldRuntime> {
+    const runtime = new ClientHeldRuntime(options);
+    await runtime.open();
+    return runtime;
+  }
+
+  runOnce(): Promise<ClientHeldRunReport> {
+    return this.startRun(false);
+  }
+
+  private startRun(scheduled: boolean): Promise<ClientHeldRunReport> {
+    if (this.runFlight) return this.runFlight;
+    const pending = this.track(epoch => this.run(epoch, scheduled));
+    this.runFlight = pending;
+    const settled = () => {
+      if (this.runFlight === pending) this.runFlight = undefined;
+      this.schedule();
+    };
+    pending.then(settled, settled);
+    return pending;
+  }
+
+  publish(input: ClientHeldPublicationInput): Promise<ClientHeldPublicationSummary> {
+    return this.track(epoch => this.serial('publication:create', epoch, async () => {
+      const createdAt = input.createdAt ?? this.now();
+      const expiresAt = input.expiresAt ?? createdAt + MAX_LEASE_DURATION_MS;
+      const selectedRelays = input.selectedRelays === undefined || input.selectedRelays.length === 0
+        ? []
+        : destinations(input.selectedRelays);
+      const leaseDurationMs = expiresAt - createdAt;
+      if (leaseDurationMs <= 0 || leaseDurationMs > MAX_LEASE_DURATION_MS) throw new Error('Invalid client-held lease duration');
+      const keys = generateLeasedIndexKeyMaterialV1();
+      const storePath = join(this.directory, 'publications', `${keys.publicationId}.json`);
+      const store = LeasedIndexLocalStore.create({
+        path: storePath,
+        encryptionKey: publicationEncryptionKey(this.options.identity, keys.publicationId),
+        keys,
+        originalBytes: input.originalBytes,
+        input: {
+          groupId: input.groupId,
+          itemType: input.itemType,
+          derivationId: input.derivationId,
+          fingerprintEpoch: input.fingerprintEpoch,
+          fingerprint: input.fingerprint,
+          createdAt,
+          expiresAt,
+        },
+      });
+      const record: RegistryPublication = {
+        publicationId: keys.publicationId,
+        clientLeaseId: keys.clientLeaseId,
+        storePath,
+        leaseDurationMs,
+        selectedRelays,
+      };
+      const registry = this.registryStore();
+      const state = registry.read();
+      try {
+        registry.write({ ...state, publications: [...state.publications, record] });
+      } catch (error) {
+        store.close();
+        throw error;
+      }
+      this.publications.set(record.publicationId, { record, store });
+      this.publicationStates.set(record.publicationId, 'waiting');
+      this.retainPublication({ record, store });
+      if (selectedRelays.length === 0) return this.publicationSummary(record.publicationId);
+      return await this.processPublication(record.publicationId, epoch);
+    })).finally(() => this.schedule());
+  }
+
+  revise(
+    publicationId: string,
+    input: Omit<ReviseLeasedIndexInputV1, 'createdAt' | 'expiresAt'> & { createdAt?: number; expiresAt?: number },
+  ): Promise<ClientHeldPublicationSummary> {
+    return this.track(epoch => this.serial(`publication:${publicationId}`, epoch, async () => {
+      const opened = this.publication(publicationId);
+      await this.reconcilePublication(opened, epoch);
+      const state = opened.store.read();
+      if (this.publicationStates.get(publicationId) !== 'ready' || !state.writerLeaseId) {
+        return this.publicationSummary(publicationId);
+      }
+      const createdAt = input.createdAt ?? this.now();
+      const expiresAt = input.expiresAt ?? createdAt + opened.record.leaseDurationMs;
+      opened.store.revise(state.writerLeaseId, { ...input, createdAt, expiresAt });
+      this.retainPublication(opened);
+      return await this.processPublication(publicationId, epoch);
+    })).finally(() => this.schedule());
+  }
+
+  withdraw(publicationId: string): Promise<ClientHeldPublicationSummary> {
+    return this.track(epoch => this.serial(`publication:${publicationId}`, epoch, async () => {
+      const opened = this.publication(publicationId);
+      const previous = opened.store.read();
+      const previousStatus = this.publicationStates.get(publicationId);
+      if (previousStatus !== 'ready' || !previous.writerLeaseId || previous.pendingBytes !== null) {
+        await this.reconcilePublication(opened, epoch);
+      }
+      this.offlineStore().withdraw(opened.record.clientLeaseId);
+      this.contentStore().withdrawPublication(publicationId);
+      const state = opened.store.read();
+      const writerLeaseId = state.writerLeaseId && (this.publicationStates.get(publicationId) === 'ready'
+        || previousStatus === 'ready' && previous.pendingBytes === null && state.currentBytes === previous.currentBytes)
+        ? state.writerLeaseId
+        : null;
+      if (!state.withdrawn && writerLeaseId) opened.store.withdraw(writerLeaseId, this.now());
+      if (!opened.store.read().withdrawn) throw new Error('Publication must reconcile ready before withdrawal');
+      return await this.processPublication(publicationId, epoch);
+    })).finally(() => this.schedule());
+  }
+
+  currentIndex(publicationId: string): LeasedIndexV1 | null {
+    this.assertOpened();
+    const operation = this.publication(publicationId).store.currentOperation();
+    return operation.kind === 'leased-discovery-index' ? operation : null;
+  }
+
+  async search(input: ClientHeldSearchInput): Promise<LeasedIndexV1[]> {
+    return this.track(async epoch => {
+      const selected = destinations(input.destinations ?? this.defaultDestinations());
+      const limit = boundedInteger(input.limit ?? 10, 1, 10, 'search limit');
+      const now = this.now();
+      const request = createLeasedIndexSearchRequestV1({
+        groupId: input.groupId,
+        itemType: input.itemType,
+        fingerprintEpoch: input.fingerprintEpoch,
+        fingerprint: input.fingerprint,
+        limit,
+        createdAt: now,
+        expiresAt: now + PRIVATE_OPERATION_DEADLINE_MS,
+      }, generateSigningKeyPair());
+      const responses = await Promise.allSettled(selected.map(destination => (
+        this.transport(destination, epoch).searchLeasedIndexes(request)
+      )));
+      this.assertActive(epoch);
+      const operations = new Map<string, LeasedIndexV1>();
+      for (const response of responses) {
+        if (response.status !== 'fulfilled') continue;
+        for (const bytes of response.value) {
+          const operation = parseLeasedIndexOperationV1(bytes);
+          if (operation.kind !== 'leased-discovery-index' || !verifyLeasedIndexV1(operation)
+            || operation.groupId !== input.groupId
+            || operation.itemType !== (input.itemType === 'need' ? 'offer' : 'need')
+            || operation.fingerprint.epoch !== input.fingerprintEpoch) continue;
+          operations.set(bytes, operation);
+        }
+      }
+      return Array.from(operations.entries()).sort(([a], [b]) => a.localeCompare(b))
+        .map(([, operation]) => operation);
+    });
+  }
+
+  requestOfflineDiscovery(input: ClientHeldOfflineRequestInput): Promise<ClientHeldOfflineRequestSummary> {
+    return this.track(async epoch => {
+      const selected = destinations(input.destinations);
+      const createdAt = input.createdAt ?? this.now();
+      const created = this.offlineStore().createDeposit({
+        index: input.index,
+        requestNonce: input.requestNonce ?? randomBytes(16),
+        payload: input.payload,
+        replyCapability: input.replyCapability,
+        createdAt,
+        expiresAt: input.expiresAt,
+        destinations: selected,
+        reserveAdmission: reservation => this.provider({
+          relayUrl: reservation.relayUrl,
+          action: 'mailbox-deposit',
+          requestBinding: reservation.requestBinding,
+        }),
+      });
+      return await this.serial(`offline:${created.requestId}`, epoch, async () => {
+        await this.processOfflineRequest(created.requestId, epoch);
+        return this.offlineSummary(created.requestId);
+      });
+    }).finally(() => this.schedule());
+  }
+
+  listPublications(): ClientHeldPublicationSummary[] {
+    this.assertOpened();
+    return Array.from(this.publications.keys()).sort().map(publicationId => this.publicationSummary(publicationId));
+  }
+
+  listOfflineRequests(): ClientHeldOfflineRequestSummary[] {
+    this.assertOpened();
+    return this.offlineStore().listOutbox().map(entry => this.offlineSummary(entry.requestId));
+  }
+
+  listOfflineInbox(): OfflineDiscoveryRequestV1[] {
+    this.assertOpened();
+    return this.offlineStore().listInbox().map(entry => JSON.parse(entry.requestBytes) as OfflineDiscoveryRequestV1);
+  }
+
+  listContentChannels(): readonly ContentChannelSummaryV1[] {
+    this.assertOpened();
+    return this.contentStore().listChannels();
+  }
+
+  listContentRequests(): readonly ContentRequestSummaryV1[] {
+    this.assertOpened();
+    return this.contentStore().listRequests();
+  }
+
+  listContentGrants(): readonly ContentGrantSummaryV1[] {
+    this.assertOpened();
+    return this.contentStore().listGrants();
+  }
+
+  listContentPendingOperations(): readonly ContentPendingOperationSummaryV1[] {
+    this.assertOpened();
+    return this.contentStore().listPendingOperations();
+  }
+
+  original(publicationId: string, semanticRevision: number): Uint8Array | undefined {
+    this.assertOpened();
+    return this.publication(publicationId).store.original(semanticRevision);
+  }
+
+  receivedContent(requestId: string): Uint8Array | undefined {
+    this.assertOpened();
+    return this.contentStore().receivedContent(requestId);
+  }
+
+  registerContentChannel(input: ClientHeldChannelRegistration): Promise<void> {
+    return this.track(epoch => this.serial(`content:channel:${input.channelId}`, epoch, async () => {
+      const opened = this.publication(input.localPublicationId);
+      const context: ContentChannelContextV1 = {
+        ...input,
+        publicationKeys: keysFromStore(opened.store),
+      };
+      const registry = this.registryStore();
+      const state = registry.read();
+      const encoded = encodeChannelContext(context);
+      const existing = state.channels.find(channel => channel.channelId === input.channelId);
+      if (existing && existing.context !== encoded) throw new Error('Content channel registry conflict');
+      if (!existing) registry.write({ ...state, channels: [...state.channels, { channelId: input.channelId, context: encoded }] });
+      this.contentStore().registerChannel(context);
+    }));
+  }
+
+  setContentConsent(channelId: string, active: boolean): Promise<void> {
+    return this.track(epoch => this.serial(`content:channel:${channelId}`, epoch, async () => {
+      this.contentStore().setConsent(channelId, active);
+    }));
+  }
+
+  requestContent(input: {
+    channelId: string;
+    index: LeasedIndexV1;
+    createdAt?: number;
+    expiresAt: number;
+  }): Promise<string> {
+    return this.track(epoch => this.serial(`content:channel:${input.channelId}`, epoch, async () => {
+      const requestId = this.contentStore().createRequest({
+        channelId: input.channelId,
+        index: input.index,
+        createdAt: input.createdAt ?? this.now(),
+        expiresAt: input.expiresAt,
+      });
+      try { await this.sendContentRequest(requestId, epoch); }
+      catch (error) {
+        this.rememberError(`content:channel:${input.channelId}`, errorMessage(error));
+        throw error;
+      }
+      return requestId;
+    })).finally(() => this.schedule());
+  }
+
+  grantContent(input: {
+    requestId: string;
+    createdAt?: number;
+    expiresAt: number;
+    allowSuperseded?: boolean;
+  }): Promise<ContentGrantResultV1> {
+    return this.track(async epoch => {
+      const request = this.contentStore().listRequests().find(candidate => candidate.requestId === input.requestId);
+      if (!request) throw new Error('Content request not found');
+      return await this.serial(`content:channel:${request.channelId}`, epoch, async () => {
+        const result = this.contentStore().grantRequest({
+          requestId: input.requestId,
+          createdAt: input.createdAt ?? this.now(),
+          expiresAt: input.expiresAt,
+          allowSuperseded: input.allowSuperseded,
+        });
+        if (result.grantId && !(result.status === 'duplicate'
+          && ['used', 'denied'].includes(this.contentStore().grantState(result.grantId)))) {
+          try { await this.sendContentResponse(result.grantId, epoch); }
+          catch (error) {
+            this.rememberError(`content:channel:${request.channelId}`, errorMessage(error));
+            throw error;
+          }
+        }
+        return result;
+      });
+    }).finally(() => this.schedule());
+  }
+
+  denyContent(requestId: string): Promise<void> {
+    return this.track(async epoch => {
+      const request = this.contentStore().listRequests().find(candidate => candidate.requestId === requestId);
+      if (!request) throw new Error('Content request not found');
+      await this.serial(`content:channel:${request.channelId}`, epoch, async () => {
+        this.contentStore().denyRequest(requestId);
+      });
+    }).finally(() => this.schedule());
+  }
+
+  rebind(selectedRelays: readonly ClientHeldRelayDestination[]): Promise<void> {
+    if (this.rebindFlight) return this.rebindFlight;
+    this.assertUsable();
+    const selected = destinations(selectedRelays);
+    this.accepting = false;
+    this.epoch++;
+    this.clearSchedule();
+    this.disconnectClients();
+    const pending = (async () => {
+      try {
+        await this.awaitTasks();
+        if (this.stopped) return;
+        const registry = this.registryStore();
+        const state = registry.read();
+        const records = state.publications.map(record => ({ ...record, selectedRelays: selected }));
+        registry.write({ ...state, publications: records });
+        for (const record of records) {
+          const opened = this.publications.get(record.publicationId);
+          if (opened) opened.record = record;
+          this.forceSubmit.add(record.publicationId);
+        }
+      } finally {
+        if (!this.stopped) {
+          this.accepting = true;
+          this.schedule();
+        }
+      }
+    })();
+    this.rebindFlight = pending;
+    pending.then(() => {
+      if (this.rebindFlight === pending) this.rebindFlight = undefined;
+    }, () => {
+      if (this.rebindFlight === pending) this.rebindFlight = undefined;
+    });
+    return pending;
+  }
+
+  stop(): Promise<void> {
+    if (this.stopFlight) return this.stopFlight;
+    this.stopped = true;
+    this.accepting = false;
+    this.epoch++;
+    this.clearSchedule();
+    this.disconnectClients();
+    const pending = (async () => {
+      await this.awaitTasks();
+      this.closeStores();
+    })();
+    this.stopFlight = pending;
+    return pending;
+  }
+
+  private async open(): Promise<void> {
+    try {
+      this.registry = openEncryptedLocalState<ClientHeldRegistryState>({
+        path: join(this.directory, 'client-held-registry.json'),
+        key: deriveClientHeldRegistryKey(this.options.identity),
+        domain: 'resonance:client-held-runtime-registry:v1',
+        maxBytes: REGISTRY_BYTES,
+        initial: { version: 1, publications: [], channels: [] },
+        validate: value => isRegistryState(value, this.directory),
+      });
+      this.offline = OfflineRequestStore.open({
+        path: join(this.directory, 'client-held-offline.json'),
+        encryptionKey: deriveClientHeldOfflineStoreKey(this.options.identity),
+        now: this.now,
+      });
+      this.content = ContentGrantStore.open({
+        path: join(this.directory, 'client-held-content.json'),
+        encryptionKey: deriveClientHeldContentStoreKey(this.options.identity),
+        now: this.now,
+      });
+      this.opened = true;
+      for (const record of this.registry.read().publications) {
+        const store = LeasedIndexLocalStore.open({ path: record.storePath, encryptionKey: publicationEncryptionKey(this.options.identity, record.publicationId) });
+        this.publications.set(record.publicationId, { record, store });
+        this.retainPublication({ record, store });
+      }
+      for (const channel of this.registry.read().channels) {
+        this.content.registerChannel(decodeChannelContext(channel.context));
+      }
+      this.accepting = true;
+      await this.runOnce();
+      this.schedule();
+    } catch (error) {
+      this.stopped = true;
+      this.accepting = false;
+      this.disconnectClients();
+      this.closeStores();
+      throw error;
+    }
+  }
+
+  private async run(epoch: number, scheduled: boolean): Promise<ClientHeldRunReport> {
+    const errors: string[] = [];
+    const channels = this.contentStore().listChannels().filter(channel => channel.consentActive);
+    const start = channels.length === 0 ? 0 : this.channelCursor % channels.length;
+    const selected = channels.slice(start, start + this.contentPollLimit);
+    this.channelCursor = channels.length === 0 ? 0 : (start + selected.length) % channels.length;
+    const polling = selected.map(channel => (async () => {
+      try { await this.pollContentChannel(channel.channelId, epoch); }
+      catch (error) {
+        const message = errorMessage(error);
+        errors.push(`${channel.channelId}: ${message}`);
+        this.rememberError(channel.channelId, message);
+      }
+    })());
+    const publicationReports: ClientHeldPublicationSummary[] = [];
+    for (const publicationId of Array.from(this.publications.keys()).sort()) {
+      await this.serial(`publication:${publicationId}`, epoch, async () => {
+        try { publicationReports.push(await this.processPublication(publicationId, epoch, scheduled)); }
+        catch (error) {
+          const message = errorMessage(error);
+          errors.push(`${publicationId}: ${message}`);
+          this.rememberError(publicationId, message);
+          publicationReports.push(this.publicationSummary(publicationId));
+        }
+      });
+    }
+    const requestIds = this.offlineStore().listOutbox().map(entry => entry.requestId).sort();
+    for (const requestId of requestIds) {
+      await this.serial(`offline:${requestId}`, epoch, async () => {
+        try { await this.processOfflineRequest(requestId, epoch); }
+        catch (error) {
+          const message = errorMessage(error);
+          errors.push(`${requestId}: ${message}`);
+          this.rememberError(requestId, message);
+        }
+      });
+    }
+    const offlineInboxDue = !scheduled || this.now() >= this.nextOfflineInboxMaintenanceAt;
+    let offlineInboxFailed = false;
+    if (offlineInboxDue) {
+      for (const publicationId of Array.from(this.publications.keys()).sort()) {
+        await this.serial(`offline:inbox:${publicationId}`, epoch, async () => {
+          try { await this.receiveOffline(publicationId, epoch); }
+          catch (error) {
+            offlineInboxFailed = true;
+            const message = errorMessage(error);
+            errors.push(`${publicationId}: ${message}`);
+            this.rememberError(`inbox:${publicationId}`, message);
+          }
+        });
+      }
+      this.nextOfflineInboxMaintenanceAt = this.now()
+        + (offlineInboxFailed ? DEFAULT_RETRY_DELAY_MS : OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS);
+    }
+    await this.submitPendingOfflineAcks(epoch, errors);
+    for (const operation of this.contentStore().listPendingOperations()) {
+      const key = `content:channel:${operation.channelId}`;
+      await this.serial(key, epoch, async () => {
+        try {
+          if (operation.kind === 'request') await this.sendContentRequest(operation.requestId, epoch);
+          else await this.sendContentResponse(operation.grantId, epoch);
+        } catch (error) {
+          const message = errorMessage(error);
+          errors.push(`${key}: ${message}`);
+          this.rememberError(key, message);
+        }
+      });
+    }
+    await Promise.all(polling);
+    this.schedule();
+    return {
+      publications: this.listPublications(),
+      offlineRequests: this.listOfflineRequests(),
+      contentRequests: this.contentStore().listRequests(),
+      contentGrants: this.contentStore().listGrants(),
+      errors: [...errors, ...publicationReports.flatMap(report => report.errors)],
+    };
+  }
+
+  private async processPublication(publicationId: string, epoch: number, scheduled = false): Promise<ClientHeldPublicationSummary> {
+    const opened = this.publication(publicationId);
+    const state = opened.store.read();
+    const current = opened.store.currentOperation();
+    const failures = this.retryCounts.get(publicationId) ?? 0;
+    const backoff = failures === 0 ? DEFAULT_RETRY_DELAY_MS
+      : Math.min(MAX_RETRY_DELAY_MS, DEFAULT_RETRY_DELAY_MS * 2 ** Math.min(failures - 1, 5));
+    const lastAttempt = this.lastPublicationAttempts.get(publicationId);
+    if (scheduled && lastAttempt !== undefined && this.now() - lastAttempt < backoff) {
+      return this.publicationSummary(publicationId);
+    }
+    if (scheduled && state.pendingBytes === null && this.publicationStates.get(publicationId) === 'ready'
+      && !this.retryCounts.has(publicationId) && !this.forceSubmit.has(publicationId)
+      && (current.kind !== 'leased-discovery-index'
+        || this.now() - current.createdAt < CLIENT_HELD_MIN_REFRESH_INTERVAL_MS)) {
+      return this.publicationSummary(publicationId);
+    }
+    this.lastPublicationAttempts.set(publicationId, this.now());
+    this.retainPublication(opened);
+    let result = await this.reconcilePublication(opened, epoch);
+    if (result.status === 'withdrawn') {
+      this.offlineStore().withdraw(opened.record.clientLeaseId);
+      this.contentStore().withdrawPublication(publicationId);
+    }
+    if (result.status === 'ready') {
+      const operation = opened.store.currentOperation();
+      if (operation.kind === 'leased-discovery-index') {
+        const now = this.now();
+        if (now >= operation.expiresAt) throw new Error('Client-held lease expired');
+        if (now - operation.createdAt >= CLIENT_HELD_MIN_REFRESH_INTERVAL_MS) {
+          const writerLeaseId = opened.store.read().writerLeaseId!;
+          opened.store.refresh(writerLeaseId, now, now + opened.record.leaseDurationMs);
+          this.retainPublication(opened);
+          result = await this.reconcilePublication(opened, epoch);
+          this.retainPublication(opened);
+        }
+      }
+    }
+    if (result.status === 'ready' && !this.lookupOutages.has(publicationId)) {
+      this.retryCounts.delete(publicationId);
+      this.lastPublicationAttempts.delete(publicationId);
+    }
+    return this.publicationSummary(publicationId);
+  }
+
+  private async reconcilePublication(
+    opened: OpenedPublication,
+    epoch: number,
+  ): Promise<LeaseWriterReconciliationResultV1> {
+    const pending = opened.store.pendingOperation();
+    const before = await this.reconcileFromRelays(opened, epoch);
+    if (this.lookupOutages.has(opened.record.publicationId)) return before;
+    const exactBytes = pending ?? ((before.status === 'waiting' || this.forceSubmit.has(opened.record.publicationId))
+      ? opened.store.read().currentBytes
+      : null);
+    if (exactBytes && before.status !== 'conflict') {
+      const submissions = await Promise.allSettled(opened.record.selectedRelays.map(async destination => {
+        const ack = await this.transport(destination, epoch).submitLeasedIndexOperation(exactBytes);
+        this.assertActive(epoch);
+        if (ack.status !== 'ok' || ack.ref !== opened.record.publicationId) {
+          throw new Error(ack.message ?? 'Selected relay rejected the exact leased operation');
+        }
+      }));
+      const messages = submissions.flatMap((result, index) => result.status === 'rejected'
+        ? [`${opened.record.selectedRelays[index].relayId}: ${errorMessage(result.reason)}`]
+        : []);
+      if (messages.length) {
+        this.errors.set(opened.record.publicationId, messages);
+        this.retryCounts.set(opened.record.publicationId, Math.min(6, (this.retryCounts.get(opened.record.publicationId) ?? 0) + 1));
+      }
+    }
+    const result = exactBytes && before.status !== 'conflict'
+      ? await this.reconcileFromRelays(opened, epoch)
+      : before;
+    this.publicationStates.set(opened.record.publicationId, result.status);
+    if (result.status === 'ready' && !this.lookupOutages.has(opened.record.publicationId)) {
+      this.errors.delete(opened.record.publicationId);
+    }
+    if (result.status !== 'waiting') this.forceSubmit.delete(opened.record.publicationId);
+    return result;
+  }
+
+  private async reconcileFromRelays(opened: OpenedPublication, epoch: number): Promise<LeaseWriterReconciliationResultV1> {
+    const now = this.now();
+    const request = createLeasedIndexLookupRequestV1({
+      publicationId: opened.record.publicationId,
+      createdAt: now,
+      expiresAt: now + PRIVATE_OPERATION_DEADLINE_MS,
+    }, generateSigningKeyPair());
+    const lookups = await Promise.allSettled(opened.record.selectedRelays.map(destination => (
+      this.transport(destination, epoch).lookupLeasedIndex(request)
+    )));
+    this.assertActive(epoch);
+    const evidence: string[][] = [];
+    const messages: string[] = [];
+    for (const [index, lookup] of lookups.entries()) {
+      if (lookup.status === 'fulfilled') evidence.push(lookup.value ? [lookup.value] : []);
+      else {
+        evidence.push([]);
+        messages.push(`${opened.record.selectedRelays[index].relayId}: ${errorMessage(lookup.reason)}`);
+      }
+    }
+    if (messages.length) {
+      this.errors.set(opened.record.publicationId, messages);
+      this.retryCounts.set(opened.record.publicationId, Math.min(6, (this.retryCounts.get(opened.record.publicationId) ?? 0) + 1));
+    }
+    if (lookups.every(lookup => lookup.status === 'rejected')) {
+      this.lookupOutages.add(opened.record.publicationId);
+      const state = opened.store.read();
+      const operation = opened.store.currentOperation();
+      return {
+        status: this.publicationStates.get(opened.record.publicationId) ?? 'waiting',
+        ...(state.writerLeaseId ? { writerLeaseId: state.writerLeaseId } : {}),
+        ...(operation.kind === 'leased-discovery-index'
+          ? { generationId: createLeasedIndexGenerationIdV1(operation) } : {}),
+        observedGenerationIds: state.observedGenerationIds,
+      };
+    }
+    this.lookupOutages.delete(opened.record.publicationId);
+    const result = opened.store.reconcile(evidence);
+    this.publicationStates.set(opened.record.publicationId, result.status);
+    return result;
+  }
+
+  private retainPublication(opened: OpenedPublication): void {
+    const state = opened.store.read();
+    const keys = keysFromState(state);
+    for (const bytes of state.operationBytes) {
+      const operation = parseLeasedIndexOperationV1(bytes);
+      if (operation.kind !== 'leased-discovery-index') continue;
+      this.offlineStore().retainGeneration(operation, keys);
+      const original = state.originals.find(candidate => candidate.semanticRevision === operation.semanticRevision);
+      if (!original) throw new Error('Client-held original is missing');
+      this.contentStore().retainOriginal(
+        operation,
+        decodeUrlBytes(original.bytes),
+        decodeUrlBytes(original.commitmentKey),
+      );
+    }
+    if (state.withdrawn) {
+      this.offlineStore().withdraw(state.clientLeaseId);
+      this.contentStore().withdrawPublication(state.publicationId);
+    }
+  }
+
+  private async processOfflineRequest(requestId: string, epoch: number): Promise<void> {
+    await this.fetchSenderAcks(requestId, epoch);
+    let entry = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId);
+    if (!entry) throw new Error('Offline request not found');
+    const original = JSON.parse(entry.originalRequestBytes) as OfflineDiscoveryRequestV1;
+    if (original.expiresAt <= this.now() || entry.state === 'expired') return;
+    const latest = entry.generations.at(-1)!;
+    if (latest.admission === null && latest.reservations.length < latest.destinations.length) {
+      this.offlineStore().resumeReservations(requestId, latest.generationId, reservation => this.provider({
+        relayUrl: reservation.relayUrl,
+        action: 'mailbox-deposit',
+        requestBinding: reservation.requestBinding,
+      }));
+      entry = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId)!;
+    }
+    if (!['queued', 'acknowledged'].includes(entry.state)) await this.sendOfflineGeneration(requestId, entry.generations.at(-1)!.generationId, epoch);
+    await this.fetchSenderAcks(requestId, epoch);
+    entry = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId)!;
+    const current = await this.currentTargetIndex(original, entry.generations.at(-1)!.reservations, epoch);
+    if (!current || createLeasedIndexGenerationIdV1(current) === entry.generations.at(-1)!.generationId) return;
+    const active = entry.generations.filter(generation => !generation.ackBytes
+      && parseExpiry(generation.depositBytes) > this.now());
+    if (active.length >= 2) {
+      this.rememberError(requestId, 'drain_required');
+      return;
+    }
+    const refreshed = this.offlineStore().redeposit({
+      requestId,
+      index: current,
+      reserveAdmission: reservation => this.provider({
+        relayUrl: reservation.relayUrl,
+        action: 'mailbox-deposit',
+        requestBinding: reservation.requestBinding,
+      }),
+    });
+    await this.sendOfflineGeneration(requestId, refreshed.generationId, epoch);
+    await this.fetchSenderAcks(requestId, epoch);
+  }
+
+  private async sendOfflineGeneration(requestId: string, generationId: string, epoch: number): Promise<void> {
+    const prepared = this.offlineStore().beginSend(requestId, generationId);
+    if (prepared.reservations.length === 0) throw new Error('Exact destination reservations are required');
+    const results = await Promise.allSettled(prepared.reservations.map(async reservation => {
+      const result = await this.transport(reservation, epoch).depositOfflineDiscoveryReserved(
+        prepared.depositBytes,
+        this.offlineStore().reservationFor(requestId, generationId, reservation.relayId, reservation.relayUrl),
+      );
+      this.assertActive(epoch);
+      if (!['stored', 'duplicate'].includes(result.status) || !result.receipt
+        || result.receipt.relayId !== reservation.relayId) throw new Error('Selected relay did not return its exact deposit receipt');
+      return result.receipt;
+    }));
+    if (results.some(result => result.status === 'rejected')) this.offlineStore().markOutcomeUnknown(requestId);
+    for (const result of results) {
+      if (result.status === 'fulfilled') this.offlineStore().recordReceipt(requestId, result.value);
+    }
+    const failures = results.filter(result => result.status === 'rejected');
+    if (failures.length) throw new Error(failures.map(result => errorMessage((result as PromiseRejectedResult).reason)).join('; '));
+  }
+
+  private async fetchSenderAcks(requestId: string, epoch: number): Promise<void> {
+    const entry = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId);
+    if (!entry) return;
+    const original = JSON.parse(entry.originalRequestBytes) as OfflineDiscoveryRequestV1;
+    if (original.expiresAt <= this.now()) return;
+    const secretKey = decodeUrlBytes(entry.senderSecretKey);
+    const sender = { secretKey, publicKey: secretKey.slice(32) };
+    for (const generation of entry.generations) {
+      if (generation.ackBytes) continue;
+      for (const destination of generation.reservations) {
+        const now = this.now();
+        const request = createOfflineAckFetchRequestV1({
+          offlineRequestId: requestId,
+          clientLeaseId: entry.clientLeaseId,
+          generationId: generation.generationId,
+          createdAt: now,
+          expiresAt: Math.min(original.expiresAt, now + PRIVATE_OPERATION_DEADLINE_MS),
+        }, sender);
+        try {
+          const result = await this.transport(destination, epoch).fetchOfflineDiscoveryAck(request);
+          this.assertActive(epoch);
+          if (result.status === 'acknowledged') this.offlineStore().recordGenerationAck(requestId, result.ackBytes);
+        } catch (error) {
+          this.rememberError(requestId, errorMessage(error));
+        }
+      }
+    }
+  }
+
+  private async currentTargetIndex(
+    original: OfflineDiscoveryRequestV1,
+    retainedDestinations: readonly ClientHeldRelayDestination[],
+    epoch: number,
+  ): Promise<LeasedIndexV1 | undefined> {
+    for (const opened of this.publications.values()) {
+      if (opened.record.publicationId !== original.publicationId) continue;
+      const operation = opened.store.currentOperation();
+      return operation.kind === 'leased-discovery-index' ? operation : undefined;
+    }
+    const selected = retainedDestinations.length ? retainedDestinations : this.defaultDestinations();
+    const now = this.now();
+    const request = createLeasedIndexLookupRequestV1({
+      publicationId: original.publicationId,
+      createdAt: now,
+      expiresAt: Math.min(original.expiresAt, now + PRIVATE_OPERATION_DEADLINE_MS),
+    }, generateSigningKeyPair());
+    const responses = await Promise.allSettled(selected.map(destination => (
+      this.transport(destination, epoch).lookupLeasedIndex(request)
+    )));
+    this.assertActive(epoch);
+    const operations = new Map<string, LeasedIndexV1>();
+    for (const response of responses) {
+      if (response.status !== 'fulfilled' || !response.value) continue;
+      const operation = parseLeasedIndexOperationV1(response.value);
+      if (operation.kind === 'leased-discovery-index' && operation.clientLeaseId === original.clientLeaseId) {
+        operations.set(response.value, operation);
+      }
+    }
+    const highestSequence = Math.max(-1, ...Array.from(operations.values()).map(operation => operation.leaseSequence));
+    const highest = Array.from(operations.values()).filter(operation => operation.leaseSequence === highestSequence);
+    if (new Set(highest.map(operation => JSON.stringify(operation))).size > 1) {
+      throw new Error('Conflicting current generations for offline request');
+    }
+    return highest[0];
+  }
+
+  private async receiveOffline(publicationId: string, epoch: number): Promise<void> {
+    const opened = this.publication(publicationId);
+    if (opened.store.read().withdrawn) return;
+    const now = this.now();
+    const operations = opened.store.read().operationBytes.map(bytes => parseLeasedIndexOperationV1(bytes))
+      .filter((operation): operation is LeasedIndexV1 => operation.kind === 'leased-discovery-index'
+        && operation.expiresAt > now)
+      .sort((a, b) => b.leaseSequence - a.leaseSequence).slice(0, 8);
+    const deposits = new Map<string, ClientHeldRelayDestination[]>();
+    for (const operation of operations) {
+      const request = createOfflineFetchRequestV1({
+        index: operation,
+        createdAt: now,
+        expiresAt: Math.min(operation.expiresAt, now + PRIVATE_OPERATION_DEADLINE_MS),
+      }, keysFromStore(opened.store));
+      const responses = await Promise.allSettled(opened.record.selectedRelays.map(destination => (
+        this.transport(destination, epoch).fetchOfflineDiscovery(request)
+      )));
+      this.assertActive(epoch);
+      for (const [index, response] of responses.entries()) {
+        if (response.status === 'fulfilled') {
+          const destination = opened.record.selectedRelays[index];
+          for (const bytes of response.value) {
+            const sources = deposits.get(bytes) ?? [];
+            if (!sources.some(source => source.relayId === destination.relayId && source.relayUrl === destination.relayUrl)) {
+              sources.push(destination);
+            }
+            deposits.set(bytes, sources);
+          }
+        }
+      }
+      this.offlineStore().receiveMany([...deposits.keys()], now, Object.fromEntries(deposits));
+      deposits.clear();
+    }
+  }
+
+  private async submitPendingOfflineAcks(epoch: number, errors: string[]): Promise<void> {
+    for (const ackBytes of this.offlineStore().pendingAcks()) {
+      const ack = parseOfflineDiscoveryAckV1(ackBytes);
+      const opened = Array.from(this.publications.values()).find(candidate => candidate.record.clientLeaseId === ack.clientLeaseId);
+      if (!opened) {
+        errors.push(`${ack.ackId}: mailbox publication is unavailable`);
+        continue;
+      }
+      const source = this.offlineStore().listInbox().find(item => item.clientLeaseId === ack.clientLeaseId
+        && item.requestId === ack.requestId);
+      const destinations = source?.sourceRelays?.length ? source.sourceRelays : opened.record.selectedRelays;
+      let acknowledged = false;
+      for (const destination of destinations.slice(0, 5)) {
+        let result;
+        try { result = await this.transport(destination, epoch).acknowledgeOfflineDiscovery(ackBytes); }
+        catch { continue; }
+        this.assertActive(epoch);
+        if (result.status !== 'ok' || result.ref !== ack.ackId) continue;
+        this.offlineStore().markAcknowledged(ackBytes);
+        acknowledged = true;
+        break;
+      }
+      if (!acknowledged) errors.push(`${ack.ackId}: ACK submission remains pending`);
+    }
+  }
+
+  private async sendContentRequest(requestId: string, epoch: number): Promise<void> {
+    const destination = this.contentDestinationForRequest(requestId);
+    this.assertContentConsent(this.contentStore().listRequests().find(request => request.requestId === requestId)!.channelId);
+    const prepared = this.contentStore().prepareRequest(requestId);
+    try {
+      const result = await this.transport(destination, epoch).sendContentOperation(prepared.operationBytes);
+      this.assertActive(epoch);
+      const operation = parseContentChannelOperationV2(prepared.operationBytes);
+      if (result.status !== 'ok' || result.ref !== operation.channelId) throw new Error(result.message ?? 'Content request was not accepted');
+      this.contentStore().markRequestSent(requestId);
+      this.errors.delete(`content:channel:${operation.channelId}`);
+      this.retryCounts.delete(`content:channel:${operation.channelId}`);
+    } catch (error) {
+      this.contentStore().markRequestOutcomeUnknown(requestId);
+      throw error;
+    }
+  }
+
+  private async sendContentResponse(grantId: string, epoch: number): Promise<void> {
+    const destination = this.contentDestinationForGrant(grantId);
+    this.assertContentConsent(this.contentStore().listGrants().find(grant => grant.grantId === grantId)!.channelId);
+    const prepared = this.contentStore().prepareResponse(grantId);
+    try {
+      const result = await this.transport(destination, epoch).sendContentOperation(prepared.operationBytes);
+      this.assertActive(epoch);
+      const operation = parseContentChannelOperationV2(prepared.operationBytes);
+      if (result.status !== 'ok' || result.ref !== operation.channelId) throw new Error(result.message ?? 'Content response was not accepted');
+      this.contentStore().markResponseSent(grantId);
+      this.errors.delete(`content:channel:${operation.channelId}`);
+      this.retryCounts.delete(`content:channel:${operation.channelId}`);
+    } catch (error) {
+      this.contentStore().markResponseOutcomeUnknown(grantId);
+      throw error;
+    }
+  }
+
+  private async pollContentChannel(channelId: string, epoch: number): Promise<void> {
+    const context = this.channelContext(channelId);
+    const now = this.now();
+    const request = createContentPollRequestV1({
+      channelId,
+      createdAt: now,
+      expiresAt: now + this.contentPollMs,
+    }, context.localRelationshipKeys);
+    const destination = this.contentDestination(channelId);
+    const operationBytes = await this.transport(destination, epoch).pollContent(request);
+    this.assertActive(epoch);
+    const operation = parseContentChannelOperationV2(operationBytes);
+    let receipt;
+    try {
+      receipt = this.contentStore().receiveRequest(operationBytes, this.now());
+    } catch (error) {
+      if (errorMessage(error) !== 'Expected content request') throw error;
+      receipt = this.contentStore().receiveResponse(operationBytes, this.now());
+    }
+    const ack = createContentDeliveryAckV1({
+      operationBytes,
+      createdAt: this.now(),
+      expiresAt: Math.min(operation.expiresAt, this.now() + PRIVATE_OPERATION_DEADLINE_MS),
+    }, context.localRelationshipKeys);
+    const result = await this.transport(destination, epoch).acknowledgeContentOperation(ack);
+    this.assertActive(epoch);
+    if (result.status !== 'ok' || result.ref !== ack.ackId) throw new Error(result.message ?? 'Content delivery ACK rejected');
+    void receipt;
+  }
+
+  private contentDestinationForRequest(requestId: string): ClientHeldRelayDestination {
+    const request = this.contentStore().listRequests().find(candidate => candidate.requestId === requestId);
+    if (!request) throw new Error('Content request not found');
+    return this.contentDestination(request.channelId);
+  }
+
+  private contentDestinationForGrant(grantId: string): ClientHeldRelayDestination {
+    const grant = this.contentStore().listGrants().find(candidate => candidate.grantId === grantId);
+    if (!grant) throw new Error('Content grant not found');
+    return this.contentDestination(grant.channelId);
+  }
+
+  private contentDestination(channelId: string): ClientHeldRelayDestination {
+    const context = this.channelContext(channelId);
+    return this.publication(context.localPublicationId).record.selectedRelays[0];
+  }
+
+  private assertContentConsent(channelId: string): void {
+    const channel = this.contentStore().listChannels().find(candidate => candidate.channelId === channelId);
+    if (!channel?.consentActive) throw new Error('Content consent is inactive');
+  }
+
+  private channelContext(channelId: string): ContentChannelContextV1 {
+    const record = this.registryStore().read().channels.find(channel => channel.channelId === channelId);
+    if (!record) throw new Error('Content channel context not found');
+    return decodeChannelContext(record.context);
+  }
+
+  private publicationSummary(publicationId: string): ClientHeldPublicationSummary {
+    const opened = this.publication(publicationId);
+    const state = opened.store.read();
+    const operation = opened.store.currentOperation();
+    return {
+      publicationId,
+      clientLeaseId: opened.record.clientLeaseId,
+      state: this.publicationStates.get(publicationId) ?? 'waiting',
+      generationId: operation.kind === 'leased-discovery-index' ? createLeasedIndexGenerationIdV1(operation) : null,
+      semanticRevision: state.semanticRevision,
+      createdAt: operation.createdAt,
+      expiresAt: operation.kind === 'leased-discovery-index' ? operation.expiresAt : null,
+      selectedRelays: opened.record.selectedRelays.map(destination => ({ ...destination })),
+      pending: state.pendingBytes !== null,
+      errors: [...(this.errors.get(publicationId) ?? [])],
+    };
+  }
+
+  private offlineSummary(requestId: string): ClientHeldOfflineRequestSummary {
+    const entry = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId);
+    if (!entry) throw new Error('Offline request not found');
+    const active = entry.generations.filter(generation => !generation.ackBytes
+      && parseExpiry(generation.depositBytes) > this.now());
+    const original = JSON.parse(entry.originalRequestBytes) as OfflineDiscoveryRequestV1;
+    return {
+      requestId,
+      clientLeaseId: entry.clientLeaseId,
+      publicationId: original.publicationId,
+      payload: original.payload,
+      replyCapability: original.replyCapability,
+      state: active.length >= 2 ? 'drain_required' : entry.state,
+      activeGenerationId: entry.activeGenerationId,
+      selectedRelayIds: [...entry.selectedRelayIds],
+      generations: entry.generations.map(generation => ({
+        generationId: generation.generationId,
+        receiptCount: generation.receipts.length,
+        acknowledged: generation.ackBytes !== null,
+      })),
+    };
+  }
+
+  private defaultDestinations(): ClientHeldRelayDestination[] {
+    const first = this.publications.values().next().value as OpenedPublication | undefined;
+    if (!first) throw new Error('Selected relay destinations are required');
+    return first.record.selectedRelays;
+  }
+
+  private transport(destination: ClientHeldRelayDestination, epoch: number): ClientHeldRelayClient {
+    this.assertActive(epoch);
+    const relayUrl = normalizeAdmissionRelay(destination.relayUrl);
+    const key = `${destination.relayId}\n${relayUrl}`;
+    const existing = this.clients.get(key);
+    if (existing) return existing;
+    const client = this.transportFactory({ relayId: destination.relayId, relayUrl }, this.provider);
+    this.clients.set(key, client);
+    return client;
+  }
+
+  private track<T>(work: (epoch: number) => Promise<T>): Promise<T> {
+    this.assertUsable();
+    const epoch = this.epoch;
+    const pending = Promise.resolve().then(() => work(epoch));
+    this.tasks.add(pending);
+    pending.then(() => this.tasks.delete(pending), () => this.tasks.delete(pending));
+    return pending;
+  }
+
+  private serial<T>(key: string, epoch: number, work: () => Promise<T>): Promise<T> {
+    const previous = this.locks.get(key) ?? Promise.resolve();
+    const result = previous.catch(() => undefined).then(() => {
+      this.assertActive(epoch);
+      return work();
+    });
+    const tail = result.then(() => undefined, () => undefined);
+    this.locks.set(key, tail);
+    tail.then(() => {
+      if (this.locks.get(key) === tail) this.locks.delete(key);
+    });
+    return result;
+  }
+
+  private async awaitTasks(): Promise<void> {
+    while (this.tasks.size) await Promise.allSettled([...this.tasks]);
+  }
+
+  private disconnectClients(): void {
+    for (const client of this.clients.values()) client.disconnect();
+    this.clients.clear();
+  }
+
+  private schedule(): void {
+    if (!this.autoSchedule || !this.accepting || this.stopped || this.runFlight) return;
+    this.clearSchedule();
+    const now = this.now();
+    let delay = Number.POSITIVE_INFINITY;
+    const hasRetries = Array.from(this.retryCounts.values()).some(count => count > 0);
+    for (const opened of this.publications.values()) {
+      const operation = opened.store.currentOperation();
+      if (operation.kind === 'leased-discovery-index' && !opened.store.read().withdrawn) {
+        delay = Math.min(delay, Math.max(0, operation.createdAt + CLIENT_HELD_MIN_REFRESH_INTERVAL_MS - now));
+      }
+      if (!hasRetries && this.publicationStates.get(opened.record.publicationId) === 'waiting') delay = Math.min(delay, DEFAULT_RETRY_DELAY_MS);
+    }
+    if (!hasRetries && (this.offlineStore().listOutbox().some(entry => !['acknowledged', 'expired'].includes(entry.state))
+      || this.offlineStore().pendingAcks().length)) delay = Math.min(delay, DEFAULT_RETRY_DELAY_MS);
+    if (this.contentStore().listChannels().some(channel => channel.consentActive)) delay = Math.min(delay, this.contentPollIntervalMs);
+    for (const [key, count] of this.retryCounts) {
+      if (!count) continue;
+      const backoff = Math.min(MAX_RETRY_DELAY_MS, DEFAULT_RETRY_DELAY_MS * 2 ** Math.min(count - 1, 5));
+      delay = Math.min(delay, backoff + Math.floor(this.random() * Math.min(backoff, DEFAULT_RETRY_DELAY_MS)));
+      if (delay === 0) this.retryCounts.delete(key);
+    }
+    if (!Number.isFinite(delay)) return;
+    this.scheduled = this.scheduler.setTimeout(() => {
+      this.scheduled = undefined;
+      if (!this.accepting || this.stopped) return;
+      void this.startRun(true).catch(() => undefined);
+    }, Math.max(0, Math.min(delay, MAX_LEASE_DURATION_MS)));
+  }
+
+  private clearSchedule(): void {
+    if (this.scheduled !== undefined) this.scheduler.clearTimeout(this.scheduled);
+    this.scheduled = undefined;
+  }
+
+  private rememberError(key: string, message: string): void {
+    this.errors.set(key, [message]);
+    this.retryCounts.set(key, Math.min(6, (this.retryCounts.get(key) ?? 0) + 1));
+  }
+
+  private publication(publicationId: string): OpenedPublication {
+    const opened = this.publications.get(publicationId);
+    if (!opened) throw new Error('Client-held publication not found');
+    return opened;
+  }
+
+  private registryStore(): RegistrySnapshot {
+    this.assertOpened();
+    return this.registry!;
+  }
+
+  private offlineStore(): OfflineRequestStore {
+    this.assertOpened();
+    return this.offline!;
+  }
+
+  private contentStore(): ContentGrantStore {
+    this.assertOpened();
+    return this.content!;
+  }
+
+  private assertOpened(): void {
+    if (!this.opened || this.stopped) throw new Error('Client-held runtime is not open');
+  }
+
+  private assertUsable(): void {
+    this.assertOpened();
+    if (!this.accepting) throw new Error('Client-held runtime is rebinding or stopping');
+  }
+
+  private assertActive(epoch: number): void {
+    if (this.epoch !== epoch || this.stopped) throw new Error('Client-held runtime attempt was fenced');
+  }
+
+  private closeStores(): void {
+    for (const opened of this.publications.values()) opened.store.close();
+    this.publications.clear();
+    this.content?.close();
+    this.offline?.close();
+    this.registry?.close();
+    this.opened = false;
+  }
+}
+
+export async function openClientHeldRuntime(options: ClientHeldRuntimeOptions): Promise<ClientHeldRuntime> {
+  return ClientHeldRuntime.start(options);
+}
+
+function destinations(input: readonly ClientHeldRelayDestination[], allowEmpty = false): ClientHeldRelayDestination[] {
+  if (!Array.isArray(input) || (!allowEmpty && input.length < 1) || input.length > CLIENT_HELD_MAX_SELECTED_RELAYS) {
+    throw new Error('One to five selected relays are required');
+  }
+  const result = input.map(destination => ({
+    relayId: destination.relayId,
+    relayUrl: normalizeAdmissionRelay(destination.relayUrl),
+  }));
+  if (new Set(result.map(destination => destination.relayId)).size !== result.length
+    || new Set(result.map(destination => destination.relayUrl)).size !== result.length
+    || result.some(destination => didToPublicKey(destination.relayId).length !== 32)) {
+    throw new Error('Selected relay destinations must be distinct and valid');
+  }
+  return result;
+}
+
+function boundedInteger(value: number, minimum: number, maximum: number, name: string): number {
+  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) throw new Error(`Invalid ${name}`);
+  return value;
+}
+
+function keysFromStore(store: LeasedIndexLocalStore): LeasedIndexKeyMaterialV1 {
+  return keysFromState(store.read());
+}
+
+function keysFromState(state: ReturnType<LeasedIndexLocalStore['read']>): LeasedIndexKeyMaterialV1 {
+  return {
+    publicationId: state.publicationId,
+    clientLeaseId: state.clientLeaseId,
+    mailboxId: state.mailboxId,
+    signingKeyPair: {
+      publicKey: decodeUrlBytes(state.signingPublicKey),
+      secretKey: decodeUrlBytes(state.signingSecretKey),
+    },
+    mailboxKeyPair: {
+      publicKey: decodeUrlBytes(state.mailboxPublicKey),
+      secretKey: decodeUrlBytes(state.mailboxSecretKey),
+    },
+  };
+}
+
+function publicationEncryptionKey(identity: Identity, publicationId: string): Uint8Array {
+  const root = deriveClientHeldRegistryKey(identity);
+  const domain = new TextEncoder().encode(`resonance:client-held-publication:v1\0${publicationId}`);
+  const input = new Uint8Array(root.length + domain.length);
+  input.set(root);
+  input.set(domain, root.length);
+  try {
+    return Uint8Array.from(createHash('sha512').update(input).digest().subarray(0, 32));
+  } finally {
+    root.fill(0);
+    input.fill(0);
+  }
+}
+
+function parseExpiry(depositBytes: string): number {
+  return parseOfflineDiscoveryDepositV1(depositBytes).expiresAt;
+}
+
+function encodeChannelContext(context: ContentChannelContextV1): string {
+  return JSON.stringify({
+    ...context,
+    localRelationshipKeys: encodeRelationshipKeys(context.localRelationshipKeys),
+    publicationKeys: encodePublicationKeys(context.publicationKeys),
+    sharedKey: encodeBase64(context.sharedKey),
+  });
+}
+
+function decodeChannelContext(raw: string): ContentChannelContextV1 {
+  const value = JSON.parse(raw) as EncodedChannelContext;
+  return {
+    channelId: value.channelId,
+    localPublicationId: value.localPublicationId,
+    partnerPublicationId: value.partnerPublicationId,
+    localRelationshipKeys: decodeRelationshipKeys(value.localRelationshipKeys),
+    publicationKeys: decodePublicationKeys(value.publicationKeys),
+    partnerRelationshipId: value.partnerRelationshipId,
+    partnerRelationshipKey: value.partnerRelationshipKey,
+    sharedKey: decodeBytes(value.sharedKey),
+  };
+}
+
+interface EncodedKeyPair { publicKey: string; secretKey: string }
+interface EncodedRelationshipKeys {
+  relationshipId: string;
+  signingKeyPair: EncodedKeyPair;
+  channelKeyPair: EncodedKeyPair;
+  mailboxId: string;
+  mailboxKeyPair: EncodedKeyPair;
+}
+interface EncodedPublicationKeys {
+  publicationId: string;
+  clientLeaseId: string;
+  mailboxId: string;
+  signingKeyPair: EncodedKeyPair;
+  mailboxKeyPair: EncodedKeyPair;
+}
+interface EncodedChannelContext {
+  channelId: string;
+  localPublicationId: string;
+  partnerPublicationId: string;
+  localRelationshipKeys: EncodedRelationshipKeys;
+  publicationKeys: EncodedPublicationKeys;
+  partnerRelationshipId: string;
+  partnerRelationshipKey: string;
+  sharedKey: string;
+}
+
+function encodeRelationshipKeys(keys: ContentChannelContextV1['localRelationshipKeys']): EncodedRelationshipKeys {
+  return {
+    relationshipId: keys.relationshipId,
+    signingKeyPair: encodeKeyPair(keys.signingKeyPair),
+    channelKeyPair: encodeKeyPair(keys.channelKeyPair),
+    mailboxId: keys.mailboxId,
+    mailboxKeyPair: encodeKeyPair(keys.mailboxKeyPair),
+  };
+}
+
+function decodeRelationshipKeys(keys: EncodedRelationshipKeys): ContentChannelContextV1['localRelationshipKeys'] {
+  return {
+    relationshipId: keys.relationshipId,
+    signingKeyPair: decodeKeyPair(keys.signingKeyPair),
+    channelKeyPair: decodeKeyPair(keys.channelKeyPair),
+    mailboxId: keys.mailboxId,
+    mailboxKeyPair: decodeKeyPair(keys.mailboxKeyPair),
+  };
+}
+
+function encodePublicationKeys(keys: LeasedIndexKeyMaterialV1): EncodedPublicationKeys {
+  return {
+    publicationId: keys.publicationId,
+    clientLeaseId: keys.clientLeaseId,
+    mailboxId: keys.mailboxId,
+    signingKeyPair: encodeKeyPair(keys.signingKeyPair),
+    mailboxKeyPair: encodeKeyPair(keys.mailboxKeyPair),
+  };
+}
+
+function decodePublicationKeys(keys: EncodedPublicationKeys): LeasedIndexKeyMaterialV1 {
+  return {
+    publicationId: keys.publicationId,
+    clientLeaseId: keys.clientLeaseId,
+    mailboxId: keys.mailboxId,
+    signingKeyPair: decodeKeyPair(keys.signingKeyPair),
+    mailboxKeyPair: decodeKeyPair(keys.mailboxKeyPair),
+  };
+}
+
+function encodeKeyPair(keys: { publicKey: Uint8Array; secretKey: Uint8Array }): EncodedKeyPair {
+  return { publicKey: encodeBase64(keys.publicKey), secretKey: encodeBase64(keys.secretKey) };
+}
+
+function decodeKeyPair(keys: EncodedKeyPair): { publicKey: Uint8Array; secretKey: Uint8Array } {
+  return { publicKey: decodeBytes(keys.publicKey), secretKey: decodeBytes(keys.secretKey) };
+}
+
+function isRegistryState(value: unknown, directory: string): value is ClientHeldRegistryState {
+  if (!value || typeof value !== 'object' || Array.isArray(value)
+    || Object.keys(value).sort().join(',') !== 'channels,publications,version') return false;
+  const state = value as ClientHeldRegistryState;
+  if (state.version !== 1 || !Array.isArray(state.publications) || !Array.isArray(state.channels)) return false;
+  const publicationIds = new Set<string>();
+  const leaseIds = new Set<string>();
+  for (const record of state.publications) {
+    if (!record || typeof record !== 'object' || Object.keys(record).sort().join(',')
+      !== 'clientLeaseId,leaseDurationMs,publicationId,selectedRelays,storePath'
+      || !/^pub_[A-Za-z0-9_-]{43}$/.test(record.publicationId)
+      || !/^lease_[A-Za-z0-9_-]{43}$/.test(record.clientLeaseId)
+      || publicationIds.has(record.publicationId) || leaseIds.has(record.clientLeaseId)
+      || !Number.isSafeInteger(record.leaseDurationMs) || record.leaseDurationMs <= 0
+      || record.leaseDurationMs > MAX_LEASE_DURATION_MS || !isAbsolute(record.storePath)
+      || relative(join(directory, 'publications'), record.storePath).startsWith('..')) return false;
+    try { destinations(record.selectedRelays, true); } catch { return false; }
+    publicationIds.add(record.publicationId);
+    leaseIds.add(record.clientLeaseId);
+  }
+  const channelIds = new Set<string>();
+  for (const channel of state.channels) {
+    if (!channel || typeof channel !== 'object' || Object.keys(channel).sort().join(',') !== 'channelId,context'
+      || !/^chn_[A-Za-z0-9_-]{43}$/.test(channel.channelId) || channelIds.has(channel.channelId)
+      || typeof channel.context !== 'string' || channel.context.length > 65_536) return false;
+    try {
+      const context = decodeChannelContext(channel.context);
+      if (context.channelId !== channel.channelId || !publicationIds.has(context.localPublicationId)) return false;
+    } catch { return false; }
+    channelIds.add(channel.channelId);
+  }
+  return true;
+}
+
+function decodeBytes(value: string): Uint8Array {
+  return Uint8Array.from(Buffer.from(value, 'base64'));
+}
+
+function decodeUrlBytes(value: string): Uint8Array {
+  return Uint8Array.from(Buffer.from(value, 'base64url'));
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}

@@ -21,7 +21,8 @@ export type { PrivateTrafficScheduleOptions } from './private-traffic-scheduler.
 export { PrivateOperationError, PRIVATE_OPERATION_DEADLINE_MS } from './private-operation.js';
 export { openPublicationOutbox, MAX_PUBLICATION_OUTBOX_BYTES, MAX_PUBLICATION_OUTBOX_ENTRIES,
   type PublicationOutbox, type HeldPublicationSummary, type PrivatePublicationRoute } from './publication-outbox.js';
-export { getDataDir, getDbPath, getIdentityPath, ensureDataDir, deriveStoreKey, derivePublicationOutboxKey, derivePrivateRequestOutboxKey } from './config.js';
+export { getDataDir, getDbPath, getIdentityPath, ensureDataDir, deriveStoreKey, derivePublicationOutboxKey, derivePrivateRequestOutboxKey,
+  deriveClientHeldRegistryKey, deriveClientHeldOfflineStoreKey, deriveClientHeldContentStoreKey } from './config.js';
 export {
   createRelayClient,
   type RelayClient,
@@ -95,7 +96,33 @@ export {
 export {
   ContentGrantStore,
   type ContentChannelContextV1,
+  type ContentChannelSummaryV1,
+  type ContentRequestSummaryV1,
+  type ContentGrantSummaryV1,
+  type ContentPendingOperationSummaryV1,
+  type ContentDeliveryStateV1,
+  type ContentGrantStateV1,
   type ContentOperationPreparationV1,
   type ContentGrantResultV1,
   type ContentReceiptResultV1,
 } from './content-grant-store.js';
+
+export {
+  ClientHeldRuntime,
+  openClientHeldRuntime,
+  CLIENT_HELD_MIN_REFRESH_INTERVAL_MS,
+  CLIENT_HELD_MAX_SELECTED_RELAYS,
+  CLIENT_HELD_MAX_CONTENT_POLLS_PER_RUN,
+  type ClientHeldRuntimeOptions,
+  type ClientHeldTransportFactory,
+  type ClientHeldScheduler,
+  type ClientHeldRelayDestination,
+  type ClientHeldPublicationInput,
+  type ClientHeldPublicationSummary,
+  type ClientHeldOfflineRequestInput,
+  type ClientHeldOfflineRequestSummary,
+  type ClientHeldOfflineGenerationSummary,
+  type ClientHeldSearchInput,
+  type ClientHeldChannelRegistration,
+  type ClientHeldRunReport,
+} from './client-held-runtime.js';

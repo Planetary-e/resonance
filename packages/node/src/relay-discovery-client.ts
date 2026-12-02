@@ -157,7 +157,9 @@ export function discoverRelayContactV1(
       }
     });
     socket.on('error', error => finish(asError(error, 'Relay discovery connection failed')));
-    socket.on('close', () => finish(new Error('Relay discovery connection closed without a response')));
+    socket.on('close', (code, reason) => finish(new Error(
+      `Relay discovery connection closed without a response: ${code} ${reason.toString()}`,
+    )));
   });
 }
 

@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer, connect, type Server, type Socket } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  createContentDeliveryAckV1,
   createContentPollRequestV1,
   createLeasedIndexLookupRequestV1,
   createLeasedIndexV1,
@@ -15,6 +16,7 @@ import {
   generateOriginalCommitmentKeyV1,
   generateRelationshipKeyMaterial,
   generateSigningKeyPair,
+  parseContentChannelOperationV2,
   type LeasedIndexKeyMaterialV1,
 } from '@resonance/core';
 import { ContentGrantStore } from '../content-grant-store.js';
@@ -317,10 +319,16 @@ describe('client-held loopback network fault qualification', () => {
     const ownerPoll = network.pollContent(pollRequest);
     await waitFor(() => proxy.connections === 2);
     const requestStarted = performance.now();
-    expect((await network.sendContentOperation(requestOperation)).status).toBe('ok');
+    const requestSend = network.sendContentOperation(requestOperation);
     const rawRequest = await ownerPoll;
     const warmRequestMs = performance.now() - requestStarted;
     expect(owner.receiveRequest(rawRequest, Date.now()).status).toBe('received');
+    expect((await network.acknowledgeContentOperation(createContentDeliveryAckV1({
+      operationBytes: rawRequest,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 30_000,
+    }, channel.ownerRelationship))).status).toBe('ok');
+    expect((await requestSend).status).toBe('ok');
     const grant = owner.grantRequest({
       requestId,
       createdAt: Date.now(),
@@ -332,21 +340,28 @@ describe('client-held loopback network fault qualification', () => {
       createdAt: Date.now(),
       expiresAt: Date.now() + 30_000,
     }, channel.requesterRelationship));
-    await waitFor(() => proxy.connections === 4);
+    await waitFor(() => proxy.connections === 5);
     const responseStarted = performance.now();
-    expect((await network.sendContentOperation(responseOperation)).status).toBe('ok');
+    const responseSend = network.sendContentOperation(responseOperation);
     const rawResponse = await requesterPoll;
     const warmResponseMs = performance.now() - responseStarted;
     const received = requester.receiveResponse(rawResponse, Date.now());
+    expect((await network.acknowledgeContentOperation(createContentDeliveryAckV1({
+      operationBytes: rawResponse,
+      createdAt: Date.now(),
+      expiresAt: parseContentChannelOperationV2(rawResponse).expiresAt,
+    }, channel.requesterRelationship))).status).toBe('ok');
+    expect((await responseSend).status).toBe('ok');
+    owner.markResponseSent(grant.grantId!);
     expect(new TextDecoder().decode(received.originalBytes)).toBe('warm network original');
     expect(proxy.interruptions).toBe(1);
-    expect(proxy.connections).toBe(5);
+    expect(proxy.connections).toBe(7);
     console.log(`NETWORK_FAULT_QUALIFICATION ${JSON.stringify({
       test: 'warm-content-poll-reset',
       profile: 'ordered TCP byte stream; 5ms forwarding latency and connection reset; no below-TCP impairment',
       connections: proxy.connections,
       failures: proxy.interruptions,
-      successfulCalls: 4,
+      successfulCalls: 6,
       clientBytes: proxy.clientBytes,
       relayBytes: proxy.relayBytes,
       latencyMs: {
@@ -356,6 +371,76 @@ describe('client-held loopback network fault qualification', () => {
       },
       exactPollRetry: true,
       deliveredOriginal: true,
+    })}`);
+  }, 30_000);
+
+  it('retains exact owner retry across relay death before the recipient ACK', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'resonance-client-held-content-relay-death-'));
+    directories.push(root);
+    let relay = await ProcessRelay.start(join(root, 'relay'));
+    relays.push(relay);
+    let network = client(relay.endpoint);
+    const ownerKeys = generateLeasedIndexKeyMaterialV1();
+    const requesterKeys = generateLeasedIndexKeyMaterialV1();
+    const owner = open(ContentGrantStore.open({
+      path: join(root, 'owner.json'),
+      encryptionKey: randomBytes(32),
+    }));
+    const requester = open(ContentGrantStore.open({
+      path: join(root, 'requester.json'),
+      encryptionKey: randomBytes(32),
+    }));
+    const channel = contentChannels(ownerKeys, requesterKeys, owner, requester);
+    const index = fixedIndex(ownerKeys, Date.now() - 1_000, Date.now() + 86_400_000);
+    const requestId = requester.createRequest({
+      channelId: channel.channelId,
+      index,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 60_000,
+    });
+    const operationBytes = requester.prepareRequest(requestId).operationBytes;
+    const ownerPoll = network.pollContent(createContentPollRequestV1({
+      channelId: channel.channelId,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 30_000,
+    }, channel.ownerRelationship));
+    await new Promise(resolve => setTimeout(resolve, 50));
+    const firstSend = network.sendContentOperation(operationBytes);
+    const firstSendRejected = expect(firstSend).rejects.toThrow();
+    const firstReceipt = await ownerPoll;
+    expect(firstReceipt).toBe(operationBytes);
+    expect(owner.receiveRequest(firstReceipt, Date.now()).status).toBe('received');
+    await relay.kill('content-delivery-before-recipient-ack');
+    await firstSendRejected;
+    network.disconnect();
+
+    relay = await ProcessRelay.start(join(root, 'relay'));
+    relays.push(relay);
+    network = client(relay.endpoint);
+    const replayPoll = network.pollContent(createContentPollRequestV1({
+      channelId: channel.channelId,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 30_000,
+    }, channel.ownerRelationship));
+    await new Promise(resolve => setTimeout(resolve, 50));
+    const retrySend = network.sendContentOperation(operationBytes);
+    const replayed = await replayPoll;
+    expect(replayed).toBe(operationBytes);
+    expect(owner.receiveRequest(replayed, Date.now()).status).toBe('duplicate');
+    const deliveryAck = createContentDeliveryAckV1({
+      operationBytes: replayed,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 30_000,
+    }, channel.ownerRelationship);
+    expect((await network.acknowledgeContentOperation(deliveryAck)).status).toBe('ok');
+    expect((await retrySend).status).toBe('ok');
+    expect((await network.acknowledgeContentOperation(deliveryAck)).status).toBe('ok');
+    expect((await network.sendContentOperation(operationBytes)).status).toBe('ok');
+    console.log(`NETWORK_FAULT_QUALIFICATION ${JSON.stringify({
+      test: 'content-relay-death-before-ack',
+      exactOwnerRetry: true,
+      duplicateAck: true,
+      completedRetryWithoutPoll: true,
     })}`);
   }, 30_000);
 });

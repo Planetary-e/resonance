@@ -90,7 +90,7 @@ function saveSpends(): void {
 
 loadSpends();
 const relay = createRelayServer({
-  port: 0,
+  port: config.port ?? 0,
   host: '127.0.0.1',
   persistDir: config.persistDir,
   inboundReplicaTargetIds: config.approvedRelays,

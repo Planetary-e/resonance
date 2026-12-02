@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   createClientHeldRepairRequestV1,
+  createContentDeliveryAckV1,
   createContentPollRequestV1,
   createLeasedIndexLookupRequestV1,
   createLeasedIndexSearchRequestV1,
@@ -20,15 +21,20 @@ import {
   generateOriginalCommitmentKeyV1,
   generateRelationshipKeyMaterial,
   generateSigningKeyPair,
+  parseContentChannelOperationV2,
   serializeOfflineDiscoveryDepositV1,
   type LeasedIndexKeyMaterialV1,
   type LeasedIndexV1,
 } from '@resonance/core';
 import { ContentGrantStore } from '../content-grant-store.js';
 import { OfflineRequestStore } from '../offline-request-store.js';
-import { createRelayClient } from '../relay-client.js';
+import {
+  createRelayClient,
+  type AdmissionCapabilityRequestContextV2,
+} from '../relay-client.js';
 import {
   ADMISSION_FOR_LOCAL,
+  ContentRequesterProcess,
   LocalProcess,
   ProcessRelay,
   admissionProvider,
@@ -39,7 +45,7 @@ import {
 const DAY = 24 * 60 * 60 * 1000;
 const directories: string[] = [];
 const relays: ProcessRelay[] = [];
-const locals: LocalProcess[] = [];
+const locals: Array<LocalProcess | ContentRequesterProcess> = [];
 const clients: Array<{ disconnect(): void }> = [];
 const stores: Array<{ close(): void }> = [];
 
@@ -256,20 +262,42 @@ describe('client-held process-death qualification', () => {
       replyCapability: 'reply-capability',
       createdAt: Date.now() - 1_000,
       expiresAt: Date.now() + 60_000,
-      admission: ADMISSION_FOR_LOCAL,
-      selectedRelayIds: [relay.descriptor.relayId],
+      destinations: [{ relayId: relay.descriptor.relayId, relayUrl: relay.endpoint }],
+      reserveAdmission: input => admissionProvider({
+        relayUrl: input.relayUrl,
+        action: 'mailbox-deposit',
+        requestBinding: input.requestBinding,
+      }),
     });
+    expect(value.admission).toBeNull();
+    expect(value.reservations).toHaveLength(1);
     await relay.arm('deposit-append', value.depositBytes);
-    await expect(network.depositOfflineDiscovery(value.depositBytes)).rejects.toThrow();
+    await expect(network.depositOfflineDiscoveryReserved(value.depositBytes, value.reservations[0])).rejects.toThrow();
     const death = await relay.kill('deposit-append');
     network.disconnect();
-    relay = await ProcessRelay.start(join(root, 'relay'));
+    const relayPort = Number(new URL(relay.endpoint).port);
+    relay = await ProcessRelay.start(join(root, 'relay'), [], relayPort);
     relays.push(relay);
-    network = client(relay.endpoint);
+    let freshDepositRequests = 0;
+    const guardedProvider = Object.assign((context: AdmissionCapabilityRequestContextV2) => {
+      if (context.action === 'mailbox-deposit') {
+        freshDepositRequests++;
+        throw new Error('Fresh deposit token requested during retained replay');
+      }
+      return admissionProvider(context);
+    }, { assertMaintenanceDestination: () => {} });
+    network = createRelayClient({
+      relayUrl: value.reservations[0].relayUrl,
+      admissionCapabilityProvider: guardedProvider,
+    });
+    clients.push(network);
     const spendsBeforeRetry = await relay.authenticatedSpends();
-    const retry = await network.depositOfflineDiscovery(value.depositBytes);
+    const retained = sender.retry(value.requestId, value.generationId);
+    expect(retained.reservations).toEqual(value.reservations);
+    const retry = await network.depositOfflineDiscoveryReserved(retained.depositBytes, retained.reservations[0]);
     expect(retry.status).toBe('duplicate');
     expect(retry.receipt).toBeDefined();
+    expect(freshDepositRequests).toBe(0);
     expect(await relay.authenticatedSpends()).toBe(spendsBeforeRetry);
     expect(sender.recordReceipt(value.requestId, retry.receipt!)).toBe('stored');
     expect(sender.recordReceipt(value.requestId, retry.receipt!)).toBe('stored');
@@ -526,9 +554,16 @@ describe('client-held process-death qualification', () => {
     network = client(relay.endpoint);
     const ownerPoll = network.pollContent(pollRequest);
     await new Promise(resolve => setTimeout(resolve, 50));
-    expect((await network.sendContentOperation(requestOperation)).status).toBe('ok');
-    expect(owner.receiveRequest(await ownerPoll, Date.now()).status).toBe('received');
+    const requestSend = network.sendContentOperation(requestOperation);
+    const rawRequest = await ownerPoll;
+    expect(owner.receiveRequest(rawRequest, Date.now()).status).toBe('received');
     expect(owner.receiveRequest(requestOperation, Date.now()).status).toBe('duplicate');
+    expect((await network.acknowledgeContentOperation(createContentDeliveryAckV1({
+      operationBytes: rawRequest,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 30_000,
+    }, channel.ownerRelationship))).status).toBe('ok');
+    expect((await requestSend).status).toBe('ok');
     const grant = owner.grantRequest({
       requestId,
       createdAt: Date.now(),
@@ -557,7 +592,7 @@ describe('client-held process-death qualification', () => {
       expiresAt: Date.now() + 30_000,
     }, channel.requesterRelationship));
     await new Promise(resolve => setTimeout(resolve, 50));
-    expect((await network.sendContentOperation(responseOperation)).status).toBe('ok');
+    const responseSend = network.sendContentOperation(responseOperation);
     const rawResponse = await requesterPoll;
     requester.close();
     local = await LocalProcess.start('content', requesterPath, requesterKey);
@@ -569,8 +604,119 @@ describe('client-held process-death qualification', () => {
     const duplicate = requester.receiveResponse(rawResponse, Date.now());
     expect(duplicate.status).toBe('duplicate');
     expect(new TextDecoder().decode(duplicate.originalBytes)).toBe('process death online original');
+    expect((await network.acknowledgeContentOperation(createContentDeliveryAckV1({
+      operationBytes: rawResponse,
+      createdAt: Date.now(),
+      expiresAt: parseContentChannelOperationV2(rawResponse).expiresAt,
+    }, channel.requesterRelationship))).status).toBe('ok');
+    expect((await responseSend).status).toBe('ok');
+    owner.markResponseSent(grant.grantId!);
     recordEvidence('online-content', deaths, {
       exactRequestRetry: true, exactResponseRetry: true, duplicateRequest: true, duplicateResponse: true,
+    });
+  }, 45_000);
+
+  it('repolls exact ciphertext after a requester dies on network receipt before local commit', async () => {
+    const root = directory();
+    const relay = await ProcessRelay.start(join(root, 'relay'));
+    relays.push(relay);
+    const network = client(relay.endpoint);
+    const ownerKeys = retainKeys(generateLeasedIndexKeyMaterialV1());
+    const requesterKeys = retainKeys(generateLeasedIndexKeyMaterialV1());
+    const original = new TextEncoder().encode('requester network death original');
+    const commitmentKey = generateOriginalCommitmentKeyV1();
+    const index = createLeasedIndexV1({
+      groupId: 'public',
+      itemType: 'offer',
+      derivationId: 'process-content-network-death-v1',
+      fingerprintEpoch: 'epoch-1',
+      fingerprint: new Uint8Array(64).fill(1),
+      originalCommitment: createOriginalCommitmentV1(original, commitmentKey),
+      createdAt: Date.now() - 1_000,
+      expiresAt: Date.now() + DAY,
+    }, ownerKeys);
+    const ownerPath = join(root, 'content-owner.json');
+    const requesterPath = join(root, 'content-requester.json');
+    const ownerKey = randomBytes(32);
+    const requesterKey = randomBytes(32);
+    const owner = open(ContentGrantStore.open({ path: ownerPath, encryptionKey: ownerKey }));
+    let requester = open(ContentGrantStore.open({ path: requesterPath, encryptionKey: requesterKey }));
+    const channel = contentChannels(ownerKeys, requesterKeys, owner, requester);
+    owner.retainOriginal(index, original, commitmentKey);
+    const requestId = requester.createRequest({
+      channelId: channel.channelId,
+      index,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 60_000,
+    });
+    const requestOperation = requester.prepareRequest(requestId).operationBytes;
+    const ownerPoll = network.pollContent(createContentPollRequestV1({
+      channelId: channel.channelId,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 30_000,
+    }, channel.ownerRelationship));
+    await new Promise(resolve => setTimeout(resolve, 50));
+    const requestSend = network.sendContentOperation(requestOperation);
+    const rawRequest = await ownerPoll;
+    owner.receiveRequest(rawRequest, Date.now());
+    expect((await network.acknowledgeContentOperation(createContentDeliveryAckV1({
+      operationBytes: rawRequest,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 30_000,
+    }, channel.ownerRelationship))).status).toBe('ok');
+    expect((await requestSend).status).toBe('ok');
+    const grant = owner.grantRequest({
+      requestId,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 30_000,
+    });
+    const responseOperation = owner.prepareResponse(grant.grantId!).operationBytes;
+    const responseOperationId = parseContentChannelOperationV2(responseOperation).messageId;
+    requester.close();
+
+    const child = await ContentRequesterProcess.start({
+      path: requesterPath,
+      key: requesterKey,
+      relayUrl: relay.endpoint,
+      channelId: channel.channelId,
+      relationship: channel.requesterRelationship,
+    });
+    locals.push(child);
+    const childRun = child.run(responseOperationId);
+    const childRejected = expect(childRun).rejects.toThrow();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    let senderSettled = false;
+    const responseSend = network.sendContentOperation(responseOperation);
+    void responseSend.then(() => { senderSettled = true; }, () => { senderSettled = true; });
+    expect(await child.networkReceipt).toBe(responseOperationId);
+    await childRejected;
+    const deaths = [await child.kill('content-network-receipt-before-commit')];
+    expect(senderSettled).toBe(false);
+
+    requester = open(ContentGrantStore.open({ path: requesterPath, encryptionKey: requesterKey }));
+    expect(requester.receivedContent(requestId)).toBeUndefined();
+    const replayed = await network.pollContent(createContentPollRequestV1({
+      channelId: channel.channelId,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 30_000,
+    }, channel.requesterRelationship));
+    expect(replayed).toBe(responseOperation);
+    const received = requester.receiveResponse(replayed, Date.now());
+    expect(received.status).toBe('received');
+    expect(new TextDecoder().decode(received.originalBytes)).toBe('requester network death original');
+    expect((await network.acknowledgeContentOperation(createContentDeliveryAckV1({
+      operationBytes: replayed,
+      createdAt: Date.now(),
+      expiresAt: parseContentChannelOperationV2(replayed).expiresAt,
+    }, channel.requesterRelationship))).status).toBe('ok');
+    expect((await responseSend).status).toBe('ok');
+    owner.markResponseSent(grant.grantId!);
+    expect(requester.receiveResponse(replayed, Date.now()).status).toBe('duplicate');
+    recordEvidence('online-content-network-receipt-before-commit', deaths, {
+      parentReceivedCiphertextBeforeDeath: false,
+      protocolRepoll: true,
+      exactReplay: true,
+      duplicateReceipt: true,
     });
   }, 45_000);
 });
