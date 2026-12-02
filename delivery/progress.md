@@ -465,3 +465,11 @@
 - **Validation status:** The final affected composition is still running. Earlier focused runtime/store/app/UI suites and root/app builds pass. Tauri compilation is blocked because cargo/rustc/rustfmt are unavailable.
 - **Receipt:** `docs/evals/v04-client-held-application-integration-2026-12-03.md`.
 - **Next action:** Commit and push the reviewed candidate immediately, then record the final composition and build results without inferring production qualification.
+
+## 2026-12-02T23:46:11Z — Client-held application integration complete locally
+
+- **Final evidence:** Exact implementation commit `fea6617` passed **25/25 files and 114/114 tests** in 716.65 seconds with one worker. Root TypeScript and app Vite builds pass. An earlier 113/114 run and the evidence-only correction are preserved in the receipt.
+- **Independent acceptance:** Protocol, integrated application, and final evidence reviews all returned ACCEPT after corrections. WSS/protected four-of-five and every requested desktop crash barrier are included.
+- **Pushed history:** `1b9fc33` implementation, `fea6617` crash-evidence correction, and `a4a14cb` status documentation on `feature/client-held-discovery`.
+- **Limits:** Tauri compilation is unavailable because Rust tools are missing. Physical power, below-TCP impairment, independent deployment, relay-global capacity, thin memory headroom, FEAT-001 recovery, K4 fairness, K5/K6 privacy, K8, production routing, and release remain open.
+- **Next action:** Preserve this local integration candidate. Resume only a separately authorized remaining production gate; do not infer production qualification or restart deferred packet/recovery work.

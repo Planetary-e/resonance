@@ -37,7 +37,41 @@ Execution used Kimi Code with separate implementation and independent review age
 - Real configured desktop SIGKILL barriers cover relay publication commit before reply, offline deposit commit before reply, recipient inbox commit, pending-ACK commit, and content request/response network receipt before local commit. Recovery preserves exact bytes and one logical effect without a second accepted spend for the same binding. Parents receive digests/IDs, not the only ciphertext copy.
 - Existing legacy admission, publication-outbox, mailbox-consent, local HTTP boundary, selected-relay lifecycle, runtime/store/live/process/network, and affected UI regressions are included in the composed gate.
 
-The composed command and final result are recorded below after the exact final source run.
+## Final composed result
+
+Exact tested implementation commit: `fea6617` (the later `a4a14cb` commit changes only status documentation). An earlier composition passed 113/114 tests and exposed the owner-grant HTTP timing assertion; `fea6617` corrected that evidence assertion without weakening the requester barrier. The final committed-source run passed **25/25 files and 114/114 tests** in **716.65 seconds** with one worker:
+
+```sh
+NODE_EXTRA_CA_CERTS=packages/relay/src/__tests__/fixtures/tls/test-ca.crt \
+./node_modules/.bin/vitest run --maxWorkers=1 \
+  packages/node/src/__tests__/client-held-discovery.integration.test.ts \
+  packages/node/src/__tests__/client-held-live.integration.test.ts \
+  packages/node/src/__tests__/client-held-configured-admission.integration.test.ts \
+  packages/node/src/__tests__/client-held-runtime.test.ts \
+  packages/node/src/__tests__/client-held-runtime-configured.integration.test.ts \
+  packages/node/src/__tests__/client-held-process-death.integration.test.ts \
+  packages/node/src/__tests__/client-held-network-fault.integration.test.ts \
+  packages/node/src/__tests__/managed-admission-wallet.test.ts \
+  packages/node/src/__tests__/witness-admission.integration.test.ts \
+  packages/relay/src/__tests__/configured-policy-freshness.integration.test.ts \
+  packages/relay/src/__tests__/tls-listener.test.ts \
+  packages/relay/src/__tests__/client-held-owner-pause.integration.test.ts \
+  packages/app/src/server/__tests__/client-held-session.test.ts \
+  packages/app/src/server/__tests__/client-held-lifecycle.integration.test.ts \
+  packages/app/src/server/__tests__/client-held-wss-protected-admission.integration.test.ts \
+  packages/app/src/server/__tests__/client-held-crash-barriers.integration.test.ts \
+  packages/app/src/server/__tests__/admission-wallet.integration.test.ts \
+  packages/app/src/server/__tests__/publication-outbox.integration.test.ts \
+  packages/app/src/server/__tests__/admission-policy-update.integration.test.ts \
+  packages/app/src/server/__tests__/mailbox-ack-consent.integration.test.ts \
+  packages/app/src/server/__tests__/local-http-boundary.integration.test.ts \
+  packages/app/src/server/__tests__/selected-relay-lifecycle.integration.test.ts \
+  packages/app/src/screens/Search.test.tsx \
+  packages/app/src/screens/Channel.test.tsx \
+  packages/app/src/screens/Matches.test.tsx
+```
+
+`npm run build` and `npm run build --workspace=@resonance/app` also pass on that source. `git diff --check` passes. These results establish the local application-integration deliverable only.
 
 ## Verification limits
 
