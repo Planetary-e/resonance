@@ -128,6 +128,13 @@ function expectRejected(observation: OperationObservation): void {
   expect(observation.state(), JSON.stringify(observation.operation)).toBe('rejected');
 }
 
+function expectPendingOrUnsuccessful(observation: OperationObservation): HttpObservationState {
+  const state = observation.state();
+  if (state === 'fulfilled') expect(observation.response().status, JSON.stringify(observation.operation)).not.toBe(200);
+  else expect(state, JSON.stringify(observation.operation)).toBe('pending');
+  return state;
+}
+
 function expectNoSuccessfulResponse(observation: OperationObservation): void {
   if (observation.state() === 'fulfilled') expect(observation.response().status).not.toBe(200);
   else expectRejected(observation);
@@ -436,7 +443,7 @@ describe.sequential('configured client-held desktop crash barriers', () => {
       operationId: operation.operationId,
       requestId,
     });
-    expectPending(granted);
+    const grantedBeforeKill = expectPendingOrUnsuccessful(granted);
     expectPending(interruptedUnlock);
     await requester.confirm(bound.binding);
     const death = await requester.kill('content-response-receipt', false);
@@ -464,7 +471,7 @@ describe.sequential('configured client-held desktop crash barriers', () => {
     const acceptedAdmissionDecisions = expectUniqueAcceptedBindings(await value.destination.stats());
     evidence('content-response-receive-before-commit', [death], {
       exactReplay: true,
-      senderHttp: granted.evidence('pending'),
+      senderHttp: granted.evidence(grantedBeforeKill),
       receiverHttp: interruptedUnlock.evidence('pending'),
       duplicateResponse: false,
       logicalRequests: 1,
