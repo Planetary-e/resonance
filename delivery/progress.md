@@ -490,3 +490,9 @@
 - **Final independent review:** REVISE. Occurrence counters remain coupled to emitters; both missing-frame and paired-duplicate counterexamples pass incorrectly; per-attempt outcome/traffic labels remain wrong; socket residuals cannot substantiate retransmission/packet coverage.
 - **Receipt:** `docs/evals/v04-dec026-private-session-preflight-no-go-2026-12-04.md`.
 - **Next action:** Do not implement private sessions. A future attempt first needs independent occurrence evidence, per-attempt labels, an honest packet/transport measurement boundary, fresh review, and the frozen forecast. Preserve all no-go evidence.
+
+## 2026-12-04T20:18:26Z — Portable Codex handover
+
+- **Handoff:** `CODEX-HANDOVER-2026-12-04.md` records the worktree, current experimental branch `feature/client-held-resource-qualification` at `3588a75`, PR #37 targeting development, last green `feature/client-held-discovery` at `7d4d0e9`, exact evidence, all current review failures, and safe next actions.
+- **State check:** Tracked tree was clean, PR #37 was open and mergeable, and no measurement processes remained. Existing unrelated untracked artifacts remain preserved.
+- **Next action:** Receiving session reads the portable handover before any work and starts only with the independent occurrence/per-attempt/transport evidence blockers. No private sessions, stopped campaigns, or production claim.

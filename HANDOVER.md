@@ -6,6 +6,10 @@ OPEN**. Local passing tests do not establish independent acceptance or a release
 
 ## Current client-held application integration — December 2026
 
+For a new Codex engineering session, first read the portable
+[Codex handover](CODEX-HANDOVER-2026-12-04.md). It identifies the green and
+experimental branches, PR #37, exact evidence, review failures, and safe next action.
+
 **DEC-026 update:** the both-hop private-session preflight is NO-GO before
 implementation. Independent instrumentation review remains REVISE because occurrence
 and transport-residual evidence is incomplete. No forecast, session prototype, or
