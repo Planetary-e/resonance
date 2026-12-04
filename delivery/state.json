@@ -17,7 +17,7 @@
     "session_only_installation": true
   },
   "current_feature_id": "FEAT-001",
-  "next_action": "DEC-026 socket-stream evidence correction independently accepted and composed tests passed. NO-GO remains on missing independent packet evidence for the transport forecast. Keep sessions, smoke/forecast and the stopped campaign gated.",
+  "next_action": "DEC-026 remains NO-GO. Approved WSS packet controls accepted, but single desktop smoke timed out at 600 s with no completed operations or closed-flow export. No forecast or repeat. Future consideration requires bounded instrumentation of progress and interruption, then a separate review and owner decision.",
   "pending_decision_ids": [],
   "approvals": {
     "product_scope": "approved",
@@ -29,6 +29,6 @@
   "session": {
     "id": "kimi-resonance-v04-20261025T190412Z",
     "started_at": "2026-10-25T19:04:12Z",
-    "updated_at": "2026-12-04T22:56:37Z"
+    "updated_at": "2026-12-04T23:38:37Z"
   }
 }

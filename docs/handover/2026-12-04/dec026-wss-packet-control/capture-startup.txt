@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/control/run.py", line 36, in <module>
+    assert 'listening on lo' in ready, ready
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: tcpdump: Couldn't change ownership of savefile

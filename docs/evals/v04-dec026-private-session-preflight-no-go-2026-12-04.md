@@ -166,3 +166,256 @@ remainder does not measure TCP/IP headers, ACK-only packets or retransmissions.
 Independent packet evidence for the transport forecast remains unavailable.
 The preflight smoke, forecast, private-session implementation and DEC-025
 campaign remain outside this correction. All production and KPI gates are open.
+
+### Packet capture feasibility — 2026-12-05
+
+Checked at `4f7c48253195f276bd1230cae1c9424de7e61afd` on macOS ARM64.
+A synthetic IPv4 TCP exchange on `127.0.0.1:49187` completed and verified
+32,768 bytes sent to the server and 4,096 bytes sent back. This is a
+socket-level fixture check.
+
+The system `tcpdump` could not open `/dev/bpf0` under the current account.
+A non-interactive admin attempt returned `sudo: a password is required`.
+Zero packets were collected. No permission, device, or impairment setting
+was changed.
+
+For an interactive fixture capture, start the first command in a terminal.
+After the collector reports that it is listening, run the second command
+in another terminal. Stop the collector with Ctrl-C after the connection
+ends. The temporary fixture is `/private/tmp/dec026-loopback-fixture.py`.
+The capture prints packet metadata for the fixture port and excludes
+payload dumps.
+
+```sh
+sudo /usr/sbin/tcpdump -p -i lo0 -nn -S -vv -l 'ip and tcp and src host 127.0.0.1 and dst host 127.0.0.1 and port 49187' > /private/tmp/dec026-loopback-packet-metadata.txt
+python3 /private/tmp/dec026-loopback-fixture.py
+```
+
+This first capture can check header and ACK accounting and sequence ranges
+against known socket totals. A clean loopback trace alone cannot validate
+retransmission accounting if no retransmission occurs. Independent packet
+evidence remains unavailable. The DEC-026 forecast stays NO-GO.
+
+### Isolated Linux packet fixture — 2026-12-05
+
+A Docker Desktop Linux ARM64 container supplied the independent capture
+without macOS packet access. The container used no external network,
+published ports or host interfaces. The only added capability was
+`NET_RAW` in the container. Run files and aggregate output are under
+`docs/handover/2026-12-04/dec026-linux-packet-fixture/`.
+
+The first attempt returned zero delivered records before collector shutdown
+and was invalid. Immediate delivery and a short drain before shutdown then
+yielded **12 captured packets and zero kernel drops**. The kernel filter
+counter was 24, consistent with seeing both directions of the Linux
+loopback interface while libpcap delivered one copy. The packet sequence
+ranges independently covered the full 32,768-byte request and 4,096-byte
+response. The totals reconcile as 37,504 IPv4 bytes = 36,864 TCP payload
+bytes + 240 IPv4 header bytes + 400 TCP header bytes. Five ACK-only packets
+accounted for 260 of those header bytes. No repeated sequence payload was
+observed. These are aggregate counters for this one synthetic connection.
+
+The fixture proves capture access in the isolated Linux environment and
+checks the header and ACK counting path. macOS capture and an observed
+retransmission remain missing. The product forecast remains NO-GO.
+
+### Controlled Linux retransmission — 2026-12-05
+
+The owner authorized a controlled trace. The same isolated Linux ARM64
+environment used one container-local input rule to drop the first matching
+client data packet. The rule independently counted one dropped IPv4 packet
+of 1,052 bytes. The capture observed two identical client TCP sequence ranges
+`[0, 1000)` and the server received exactly 1,000 bytes. It measured
+1,000 repeated payload bytes and 1,000 unique client payload bytes. The return
+direction delivered 4,096 unique bytes with zero repeats. Across both
+directions, 12 captured packets and zero kernel drops account for:
+
+- 6,748 IPv4 bytes, consisting of 5,096 unique TCP payload bytes, 1,000
+  repeated TCP payload bytes, 240 IPv4 header bytes and 412 TCP header bytes.
+- Five ACK-only packets taking 272 IPv4 bytes, already included in the
+  header totals.
+
+The first run produced the same packet and drop counts, but failed a regex
+assertion in the drop-counter checker. The corrected run passed all
+assertions. The fixture, first result, and corrected result are preserved
+under `docs/handover/2026-12-04/dec026-linux-retransmission/`.
+The corrected result SHA-256 is
+`41f40cb1fe6d94d252fb1d107cef7536c97f4d34d99054daf2b3017a352edf55`.
+
+The packet loss was scoped to the disposable container. This validates
+detecting and counting one controlled retransmission on Linux loopback.
+Production-path packet costs, macOS capture and representative loss data
+remain unmeasured. DEC-026 forecast remains NO-GO.
+
+Independent review **ACCEPTED the bounded synthetic-flow claim**. The capture
+snap length supports comparison of TCP sequence ranges, with no assertion
+of byte-for-byte payload identity. The rule alternates matching drops and
+accepts. Its final counter confirms exactly one drop in this run.
+
+Reproduction from the repository root, using the base fixture image
+`dec026-local-capture:fixture` built from the preceding fixture's Dockerfile:
+
+```sh
+fixture_dir="$PWD/docs/handover/2026-12-04/dec026-linux-retransmission"
+docker build --pull=false -t dec026-local-capture:retransmission "$fixture_dir"
+docker run --rm --network none --cap-drop ALL --cap-add NET_RAW --cap-add NET_ADMIN \
+  --read-only --tmpfs /tmp:rw,noexec,size=16m \
+  --mount "type=bind,src=$fixture_dir,dst=/fixture,readonly" \
+  dec026-local-capture:retransmission python3 /fixture/capture.py
+```
+
+### Two-hop WSS packet measurement contract
+
+The owner asked to continue through the DEC-026 gates. The next bounded
+measurement uses the existing real two-hop WSS test on committed source
+`4f7c48253195f276bd1230cae1c9424de7e61afd`, with a test-only export of
+closed proxy socket tuples and stream counters. The independent capture
+runs inside an isolated Linux ARM64 container with no external network
+or host network interfaces. Loopback MTU is 1,500 bytes. Segmentation
+and receive coalescing offloads must be disabled and verified.
+
+Predetermined controls are one clean run and one run dropping exactly one
+eligible IPv4 data packet. Require a passing application test, zero capture
+drops, complete connection closure, full forward and reverse tuple
+coverage, exact unique TCP payload agreement with each proxy's socket
+ledger, and the expected repeat behavior in both controls. Account for
+proxy front and back edges separately. Stop if a discrepancy remains.
+This is an instrumentation control for DEC-026/K7. It does not represent
+the configured desktop workload, reference impairment, or a full forecast.
+The product workload runs only after its required evidence can be supplied.
+
+The Linux build and existing one-shot WSS application test passed. The first
+capture that completed recovered 290 packets with zero kernel drops and
+failed the preregistered stream comparison. A diagnostic rerun reported the
+same result on all five connections. All five front connections matched
+the front socket counters exactly in both directions. The back connections
+matched the front client-to-relay counters but each carried 24 additional
+relay-to-proxy payload bytes. Zero repeated payload bytes were observed.
+
+| Capture leg | IPv4/IPv6 bytes | Unique TCP payload | IP/TCP headers | ACK-only packets |
+|---|---:|---:|---:|---:|
+| Front | 90,889 | 82,121 | 8,768 | 44 |
+| Back | 91,097 | 82,241 | 8,856 | 39 |
+
+Both captures covered the fixture's tuples. The 120-byte difference is
+between two separate connections. Its timing and disposition are not yet
+independently verified. The baseline, image recipe and analyzer are retained
+in `docs/handover/2026-12-04/dec026-wss-packet-control/`. The one-drop WSS
+control was held because the clean baseline comparison failed.
+
+Independent review returned **REVISE** for the baseline gate. The original
+front counter cannot stand in for the separate backend connection. The
+first baseline remains failed. In the follow-up, capture each leg's own
+final directional counters and TCP timestamps, sequence/ACK ranges and
+close flags. Require exact directional equality at each leg, zero kernel
+drops, complete tuple coverage and zero baseline retransmissions. Preserve
+any unmatched bytes as a failure. No presumed shutdown-byte allowance.
+Use the same existing application close behavior.
+
+The same-boundary closure control passed the application test, covered
+all five proxy pairs and captured 290 packets with zero kernel drops.
+Every front counter and every back write counter matched its own packet
+direction exactly. Each back read counter again ended 24 bytes before the
+end of the captured relay-to-proxy payload. The extra range appeared as a
+final data segment on each connection. In three traces the proxy half
+closed and then sent a reset. In two traces the proxy's TCP stack
+acknowledged the range, but the Node read counter did not include it.
+No claim is made about the encrypted contents. Both controls and the
+relative sequence, ACK, and close-time evidence are preserved separately.
+
+The second strict closure comparison is **failed**. The calibrated
+one-drop WSS control and the DEC-026 desktop preflight remain gated.
+
+Independent review confirmed the 120-byte difference is captured
+shutdown-associated TCP payload that the proxy did not consume or forward.
+Each final 24-byte sequence range begins exactly at the final Node read
+count. Review did not classify its encrypted contents. Both failed gates
+remain recorded.
+
+**Proposed next measurement contract, pending owner approval.** Use passive
+packet capture on the actual endpoint connections as the primary source for
+network cost in the separately named DEC-026 desktop smoke. Count IP/TCP
+headers, ACK-only packets, retransmitted payload and payload discarded
+during shutdown. Charge each workload link once per direction. If a
+measurement proxy is required, report its artificial split legs separately
+and exclude duplicates from the workload sum only through the predeclared
+topology mapping. Independently reconcile captured sequence ranges,
+acknowledgments, application reads and proxy forwarding. Require full
+tuple coverage, zero capture drops and an evidence-backed classification
+for every difference. Do not waive unexplained bytes or subtract a fixed
+shutdown allowance.
+
+Before the desktop smoke, validate that contract with the clean and
+one-drop WSS controls. Keep the existing workload, deadlines, resource
+ceilings and privacy constraints. On a passing smoke, derive the specified
+semantic floor, both-hop overhead, discovery-window, deadline and memory
+forecast. Stop for missing evidence or a failed projection. A passing
+forecast still requires independent protocol/privacy review before any
+opt-in private-session implementation.
+
+The owner approved the revised measurement contract. The two WSS controls
+were frozen with analyzer SHA-256
+`a04b9e90b3bdb53a42355046a353479b5131eb28bb013b00294816c25a4c9fe1`.
+The classifier requires a captured final sequence range exactly covering an
+unread backend suffix and corresponding FIN/ACK or FIN/RST evidence. Every
+captured packet is retained in the per-leg IP totals. Front directions
+still match the front socket counters exactly, and opposite proxy read
+and write counters must match by direction. There is no fixed byte waiver.
+
+Independent review **ACCEPTED** the two narrowly scoped WSS controls under
+the new gate. The clean run captured 290 packets and no repeated data. The
+one-drop run captured 291 packets, one rule drop and 1,448 repeated front
+payload bytes. Both retained the five packet-evidenced shutdown suffixes in
+the observed totals, with no kernel capture drops or unexplained
+differences. Earlier failed controls retain their original status.
+
+### Single DEC-026 desktop smoke contract
+
+Run once on base `4f7c48253195f276bd1230cae1c9424de7e61afd`, with observer-only
+exports for final backend counters and closed proxy/local HTTP tuples.
+Runner SHA-256 `f8dcc50bbb61cf2c6a13701bc2e052d06e575b2decdc2a475f53da124059d293`.
+Use the locked build in Linux ARM64 Docker, Node 24.19.0, fixture CA, isolated
+IPv4/IPv6 loopback, MTU 1,500 and verified offloads disabled. This nominal
+diagnostic has no applied loss. Trace all TCP within the isolated namespace.
+The workload uses literal loopback addresses, real WSS and local HTTP.
+Admission issuance runs in-process, so it has no separate issuer packet
+edge. The container has no external network. This capture does not count
+non-TCP traffic or link-layer bytes.
+
+Use the existing session-preflight nominal mode, 12 seed publications and
+six submitted operations, run 1. Preserve all evaluator limits and checks.
+The analysis charges the independent proxy front packet bytes plus local
+HTTP once and reports artificial proxy backend packet bytes separately.
+Require closed tuples, complete directional coverage, zero capture drops
+and no unexplained differences. One run only, with a 600-second
+observational stop and bounded cleanup. Stop if the evaluator, measurement,
+or forecast gate fails. This is diagnostic evidence, not the long campaign
+or a reference-platform qualification.
+
+### Desktop smoke result — NO-GO
+
+The single authorized desktop smoke reached the predeclared 600-second
+observation stop. The harness terminated the process group. The failure
+artifact contains a relay SIGTERM from that cleanup and supplies no
+evidence of an independently crashing relay. The process returned through
+the timeout path (124) and the disposable container exited.
+
+The evaluator produced the seed and an incomplete-run failure record.
+It did not produce completed operation counts, final proxy/local HTTP
+flow exports, or semantic and resource gate results. The capture reported
+123,578 packets and zero kernel drops. Without the closed-flow export,
+those packets cannot establish reconciled workload coverage or a cost
+per good operation. The wrapper's retained failure summary omitted the
+evaluator's internal stage field, so the exact last unfinished stage is
+unknown. The result and candidate source hashes are in
+`docs/handover/2026-12-04/dec026-desktop-packet-smoke/timeout-result.json`.
+Raw local runner log SHA-256:
+`1504f7e7939b38c64330be67a02000a2b66e72874914e1b9c9b3b62526d26f8f`.
+
+The controlled WSS packet accounting remains accepted in scope. The one
+desktop run failed to supply mandatory forecast inputs. No second smoke
+or forecast follows from this authorization. Before considering a new
+bounded run, preserve progress at workload, scheduler and cleanup
+boundaries and verify that interruption retains phase and partial
+coverage evidence. This does not justify extending the time budget,
+tuning a stopped design, or equating capture volume with progress.

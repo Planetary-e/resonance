@@ -508,3 +508,9 @@
 
 - Independent review accepted the final 18-file candidate after one correction pass and a narrow hook-coverage check. 85/85 tests across 8 files passed in 90.07s. Root build and diff checks passed.
 - The socket measurement excludes packet overhead and retransmissions. The transport forecast and private sessions remain NO-GO. See the updated DEC-026 receipt for commands, source identity and limits.
+
+## 2026-12-04T23:38:37Z — DEC-026 desktop packet smoke timed out
+
+- Independent review accepted the clean and one-drop WSS controls. The revised contract independently captures packets and classifies shutdown tails.
+- One authorized desktop smoke timed out at 600 seconds. The incomplete record has no operation counts or closed-flow ledger. Capture counted 123,578 packets with zero kernel drops. The container stopped.
+- Forecast remains NO-GO. See the updated DEC-026 receipt for source identity, saved limits and the next decision.
