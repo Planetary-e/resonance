@@ -51,6 +51,7 @@ import {
   type OfflineRequestDestinationV1,
 } from './offline-request-store.js';
 import { PRIVATE_OPERATION_DEADLINE_MS } from './private-operation.js';
+import { failDiagnosticObserver } from '@resonance/core';
 import { runWithDiagnosticTrafficClass } from './client-held-diagnostic-socket.js';
 import { relayRetryAfterMs } from './relay-response.js';
 import {
@@ -234,6 +235,7 @@ export class ClientHeldRuntime {
   private readonly errors = new Map<string, string[]>();
   private readonly locks = new Map<string, Promise<void>>();
   private readonly tasks = new Set<Promise<unknown>>();
+  private readonly diagnosticRetries = new Set<string>();
   private readonly retryCounts = new Map<string, number>();
   private readonly lastPublicationAttempts = new Map<string, number>();
   private readonly forceSubmit = new Set<string>();
@@ -289,8 +291,7 @@ export class ClientHeldRuntime {
 
   private startRun(scheduled: boolean, manual = false): Promise<ClientHeldRunReport> {
     if (this.runFlight) return this.runFlight;
-    const trafficClass = Array.from(this.retryCounts.values()).some(count => count > 0) ? 'retry'
-      : scheduled ? 'background' : 'cold';
+    const trafficClass = scheduled ? 'background' : 'cold';
     const pending = this.track(epoch => runWithDiagnosticTrafficClass(trafficClass, () => this.run(epoch, scheduled, manual)));
     this.runFlight = pending;
     const settled = () => {
@@ -427,7 +428,7 @@ export class ClientHeldRuntime {
         expiresAt: now + PRIVATE_OPERATION_DEADLINE_MS,
       }, generateSigningKeyPair());
       const responses = await Promise.allSettled(selected.map(destination => (
-        this.request(destination, epoch, client => client.searchLeasedIndexes(request))
+        this.request(destination, epoch, client => client.searchLeasedIndexes(request), `search:${request.requestId}`)
       )));
       this.assertActive(epoch);
       const rejectedRoutes = responses.flatMap((response, index) => response.status === 'rejected'
@@ -847,7 +848,7 @@ export class ClientHeldRuntime {
       : null);
     if (exactBytes && before.status !== 'conflict') {
       const submissions = await Promise.allSettled(opened.record.selectedRelays.map(async destination => {
-        const ack = await this.request(destination, epoch, client => client.submitLeasedIndexOperation(exactBytes));
+        const ack = await this.request(destination, epoch, client => client.submitLeasedIndexOperation(exactBytes), `publication-submit:${opened.record.publicationId}`);
         this.assertActive(epoch);
         if (ack.status !== 'ok' || ack.ref !== opened.record.publicationId) {
           throw new Error(ack.message ?? 'Selected relay rejected the exact leased operation');
@@ -880,7 +881,7 @@ export class ClientHeldRuntime {
       expiresAt: now + PRIVATE_OPERATION_DEADLINE_MS,
     }, generateSigningKeyPair());
     const lookups = await Promise.allSettled(opened.record.selectedRelays.map(destination => (
-      this.request(destination, epoch, client => client.lookupLeasedIndex(request))
+      this.request(destination, epoch, client => client.lookupLeasedIndex(request), `publication-lookup:${opened.record.publicationId}`)
     )));
     this.assertActive(epoch);
     const evidence: string[][] = [];
@@ -981,7 +982,7 @@ export class ClientHeldRuntime {
       const result = await this.request(reservation, epoch, client => client.depositOfflineDiscoveryReserved(
         prepared.depositBytes,
         this.offlineStore().reservationFor(requestId, generationId, reservation.relayId, reservation.relayUrl),
-      ));
+      ), `offline-deposit:${requestId}:${generationId}`);
       this.assertActive(epoch);
       if (!['stored', 'duplicate'].includes(result.status) || !result.receipt
         || result.receipt.relayId !== reservation.relayId) throw new Error('Selected relay did not return its exact deposit receipt');
@@ -1013,7 +1014,7 @@ export class ClientHeldRuntime {
           createdAt: now,
           expiresAt: Math.min(original.expiresAt, now + PRIVATE_OPERATION_DEADLINE_MS),
         }, sender);
-        const result = await this.request(destination, epoch, client => client.fetchOfflineDiscoveryAck(request));
+        const result = await this.request(destination, epoch, client => client.fetchOfflineDiscoveryAck(request), `offline-ack-fetch:${requestId}`);
         this.assertActive(epoch);
         return result;
       }));
@@ -1052,7 +1053,7 @@ export class ClientHeldRuntime {
       expiresAt: Math.min(original.expiresAt, now + PRIVATE_OPERATION_DEADLINE_MS),
     }, generateSigningKeyPair());
     const responses = await Promise.allSettled(selected.map(destination => (
-      this.request(destination, epoch, client => client.lookupLeasedIndex(request))
+      this.request(destination, epoch, client => client.lookupLeasedIndex(request), `offline-target:${original.requestId}`)
     )));
     this.assertActive(epoch);
     const operations = new Map<string, LeasedIndexV1>();
@@ -1087,7 +1088,7 @@ export class ClientHeldRuntime {
         expiresAt: Math.min(operation.expiresAt, now + PRIVATE_OPERATION_DEADLINE_MS),
       }, keysFromStore(opened.store));
       const responses = await Promise.allSettled(opened.record.selectedRelays.map(destination => (
-        this.request(destination, epoch, client => client.fetchOfflineDiscovery(request))
+        this.request(destination, epoch, client => client.fetchOfflineDiscovery(request), `offline-fetch:${request.mailboxId}`)
       )));
       this.assertActive(epoch);
       for (const [index, response] of responses.entries()) {
@@ -1121,7 +1122,7 @@ export class ClientHeldRuntime {
       let acknowledged = false;
       for (const destination of destinations.slice(0, 5)) {
         let result;
-        try { result = await this.request(destination, epoch, client => client.acknowledgeOfflineDiscovery(ackBytes)); }
+        try { result = await this.request(destination, epoch, client => client.acknowledgeOfflineDiscovery(ackBytes), `offline-ack:${ack.ackId}`); }
         catch { continue; }
         this.assertActive(epoch);
         if (result.status !== 'ok' || result.ref !== ack.ackId) continue;
@@ -1138,7 +1139,7 @@ export class ClientHeldRuntime {
     this.assertContentConsent(this.contentStore().listRequests().find(request => request.requestId === requestId)!.channelId);
     const prepared = this.contentStore().prepareRequest(requestId);
     try {
-      const result = await this.request(destination, epoch, client => client.sendContentOperation(prepared.operationBytes));
+      const result = await this.request(destination, epoch, client => client.sendContentOperation(prepared.operationBytes), `content-request:${requestId}`);
       this.assertActive(epoch);
       const operation = parseContentChannelOperationV2(prepared.operationBytes);
       if (result.status !== 'ok' || result.ref !== operation.channelId) throw new Error(result.message ?? 'Content request was not accepted');
@@ -1156,7 +1157,7 @@ export class ClientHeldRuntime {
     this.assertContentConsent(this.contentStore().listGrants().find(grant => grant.grantId === grantId)!.channelId);
     const prepared = this.contentStore().prepareResponse(grantId);
     try {
-      const result = await this.request(destination, epoch, client => client.sendContentOperation(prepared.operationBytes));
+      const result = await this.request(destination, epoch, client => client.sendContentOperation(prepared.operationBytes), `content-response:${grantId}`);
       this.assertActive(epoch);
       const operation = parseContentChannelOperationV2(prepared.operationBytes);
       if (result.status !== 'ok' || result.ref !== operation.channelId) throw new Error(result.message ?? 'Content response was not accepted');
@@ -1178,7 +1179,7 @@ export class ClientHeldRuntime {
       expiresAt: now + this.contentPollMs,
     }, context.localRelationshipKeys);
     const destination = this.contentDestination(channelId);
-    const operationBytes = await this.request(destination, epoch, client => client.pollContent(request));
+    const operationBytes = await this.request(destination, epoch, client => client.pollContent(request), `content-poll:${channelId}`);
     this.assertActive(epoch);
     const operation = parseContentChannelOperationV2(operationBytes);
     let receipt;
@@ -1193,7 +1194,7 @@ export class ClientHeldRuntime {
       createdAt: this.now(),
       expiresAt: Math.min(operation.expiresAt, this.now() + PRIVATE_OPERATION_DEADLINE_MS),
     }, context.localRelationshipKeys);
-    const result = await this.request(destination, epoch, client => client.acknowledgeContentOperation(ack));
+    const result = await this.request(destination, epoch, client => client.acknowledgeContentOperation(ack), `content-ack:${ack.ackId}`);
     this.assertActive(epoch);
     if (result.status !== 'ok' || result.ref !== ack.ackId) throw new Error(result.message ?? 'Content delivery ACK rejected');
     void receipt;
@@ -1289,11 +1290,20 @@ export class ClientHeldRuntime {
     destination: ClientHeldRelayDestination,
     epoch: number,
     work: (client: ClientHeldRelayClient) => Promise<T>,
+    diagnosticOperation: string,
   ): Promise<T> {
     this.assertActive(epoch);
     if (this.now() < this.discoveryCooldownUntil) throw new Error('Relay discovery capacity cooldown active');
-    try { return await work(this.transport(destination, epoch)); }
+    const key = `${diagnosticOperation}:${destination.relayId}:${normalizeAdmissionRelay(destination.relayUrl)}`;
+    try {
+      const invoke = () => work(this.transport(destination, epoch));
+      const value = await (this.diagnosticRetries.has(key) ? runWithDiagnosticTrafficClass('retry', invoke) : invoke());
+      this.diagnosticRetries.delete(key);
+      return value;
+    }
     catch (error) {
+      if (this.diagnosticRetries.size < 1024 || this.diagnosticRetries.has(key)) this.diagnosticRetries.add(key);
+      else failDiagnosticObserver(new Error('Diagnostic retry bookkeeping exhausted'));
       if (isDiscoveryCapacityFailure(error)) {
         this.discoveryCooldownUntil = this.now()
           + (relayRetryAfterMs(error) ?? DISCOVERY_FAILURE_COOLDOWN_MS);

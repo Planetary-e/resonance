@@ -496,3 +496,15 @@
 - **Handoff:** `CODEX-HANDOVER-2026-12-04.md` records the worktree, current experimental branch `feature/client-held-resource-qualification` at `3588a75`, PR #37 targeting development, last green `feature/client-held-discovery` at `7d4d0e9`, exact evidence, all current review failures, and safe next actions.
 - **State check:** Tracked tree was clean, PR #37 was open and mergeable, and no measurement processes remained. Existing unrelated untracked artifacts remain preserved.
 - **Next action:** Receiving session reads the portable handover before any work and starts only with the independent occurrence/per-attempt/transport evidence blockers. No private sessions, stopped campaigns, or production claim.
+
+## 2026-12-04T20:31:07Z — DEC-026 receiving-session evidence correction started
+
+- **Scope:** Owner requested the portable handover resume. Read AGENTS, HANDOVER, active checkpoint/KPIs, current receipts and DEC-023–026; preserve all unrelated work.
+- **Entry identity:** `b6fd96c7f6d004eb2b4c2072810da44372b98641`, tracked clean; inherited untracked artifacts preserved; no running measurement/test processes.
+- **Deliverable:** Correct independent occurrence evidence, per-attempt outcomes/classes and the socket measurement boundary with distinguishing tests and independent review. The experiment contract is appended to the existing DEC-026 no-go receipt.
+- **Limits:** No sessions, smoke/forecast, campaign, production/K1–K8 acceptance or changed targets. Shared entry usage: five-hour 12%, weekly 2%; older effort remains cumulative/unknown.
+
+## 2026-12-04T22:56:37Z — DEC-026 socket-stream evidence correction accepted
+
+- Independent review accepted the final 18-file candidate after one correction pass and a narrow hook-coverage check. 85/85 tests across 8 files passed in 90.07s. Root build and diff checks passed.
+- The socket measurement excludes packet overhead and retransmissions. The transport forecast and private sessions remain NO-GO. See the updated DEC-026 receipt for commands, source identity and limits.

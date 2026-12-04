@@ -1,9 +1,13 @@
+import { EventEmitter } from 'node:events';
+import { ClientSocketDiagnostics, runWithDiagnosticTrafficClass } from '../client-held-diagnostic-socket.js';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   createLeasedIndexV1,
+  setClientHeldDiagnosticObserver,
+  type ClientHeldSemanticEvent,
   createOfflineDiscoveryAckV1,
   createPairwiseChannelId,
   deriveSharedSecret,
@@ -37,6 +41,7 @@ const directories: string[] = [];
 const runtimes: ClientHeldRuntime[] = [];
 
 afterEach(async () => {
+  setClientHeldDiagnosticObserver(undefined);
   await Promise.allSettled(runtimes.splice(0).map(runtime => runtime.stop()));
   for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true });
 });
@@ -1101,5 +1106,37 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     await expect(stoppingRevision).rejects.toThrow();
     await stopping;
     expect(() => runtime.listPublications()).toThrow('not open');
+  });
+});
+
+
+describe('operation-local diagnostic retry classes', () => {
+  it('isolates destination, publication, background and fresh work and snapshots async socket callbacks', async () => {
+    const network = new MemoryClientHeldNetwork(directory('diagnostic-network'), () => NOW);
+    const runtime = await start(directory('diagnostic-retry'), generateIdentity(), network);
+    const events: ClientHeldSemanticEvent[] = [];
+    setClientHeldDiagnosticObserver(event => events.push(event), { digestKey: new Uint8Array(32).fill(22) });
+    const selected = network.destinations;
+    const request = (destination: typeof selected[number], operation: string, fails = false) => (runtime as any).request(destination, (runtime as any).epoch, async () => {
+      const socket = new EventEmitter();
+      const diagnostic = new ClientSocketDiagnostics(socket as any, 'application-request', 'publish', operation);
+      socket.emit('upgrade', { socket: { localAddress: '127.0.0.1', localPort: 1, remoteAddress: '127.0.0.1', remotePort: 2, bytesRead: 0, bytesWritten: 0 } });
+      // Deliberately emit terminal outside the originating AsyncLocalStorage context.
+      callbacks.push(() => diagnostic.terminal(fails ? 'unknown' : 'accepted'));
+      if (fails) throw new Error('one destination failed');
+      return true;
+    }, operation);
+    const callbacks: Array<() => void> = [];
+    await expect(request(selected[0], 'publication:a', true)).rejects.toThrow('one destination failed');
+    await runWithDiagnosticTrafficClass('background', () => request(selected[0], 'publication:a'));
+    await request(selected[1], 'publication:a');
+    await request(selected[0], 'publication:b');
+    await runWithDiagnosticTrafficClass('background', () => request(selected[0], 'content-poll:channel'));
+    // Historical runtime backoff for another publication cannot classify this whole run as retry.
+    (runtime as any).retryCounts.set('unrelated-publication', 1);
+    const run = vi.spyOn(runtime as any, 'run').mockImplementation(() => request(selected[0], 'fresh-search'));
+    await runtime.runOnce(); run.mockRestore();
+    for (const callback of callbacks) callback();
+    expect(events.map(event => event.trafficClass)).toEqual(['cold', 'retry', 'cold', 'cold', 'background', 'cold']);
   });
 });

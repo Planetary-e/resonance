@@ -2,6 +2,7 @@ import type { Socket } from 'node:net';
 import type { WebSocket } from 'ws';
 import {
   clientHeldDiagnosticDigestKey,
+  prepareDiagnosticWire,
   diagnosticDestinationDigest,
   diagnosticDigest,
   diagnosticExchangeDigest,
@@ -35,7 +36,7 @@ export function observeRelaySocket(
   let activeSocket = connection;
   let upgradeBytes: number | null = null;
   let openBytes: number | null = null;
-  let transportFrames = 0;
+  const wire = prepareDiagnosticWire(socket, digestKey);
   let sequence = 0;
   socket.once('upgrade', response => {
     activeSocket = response.socket;
@@ -90,7 +91,7 @@ export function observeRelaySocket(
         socket: tuple,
         frameBytes: frameKind === 'inner' ? 0 : raw ? typeof raw === 'string' ? Buffer.byteLength(raw) : raw.byteLength : 0,
         costs: semanticCosts({
-          raw: raw ?? new Uint8Array(),
+          raw: frameKind === 'inner' ? text ?? raw ?? new Uint8Array() : raw ?? new Uint8Array(),
           direction: frameKind === 'inner'
             ? forcedPhase === 'application-request' ? 'client_to_relay' : 'relay_to_client'
             : direction,
@@ -104,37 +105,24 @@ export function observeRelaySocket(
     }
   };
   const raw = (value: string | Uint8Array, direction: DiagnosticDirection, phase?: DiagnosticPhase) => {
-    transportFrames++;
     emit(value, 'raw', direction, diagnosticOutcome(value, direction, outbound), phase);
   };
   socket.on('message', (data, binary) => {
     raw(binary ? new Uint8Array(data as Buffer) : data.toString(), outbound ? 'relay_to_client' : 'client_to_relay');
   });
-  socket.on('ping', data => raw(new Uint8Array(data), outbound ? 'relay_to_client' : 'client_to_relay', 'heartbeat'));
-  socket.on('pong', data => raw(new Uint8Array(data), outbound ? 'relay_to_client' : 'client_to_relay', 'heartbeat'));
   const send = socket.send.bind(socket);
   (socket as any).send = (data: unknown, ...args: unknown[]) => {
     raw(diagnosticBytes(data), outbound ? 'client_to_relay' : 'relay_to_client');
     return send(data as any, ...args as []);
   };
-  for (const method of ['ping', 'pong'] as const) {
-    const original = socket[method].bind(socket);
-    (socket as any)[method] = (data: unknown, ...args: unknown[]) => {
-      raw(diagnosticBytes(data), outbound ? 'client_to_relay' : 'relay_to_client', 'heartbeat');
-      return original(data as any, ...args as []);
-    };
-  }
-  const close = socket.close.bind(socket);
-  (socket as any).close = (code?: number, reason?: string) => {
-    raw(reason ?? '', outbound ? 'client_to_relay' : 'relay_to_client', 'shutdown');
-    return close(code, reason);
-  };
   socket.once('close', () => {
     const lifecycle = {
+      byteBoundary: (activeSocket as Socket & { encrypted?: boolean })?.encrypted ? 'tls-plaintext-stream' as const : 'socket-stream' as const,
       upgradeBytes,
       openBytes,
       closeBytes: activeSocket ? socketBytes(activeSocket) : 0,
-      frames: transportFrames,
+      frames: wire ? wire().sent.messages + wire().received.messages : 0,
+      wire: wire?.(),
     };
     const started = performance.now();
     try {

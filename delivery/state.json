@@ -12,12 +12,12 @@
   "worktree": {
     "path": "/Users/marcos/Documents/Codex/2026-09-15/i-x20/resonance-v04",
     "branch": "feature/client-held-resource-qualification",
-    "head": "3588a75",
+    "head": "b6fd96c",
     "dirty_tree_preserved": true,
     "session_only_installation": true
   },
   "current_feature_id": "FEAT-001",
-  "next_action": "DEC-026 private-session preflight is NO-GO before implementation. Independent review remains REVISE: occurrence evidence is emitter-coupled, explicit counterexamples pass, per-attempt labels are wrong, and residual/packet coverage is unsupported. No smoke, forecast, sessions, or campaign accepted. Preserve the experimental branch and last green feature/client-held-discovery at 7d4d0e9; future work requires independent occurrence/transport evidence and fresh review.",
+  "next_action": "DEC-026 socket-stream evidence correction independently accepted and composed tests passed. NO-GO remains on missing independent packet evidence for the transport forecast. Keep sessions, smoke/forecast and the stopped campaign gated.",
   "pending_decision_ids": [],
   "approvals": {
     "product_scope": "approved",
@@ -29,6 +29,6 @@
   "session": {
     "id": "kimi-resonance-v04-20261025T190412Z",
     "started_at": "2026-10-25T19:04:12Z",
-    "updated_at": "2026-12-04T19:55:12Z"
+    "updated_at": "2026-12-04T22:56:37Z"
   }
 }

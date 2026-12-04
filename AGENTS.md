@@ -1,5 +1,10 @@
 # Working on Resonance
 
+> **DEC-026 follow-up:** Independent review accepted the bounded socket-stream
+> instrumentation correction. The transport forecast remains NO-GO pending
+> independent packet evidence. See [the final correction and checks](docs/evals/v04-dec026-private-session-preflight-no-go-2026-12-04.md#follow-up-review-and-final-validation).
+> The original handoff and review findings below describe the earlier candidate.
+
 ## DEC-026 private-session preflight no-go — December 2026
 
 On `feature/client-held-resource-qualification`, read

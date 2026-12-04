@@ -1,3 +1,7 @@
+import WebSocket from 'ws';
+import { createRelayServer } from '@resonance/relay';
+import { createRelayClient } from '@resonance/node';
+import { ClientSocketDiagnostics } from '../../../node/src/client-held-diagnostic-socket.js';
 import { EventEmitter, once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import http from 'node:http';
@@ -7,6 +11,13 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   semanticCosts,
+  createRelayPeerRequestV1,
+  createRelayPeerRequestFrameV1,
+  serializeRelayPeerRequestFrameV1,
+  parseRelayPeerResponseFrameV1,
+  isRelayPeerResponseActiveV1,
+  occurrenceDigest,
+  emptyOccurrences,
   diagnosticDigest,
   diagnosticOperationKind,
   diagnosticPhase,
@@ -144,7 +155,11 @@ function lifecycleEvent(
   return {
     ...semanticEvent(observerRole, socket, sequence),
     frameKind: 'lifecycle',
-    transportLifecycle: { upgradeBytes: 0, openBytes: 0, closeBytes: 200, frames: 1 },
+    transportLifecycle: { byteBoundary: 'socket-stream', upgradeBytes: 0, openBytes: 0, closeBytes: 200, frames: 1, wire: {
+      valid: true,
+      sent: observerRole === 'desktop-client' ? { messages: 1, payloadBytes: 100, digest: occurrenceDigest('', 100, 'frame-digest'), controls: 0 } : emptyOccurrences(),
+      received: observerRole === 'relay-inbound' ? { messages: 1, payloadBytes: 100, digest: occurrenceDigest('', 100, 'frame-digest'), controls: 0 } : emptyOccurrences(),
+    } },
     observerId,
     operationKind: 'control',
     phase: 'shutdown',
@@ -157,6 +172,7 @@ function lifecycleEvent(
 }
 
 function validLedgerInput() {
+  setClientHeldDiagnosticObserver(() => {}, { digestKey: new Uint8Array(32).fill(31) });
   return {
     edges: [{ relayIndex: 0, complete: true, coverageMismatches: [], connections: [physicalConnection()] }] as IntegratedSemanticEdge[],
     events: [
@@ -170,6 +186,82 @@ function validLedgerInput() {
 }
 
 describe('DEC-025 integrated resource fixtures', () => {
+  it('reconciles actual two-hop private WSS emitters with one signed-inner request and response charge', async () => {
+    const events: ClientHeldSemanticEvent[] = [], errors: unknown[] = [];
+    setClientHeldDiagnosticObserver(event => events.push(event), { digestKey: new Uint8Array(32).fill(31), onError: error => errors.push(error) });
+    const relays: ReturnType<typeof createRelayServer>[] = [], proxies: IntegratedEdgeProxy[] = [];
+    let client: ReturnType<typeof createRelayClient> | undefined;
+    try {
+      for (const [index, host] of ['127.0.0.1', '::1'].entries()) {
+        const reservation = createServer(); reservation.listen(0, host); await once(reservation, 'listening');
+        const bound = reservation.address(); if (!bound || typeof bound === 'string') throw new Error('Expected TCP address');
+        const port = bound.port; await new Promise<void>(resolve => reservation.close(() => resolve()));
+        const proxy = await IntegratedEdgeProxy.start(index, port, host); proxies.push(proxy);
+        const directory = mkdtempSync(join(tmpdir(), 'resonance-private-proxy-')); directories.push(directory);
+        const relay = createRelayServer({ port, host, persistDir: directory, identityPassphrase: 'private proxy diagnostic identity',
+          diagnosticObserver: event => events.push(event), diagnosticObserverError: error => errors.push(error),
+          tls: { cert: readFileSync(join(__dirname, '../../../relay/src/__tests__/fixtures/tls/localhost.crt')), key: readFileSync(join(__dirname, '../../../relay/src/__tests__/fixtures/tls/localhost.key')) },
+          relayDiscovery: { endpoints: [proxy.endpoint], reachability: 'direct', supportedGroups: ['public'], storage: { capacityBytes: 1000000, availableBytes: 900000 } },
+        });
+        await relay.start(); relays.push(relay);
+      }
+      expect(relays[0].observeRelayDescriptor(relays[1].getRelayDescriptor()!)).toBe('accepted');
+      client = createRelayClient({ relayUrl: proxies[1].endpoint, privateEntryUrls: [proxies[0].endpoint], privateTraffic: { batchWindowMs: 10, jitterMs: 0 } });
+      await client.searchV2({ groupId: 'public', fingerprintEpoch: 'pilot-static-v1', fingerprint: new Uint8Array(64), itemType: 'need', k: 5, threshold: 0.9 });
+      client.disconnect();
+      await expect.poll(() => proxies.every(proxy => proxy.snapshot().complete)).toBe(true);
+      const ledger = reconcileIntegratedSemanticLedger(proxies.map((proxy, relayIndex) => ({ relayIndex, ...proxy.snapshot() })), events);
+      expect(errors).toEqual([]);
+      expect(ledger.failures, JSON.stringify(ledger.failures)).toEqual([]);
+      const signed = events.filter(event => event.observerRole === 'desktop-client' && event.frameKind === 'inner' && event.innerLayer === 'signed-application' && event.operationKind === 'search');
+      expect(signed.map(event => event.phase)).toEqual(['application-request', 'application-response']);
+      for (const cost of ['signedApplicationRequestBytes', 'signedApplicationResponseBytes'] as const) {
+        const expected = signed.reduce((sum, event) => sum + event.costs[cost], 0);
+        expect(expected).toBeGreaterThan(0);
+        expect(ledger.totals.costsByOperationKind.search[cost]).toBe(expected);
+      }
+      expect(events.filter(event => event.frameKind === 'raw' && event.observerRole === 'desktop-client' && event.operationKind === 'search').every(event => event.costs.signedApplicationRequestBytes === 0 && event.costs.signedApplicationResponseBytes === 0)).toBe(true);
+    } finally { client?.disconnect(); for (const proxy of proxies) await proxy.stop(); for (const relay of relays.reverse()) await relay.stop({ graceful: false }); }
+  });
+
+  it('reconciles an actual WSS exchange through the authoritative TCP proxy boundary', async () => {
+    const events: ClientHeldSemanticEvent[] = [];
+    const errors: unknown[] = [];
+    setClientHeldDiagnosticObserver(event => events.push(event), { digestKey: new Uint8Array(32).fill(31), onError: error => errors.push(error) });
+    const directory = mkdtempSync(join(tmpdir(), 'resonance-proxy-diagnostic-')); directories.push(directory);
+    const relay = createRelayServer({ port: 0, host: '127.0.0.1', persistDir: directory, identityPassphrase: 'proxy diagnostic test identity',
+      diagnosticObserver: event => events.push(event), diagnosticObserverError: error => errors.push(error),
+      tls: { cert: readFileSync(join(__dirname, '../../../relay/src/__tests__/fixtures/tls/localhost.crt')), key: readFileSync(join(__dirname, '../../../relay/src/__tests__/fixtures/tls/localhost.key')) },
+      relayDiscovery: { endpoints: ['wss://127.0.0.1:0/'], reachability: 'direct', supportedGroups: ['public'], storage: { capacityBytes: 1000000, availableBytes: 900000 } },
+    });
+    await relay.start();
+    const proxy = await IntegratedEdgeProxy.start(0, relay.getListeningPort()!, '127.0.0.1');
+    const client = new WebSocket(proxy.endpoint, { perMessageDeflate: false });
+    const request = createRelayPeerRequestV1({ supportedGroups: ['public'], maxPeers: 1, createdAt: Date.now(), expiresAt: Date.now() + 10000 });
+    const diagnostic = new ClientSocketDiagnostics(client, 'contact-discovery', 'discovery', request.requestId);
+    const closed = once(client, 'close');
+    try {
+      await once(client, 'open');
+      const message = once(client, 'message');
+      const raw = serializeRelayPeerRequestFrameV1(createRelayPeerRequestFrameV1(request));
+      diagnostic.sent(raw); client.send(raw);
+      const [data] = await message;
+      diagnostic.received(data.toString());
+      const parsed = parseRelayPeerResponseFrameV1(data.toString());
+      expect(isRelayPeerResponseActiveV1(parsed.response, request, Date.now())).toBe(true);
+      client.close(1000, 'done'); await closed;
+      await expect.poll(() => proxy.snapshot().complete).toBe(true);
+      diagnostic.terminal('accepted'); // validation metadata may finish after final close
+      const snapshot = proxy.snapshot();
+      const ledger = reconcileIntegratedSemanticLedger([{ relayIndex: 0, ...snapshot }], events);
+      expect(errors).toEqual([]);
+      expect(ledger.failures, JSON.stringify({ failures: ledger.failures, physical: snapshot.connections, lifecycle: events.filter(event => event.frameKind === 'lifecycle') })).toEqual([]);
+      expect(ledger.valid).toBe(true);
+      expect(ledger.semanticBytes).toBeGreaterThan(0);
+      expect(ledger.transportResidualBytes).toBeGreaterThan(0);
+    } finally { client.terminate(); await proxy.stop(); await relay.stop({ graceful: false }); }
+  });
+
   it('uses real Node HTTP semantics for split, coalesced, and keepalive traffic', async () => {
     const sink = new IntegratedSemanticEventSink();
     setClientHeldDiagnosticObserver(sink.record, {
@@ -404,6 +496,53 @@ describe('DEC-025 integrated resource fixtures', () => {
     expect(ledger.failures.some(failure => failure.reason === 'ambiguous_connection')).toBe(true);
   });
 
+  it('rejects paired trailing omission, duplicates, substitution and reordering against unchanged wire summaries', () => {
+    for (const kind of ['omission', 'duplicate', 'substitution', 'reorder']) {
+      const input = validLedgerInput();
+      if (kind === 'omission') {
+        input.edges[0].connections[0].authoritativeBytes = 300;
+        input.edges[0].connections[0].lifecycle.closedBytes = 300;
+        for (const event of input.events.filter(value => value.frameKind === 'lifecycle')) {
+          const life = event.transportLifecycle!; life.closeBytes = 300; life.frames = 2;
+          const data = event.observerRole === 'desktop-client' ? life.wire!.sent : life.wire!.received;
+          data.messages = 2; data.payloadBytes = 200; data.digest = occurrenceDigest(data.digest, 100, 'trailing');
+        }
+      } else if (kind === 'duplicate') {
+        for (const role of ['desktop-client', 'relay-inbound'] as const) {
+          const original = input.events.find(event => event.frameKind === 'raw' && event.observerRole === role)!;
+          input.events.push({ ...original, sequence: 2 });
+          for (const event of input.events) if (event.observerRole === role && event.frameKind !== 'raw') event.sequence++;
+        }
+      } else if (kind === 'substitution') {
+        for (const event of input.events) if (event.frameKind === 'raw') event.frameDigest = 'substitute';
+      } else {
+        // Both ends report the same altered order, counts and byte totals.
+        for (const role of ['desktop-client', 'relay-inbound'] as const) {
+          const original = input.events.find(event => event.frameKind === 'raw' && event.observerRole === role)!;
+          input.events.push({ ...original, sequence: 2, frameDigest: 'second' });
+          for (const event of input.events) if (event.observerRole === role && event.frameKind !== 'raw') event.sequence++;
+          const life = input.events.find(event => event.frameKind === 'lifecycle' && event.observerRole === role)!.transportLifecycle!;
+          life.frames = 2;
+          const data = role === 'desktop-client' ? life.wire!.sent : life.wire!.received;
+          data.messages = 2; data.payloadBytes = 200;
+          data.digest = occurrenceDigest(occurrenceDigest('', 100, 'second'), 100, 'frame-digest');
+        }
+      }
+      const ledger = reconcileIntegratedSemanticLedger(input.edges, input.events);
+      expect(ledger.valid, kind).toBe(false);
+      expect(ledger.failures.some(failure => failure.reason === 'independent_occurrence_mismatch'), kind).toBe(true);
+    }
+  });
+
+  it('maps delayed terminal and inner metadata only through an established observer attempt', () => {
+    const input = validLedgerInput();
+    const terminal = input.events.find(event => event.frameKind === 'terminal')!;
+    terminal.observedAtMicros = 10000;
+    expect(reconcileIntegratedSemanticLedger(input.edges, input.events).valid).toBe(true);
+    terminal.observerId = 'unestablished';
+    expect(reconcileIntegratedSemanticLedger(input.edges, input.events).failures.some(failure => failure.reason === 'missing_connection')).toBe(true);
+  });
+
   it('fails closed for every missing, duplicate, incomplete, negative, and coverage failure class', () => {
     const cases: Array<[string, (input: ReturnType<typeof validLedgerInput>) => void]> = [
       ['unmatched_or_duplicate_frame', input => {
@@ -426,6 +565,8 @@ describe('DEC-025 integrated resource fixtures', () => {
       ['frame_pair_mismatch', input => { input.events[1].frameDigest = 'different-frame'; }],
       ['missing_terminal_lifecycle', input => { input.events = input.events.filter(event => event.frameKind !== 'lifecycle'); }],
       ['missing_terminal_outcome', input => { input.events = input.events.filter(event => event.frameKind !== 'terminal'); }],
+      ['invalid_terminal_lifecycle', input => { delete input.events.find(event => event.frameKind === 'lifecycle')!.transportLifecycle!.byteBoundary; }],
+      ['missing_or_incomplete_wire_oracle', input => { delete input.events.find(event => event.frameKind === 'lifecycle')!.transportLifecycle!.wire; }],
       ['transport_occurrence_mismatch', input => {
         for (const event of input.events) {
           if (event.frameKind === 'lifecycle' && event.transportLifecycle) event.transportLifecycle.frames = 2;

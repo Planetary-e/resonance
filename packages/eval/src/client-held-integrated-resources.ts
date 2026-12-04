@@ -1419,7 +1419,8 @@ async function runLoad(profile: string) {
     ];
     const relaySemantic = sessionPreflight ? reconcileIntegratedSemanticLedger(
       proxySnapshots.map((value, relayIndex) => ({ relayIndex, ...value })),
-      semanticEvents.filter(event => event.direction === 'client_to_relay' || event.direction === 'relay_to_client'),
+      semanticEvents.filter(event => ['desktop-client', 'relay-inbound', 'relay-outbound'].includes(event.observerRole)),
+      Buffer.from(diagnosticDigestKey!, 'base64url'),
     ) : { status: 'not-run' };
     const localSemantic = sessionPreflight ? stoppedDesktops.map(desktop => {
       const connections = desktop.localConnections ?? [];
@@ -1429,7 +1430,7 @@ async function runLoad(profile: string) {
         coverageMismatches: [],
         connections,
       }], (desktop.semanticEvents ?? []).filter((event: any) => (
-        event.direction === 'local_request' || event.direction === 'local_response' || event.direction === 'local_only'
+        event.observerRole === 'desktop-local-api'
       )));
       return {
         pid: desktop.pid,

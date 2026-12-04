@@ -86,6 +86,7 @@ export class IntegratedLocalHttpTelemetry {
     const requestChunks: Buffer[] = [];
     request.on('data', chunk => { requestChunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk))); });
     request.once('end', () => {
+      connection.transportFrames++; // Node HTTP parser completed a request body.
       try {
         const body = Buffer.concat(requestChunks);
         exchangeDigest = diagnosticExchangeDigest(body.toString('utf8')) ?? diagnosticDigest(body);
@@ -106,6 +107,7 @@ export class IntegratedLocalHttpTelemetry {
       return end(chunk, ...args);
     }) as typeof response.end;
     response.once('finish', () => {
+      connection.transportFrames++; // Node completed the response stream.
       this.emit(connection, Buffer.concat(responseChunks), 'local_response', operationKind, exchangeDigest);
       this.emit(connection, Buffer.alloc(0), 'local_response', operationKind, exchangeDigest, true,
         response.statusCode >= 200 && response.statusCode < 300 ? 'accepted' : 'rejected');
@@ -123,7 +125,6 @@ export class IntegratedLocalHttpTelemetry {
   ): void {
     const started = performance.now();
     try {
-      if (!terminal) connection.transportFrames++;
       this.sink.record({
         schemaVersion: 1,
         frameKind: terminal ? 'terminal' : 'raw',
@@ -158,6 +159,7 @@ export class IntegratedLocalHttpTelemetry {
         schemaVersion: 1,
         frameKind: 'lifecycle',
         transportLifecycle: {
+          byteBoundary: 'socket-stream',
           upgradeBytes: null,
           openBytes: null,
           closeBytes: connection.authoritativeBytes,

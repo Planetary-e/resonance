@@ -3,6 +3,7 @@ import type { Socket } from 'node:net';
 import type WebSocket from 'ws';
 import {
   clientHeldDiagnosticObserver,
+  prepareDiagnosticWire,
   diagnosticDigest,
   diagnosticExchangeDigest,
   failDiagnosticObserver,
@@ -34,7 +35,9 @@ export class ClientSocketDiagnostics {
   private socket?: Socket;
   private upgradeBytes: number | null = null;
   private openBytes: number | null = null;
-  private transportFrames = 0;
+  private readonly trafficClass = traffic.getStore() ?? 'cold';
+  private wire?: ReturnType<typeof prepareDiagnosticWire>;
+  private terminalized = false;
 
   constructor(
     socket: WebSocket,
@@ -44,6 +47,7 @@ export class ClientSocketDiagnostics {
     private readonly destinationId?: string,
   ) {
     if (!this.observer) return;
+    this.wire = prepareDiagnosticWire(socket);
     socket.once('upgrade', (response: { socket: Socket }) => {
       this.socket = response.socket;
       this.tuple = socketTuple(response.socket);
@@ -66,8 +70,8 @@ export class ClientSocketDiagnostics {
     encryption?: readonly DiagnosticEncryptionMeasurement[],
     innerCosts?: ClientHeldSemanticEvent['costs'],
   ): void {
-    this.emitRaw(raw, 'client_to_relay', 'sent', plaintextBytes, encryption);
-    if (innerCosts) this.emitInner(innerCosts, 'sent');
+    this.emitRaw(raw, 'client_to_relay', 'sent', innerCosts ? undefined : plaintextBytes, encryption);
+    if (innerCosts) this.inner(innerCosts, 'sent');
   }
 
   received(
@@ -77,10 +81,12 @@ export class ClientSocketDiagnostics {
     innerCosts?: ClientHeldSemanticEvent['costs'],
   ): void {
     this.emitRaw(raw, 'relay_to_client', outcome, plaintextBytes);
-    if (innerCosts) this.emitInner(innerCosts, outcome);
+    if (innerCosts) this.inner(innerCosts, outcome);
   }
 
   terminal(outcome: DiagnosticOutcome): void {
+    if (this.terminalized) return;
+    this.terminalized = true;
     this.emitSpecial('terminal', 'local_only', outcome, zeroCosts(), true);
   }
 
@@ -91,21 +97,22 @@ export class ClientSocketDiagnostics {
     plaintextBytes?: number,
     encryption?: readonly DiagnosticEncryptionMeasurement[],
   ): void {
-    this.transportFrames++;
     this.emitSpecial('raw', direction, outcome, semanticCosts({ raw, direction, plaintextBytes, encryption }), false, raw);
   }
 
-  private emitInner(costs: ClientHeldSemanticEvent['costs'], outcome: DiagnosticOutcome): void {
-    this.emitSpecial('inner', 'local_only', outcome, costs, false, undefined, 'signed-application');
+  inner(costs: ClientHeldSemanticEvent['costs'], outcome: DiagnosticOutcome, layer: ClientHeldSemanticEvent['innerLayer'] = 'signed-application'): void {
+    this.emitSpecial('inner', 'local_only', outcome, costs, false, undefined, layer);
   }
 
   private emitLifecycle(): void {
     const closeBytes = this.socket ? socketBytes(this.socket) : 0;
     this.emitSpecial('lifecycle', 'local_only', 'received', zeroCosts(), false, undefined, undefined, {
+      byteBoundary: (this.socket as Socket & { encrypted?: boolean })?.encrypted ? 'tls-plaintext-stream' : 'socket-stream',
       upgradeBytes: this.upgradeBytes,
       openBytes: this.openBytes,
       closeBytes,
-      frames: this.transportFrames,
+      frames: this.wire ? this.wire().sent.messages + this.wire().received.messages : 0,
+      wire: this.wire?.(),
     });
   }
 
@@ -116,7 +123,7 @@ export class ClientSocketDiagnostics {
     costs: ClientHeldSemanticEvent['costs'],
     terminal = false,
     raw?: string | Uint8Array,
-    innerLayer?: 'signed-application',
+    innerLayer?: ClientHeldSemanticEvent['innerLayer'],
     transportLifecycle?: ClientHeldSemanticEvent['transportLifecycle'],
   ): void {
     if (!this.observer) return;
@@ -141,10 +148,12 @@ export class ClientSocketDiagnostics {
           ? diagnosticDigest(this.exchangeId)
           : text ? diagnosticExchangeDigest(text) ?? diagnosticDigest(text) : raw ? diagnosticDigest(raw) : selectedDigest,
         frameDigest: raw ? diagnosticDigest(raw) : selectedDigest,
-        phase: frameKind === 'lifecycle' ? 'shutdown' : this.phase,
+        phase: frameKind === 'lifecycle' ? 'shutdown' : frameKind === 'inner'
+          ? innerLayer === 'signed-application' && costs.signedApplicationRequestBytes > 0 ? 'application-request' : 'application-response'
+          : this.phase,
         destinationDigest: this.destinationId ? diagnosticDigest(this.destinationId) : null,
         outcome,
-        trafficClass: traffic.getStore() ?? 'cold',
+        trafficClass: this.trafficClass,
         direction,
         socket: this.tuple,
         frameBytes: raw ? typeof raw === 'string' ? Buffer.byteLength(raw) : raw.byteLength : 0,

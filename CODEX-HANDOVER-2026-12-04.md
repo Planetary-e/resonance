@@ -1,5 +1,10 @@
 # Codex handover — Resonance client-held qualification — 2026-12-04
 
+> **DEC-026 follow-up:** Independent review accepted the bounded socket-stream
+> instrumentation correction. The transport forecast remains NO-GO pending
+> independent packet evidence. See [the final correction and checks](docs/evals/v04-dec026-private-session-preflight-no-go-2026-12-04.md#follow-up-review-and-final-validation).
+> The original handoff and review findings below describe the earlier candidate.
+
 ## Start here
 
 Worktree:

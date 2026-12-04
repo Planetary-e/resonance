@@ -1,5 +1,5 @@
 import { createServer, connect, type Server, type Socket } from 'node:net';
-import type { ClientHeldSemanticEvent, DiagnosticSocketTuple } from '@resonance/core';
+import { clientHeldDiagnosticDigestKey, occurrenceDigest, emptyOccurrences, type ClientHeldSemanticEvent, type DiagnosticSocketTuple } from '@resonance/core';
 
 export interface IntegratedEdgeConnection {
   connectionId: number;
@@ -64,6 +64,7 @@ export interface IntegratedSemanticEdge {
 export function reconcileIntegratedSemanticLedger(
   edges: readonly IntegratedSemanticEdge[],
   events: readonly ClientHeldSemanticEvent[],
+  digestKey = clientHeldDiagnosticDigestKey(),
 ) {
   const failures: Array<Record<string, unknown>> = [];
   const physical = new Map<string, { edge: IntegratedSemanticEdge; connection: IntegratedEdgeConnection }>();
@@ -94,6 +95,7 @@ export function reconcileIntegratedSemanticLedger(
   const terminalOutcomes = new Map<string, ClientHeldSemanticEvent['outcome']>();
   const innerMeasurements = new Map<string, ClientHeldSemanticEvent[]>();
   const eventConnections = new Map<ClientHeldSemanticEvent, string>();
+  const establishedObservers = new Map<string, { connection: string; tuple: string; exchanges: Set<string> }>();
   for (const event of events) {
     const eventId = `${event.observerId}:${event.sequence}`;
     if (eventIds.has(eventId)) failures.push({ reason: 'duplicate_event', eventId });
@@ -125,6 +127,13 @@ export function reconcileIntegratedSemanticLedger(
       failures.push({ reason: 'invalid_semantic_cost', eventId });
       continue;
     }
+    const established = establishedObservers.get(event.observerId);
+    if ((event.frameKind === 'terminal' || event.frameKind === 'inner' || event.frameKind === 'lifecycle') && established
+      && established.tuple === diagnosticTupleKey(event.socket)
+      && (event.frameKind === 'lifecycle' || established.exchanges.has(event.exchangeDigest))) {
+      const entries = matched.get(established.connection)!;
+      entries.push(event); eventConnections.set(event, established.connection); continue;
+    }
     const candidates = (byTuple.get(diagnosticTupleKey(event.socket)) ?? []).filter(({ connection }) => (
       event.observedAtMicros >= connection.observedAtMicros
       && (connection.closedAtMicros === null || event.observedAtMicros <= connection.closedAtMicros)
@@ -141,6 +150,11 @@ export function reconcileIntegratedSemanticLedger(
     entries.push(event);
     matched.set(key, entries);
     eventConnections.set(event, key);
+    if (event.frameKind === 'raw') {
+      if (established && established.connection !== key) failures.push({ reason: 'observer_connection_changed', eventId });
+      const record = established ?? { connection: key, tuple: diagnosticTupleKey(event.socket), exchanges: new Set<string>() };
+      record.exchanges.add(event.exchangeDigest); establishedObservers.set(event.observerId, record);
+    }
   }
   for (const [observerId, sequences] of observerSequences) {
     sequences.sort((first, second) => first - second);
@@ -155,7 +169,7 @@ export function reconcileIntegratedSemanticLedger(
       continue;
     }
     const transport = lifecycle.transportLifecycle;
-    if (!transport || !isNonnegativeSafeInteger(transport.closeBytes) || !isNonnegativeSafeInteger(transport.frames)) {
+    if (!transport || !['socket-stream', 'tls-plaintext-stream'].includes(transport.byteBoundary ?? '') || !isNonnegativeSafeInteger(transport.closeBytes) || !isNonnegativeSafeInteger(transport.frames)) {
       failures.push({ reason: 'invalid_terminal_lifecycle', observerId });
       continue;
     }
@@ -168,9 +182,28 @@ export function reconcileIntegratedSemanticLedger(
     if (transport.frames !== (observerRawCounts.get(observerId) ?? 0)) {
       failures.push({ reason: 'transport_occurrence_mismatch', observerId });
     }
+    if (lifecycle.observerRole !== 'desktop-local-api' && lifecycle.observerRole !== 'issuer') {
+      const wire = transport.wire;
+      if (!wire?.valid) failures.push({ reason: 'missing_or_incomplete_wire_oracle', observerId });
+      else if (!digestKey) failures.push({ reason: 'missing_occurrence_digest_key', observerId });
+      else for (const [side, direction] of [
+        ['sent', lifecycle.observerRole === 'relay-inbound' ? 'relay_to_client' : 'client_to_relay'],
+        ['received', lifecycle.observerRole === 'relay-inbound' ? 'client_to_relay' : 'relay_to_client'],
+      ] as const) {
+        const actual = emptyOccurrences();
+        for (const event of events.filter(value => value.observerId === observerId && value.frameKind === 'raw' && value.direction === direction).sort((a, b) => a.sequence - b.sequence)) {
+          actual.messages++; actual.payloadBytes += event.frameBytes;
+          actual.digest = occurrenceDigest(actual.digest, event.frameBytes, event.frameDigest, digestKey);
+        }
+        const expected = wire[side];
+        if (actual.messages !== expected.messages || actual.payloadBytes !== expected.payloadBytes || actual.digest !== expected.digest) {
+          failures.push({ reason: 'independent_occurrence_mismatch', observerId, direction });
+        }
+      }
+    }
     const connectionKey = eventConnections.get(lifecycle);
     const record = connectionKey ? physical.get(connectionKey) : undefined;
-    if (record && transport.closeBytes !== record.connection.authoritativeBytes) {
+    if (record && transport.byteBoundary !== 'tls-plaintext-stream' && transport.closeBytes !== record.connection.authoritativeBytes) {
       failures.push({ reason: 'lifecycle_byte_mismatch', observerId });
     }
   }
@@ -287,7 +320,7 @@ export function reconcileIntegratedSemanticLedger(
     physicalBytes,
     semanticBytes: failures.length === 0 ? semanticBytes : null,
     transportResidualBytes: failures.length === 0 ? transportResidualBytes : null,
-    residualDecomposition: 'Combined physical residual for TLS/WSS/HTTP lifecycle/control/framing and packet retransmission; no finer decomposition is claimed',
+    residualDecomposition: 'Unallocated authoritative socket-stream bytes after DATA payload attribution; TLS/WSS/HTTP framing, control and lifecycle are not independently decomposed. TLS observer lifecycle snapshots count plaintext and are not equated to encrypted proxy stream bytes. Socket counters exclude packet retransmission, IP/TCP headers and ACK-only packets.',
     additiveRules: 'Raw frame bytes and outer costs add per matched occurrence; inner semantic costs add once per exchange/layer/phase; terminal outcomes and lifecycle metadata are non-additive',
     totals,
     failures,

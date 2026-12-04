@@ -4,6 +4,7 @@
  */
 
 import type { ClientHeldDiagnosticObserver } from '@resonance/core';
+import { prepareDiagnosticWire } from '@resonance/core';
 import { observeRelaySocket } from './client-held-diagnostic-socket.js';
 import { isRelayResponseLive, relayResponseDeadline, type RelayResponseDeadline } from './relay-response-deadline.js';
 import { Buffer } from 'node:buffer';
@@ -4767,6 +4768,12 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       });
       wss = new WebSocketServer({
         server: httpServer,
+        ...(cfg.diagnosticObserver ? { WebSocket: class extends WebSocket {
+          constructor(address: any, protocols?: any, options?: any) {
+            super(address, protocols, options);
+            prepareDiagnosticWire(this);
+          }
+        } as typeof WebSocket } : {}),
         maxPayload: MAX_RELAY_DISCOVERY_FRAME_BYTES,
         perMessageDeflate: false,
       });

@@ -756,3 +756,5 @@ export {
   type ClientHeldFrameV1,
   type ClientHeldResponsePayloadV1,
 } from './client-held-rpc-v1.js';
+
+export * from './client-held-wire-diagnostics.js';

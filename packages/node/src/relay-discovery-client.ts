@@ -74,6 +74,8 @@ export function discoverRelayContactV1(
   return new Promise((resolve, reject) => {
     let settled = false;
     let socket: WebSocket;
+    let diagnostics: ClientSocketDiagnostics | undefined;
+    let sent = false;
     const deadline = performance.now() + timeoutMs;
 
     const finish = (error?: Error, result?: RelayContactDiscoveryResult): void => {
@@ -83,6 +85,7 @@ export function discoverRelayContactV1(
       options.signal?.removeEventListener('abort', onAbort);
       socket.terminate();
       if (!error && performance.now() >= deadline) error = new Error('Relay discovery timed out');
+      diagnostics?.terminal(!error ? 'accepted' : sent ? 'unknown' : options.signal?.aborted ? 'cancelled' : 'error');
       if (error) reject(error);
       else resolve(result!);
     };
@@ -104,7 +107,7 @@ export function discoverRelayContactV1(
       return;
     }
 
-    const diagnostics = new ClientSocketDiagnostics(
+    diagnostics = new ClientSocketDiagnostics(
       socket,
       'contact-discovery',
       'discovery',
@@ -128,18 +131,19 @@ export function discoverRelayContactV1(
       if (settled) return;
       if (performance.now() >= deadline) { finish(new Error('Relay discovery timed out')); return; }
       try {
-        diagnostics.sent(serializedRequest);
+        diagnostics!.sent(serializedRequest);
+        sent = true;
         socket.send(serializedRequest);
       } catch { finish(new Error('Relay discovery send failed')); }
     });
     socket.on('message', (data: RawData, isBinary: boolean) => {
+      diagnostics!.received(isBinary ? new Uint8Array(Buffer.from(rawDataToString(data))) : rawDataToString(data));
       if (settled) return;
       if (performance.now() >= deadline) { finish(new Error('Relay discovery timed out')); return; }
       if (isBinary) {
         finish(new Error('Relay discovery response must be UTF-8 JSON'));
         return;
       }
-      diagnostics.received(rawDataToString(data));
       try {
         const frame = parseRelayPeerResponseFrameV1(rawDataToString(data));
         const receivedAt = clock();

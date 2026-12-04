@@ -152,6 +152,24 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
   const operations = new Set<PrivateOperation>();
   const operationRoutes = new WeakMap<PrivateOperation, Map<string, DiscoveredPrivateRoute>>();
   const operationDiagnostics = new WeakMap<PrivateOperation, Set<ClientSocketDiagnostics>>();
+  const evidenceDiagnostics = new WeakMap<Uint8Array, Message[]>();
+  function acceptEvidence(bytes: Uint8Array): void {
+    for (const reply of evidenceDiagnostics.get(bytes) ?? []) responseDiagnostics.get(reply)?.terminal('accepted');
+    evidenceDiagnostics.delete(bytes);
+  }
+  const responseDiagnostics = new WeakMap<Message, ClientSocketDiagnostics>();
+  function validated<T>(message: Message, work: () => T, outcome: (value: T) => 'accepted' | 'rejected' | 'unknown' = () => 'accepted'): T {
+    try { const result = work(); responseDiagnostics.get(message)?.terminal(outcome(result)); return result; }
+    // A locally invalid response cannot prove that the remote operation had no effect.
+    catch (error) { responseDiagnostics.get(message)?.terminal('unknown'); throw error; }
+  }
+  function clientHeldOutcome(payload: ReturnType<typeof parseClientHeldResponsePayloadV1>): 'accepted' | 'rejected' | 'unknown' {
+    if (payload.kind !== 'offline-deposit') return 'accepted';
+    if (['stored', 'duplicate'].includes(payload.status)) return 'accepted';
+    return ['conflicting_request', 'drain_required', 'stale_index', 'withdrawn', 'expired', 'invalid', 'invalid_link',
+      'admission_rejected', 'admission_required', 'verification_unavailable', 'request_limit', 'byte_limit'].includes(payload.status)
+      ? 'rejected' : 'unknown';
+  }
   let closed = false;
 
   async function runOperation<T>(work: (operation: PrivateOperation) => Promise<T>): Promise<T> {
@@ -163,10 +181,10 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     operationDiagnostics.set(operation, diagnostics);
     try {
       const value = await work(operation);
-      for (const diagnostic of diagnostics) diagnostic.terminal('accepted');
+      for (const diagnostic of diagnostics) diagnostic.terminal('unknown');
       return value;
     } catch (error) {
-      const outcome = error instanceof PrivateOperationError && error.outcome === 'unknown' ? 'unknown' : 'error';
+      const outcome = 'unknown';
       for (const diagnostic of diagnostics) diagnostic.terminal(outcome);
       throw operation.failure(error instanceof Error ? error : new Error(String(error)));
     }
@@ -189,7 +207,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       }, operation, signal, undefined, false);
       operation.check(signal);
       if (!query || reply.type !== ADMISSION_POLICY_QUERY_REPLY_TYPE) throw new Error('Private relay did not return a policy observation');
-      policyObservation = { query, reply: parseAdmissionPolicyQueryReply(reply.payload, query, context, Date.now()) };
+      policyObservation = { query, reply: validated(reply, () => parseAdmissionPolicyQueryReply(reply.payload, query!, context, Date.now())) };
     }
     const capabilityContext = { relayUrl: url, action, requestBinding: createAdmissionRequestBindingV2(action, request),
       ...(policyObservation ? { policyObservation } : {}) };
@@ -240,11 +258,13 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       const diagnostics = new ClientSocketDiagnostics(socket, 'indirect-discovery', 'discovery', request.requestId, endpoint);
       let settled = false;
       let receivedResponse = false;
+      let sent = false;
       const timer = setTimeout(() => finish(new Error('Indirect destination discovery timed out')), 8_000);
       function finish(error?: Error, result?: PrivateContact): void {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
+        diagnostics.terminal(result ? 'accepted' : sent ? 'unknown' : signal.aborted ? 'cancelled' : 'error');
         signal.removeEventListener('abort', onAbort);
         if (socket.readyState !== WebSocket.CLOSED) socket.terminate();
         if (error) reject(error); else resolve(result!);
@@ -258,14 +278,15 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         if (settled || signal.aborted) return;
         try {
           diagnostics.sent(requestRaw);
+          sent = true;
           socket.send(requestRaw);
         }
         catch (error) { finish(error instanceof Error ? error : new Error(String(error))); }
       });
       socket.on('message', (data, binary) => {
+        diagnostics.received(binary ? new Uint8Array(data as Buffer) : data.toString('utf8'));
         if (settled || signal.aborted) return;
         if (binary) { finish(new Error('Private discovery response must be JSON text')); return; }
-        diagnostics.received(data.toString('utf8'));
         if (receivedResponse) { finish(new Error('Entry sent multiple discovery responses')); return; }
         receivedResponse = true;
         try {
@@ -366,13 +387,19 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       operationDiagnostics.get(operation)?.add(diagnostics);
       let settled = false;
       let receivedResponse = false;
+      let sent = false;
       function finish(error?: Error, response?: Message): void {
         if (settled) return;
         settled = true;
         signal.removeEventListener('abort', onAbort);
         if (socket.readyState !== WebSocket.CLOSED) socket.terminate();
-        if (error) reject(operation.transportError(error));
-        else resolve(response!);
+        if (error) {
+          diagnostics.terminal(sent ? 'unknown' : signal.aborted ? 'cancelled' : 'error');
+          reject(operation.transportError(error));
+        } else {
+          responseDiagnostics.set(response!, diagnostics);
+          resolve(response!);
+        }
       }
       function onAbort(): void {
         finish(signal.reason);
@@ -386,11 +413,13 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
           check();
           diagnostics.sent(requestRaw, plaintext.byteLength, encryption, innerCosts);
           // Once handed to the socket, failure cannot prove non-delivery.
+          sent = true;
           if (accountDelivery) operation.markSent();
           socket.send(requestRaw);
         } catch (error) { finish(error instanceof Error ? error : new Error(String(error))); }
       });
       socket.on('message', (data, binary) => {
+        diagnostics.received(binary ? new Uint8Array(data as Buffer) : data.toString('utf8'));
         if (settled || signal.aborted) return;
         if (binary) { finish(new Error('Private response must be JSON text')); return; }
         if (receivedResponse) { finish(new Error('Private relay sent multiple responses')); return; }
@@ -407,12 +436,13 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
           if (!verifyMessage(message) || message.from !== destination.candidate.descriptor.relayId) {
             throw new Error('Private destination response has an invalid signature');
           }
-          diagnostics.received(
-            raw,
-            plaintext.byteLength,
-            'received',
-            semanticCosts({ raw: encodeUTF8(plaintext), direction: 'relay_to_client', plaintextBytes: plaintext.byteLength }),
-          );
+          diagnostics.inner(semanticCosts({ raw: encodeUTF8(plaintext), direction: 'relay_to_client', plaintextBytes: plaintext.byteLength }), 'received');
+          const responseEnvelope = semanticCosts({ raw, direction: 'relay_to_client', plaintextBytes: plaintext.byteLength });
+          diagnostics.inner({
+            ...semanticCosts({ raw: new Uint8Array(), direction: 'local_only' }),
+            hpkeFramingBytes: responseEnvelope.hpkeFramingBytes,
+            paddingExpansionBytes: responseEnvelope.paddingExpansionBytes,
+          }, 'received', 'private-envelope');
           operation.check(signal);
           finish(undefined, message);
         })().catch(error => finish(error instanceof Error ? error : new Error(String(error))));
@@ -458,15 +488,18 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
   }
 
   function expectedAck(message: Message, ref: string): AckPayload {
+    return validated(message, () => {
     if (message.type !== MessageTypes.ACK) throw new Error('Unexpected private relay response');
     const ack = parseRelayAcknowledgement(message.payload);
     if (ack.ref !== ref) throw new Error('Private relay ACK does not match request');
-    if (ack.status !== 'ok') throw relayAcknowledgementError(ack, 'Private relay rejected request');
+    if (ack.status !== 'ok') { responseDiagnostics.get(message)?.terminal('rejected'); throw relayAcknowledgementError(ack, 'Private relay rejected request'); }
     return ack;
+    });
   }
 
-  function expectedMailbox(message: Message, requestId: string, mailboxId: string): EncryptedMailboxEnvelope[] {
-    return parseRelayMailbox(message, requestId, mailboxId);
+  function expectedMailbox(message: Message, requestId: string, mailboxId: string, finalize = true): EncryptedMailboxEnvelope[] {
+    const parse = () => parseRelayMailbox(message, requestId, mailboxId);
+    return finalize ? validated(message, parse) : parse();
   }
 
   async function clientHeldResponse(
@@ -474,13 +507,19 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     requestId: string,
     kind: Parameters<typeof parseClientHeldResponsePayloadV1>[2],
     makeRaw: (url: string, signal: AbortSignal) => ReturnType<PrivateRequestBuilder>,
+    validate?: (payload: ReturnType<typeof parseClientHeldResponsePayloadV1>) => void,
   ) {
     const reply = await firstReply(operation, makeRaw);
     if (reply.type === MessageTypes.ACK) {
       const ack = parseRelayAcknowledgement(reply.payload);
+      if (ack.ref === requestId && ack.status !== 'ok') responseDiagnostics.get(reply)?.terminal('rejected');
       throw relayAcknowledgementError(ack, 'Private client-held request rejected');
     }
-    return parseClientHeldResponsePayloadV1(reply.payload, requestId, kind);
+    return validated(reply, () => {
+      const payload = parseClientHeldResponsePayloadV1(reply.payload, requestId, kind);
+      validate?.(payload);
+      return payload;
+    }, clientHeldOutcome);
   }
 
   // Bound asynchronous signature/page verification by the SAME private operation.
@@ -501,24 +540,28 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     const exchange = (request: unknown) => firstReply(operation, () => JSON.stringify(request));
     return {
       async advance(context: ReturnType<typeof parseAdmissionPolicyObservers>, previous: Parameters<typeof createAdmissionPolicyChunkRequest>[1]) {
-        const chunks: AdmissionPolicyChunkReply[] = [];
+        const chunks: AdmissionPolicyChunkReply[] = []; const replies: Message[] = [];
         let request = createAdmissionPolicyChunkRequest(context, previous);
         do {
           const reply = await exchange(request); operation.check();
           if (reply.type !== ADMISSION_POLICY_CHUNK_REPLY_TYPE) throw new Error('Private relay did not return a policy chunk');
-          const part = parseAdmissionPolicyChunkReply(reply.payload, request, context); chunks.push(part);
+          const part = parseAdmissionPolicyChunkReply(reply.payload, request, context); chunks.push(part); replies.push(reply);
           request = createAdmissionPolicyChunkRequest(context, previous, part.artifact, chunks.length < part.count ? chunks.length : 0);
         } while (chunks.length < chunks[0].count);
-        return evidenceWait(operation, () => assembleArchivedAdmissionPolicyTransfer(chunks, context, previous));
+        const result = await evidenceWait(operation, () => assembleArchivedAdmissionPolicyTransfer(chunks, context, previous));
+        for (const reply of replies) responseDiagnostics.get(reply)?.terminal('accepted');
+        return result;
       },
       async evidence(context: ReturnType<typeof parseAdmissionPolicyObservers>, initial: AdmissionPolicyEvidenceRequest) {
-        const chunks: AdmissionPolicyEvidenceReply[] = []; let request = initial;
+        const chunks: AdmissionPolicyEvidenceReply[] = []; const replies: Message[] = []; let request = initial;
         do {
           const reply = await exchange(request); operation.check();
           if (reply.type !== ADMISSION_POLICY_EVIDENCE_REPLY_TYPE) throw new Error('Private relay did not return policy evidence');
-          const part = parseAdmissionPolicyEvidenceReply(reply.payload, request, context); chunks.push(part); request = { ...initial, index: chunks.length };
+          const part = parseAdmissionPolicyEvidenceReply(reply.payload, request, context); chunks.push(part); replies.push(reply); request = { ...initial, index: chunks.length };
         } while (chunks.length < chunks[0].count);
-        operation.check(); return assembleAdmissionPolicyEvidence(chunks, initial, context);
+        operation.check(); const result = assembleAdmissionPolicyEvidence(chunks, initial, context);
+        evidenceDiagnostics.set(result, replies);
+        return result;
       },
     };
   }
@@ -549,9 +592,10 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         if (reply.from !== reservation.relayId) throw new Error('Relay identity does not match offline reservation');
         if (reply.type === MessageTypes.ACK) {
           const ack = parseRelayAcknowledgement(reply.payload);
+          if (ack.ref === deposit.requestId && ack.status !== 'ok') responseDiagnostics.get(reply)?.terminal('rejected');
           throw relayAcknowledgementError(ack, 'Private client-held request rejected');
         }
-        payload = parseClientHeldResponsePayloadV1(reply.payload, deposit.requestId, 'offline-deposit');
+        payload = validated(reply, () => parseClientHeldResponsePayloadV1(reply.payload, deposit.requestId, 'offline-deposit'), clientHeldOutcome);
       } else {
         payload = await clientHeldResponse(operation, deposit.requestId, 'offline-deposit',
           (url, signal) => admittedRequest(url, 'mailbox-deposit', deposit, admission => JSON.stringify({
@@ -574,7 +618,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         const bytes = await proofTransport(operation).evidence(context, createAdmissionPolicyEvidenceRequest(context, 'genesis', context.genesis));
         const policy = await evidenceWait(operation, () => verifyAdmissionPolicy(JSON.parse(new TextDecoder('utf8', { fatal: true }).decode(bytes)), context.authority));
         if (!sameAdmissionPolicyHead(admissionPolicyHead(policy), context.genesis)) throw new Error('Private genesis differs from original pins');
-        operation.check(); return policy;
+        operation.check(); acceptEvidence(bytes); return policy;
       });
     },
     async fetchAdmissionPolicyProofStep(contextValue, cursorValue, options = {}) {
@@ -596,6 +640,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
             if (admissionPolicyArchivePageDigest(bytes) !== digest) throw new Error('Policy proof page digest differs');
             const page = await evidenceWait(operation, () => decodeAdmissionPolicyArchivePage(bytes));
             if (page.contextId !== next.contextId || page.index !== index || page.firstEntry + page.entries.length !== entries) throw new Error('Policy proof page ancestry differs');
+            acceptEvidence(bytes);
             pages.unshift({ digest, bytes }); entries = page.firstEntry; totalBytes -= bytes.byteLength; digest = page.previous;
           }
           if (digest !== prefix.root || entries !== prefix.entryCount || totalBytes !== prefix.archiveBytes) throw new Error('Policy proof does not append to predecessor archive');
@@ -606,11 +651,12 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     async fetchAdmissionPolicySuccessor(contextValue, previousValue) {
       const context = parseAdmissionPolicyObservers(contextValue), previous = parseAdmissionPolicyHead(previousValue);
       return runOperation(async operation => {
+        const replies: Message[] = [];
         const fetchChunk = async (request: AdmissionPolicyChunkRequest) => {
           const message = await firstReply(operation, () => JSON.stringify(request));
           operation.check();
           if (message.type !== ADMISSION_POLICY_CHUNK_REPLY_TYPE) throw new Error('Private relay did not return a policy chunk');
-          return parseAdmissionPolicyChunkReply(message.payload, request, context);
+          const result = parseAdmissionPolicyChunkReply(message.payload, request, context); replies.push(message); return result;
         };
         const first = await fetchChunk(createAdmissionPolicyChunkRequest(context, previous));
         const chunks: AdmissionPolicyChunkReply[] = [first]; let next = 1;
@@ -627,7 +673,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         const failed = workers.find(result => result.status === 'rejected');
         if (failed?.status === 'rejected') throw failed.reason;
         operation.check(); const advance = await assembleAdmissionPolicyTransfer(chunks, context, previous);
-        operation.check(); return advance;
+        operation.check(); for (const reply of replies) responseDiagnostics.get(reply)?.terminal('accepted'); return advance;
       });
     },
     async queryAdmissionPolicy(contextValue) {
@@ -640,7 +686,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         });
         operation.check();
         if (!query || reply.type !== ADMISSION_POLICY_QUERY_REPLY_TYPE) throw new Error('Private relay did not return a policy observation');
-        const certificate = parseAdmissionPolicyQueryReply(reply.payload, query, context, Date.now());
+        const certificate = validated(reply, () => parseAdmissionPolicyQueryReply(reply.payload, query!, context, Date.now()));
         operation.check(); return { query, reply: certificate };
       });
     },
@@ -738,7 +784,13 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         const payload = await clientHeldResponse(operation, request.requestId, 'offline-ack-fetch',
           (url, signal) => admittedRequest(url, 'mailbox-fetch', request, admission => JSON.stringify({
             type: OFFLINE_ACK_FETCH_FRAME_TYPE, request, admission,
-          }), operation, signal));
+          }), operation, signal), payload => {
+            operation.check();
+            if (payload.kind !== 'offline-ack-fetch' || payload.status !== 'acknowledged') return;
+            const ack = parseOfflineDiscoveryAckV1(payload.ackBytes!);
+            if (ack.requestId !== request.offlineRequestId || ack.clientLeaseId !== request.clientLeaseId
+              || ack.generationId !== request.generationId) throw new Error('Offline ACK does not match fetch request');
+          });
         if (payload.kind !== 'offline-ack-fetch') throw new Error('Invalid private offline ACK fetch response');
         operation.check();
         if (payload.status !== 'acknowledged') return { status: payload.status };
@@ -802,7 +854,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         const request = createMailboxRequest('fetch', record, keys);
         const reply = await firstReply(operation, (url, signal) => admittedRequest(url, 'mailbox-fetch', request,
           cap => serializeMailboxRequestFrame(createMailboxRequestFrame(request, cap)), operation, signal));
-        const envelopes = expectedMailbox(reply, request.requestId, record.mailbox.id);
+        const envelopes = expectedMailbox(reply, request.requestId, record.mailbox.id, false);
         const notices: Message<MatchNoticePayload>[] = [];
         const relationshipMessages: RelationshipMessageV2[] = [];
         for (const envelope of envelopes) {
@@ -812,7 +864,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
           } else throw new Error('Unsupported private mailbox payload');
         }
         operation.check();
-        return { envelopes, notices, relationshipMessages };
+        return validated(reply, () => ({ envelopes, notices, relationshipMessages }));
       });
     },
     async depositMailboxEnvelope(matchId, sender, recipient: PublicationMailboxRecipient, keys, envelope) {
@@ -903,7 +955,8 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         const reply = await firstReply(operation, (url, signal) => admittedRequest(url, 'search', request,
           cap => serializeSearchRequestFrameV2(createSearchRequestFrameV2(request, cap)), operation, signal));
         if (reply.type === MessageTypes.ACK) {
-          expectedAck(reply, request.searchId);
+          const ack = parseRelayAcknowledgement(reply.payload);
+          if (ack.ref === request.searchId && ack.status !== 'ok') responseDiagnostics.get(reply)?.terminal('rejected');
           throw new Error('Unexpected private search acknowledgement');
         }
         if (reply.type !== SEARCH_RESPONSE_MESSAGE_TYPE
@@ -913,7 +966,8 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
           throw new Error('Private search response does not match request');
         }
         operation.check();
-        return reply.payload;
+        const payload = reply.payload;
+        return validated(reply, () => payload);
       });
     },
     search() { return Promise.reject(new Error('Legacy search is unavailable in private mode')); },

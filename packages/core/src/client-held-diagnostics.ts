@@ -54,10 +54,12 @@ export type DiagnosticDirection = 'client_to_relay' | 'relay_to_client' | 'local
 export type DiagnosticFrameKind = 'raw' | 'inner' | 'terminal' | 'lifecycle';
 
 export interface DiagnosticTransportLifecycle {
+  byteBoundary?: 'tls-plaintext-stream' | 'socket-stream';
   upgradeBytes: number | null;
   openBytes: number | null;
   closeBytes: number;
   frames: number;
+  wire?: import('./client-held-wire-diagnostics.js').DiagnosticWireSummary;
 }
 
 export interface DiagnosticEncryptionMeasurement {
@@ -85,7 +87,7 @@ export interface DiagnosticSemanticCosts {
 export interface ClientHeldSemanticEvent {
   schemaVersion: 1;
   frameKind: DiagnosticFrameKind;
-  innerLayer?: 'signed-application';
+  innerLayer?: 'signed-application' | 'private-envelope';
   terminal?: boolean;
   transportLifecycle?: DiagnosticTransportLifecycle;
   observerId: string;
