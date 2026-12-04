@@ -1,5 +1,18 @@
 # Working on Resonance
 
+## DEC-025 resource qualification failed — December 2026
+
+On `feature/client-held-resource-qualification`, read
+[the failed integrated resource receipt](docs/evals/v04-dec025-integrated-resource-qualification-2026-12-04.md).
+The actual desktop development candidate failed operation-deadline/content/network
+checks; the long nominal/burst/idle campaign was not started. Cumulative one-host
+work exhausts the unchanged per-IP discovery windows and the composed desktop suite
+is red. This branch preserves experiments, not an accepted candidate. The last green
+application integration remains `fea6617` / documentation HEAD `7d4d0e9` on
+`feature/client-held-discovery`. Do not run the campaign, relax limits, or continue
+same-design retry tuning. A new attempt needs owner authorization and independent
+architecture review.
+
 ## Current client-held integration — December 2026
 
 For the current desktop integration, read

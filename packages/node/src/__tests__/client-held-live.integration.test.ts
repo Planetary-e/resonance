@@ -45,6 +45,7 @@ import {
   type AdmissionCapabilityProviderV2,
   type AdmissionCapabilityRequestContextV2,
 } from '../relay-client.js';
+import { discoverRelayContactV1 as discoverNodeRelayContactV1 } from '../relay-discovery-client.js';
 import { createRelayContactHintV1 } from '@resonance/core';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -86,7 +87,7 @@ function admissionVerifier() {
 
 async function relay(
   directory: string,
-  options: { approvedRelays?: string[]; ipv6?: boolean } = {},
+  options: { approvedRelays?: string[]; ipv6?: boolean; maxSearchesPerMin?: number; maxPeerRequestsPerMin?: number } = {},
 ): Promise<{ server: RelayServer; endpoint: string }> {
   const host = options.ipv6 ? '::1' : '127.0.0.1';
   const server = createRelayServer({
@@ -95,6 +96,8 @@ async function relay(
     persistDir: directory,
     admissionVerifier: admissionVerifier(),
     inboundReplicaTargetIds: options.approvedRelays,
+    maxSearchesPerMin: options.maxSearchesPerMin,
+    maxPeerRequestsPerMin: options.maxPeerRequestsPerMin,
     privateEntryMix: false,
     privateReplyMix: false,
     relayDiscovery: {
@@ -301,6 +304,70 @@ afterEach(async () => {
 });
 
 describe('live client-held discovery integration', () => {
+  it.each(['direct', 'private'] as const)('propagates fixed-window retry timing through %s client-held errors', async mode => {
+    const directory = mkdtempSync(join(tmpdir(), `resonance-client-held-retry-${mode}-`));
+    directories.push(directory);
+    const destination = await relay(join(directory, 'destination'), { maxSearchesPerMin: 1, ipv6: mode === 'private' });
+    let entry: Awaited<ReturnType<typeof relay>> | undefined;
+    if (mode === 'private') {
+      entry = await relay(join(directory, 'entry'));
+      expect(entry.server.observeRelayDescriptor(destination.server.getRelayDescriptor()!)).toBe('accepted');
+    }
+    const network = mode === 'direct' ? client(destination.endpoint) : createRelayClient({
+      relayUrl: destination.endpoint,
+      privateEntryUrls: [entry!.endpoint],
+      admissionCapabilityProvider: admissionProvider,
+    });
+    if (mode === 'private') clients.push(network);
+    const search = () => createLeasedIndexSearchRequestV1({
+      groupId: 'public', itemType: 'need', fingerprintEpoch: 'epoch-1',
+      fingerprint: new Uint8Array(64).fill(1), limit: 1,
+      createdAt: Date.now(), expiresAt: Date.now() + 30_000,
+    }, generateSigningKeyPair());
+    expect(await network.searchLeasedIndexes(search())).toEqual([]);
+    const error = await network.searchLeasedIndexes(search()).catch(cause => cause);
+    expect(error).toBeInstanceOf(Error);
+    expect(error.message).toContain('rate_limited');
+    expect(error.retryAfterMs).toBeGreaterThan(0);
+    expect(error.retryAfterMs).toBeLessThanOrEqual(60_001);
+  });
+
+  it('exposes fixed-window retry timing on a rate-limited discovery close', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'resonance-client-held-discovery-retry-'));
+    directories.push(directory);
+    const running = await relay(join(directory, 'relay'), { maxPeerRequestsPerMin: 0 });
+    const error = await discoverNodeRelayContactV1(createRelayContactHintV1('peer-exchange', running.endpoint))
+      .catch(cause => cause);
+    expect(error).toMatchObject({ name: 'RelayOperationError' });
+    expect(error.message).toContain('rate_limited');
+    expect(error.retryAfterMs).toBeGreaterThan(0);
+    expect(error.retryAfterMs).toBeLessThanOrEqual(60_001);
+  });
+
+  it('preserves destination retry timing through an entry relay private discovery', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'resonance-client-held-nested-discovery-retry-'));
+    directories.push(directory);
+    const destination = await relay(join(directory, 'destination'), { ipv6: true, maxPeerRequestsPerMin: 0 });
+    const entry = await relay(join(directory, 'entry'));
+    expect(entry.server.observeRelayDescriptor(destination.server.getRelayDescriptor()!)).toBe('accepted');
+    const network = createRelayClient({
+      relayUrl: destination.endpoint,
+      privateEntryUrls: [entry.endpoint],
+      admissionCapabilityProvider: admissionProvider,
+    });
+    clients.push(network);
+    const request = createLeasedIndexSearchRequestV1({
+      groupId: 'public', itemType: 'need', fingerprintEpoch: 'epoch-1',
+      fingerprint: new Uint8Array(64).fill(1), limit: 1,
+      createdAt: Date.now(), expiresAt: Date.now() + 30_000,
+    }, generateSigningKeyPair());
+    const error = await network.searchLeasedIndexes(request).catch(cause => cause);
+    expect(error.message).toContain('rate_limited');
+    expect(error.message).not.toContain('private_destination_unavailable');
+    expect(error.retryAfterMs).toBeGreaterThan(0);
+    expect(error.retryAfterMs).toBeLessThanOrEqual(60_001);
+  });
+
   it('retrieves a sender-signed exact generation ACK and persists it locally', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'resonance-client-held-ack-fetch-'));
     directories.push(directory);

@@ -1,7 +1,11 @@
+import { relayRetryAfterMs } from './relay-response.js';
+
 /** One monotonic budget for a personal client's complete private operation. */
 export const PRIVATE_OPERATION_DEADLINE_MS = 10_000;
 
 export class PrivateOperationError extends Error {
+  readonly retryAfterMs?: number;
+
   constructor(
     readonly code: 'PRIVATE_OPERATION_TIMEOUT' | 'PRIVATE_OPERATION_CANCELLED' | 'PRIVATE_OPERATION_FAILED',
     readonly outcome: 'not-sent' | 'unknown',
@@ -9,6 +13,7 @@ export class PrivateOperationError extends Error {
   ) {
     super(`${cause.message}${outcome === 'unknown' ? '; outcome unknown: the destination may have accepted the operation' : ''}`, { cause });
     this.name = 'PrivateOperationError';
+    this.retryAfterMs = relayRetryAfterMs(cause);
   }
 }
 

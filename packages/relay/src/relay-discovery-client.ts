@@ -20,6 +20,13 @@ import {
   type RelayTransportKeyV1,
 } from '@resonance/core';
 
+export class RelayContactDiscoveryError extends Error {
+  constructor(message: string, readonly retryAfterMs?: number) {
+    super(message);
+    this.name = 'RelayContactDiscoveryError';
+  }
+}
+
 export interface RelayContactDiscoveryOptions {
   supportedGroups?: string[];
   maxPeers?: number;
@@ -155,9 +162,15 @@ export function discoverRelayContactV1(
       }
     });
     socket.on('error', error => finish(asError(error, 'Relay discovery connection failed')));
-    socket.on('close', (code, reason) => finish(new Error(
-      `Relay discovery connection closed without a response: ${code} ${reason.toString()}`,
-    )));
+    socket.on('close', (code, reason) => {
+      const text = reason.toString();
+      const match = code === 4008 ? /^rate_limited:([1-9]\d{0,5})$/.exec(text) : null;
+      const retryAfterMs = match ? Number(match[1]) : undefined;
+      finish(new RelayContactDiscoveryError(
+        `Relay discovery connection closed without a response: ${code} ${text}`,
+        retryAfterMs !== undefined && retryAfterMs <= 60_001 ? retryAfterMs : undefined,
+      ));
+    });
   });
 }
 

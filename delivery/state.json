@@ -11,13 +11,13 @@
   },
   "worktree": {
     "path": "/Users/marcos/Documents/Codex/2026-09-15/i-x20/resonance-v04",
-    "branch": "feature/client-held-discovery",
-    "head": "fea6617",
+    "branch": "feature/client-held-resource-qualification",
+    "head": "7d4d0e9",
     "dirty_tree_preserved": true,
     "session_only_installation": true
   },
   "current_feature_id": "FEAT-001",
-  "next_action": "Local client-held application integration is complete: exact implementation fea6617 passed 25/25 files and 114/114 tests plus root/app builds, with independent protocol/application/evidence acceptance. Preserve the pushed candidate. Tauri compilation and all external production/K/R gates remain open; resume only a separately authorized gate.",
+  "next_action": "DEC-025 integrated K1/K7 development qualification FAILED: 4/6 good, content 0/4, 8.596 MiB/good versus 1 MiB, and composed desktop 1/4 under unchanged per-IP discovery limits. Long campaign stopped. Preserve this experimental branch and the last green feature/client-held-discovery at 7d4d0e9. Next requires owner-authorized independent architecture review to reduce fresh private-discovery demand or a separate topology decision.",
   "pending_decision_ids": [],
   "approvals": {
     "product_scope": "approved",
@@ -29,6 +29,6 @@
   "session": {
     "id": "kimi-resonance-v04-20261025T190412Z",
     "started_at": "2026-10-25T19:04:12Z",
-    "updated_at": "2026-12-02T23:46:11Z"
+    "updated_at": "2026-12-04T02:44:24Z"
   }
 }

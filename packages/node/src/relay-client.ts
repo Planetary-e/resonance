@@ -7,7 +7,7 @@ import WebSocket from 'ws';
 import { createHash } from 'node:crypto';
 import { normalizeAdmissionRelay } from '@resonance/core/admission-policy';
 import { mailboxAcknowledgementBatches } from './mailbox-ack-batches.js';
-import { parseRelayAcknowledgement, parseRelayMailbox } from './relay-response.js';
+import { parseRelayAcknowledgement, parseRelayMailbox, relayAcknowledgementError } from './relay-response.js';
 import { createPrivateRelayClient } from './private-relay-client.js';
 import type { OfflineRequestAdmissionReservationV1 } from './offline-request-store.js';
 import type { PrivateTrafficScheduleOptions } from './private-traffic-scheduler.js';
@@ -336,7 +336,7 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
     if (message.type !== MessageTypes.ACK) throw new Error('Unexpected relay acknowledgement type');
     const ack = parseRelayAcknowledgement(message.payload);
     if (ack.ref !== ref) throw new Error('Relay acknowledgement does not match request');
-    if (requireSuccess && ack.status !== 'ok') throw new Error(ack.message ?? 'Relay rejected request');
+    if (requireSuccess && ack.status !== 'ok') throw relayAcknowledgementError(ack, 'Relay rejected request');
     return ack;
   }
   function expectedMailboxReply(message: Message, request: MailboxRequest | RelationshipMailboxRequestV2): Message {
@@ -393,7 +393,7 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
       }
       if (message.type === MessageTypes.ACK) {
         const ack = parseRelayAcknowledgement(message.payload);
-        throw new Error(ack.message ?? 'Client-held relay rejected request');
+        throw relayAcknowledgementError(ack, 'Client-held relay rejected request');
       }
       return parseClientHeldResponsePayloadV1(message.payload, requestId, kind);
     }, deadline);
@@ -488,7 +488,7 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
       const response = await sendMailboxRequest(request);
       if (response.type === MessageTypes.ACK) {
         const ack = parseRelayAcknowledgement(response.payload);
-        throw new Error(ack.message ?? 'Relay rejected mailbox fetch');
+        throw relayAcknowledgementError(ack, 'Relay rejected mailbox fetch');
       }
       if (response.type !== MAILBOX_RESPONSE_MESSAGE_TYPE) throw new Error('Unexpected mailbox response type');
       const payload = response.payload as MailboxResponsePayload;
@@ -551,7 +551,7 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
         const response = await sendRelationshipMailboxRequestToUrl(url, request, deadline);
         if (response.type === MessageTypes.ACK) {
           const ack = parseRelayAcknowledgement(response.payload);
-          throw new Error(ack.message ?? 'Relay rejected relationship mailbox fetch');
+          throw relayAcknowledgementError(ack, 'Relay rejected relationship mailbox fetch');
         }
         if (response.type !== MAILBOX_RESPONSE_MESSAGE_TYPE) throw new Error('Unexpected relationship mailbox response');
         const payload = response.payload as MailboxResponsePayload;

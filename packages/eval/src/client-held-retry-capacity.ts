@@ -85,42 +85,88 @@ export async function waitForQuietWindowRetryCapacity(
   return performance.now() - started;
 }
 
+export interface FixedWindowSchedulerOptions extends RetryCapacityOptions {
+  knownAttempts?: () => readonly FixedWindowAttempt[] | Promise<readonly FixedWindowAttempt[]>;
+  releaseReservationsOnComplete?: boolean;
+  signal?: AbortSignal;
+}
+
 export class FixedWindowOfferScheduler {
   private readonly reservations: FixedWindowAttempt[] = [];
   private readonly completions: FixedWindowAttempt[] = [];
   private readonly pending = new Set<Promise<void>>();
+  private known: FixedWindowAttempt[] = [];
   private queue: Promise<void> = Promise.resolve();
 
-  constructor(private readonly options: RetryCapacityOptions = {}) {}
+  constructor(private readonly options: FixedWindowSchedulerOptions = {}) {}
 
-  schedule(buckets: readonly string[]): Promise<{ scheduledAt: number; waitedMs: number; complete: () => void }> {
+  schedule(buckets: readonly string[], weight = 1): Promise<{
+    scheduledAt: number;
+    waitedMs: number;
+    weight: number;
+    complete: () => void;
+  }> {
+    if (this.options.signal?.aborted) return Promise.reject(this.abortError());
     const unique = [...new Set(buckets)];
+    const limit = this.options.limit ?? 10;
     if (unique.length === 0) return Promise.reject(new Error('Offered-load schedule requires a source bucket'));
-    const result = this.queue.then(() => this.reserve(unique));
+    if (!Number.isSafeInteger(weight) || weight < 1 || weight > limit) {
+      return Promise.reject(new Error('Offered-load weight exceeds fixed-window capacity'));
+    }
+    const result = this.queue.then(() => this.reserve(unique, weight));
     this.queue = result.then(() => undefined, () => undefined);
     return result;
   }
 
   snapshot(): FixedWindowAttempt[] {
-    return this.reservations.map(attempt => ({ ...attempt }));
+    return [...this.reservations, ...this.known].map(attempt => ({ ...attempt }));
   }
 
-  private async reserve(
-    buckets: readonly string[],
-  ): Promise<{ scheduledAt: number; waitedMs: number; complete: () => void }> {
+  async quiet(buckets: readonly string[]): Promise<number> {
     const started = performance.now();
     while (true) {
+      this.throwIfAborted();
+      if (this.pending.size > 0) await Promise.all([...this.pending]);
+      this.throwIfAborted();
+      await this.refreshKnown();
       const now = Date.now();
-      const delay = Math.max(0, ...buckets.map(bucket => this.capacityDelayMs(bucket, now)));
+      const delay = Math.max(0, ...buckets.map(bucket => (
+        quietWindowRetryDelayMs(this.completions, bucket, now, this.options)
+      )));
+      if (!delay) return performance.now() - started;
+      await this.wait(delay);
+    }
+  }
+
+  private async reserve(buckets: readonly string[], weight: number): Promise<{
+    scheduledAt: number;
+    waitedMs: number;
+    weight: number;
+    complete: () => void;
+  }> {
+    const started = performance.now();
+    while (true) {
+      this.throwIfAborted();
+      await this.refreshKnown();
+      const now = Date.now();
+      const attempts = [...this.reservations, ...this.known];
+      const delay = Math.max(0, ...buckets.map(bucket => this.capacityDelayMs(attempts, bucket, now, weight)));
       if (delay === 0) break;
       if (this.pending.size > 0) {
         await Promise.all([...this.pending]);
         continue;
       }
-      await new Promise(resolve => setTimeout(resolve, delay));
+      await this.wait(delay);
     }
     const scheduledAt = Date.now();
-    for (const bucket of buckets) this.reservations.push({ bucket, timestamp: scheduledAt });
+    const reserved: FixedWindowAttempt[] = [];
+    for (const bucket of buckets) {
+      for (let index = 0; index < weight; index++) {
+        const attempt = { bucket, timestamp: scheduledAt };
+        this.reservations.push(attempt);
+        reserved.push(attempt);
+      }
+    }
     let accept!: () => void;
     const completion = new Promise<void>(resolve => { accept = resolve; });
     this.pending.add(completion);
@@ -128,22 +174,63 @@ export class FixedWindowOfferScheduler {
     return {
       scheduledAt,
       waitedMs: performance.now() - started,
+      weight,
       complete: () => {
         if (completed) return;
         completed = true;
         const timestamp = Date.now();
         for (const bucket of buckets) this.completions.push({ bucket, timestamp });
+        if (this.options.releaseReservationsOnComplete) {
+          for (const attempt of reserved) {
+            const index = this.reservations.indexOf(attempt);
+            if (index >= 0) this.reservations.splice(index, 1);
+          }
+        }
         this.pending.delete(completion);
         accept();
       },
     };
   }
 
-  private capacityDelayMs(bucket: string, now: number): number {
+  private abortError(): Error {
+    const reason = this.options.signal?.reason;
+    const detail = reason instanceof Error ? reason.message : reason ? String(reason) : '';
+    return new Error(`Offered-load wait aborted${detail ? `: ${detail}` : ''}`);
+  }
+
+  private throwIfAborted(): void {
+    if (this.options.signal?.aborted) throw this.abortError();
+  }
+
+  private async wait(delayMs: number): Promise<void> {
+    this.throwIfAborted();
+    await new Promise<void>((accept, reject) => {
+      const signal = this.options.signal;
+      let timer: ReturnType<typeof setTimeout>;
+      const cleanup = () => signal?.removeEventListener('abort', onAbort);
+      const onAbort = () => {
+        clearTimeout(timer);
+        cleanup();
+        reject(this.abortError());
+      };
+      timer = setTimeout(() => {
+        cleanup();
+        accept();
+      }, delayMs);
+      if (signal?.aborted) onAbort();
+      else signal?.addEventListener('abort', onAbort, { once: true });
+    });
+  }
+
+  private async refreshKnown(): Promise<void> {
+    this.known = (await this.options.knownAttempts?.() ?? []).map(attempt => ({ ...attempt }));
+  }
+
+  private capacityDelayMs(attempts: readonly FixedWindowAttempt[], bucket: string, now: number, weight: number): number {
     const limit = this.options.limit ?? 10;
-    if (attemptsInFixedWindow(this.reservations, bucket, now, this.options).length < limit) return 0;
+    if (attemptsInFixedWindow(attempts, bucket, now, this.options).length + weight <= limit) return 0;
     return Math.max(
-      fixedWindowRetryDelayMs(this.reservations, bucket, now, this.options),
+      fixedWindowRetryDelayMs(attempts, bucket, now, this.options),
       quietWindowRetryDelayMs(this.completions, bucket, now, this.options),
     );
   }

@@ -19,6 +19,7 @@ export { openManagedAdmissionWallet, type ManagedAdmissionWallet, type Admission
 export { deriveAdmissionWalletKey } from './config.js';
 export type { PrivateTrafficScheduleOptions } from './private-traffic-scheduler.js';
 export { PrivateOperationError, PRIVATE_OPERATION_DEADLINE_MS } from './private-operation.js';
+export { MAX_RELAY_RETRY_AFTER_MS, RelayOperationError, relayRetryAfterMs } from './relay-response.js';
 export { openPublicationOutbox, MAX_PUBLICATION_OUTBOX_BYTES, MAX_PUBLICATION_OUTBOX_ENTRIES,
   type PublicationOutbox, type HeldPublicationSummary, type PrivatePublicationRoute } from './publication-outbox.js';
 export { getDataDir, getDbPath, getIdentityPath, ensureDataDir, deriveStoreKey, derivePublicationOutboxKey, derivePrivateRequestOutboxKey,
@@ -123,6 +124,8 @@ export {
   type ClientHeldOfflineRequestSummary,
   type ClientHeldOfflineGenerationSummary,
   type ClientHeldSearchInput,
+  type ClientHeldSearchResult,
+  type ClientHeldRejectedRoute,
   type ClientHeldChannelRegistration,
   type ClientHeldRunReport,
 } from './client-held-runtime.js';

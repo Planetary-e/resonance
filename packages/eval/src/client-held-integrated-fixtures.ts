@@ -1,0 +1,340 @@
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpus, freemem, totalmem } from 'node:os';
+import { resolve } from 'node:path';
+import {
+  assertEmbeddingText,
+  getSharedProjectionMatrix,
+  hashEmbedding,
+  type ItemType,
+  type LeasedIndexV1,
+} from '@resonance/core';
+
+export const INTEGRATED_REPLICAS = 5;
+export const INTEGRATED_ENTRIES = 3;
+export const INTEGRATED_PUBLICATIONS = 10_000;
+export const INTEGRATED_OPERATIONS = 1_002;
+export const INTEGRATED_IDLE_SECONDS = 1_800;
+export const INTEGRATED_PAIR_OPERATIONS = 48;
+export const INTEGRATED_FIXTURE_EPOCH = 'pilot-static-v1';
+export const INTEGRATED_FIXTURE_DERIVATION = 'dec025-fixed-derivation-v1';
+
+export const INTEGRATED_TARGETS = Object.freeze({
+  minimumNominalSuccess: 0.995,
+  warmP95Ms: 6_000,
+  p99Ms: 10_000,
+  protectedDecisionMs: 3_000,
+  privateOperationMs: 10_000,
+  maximumBytesPerGoodOperation: 1024 ** 2,
+  maximumRelayRssBytes: 512 * 1024 ** 2,
+  maximumApplicationRssBytes: 2 * 1024 ** 3,
+  maximumStartupRssBytes: 2 * 1024 ** 3,
+  maximumIdleCpuPercentOfOneCore: 1,
+});
+
+export const INTEGRATED_SOURCE_FILES = [
+  'packages/eval/src/client-held-integrated-resources.ts',
+  'packages/eval/src/client-held-integrated-fixtures.ts',
+  'packages/eval/src/client-held-integrated-scheduler.ts',
+  'packages/eval/src/client-held-integrated-network.ts',
+  'packages/eval/src/fixtures/client-held-integrated-process-telemetry.ts',
+  'packages/eval/src/fixtures/client-held-integrated-relay.ts',
+  'packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts',
+  'packages/eval/src/client-held-search-validation.ts',
+  'packages/eval/src/client-held-retry-capacity.ts',
+  'packages/eval/src/client-held-disk-accounting.ts',
+  'packages/eval/src/client-held-runtime-telemetry.ts',
+  'packages/app/src/server/start.ts',
+  'packages/app/src/server/server.ts',
+  'packages/app/src/server/api.ts',
+  'packages/app/src/server/session.ts',
+  'packages/app/src/server/client-held-session.ts',
+  'packages/node/src/client-held-runtime.ts',
+  'packages/node/src/relay-client.ts',
+  'packages/node/src/private-relay-client.ts',
+  'packages/node/src/managed-admission-wallet.ts',
+  'packages/node/src/offline-request-store.ts',
+  'packages/relay/src/server.ts',
+  'packages/relay/src/rate-limiter.ts',
+  'packages/relay/src/leased-index-store.ts',
+  'packages/relay/src/matching-engine.ts',
+  'packages/relay/src/mailbox-generation-store.ts',
+  'packages/relay/src/configured-admission-verifier.ts',
+];
+
+export interface IntegratedSeedRecord {
+  text: string;
+  keys: unknown;
+  index: LeasedIndexV1;
+  operationBytes: string;
+}
+
+export interface IntegratedSeedManifest {
+  schemaVersion: 1;
+  publicationCount: number;
+  createdAt: number;
+  expiresAt: number;
+  fixture: string;
+  fingerprintSha256: string[];
+}
+
+export type IntegratedOperationKind = 'publish' | 'search' | 'mailbox';
+export type IntegratedOutcome = 'good' | 'refused' | 'retry' | 'uncertain' | 'deadline_exceeded' | 'inconclusive';
+
+export interface IntegratedOperationRecord {
+  sequence: number;
+  kind: IntegratedOperationKind;
+  worker: number;
+  pair: number;
+  outcome: IntegratedOutcome;
+  latencyMs: number;
+  offeredWaitMs: number;
+  errorClass?: string;
+  publicationId?: string;
+  expectedPublicationId?: string;
+  requestId?: string;
+  relayEvidence?: unknown[];
+  validationFailures?: unknown[];
+  details?: unknown;
+}
+
+export function fixtureText(index: number): string {
+  if (!Number.isSafeInteger(index) || index < 0) throw new Error('Invalid fixed fixture index');
+  return `DEC-025 integrated fixed publication ${index}`;
+}
+
+export function fixedEmbedding(text: string): Float32Array {
+  assertEmbeddingText(text);
+  const value = new Float32Array(768);
+  let offset = 0;
+  for (let block = 0; block < 24; block++) {
+    const digest = createHash('sha256').update(`DEC-025-fixed-embedding-v1\0${text}\0${block}`).digest();
+    for (let index = 0; index < digest.length; index += 4) {
+      value[offset++] = digest.readInt32LE(index) / 2_147_483_648;
+    }
+  }
+  let norm = 0;
+  for (const component of value) norm += component * component;
+  norm = Math.sqrt(norm);
+  if (!Number.isFinite(norm) || norm === 0) throw new Error('Invalid fixed embedding norm');
+  for (let index = 0; index < value.length; index++) value[index] /= norm;
+  return value;
+}
+
+export function fixedFingerprint(text: string): Uint8Array {
+  return hashEmbedding(fixedEmbedding(text), getSharedProjectionMatrix());
+}
+
+export function operationKind(sequence: number): IntegratedOperationKind {
+  return (['publish', 'search', 'mailbox'] as const)[sequence % 3];
+}
+
+export function digest(value: string | Uint8Array): string {
+  return createHash('sha256').update(value).digest('base64url');
+}
+
+export function errorClass(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  if (/rate[-_]limited/i.test(message)) return 'rate_limited';
+  if (/timeout|timed out|deadline|aborted|cancelled/i.test(message)) return 'timeout';
+  if (/closed|disconnect|socket|ECONNRESET|ECONNREFUSED/i.test(message)) return 'connection_closed';
+  if (/admission|token|capability|access/i.test(message)) return 'admission_refused';
+  return message.slice(0, 160);
+}
+
+export function transportErrorClass(value: unknown): boolean {
+  return ['timeout', 'connection_closed'].includes(errorClass(value));
+}
+
+export function percentile(values: number[], fraction: number): number | null {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.max(0, Math.ceil(sorted.length * fraction) - 1)];
+}
+
+export function latencySummary(values: number[]) {
+  return {
+    count: values.length,
+    p50Ms: percentile(values, 0.50),
+    p95Ms: percentile(values, 0.95),
+    p99Ms: percentile(values, 0.99),
+    maximumMs: values.length ? Math.max(...values) : null,
+  };
+}
+
+export function summarizeIntegratedOperations(records: IntegratedOperationRecord[]) {
+  const submittedRecords = records.filter(record => record.outcome !== 'retry');
+  const good = submittedRecords.filter(record => record.outcome === 'good');
+  const byKind: Record<string, unknown> = {};
+  for (const kind of ['publish', 'search', 'mailbox'] as const) {
+    const selected = submittedRecords.filter(record => record.kind === kind);
+    const selectedGood = selected.filter(record => record.outcome === 'good');
+    byKind[kind] = {
+      submitted: selected.length,
+      good: selectedGood.length,
+      refused: selected.filter(record => record.outcome === 'refused').length,
+      uncertain: selected.filter(record => record.outcome === 'uncertain').length,
+      inconclusive: selected.filter(record => record.outcome === 'inconclusive').length,
+      deadlineExceeded: selected.filter(record => record.outcome === 'deadline_exceeded').length,
+      latency: latencySummary(selectedGood.map(record => record.latencyMs)),
+      offeredWaitMs: latencySummary(selected.map(record => record.offeredWaitMs)),
+    };
+  }
+  return {
+    submitted: submittedRecords.length,
+    good: good.length,
+    refused: submittedRecords.filter(record => record.outcome === 'refused').length,
+    retries: records.filter(record => record.outcome === 'retry').length,
+    uncertain: submittedRecords.filter(record => record.outcome === 'uncertain').length,
+    inconclusive: submittedRecords.filter(record => record.outcome === 'inconclusive').length,
+    deadlineExceeded: submittedRecords.filter(record => record.outcome === 'deadline_exceeded').length,
+    successFraction: submittedRecords.length ? good.length / submittedRecords.length : 0,
+    errorClasses: Object.fromEntries([...new Set(submittedRecords.map(record => record.errorClass).filter(Boolean))].map(category => [
+      category,
+      submittedRecords.filter(record => record.errorClass === category).length,
+    ])),
+    latency: latencySummary(good.map(record => record.latencyMs)),
+    byKind,
+    partialFailureEvidence: submittedRecords.filter(record => record.outcome !== 'good').map(record => ({
+      sequence: record.sequence,
+      kind: record.kind,
+      outcome: record.outcome,
+      errorClass: record.errorClass,
+      publicationId: record.publicationId,
+      requestId: record.requestId,
+      relayEvidence: record.relayEvidence,
+      validationFailures: record.validationFailures,
+    })),
+  };
+}
+
+export function integratedEnvironment() {
+  return {
+    platform: process.platform,
+    architecture: process.arch,
+    node: process.version,
+    cpuModel: cpus()[0]?.model ?? 'unknown',
+    logicalCpuCount: cpus().length,
+    totalMemoryBytes: totalmem(),
+    freeMemoryAtStartBytes: freemem(),
+    tls: 'real loopback WSS with fixture CA and normal certificate verification; no external network',
+    modelRuntime: 'none for quantitative measurement; deterministic fixed 768-component embedding and real LSH derivation',
+  };
+}
+
+export function integratedSourceIdentity() {
+  return INTEGRATED_SOURCE_FILES.map(path => ({
+    path,
+    sha256: createHash('sha256').update(readFileSync(resolve(path))).digest('hex'),
+  }));
+}
+
+export function integratedCandidateIdentity() {
+  const git = (args: string[]) => execFileSync('git', args, { cwd: resolve('.'), encoding: 'utf8' }).trim();
+  const relevantStatus = git(['status', '--porcelain', '--', ...INTEGRATED_SOURCE_FILES]);
+  return {
+    head: git(['rev-parse', 'HEAD']),
+    tree: git(['rev-parse', 'HEAD^{tree}']),
+    integratedImplementationBase: 'fea6617',
+    relevantStatus,
+    relevantDiffSha256: createHash('sha256').update(execFileSync('git', ['diff', '--', ...INTEGRATED_SOURCE_FILES], {
+      cwd: resolve('.'), encoding: 'utf8',
+    })).digest('hex'),
+    source: integratedSourceIdentity(),
+  };
+}
+
+export function writeIntegratedArtifact(outputDirectory: string, name: string, value: unknown): string {
+  if (!/^client-held-integrated-[a-z0-9-]+\.json$/.test(name)) throw new Error('Invalid integrated artifact name');
+  mkdirSync(outputDirectory, { recursive: true });
+  const path = resolve(outputDirectory, name);
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, { flag: 'wx' });
+  return path;
+}
+
+export function runVariation(values: number[]) {
+  const average = values.reduce((sum, value) => sum + value, 0) / values.length;
+  const variance = values.length > 1
+    ? values.reduce((sum, value) => sum + (value - average) ** 2, 0) / (values.length - 1)
+    : 0;
+  const halfWidth = values.length > 1 ? 4.302653 * Math.sqrt(variance / values.length) : null;
+  return {
+    runs: values,
+    mean: average,
+    minimum: Math.min(...values),
+    maximum: Math.max(...values),
+    range: Math.max(...values) - Math.min(...values),
+    studentT95HalfWidth: halfWidth,
+    studentT95Interval: halfWidth === null ? null : [average - halfWidth, average + halfWidth] as [number, number],
+  };
+}
+
+export function intervalStraddles(interval: [number, number] | null, target: number): boolean {
+  return interval !== null && interval[0] <= target && interval[1] >= target;
+}
+
+export function expectedPairTokenCount(operations: number): number {
+  const counts = { publish: 0, search: 0, mailbox: 0 };
+  for (let index = 0; index < operations; index++) counts[operationKind(index)]++;
+  const estimated = counts.publish * 15 + counts.search * 5 + counts.mailbox * 30 + 64;
+  return Math.min(4096, Math.max(64, Math.ceil(estimated / 256) * 256));
+}
+
+export function isIntegratedQualificationShape(publications: number, operations: number): boolean {
+  return publications === INTEGRATED_PUBLICATIONS && operations === INTEGRATED_OPERATIONS;
+}
+
+export function itemTypeForSequence(sequence: number): ItemType {
+  return sequence % 2 === 0 ? 'need' : 'offer';
+}
+
+export function contentRequestNeedsDrive(response: { status: number; body: any }): boolean {
+  return response.status === 503 || response.status !== 200 || typeof response.body?.requestId !== 'string';
+}
+
+export function integratedSearchDetails(response: any, relaySearchCount: number, expectedGenerationId: string) {
+  return {
+    apiStatus: response.status,
+    relaySearchCount,
+    expectedGenerationId,
+    rejectedRoutes: Array.isArray(response.body?.rejectedRoutes) ? response.body.rejectedRoutes : null,
+  };
+}
+
+export function integratedOperationErrorDetails(details: unknown, error: unknown) {
+  const prior = details && typeof details === 'object' && !Array.isArray(details) ? details : {};
+  return { ...prior, error: error instanceof Error ? error.stack : String(error) };
+}
+
+export async function createIntegratedClientHeldChannel(
+  owner: { api(path: string, body?: unknown): Promise<{ status: number; body: any }> },
+  matchId: string,
+  deadline: number,
+) {
+  await waitForIntegratedApi(
+    () => owner.api('/api/matches'),
+    response => response.status === 200 && Array.isArray(response.body)
+      && response.body.some((value: any) => value.id === matchId && value.clientHeld === true),
+    deadline,
+  );
+  const channel = await owner.api('/api/channels', { matchId });
+  if (channel.status !== 200 || typeof channel.body.channelId !== 'string') {
+    throw new Error(`Channel setup failed: ${JSON.stringify(channel)}`);
+  }
+  return channel;
+}
+
+export async function waitForIntegratedApi<T>(
+  operation: () => Promise<T>,
+  predicate: (response: T) => boolean,
+  deadline: number,
+  intervalMs = 100,
+): Promise<T> {
+  while (true) {
+    const response = await operation();
+    if (predicate(response)) return response;
+    if (Date.now() >= deadline) throw new Error('Desktop API condition timed out');
+    await new Promise(accept => setTimeout(accept, intervalMs));
+  }
+}

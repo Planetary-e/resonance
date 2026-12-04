@@ -6,6 +6,13 @@ OPEN**. Local passing tests do not establish independent acceptance or a release
 
 ## Current client-held application integration — December 2026
 
+**DEC-025 update:** integrated resource qualification failed on the separate
+`feature/client-held-resource-qualification` branch. The development smoke did not
+meet operation/content/network limits, cumulative one-host discovery capacity is
+exhausted, and the composed desktop suite is red. The long campaign was not started.
+Read [the failed qualification receipt](docs/evals/v04-dec025-integrated-resource-qualification-2026-12-04.md).
+Do not treat that experimental branch as a replacement for the green integration below.
+
 `feature/client-held-discovery` now contains the real desktop client-held lifecycle
 at commit `fea6617`. New desktop send operations use `ClientHeldRuntime` by default;
 legacy records and an explicit legacy opt-out remain. Configured admission, exact

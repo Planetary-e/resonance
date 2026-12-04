@@ -473,3 +473,12 @@
 - **Pushed history:** `1b9fc33` implementation, `fea6617` crash-evidence correction, and `a4a14cb` status documentation on `feature/client-held-discovery`.
 - **Limits:** Tauri compilation is unavailable because Rust tools are missing. Physical power, below-TCP impairment, independent deployment, relay-global capacity, thin memory headroom, FEAT-001 recovery, K4 fairness, K5/K6 privacy, K8, production routing, and release remain open.
 - **Next action:** Preserve this local integration candidate. Resume only a separately authorized remaining production gate; do not infer production qualification or restart deferred packet/recovery work.
+
+## 2026-12-04T02:44:24Z — DEC-025 integrated resource qualification failed
+
+- **Outcome:** The actual desktop integrated development candidate failed K1/K7; the three-nominal/three-burst/30-minute-idle campaign was not started. Work is preserved on `feature/client-held-resource-qualification`, separate from the last green `feature/client-held-discovery` candidate.
+- **Measured failure:** Sanitized frozen smoke evidence records 4/6 good operations, a 13.386-second publish, a 10.256-second mailbox timeout, content 0/4 under discovery rate limiting, and 36,055,286 physical bytes / 4 good = 8.596 MiB per good operation against 1 MiB. RSS, disk reconciliation, exact replay, invalid-admission and protected-decision checks passed in that smoke.
+- **Capacity evidence:** Six operations produced 3,231 short-lived connections, 2,619 on entry edges. Cumulative one-host work repeatedly exhausted the unchanged 60-discovery/60-second per-IP windows. Accurate retry metadata does not create capacity; a genuine 45.406-second retry window exceeded the unchanged observation window. Final composed desktop lifecycle was red at 1/4 passing.
+- **Harness hygiene:** Actual default-on desktop/configured-admission measurement, fail-closed network accounting, fixed-window offered pacing, cleanup, and restored real-model offline/relock checks pass focused tests. Root build passes. The final broad independent review timed out and then failed its connection, so no final acceptance is claimed.
+- **Receipt:** `docs/evals/v04-dec025-integrated-resource-qualification-2026-12-04.md`.
+- **Next action:** Stop this same-design qualification line. A new attempt needs an owner-authorized independently reviewed architecture that reduces fresh private-discovery demand, or a separately justified deployment/topology decision. Do not start the long campaign or relax limits.

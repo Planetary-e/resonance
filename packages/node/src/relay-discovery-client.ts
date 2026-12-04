@@ -17,6 +17,7 @@ import {
   type RelayPeerResponseV1,
   type RelayTransportKeyV1,
 } from '@resonance/core';
+import { relayConnectionClosedError } from './relay-response.js';
 
 export interface RelayContactDiscoveryOptions {
   supportedGroups?: string[];
@@ -157,8 +158,8 @@ export function discoverRelayContactV1(
       }
     });
     socket.on('error', error => finish(asError(error, 'Relay discovery connection failed')));
-    socket.on('close', (code, reason) => finish(new Error(
-      `Relay discovery connection closed without a response: ${code} ${reason.toString()}`,
+    socket.on('close', (code, reason) => finish(relayConnectionClosedError(
+      'Relay discovery connection closed without a response', code, reason,
     )));
   });
 }

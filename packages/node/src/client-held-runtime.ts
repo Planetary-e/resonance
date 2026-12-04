@@ -51,6 +51,7 @@ import {
   type OfflineRequestDestinationV1,
 } from './offline-request-store.js';
 import { PRIVATE_OPERATION_DEADLINE_MS } from './private-operation.js';
+import { relayRetryAfterMs } from './relay-response.js';
 import {
   createRelayClient,
   type AdmissionCapabilityProviderV2,
@@ -68,6 +69,7 @@ const MAX_RETRY_DELAY_MS = 30_000;
 const DEFAULT_CONTENT_POLL_MS = 1_000;
 const DEFAULT_CONTENT_POLL_INTERVAL_MS = 5_000;
 const OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS = 60_000;
+const DISCOVERY_FAILURE_COOLDOWN_MS = 60_000;
 
 export interface ClientHeldRelayDestination extends OfflineRequestDestinationV1 {}
 
@@ -131,6 +133,16 @@ export interface ClientHeldSearchInput {
   fingerprint: Uint8Array;
   limit?: number;
   destinations?: readonly ClientHeldRelayDestination[];
+}
+
+export interface ClientHeldRejectedRoute {
+  relayId: string;
+  error: string;
+}
+
+export interface ClientHeldSearchResult {
+  operations: LeasedIndexV1[];
+  rejectedRoutes: ClientHeldRejectedRoute[];
 }
 
 export type ClientHeldChannelRegistration = Omit<
@@ -226,7 +238,10 @@ export class ClientHeldRuntime {
   private readonly forceSubmit = new Set<string>();
   private readonly lookupOutages = new Set<string>();
   private channelCursor = 0;
+  private nextContentPollAt = 0;
+  private nextManualOfflineInboxAt = 0;
   private nextOfflineInboxMaintenanceAt = 0;
+  private discoveryCooldownUntil = 0;
   private epoch = 0;
   private accepting = false;
   private stopped = false;
@@ -267,13 +282,13 @@ export class ClientHeldRuntime {
     return runtime;
   }
 
-  runOnce(): Promise<ClientHeldRunReport> {
-    return this.startRun(false);
+  runOnce(options: { scheduled?: boolean; manual?: boolean } = {}): Promise<ClientHeldRunReport> {
+    return this.startRun(options.scheduled ?? false, options.manual ?? false);
   }
 
-  private startRun(scheduled: boolean): Promise<ClientHeldRunReport> {
+  private startRun(scheduled: boolean, manual = false): Promise<ClientHeldRunReport> {
     if (this.runFlight) return this.runFlight;
-    const pending = this.track(epoch => this.run(epoch, scheduled));
+    const pending = this.track(epoch => this.run(epoch, scheduled, manual));
     this.runFlight = pending;
     const settled = () => {
       if (this.runFlight === pending) this.runFlight = undefined;
@@ -327,8 +342,20 @@ export class ClientHeldRuntime {
       this.publications.set(record.publicationId, { record, store });
       this.publicationStates.set(record.publicationId, 'waiting');
       this.retainPublication({ record, store });
+      this.nextManualOfflineInboxAt = 0;
+      this.nextOfflineInboxMaintenanceAt = 0;
       if (selectedRelays.length === 0) return this.publicationSummary(record.publicationId);
       return await this.processPublication(record.publicationId, epoch);
+    })).finally(() => this.schedule());
+  }
+
+  resumePublication(publicationId: string): Promise<ClientHeldPublicationSummary> {
+    return this.track(epoch => this.serial(`publication:${publicationId}`, epoch, async () => {
+      try { return await this.processPublication(publicationId, epoch); }
+      catch (error) {
+        this.rememberError(publicationId, errorMessage(error));
+        return this.publicationSummary(publicationId);
+      }
     })).finally(() => this.schedule());
   }
 
@@ -379,6 +406,10 @@ export class ClientHeldRuntime {
   }
 
   async search(input: ClientHeldSearchInput): Promise<LeasedIndexV1[]> {
+    return (await this.searchDetailed(input)).operations;
+  }
+
+  async searchDetailed(input: ClientHeldSearchInput): Promise<ClientHeldSearchResult> {
     return this.track(async epoch => {
       const selected = destinations(input.destinations ?? this.defaultDestinations());
       const limit = boundedInteger(input.limit ?? 10, 1, 10, 'search limit');
@@ -393,9 +424,12 @@ export class ClientHeldRuntime {
         expiresAt: now + PRIVATE_OPERATION_DEADLINE_MS,
       }, generateSigningKeyPair());
       const responses = await Promise.allSettled(selected.map(destination => (
-        this.transport(destination, epoch).searchLeasedIndexes(request)
+        this.request(destination, epoch, client => client.searchLeasedIndexes(request))
       )));
       this.assertActive(epoch);
+      const rejectedRoutes = responses.flatMap((response, index) => response.status === 'rejected'
+        ? [{ relayId: selected[index].relayId, error: errorMessage(response.reason) }]
+        : []);
       const operations = new Map<string, LeasedIndexV1>();
       for (const response of responses) {
         if (response.status !== 'fulfilled') continue;
@@ -408,8 +442,11 @@ export class ClientHeldRuntime {
           operations.set(bytes, operation);
         }
       }
-      return Array.from(operations.entries()).sort(([a], [b]) => a.localeCompare(b))
-        .map(([, operation]) => operation);
+      return {
+        operations: Array.from(operations.entries()).sort(([a], [b]) => a.localeCompare(b))
+          .map(([, operation]) => operation),
+        rejectedRoutes,
+      };
     });
   }
 
@@ -579,6 +616,8 @@ export class ClientHeldRuntime {
       try {
         await this.awaitTasks();
         if (this.stopped) return;
+        this.nextManualOfflineInboxAt = 0;
+        this.nextOfflineInboxMaintenanceAt = 0;
         const registry = this.registryStore();
         const state = registry.read();
         const records = state.publications.map(record => ({ ...record, selectedRelays: selected }));
@@ -586,7 +625,10 @@ export class ClientHeldRuntime {
         for (const record of records) {
           const opened = this.publications.get(record.publicationId);
           if (opened) opened.record = record;
-          this.forceSubmit.add(record.publicationId);
+          const previous = state.publications.find(candidate => candidate.publicationId === record.publicationId);
+          if (!previous || JSON.stringify(previous.selectedRelays) !== JSON.stringify(record.selectedRelays)) {
+            this.forceSubmit.add(record.publicationId);
+          }
         }
       } finally {
         if (!this.stopped) {
@@ -660,12 +702,14 @@ export class ClientHeldRuntime {
     }
   }
 
-  private async run(epoch: number, scheduled: boolean): Promise<ClientHeldRunReport> {
+  private async run(epoch: number, scheduled: boolean, manual: boolean): Promise<ClientHeldRunReport> {
     const errors: string[] = [];
-    const channels = this.contentStore().listChannels().filter(channel => channel.consentActive);
+    const contentPollDue = !scheduled || this.now() >= this.nextContentPollAt;
+    const channels = contentPollDue ? this.contentStore().listChannels().filter(channel => channel.consentActive) : [];
+    if (channels.length) this.nextContentPollAt = this.now() + this.contentPollIntervalMs;
     const start = channels.length === 0 ? 0 : this.channelCursor % channels.length;
     const selected = channels.slice(start, start + this.contentPollLimit);
-    this.channelCursor = channels.length === 0 ? 0 : (start + selected.length) % channels.length;
+    if (contentPollDue) this.channelCursor = channels.length === 0 ? 0 : (start + selected.length) % channels.length;
     const polling = selected.map(channel => (async () => {
       try { await this.pollContentChannel(channel.channelId, epoch); }
       catch (error) {
@@ -697,7 +741,9 @@ export class ClientHeldRuntime {
         }
       });
     }
-    const offlineInboxDue = !scheduled || this.now() >= this.nextOfflineInboxMaintenanceAt;
+    const now = this.now();
+    const offlineInboxDue = !scheduled || now >= this.nextOfflineInboxMaintenanceAt
+      || (manual && now >= this.nextManualOfflineInboxAt);
     let offlineInboxFailed = false;
     if (offlineInboxDue) {
       for (const publicationId of Array.from(this.publications.keys()).sort()) {
@@ -713,6 +759,8 @@ export class ClientHeldRuntime {
       }
       this.nextOfflineInboxMaintenanceAt = this.now()
         + (offlineInboxFailed ? DEFAULT_RETRY_DELAY_MS : OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS);
+      this.nextManualOfflineInboxAt = this.now()
+        + (offlineInboxFailed ? DEFAULT_RETRY_DELAY_MS : this.contentPollIntervalMs);
     }
     await this.submitPendingOfflineAcks(epoch, errors);
     for (const operation of this.contentStore().listPendingOperations()) {
@@ -796,7 +844,7 @@ export class ClientHeldRuntime {
       : null);
     if (exactBytes && before.status !== 'conflict') {
       const submissions = await Promise.allSettled(opened.record.selectedRelays.map(async destination => {
-        const ack = await this.transport(destination, epoch).submitLeasedIndexOperation(exactBytes);
+        const ack = await this.request(destination, epoch, client => client.submitLeasedIndexOperation(exactBytes));
         this.assertActive(epoch);
         if (ack.status !== 'ok' || ack.ref !== opened.record.publicationId) {
           throw new Error(ack.message ?? 'Selected relay rejected the exact leased operation');
@@ -829,7 +877,7 @@ export class ClientHeldRuntime {
       expiresAt: now + PRIVATE_OPERATION_DEADLINE_MS,
     }, generateSigningKeyPair());
     const lookups = await Promise.allSettled(opened.record.selectedRelays.map(destination => (
-      this.transport(destination, epoch).lookupLeasedIndex(request)
+      this.request(destination, epoch, client => client.lookupLeasedIndex(request))
     )));
     this.assertActive(epoch);
     const evidence: string[][] = [];
@@ -927,10 +975,10 @@ export class ClientHeldRuntime {
     const prepared = this.offlineStore().beginSend(requestId, generationId);
     if (prepared.reservations.length === 0) throw new Error('Exact destination reservations are required');
     const results = await Promise.allSettled(prepared.reservations.map(async reservation => {
-      const result = await this.transport(reservation, epoch).depositOfflineDiscoveryReserved(
+      const result = await this.request(reservation, epoch, client => client.depositOfflineDiscoveryReserved(
         prepared.depositBytes,
         this.offlineStore().reservationFor(requestId, generationId, reservation.relayId, reservation.relayUrl),
-      );
+      ));
       this.assertActive(epoch);
       if (!['stored', 'duplicate'].includes(result.status) || !result.receipt
         || result.receipt.relayId !== reservation.relayId) throw new Error('Selected relay did not return its exact deposit receipt');
@@ -953,7 +1001,7 @@ export class ClientHeldRuntime {
     const sender = { secretKey, publicKey: secretKey.slice(32) };
     for (const generation of entry.generations) {
       if (generation.ackBytes) continue;
-      for (const destination of generation.reservations) {
+      const results = await Promise.allSettled(generation.reservations.slice(0, 5).map(async destination => {
         const now = this.now();
         const request = createOfflineAckFetchRequestV1({
           offlineRequestId: requestId,
@@ -962,13 +1010,23 @@ export class ClientHeldRuntime {
           createdAt: now,
           expiresAt: Math.min(original.expiresAt, now + PRIVATE_OPERATION_DEADLINE_MS),
         }, sender);
-        try {
-          const result = await this.transport(destination, epoch).fetchOfflineDiscoveryAck(request);
-          this.assertActive(epoch);
-          if (result.status === 'acknowledged') this.offlineStore().recordGenerationAck(requestId, result.ackBytes);
-        } catch (error) {
-          this.rememberError(requestId, errorMessage(error));
-        }
+        const result = await this.request(destination, epoch, client => client.fetchOfflineDiscoveryAck(request));
+        this.assertActive(epoch);
+        return result;
+      }));
+      for (const result of results) {
+        if (result.status === 'rejected') this.rememberError(requestId, errorMessage(result.reason));
+      }
+      const acknowledged = results.flatMap(result => result.status === 'fulfilled' && result.value.status === 'acknowledged'
+        ? [result.value.ackBytes]
+        : []);
+      if (new Set(acknowledged).size > 1) {
+        this.rememberError(requestId, 'Conflicting generation ACK');
+        continue;
+      }
+      if (acknowledged.length > 0) {
+        try { this.offlineStore().recordGenerationAck(requestId, acknowledged[0]); }
+        catch (error) { this.rememberError(requestId, errorMessage(error)); }
       }
     }
   }
@@ -991,7 +1049,7 @@ export class ClientHeldRuntime {
       expiresAt: Math.min(original.expiresAt, now + PRIVATE_OPERATION_DEADLINE_MS),
     }, generateSigningKeyPair());
     const responses = await Promise.allSettled(selected.map(destination => (
-      this.transport(destination, epoch).lookupLeasedIndex(request)
+      this.request(destination, epoch, client => client.lookupLeasedIndex(request))
     )));
     this.assertActive(epoch);
     const operations = new Map<string, LeasedIndexV1>();
@@ -1026,7 +1084,7 @@ export class ClientHeldRuntime {
         expiresAt: Math.min(operation.expiresAt, now + PRIVATE_OPERATION_DEADLINE_MS),
       }, keysFromStore(opened.store));
       const responses = await Promise.allSettled(opened.record.selectedRelays.map(destination => (
-        this.transport(destination, epoch).fetchOfflineDiscovery(request)
+        this.request(destination, epoch, client => client.fetchOfflineDiscovery(request))
       )));
       this.assertActive(epoch);
       for (const [index, response] of responses.entries()) {
@@ -1060,7 +1118,7 @@ export class ClientHeldRuntime {
       let acknowledged = false;
       for (const destination of destinations.slice(0, 5)) {
         let result;
-        try { result = await this.transport(destination, epoch).acknowledgeOfflineDiscovery(ackBytes); }
+        try { result = await this.request(destination, epoch, client => client.acknowledgeOfflineDiscovery(ackBytes)); }
         catch { continue; }
         this.assertActive(epoch);
         if (result.status !== 'ok' || result.ref !== ack.ackId) continue;
@@ -1077,7 +1135,7 @@ export class ClientHeldRuntime {
     this.assertContentConsent(this.contentStore().listRequests().find(request => request.requestId === requestId)!.channelId);
     const prepared = this.contentStore().prepareRequest(requestId);
     try {
-      const result = await this.transport(destination, epoch).sendContentOperation(prepared.operationBytes);
+      const result = await this.request(destination, epoch, client => client.sendContentOperation(prepared.operationBytes));
       this.assertActive(epoch);
       const operation = parseContentChannelOperationV2(prepared.operationBytes);
       if (result.status !== 'ok' || result.ref !== operation.channelId) throw new Error(result.message ?? 'Content request was not accepted');
@@ -1095,7 +1153,7 @@ export class ClientHeldRuntime {
     this.assertContentConsent(this.contentStore().listGrants().find(grant => grant.grantId === grantId)!.channelId);
     const prepared = this.contentStore().prepareResponse(grantId);
     try {
-      const result = await this.transport(destination, epoch).sendContentOperation(prepared.operationBytes);
+      const result = await this.request(destination, epoch, client => client.sendContentOperation(prepared.operationBytes));
       this.assertActive(epoch);
       const operation = parseContentChannelOperationV2(prepared.operationBytes);
       if (result.status !== 'ok' || result.ref !== operation.channelId) throw new Error(result.message ?? 'Content response was not accepted');
@@ -1117,7 +1175,7 @@ export class ClientHeldRuntime {
       expiresAt: now + this.contentPollMs,
     }, context.localRelationshipKeys);
     const destination = this.contentDestination(channelId);
-    const operationBytes = await this.transport(destination, epoch).pollContent(request);
+    const operationBytes = await this.request(destination, epoch, client => client.pollContent(request));
     this.assertActive(epoch);
     const operation = parseContentChannelOperationV2(operationBytes);
     let receipt;
@@ -1132,7 +1190,7 @@ export class ClientHeldRuntime {
       createdAt: this.now(),
       expiresAt: Math.min(operation.expiresAt, this.now() + PRIVATE_OPERATION_DEADLINE_MS),
     }, context.localRelationshipKeys);
-    const result = await this.transport(destination, epoch).acknowledgeContentOperation(ack);
+    const result = await this.request(destination, epoch, client => client.acknowledgeContentOperation(ack));
     this.assertActive(epoch);
     if (result.status !== 'ok' || result.ref !== ack.ackId) throw new Error(result.message ?? 'Content delivery ACK rejected');
     void receipt;
@@ -1224,6 +1282,24 @@ export class ClientHeldRuntime {
     return client;
   }
 
+  private async request<T>(
+    destination: ClientHeldRelayDestination,
+    epoch: number,
+    work: (client: ClientHeldRelayClient) => Promise<T>,
+  ): Promise<T> {
+    this.assertActive(epoch);
+    if (this.now() < this.discoveryCooldownUntil) throw new Error('Relay discovery capacity cooldown active');
+    try { return await work(this.transport(destination, epoch)); }
+    catch (error) {
+      if (isDiscoveryCapacityFailure(error)) {
+        this.discoveryCooldownUntil = this.now()
+          + (relayRetryAfterMs(error) ?? DISCOVERY_FAILURE_COOLDOWN_MS);
+        this.schedule();
+      }
+      throw error;
+    }
+  }
+
   private track<T>(work: (epoch: number) => Promise<T>): Promise<T> {
     this.assertUsable();
     const epoch = this.epoch;
@@ -1278,6 +1354,7 @@ export class ClientHeldRuntime {
       delay = Math.min(delay, backoff + Math.floor(this.random() * Math.min(backoff, DEFAULT_RETRY_DELAY_MS)));
       if (delay === 0) this.retryCounts.delete(key);
     }
+    if (now < this.discoveryCooldownUntil) delay = Math.min(delay, this.discoveryCooldownUntil - now);
     if (!Number.isFinite(delay)) return;
     this.scheduled = this.scheduler.setTimeout(() => {
       this.scheduled = undefined;
@@ -1540,6 +1617,10 @@ function decodeBytes(value: string): Uint8Array {
 
 function decodeUrlBytes(value: string): Uint8Array {
   return Uint8Array.from(Buffer.from(value, 'base64url'));
+}
+
+function isDiscoveryCapacityFailure(error: unknown): boolean {
+  return /\b(rate_limited|private_destination_unavailable)\b/.test(errorMessage(error));
 }
 
 function errorMessage(error: unknown): string {

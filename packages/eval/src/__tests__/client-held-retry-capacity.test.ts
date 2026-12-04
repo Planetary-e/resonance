@@ -124,4 +124,67 @@ describe('client-held exact-retry fixed-window capacity', () => {
     await secondPromise;
     expect(scheduler.snapshot()).toHaveLength(2);
   });
+
+  it('applies weighted offers across the fixed-window boundary and rejects impossible offers', async () => {
+    const scheduler = new FixedWindowOfferScheduler({ limit: 60, windowMs: 20 });
+    const first = await scheduler.schedule([bucket], 60);
+    expect(first.weight).toBe(60);
+    first.complete();
+    const second = await scheduler.schedule([bucket], 1);
+    expect(second.waitedMs).toBeGreaterThan(0);
+    second.complete();
+    await expect(scheduler.schedule([bucket], 61)).rejects.toThrow('exceeds fixed-window capacity');
+  });
+
+  it('subtracts known demand from other apps sharing the same bucket', async () => {
+    const now = Date.now();
+    const known = Array.from({ length: 59 }, () => ({ bucket, timestamp: now }));
+    const scheduler = new FixedWindowOfferScheduler({
+      limit: 60,
+      windowMs: 20,
+      knownAttempts: () => known,
+      releaseReservationsOnComplete: true,
+    });
+    const first = await scheduler.schedule([bucket]);
+    let secondScheduled = false;
+    const secondPromise = scheduler.schedule([bucket]).then(offer => {
+      secondScheduled = true;
+      offer.complete();
+      return offer;
+    });
+    await new Promise(resolve => setTimeout(resolve, 5));
+    expect(secondScheduled).toBe(false);
+    first.complete();
+    await secondPromise;
+    expect(scheduler.snapshot()).toHaveLength(59);
+  });
+
+  it('keeps continuously refreshed background demand out of quiet but inside capacity and aborts waiting', async () => {
+    let background = false;
+    let refreshes = 0;
+    const controller = new AbortController();
+    const scheduler = new FixedWindowOfferScheduler({
+      limit: 1,
+      windowMs: 20,
+      signal: controller.signal,
+      knownAttempts: () => {
+        refreshes++;
+        return background ? [{ bucket, timestamp: Date.now() }] : [];
+      },
+    });
+    const offered = await scheduler.schedule([bucket]);
+    offered.complete();
+    background = true;
+    await scheduler.quiet([bucket]);
+    expect(refreshes).toBeGreaterThan(0);
+
+    let scheduled = false;
+    const waiting = scheduler.schedule([bucket]).then(value => {
+      scheduled = true;
+      value.complete();
+    });
+    setTimeout(() => controller.abort(), 5);
+    await expect(waiting).rejects.toThrow('Offered-load wait aborted');
+    expect(scheduled).toBe(false);
+  });
 });

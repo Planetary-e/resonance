@@ -46,6 +46,7 @@ import {
   openManagedAdmissionWallet,
   ClientHeldRuntime,
   type ClientHeldChannelRegistration,
+  type ClientHeldRejectedRoute,
   type ClientHeldRelayClient,
   type ClientHeldRelayDestination,
   type ClientHeldRuntimeOptions,
@@ -1271,10 +1272,9 @@ export async function publishItem(text: string, type: ItemType, privacy: Privacy
     });
     const destinations = await refreshClientHeldDestinations(s, s.remoteRelayUrls, signal);
     if (destinations.length) {
-      await s.clientHeldRuntime.rebind(destinations);
-      const report = await s.clientHeldRuntime.runOnce();
-      await recoverClientHeldDestinations(s, report.errors, signal);
-      published = report.publications.find(candidate => candidate.publicationId === published.publicationId) ?? published;
+      if (clientHeldNeedsRebind(s, destinations)) await s.clientHeldRuntime.rebind(destinations);
+      published = await s.clientHeldRuntime.resumePublication(published.publicationId);
+      await recoverClientHeldDestinations(s, published.errors, signal);
     }
     if (session !== s) throw new Error('Session locked during client-held publication');
     relayActivity = published.state === 'ready' ? 'succeeded' : 'failed';
@@ -1618,9 +1618,10 @@ export async function completeAdmissionIssuance(response: unknown) {
 }
 export function cancelAdmissionIssuance() { session!.admissionWallet.cancelIssuance(); }
 
-export async function searchRelay(text: string, type: ItemType, signal?: AbortSignal): Promise<Array<{
-  publicationId: string; similarity: number; itemType: string;
-}>> {
+export async function searchRelay(text: string, type: ItemType, signal?: AbortSignal): Promise<{
+  results: Array<{ publicationId: string; similarity: number; itemType: string }>;
+  rejectedRoutes: ClientHeldRejectedRoute[];
+}> {
   const s = session!;
   assertEmbeddingText(text); signal?.throwIfAborted();
   const embedding = await s.engine.embedForMatching(text, type, 'search_document', { signal });
@@ -1632,7 +1633,7 @@ export async function searchRelay(text: string, type: ItemType, signal?: AbortSi
     if (clientHeldEnabled()) {
       const destinations = await refreshClientHeldDestinations(s, s.remoteRelayUrls, signal);
       if (!destinations.length) throw new Error('No verified client-held relay destinations are available');
-      const operations = await s.clientHeldRuntime.search({
+      const { operations, rejectedRoutes } = await s.clientHeldRuntime.searchDetailed({
         groupId: 'public',
         itemType: type,
         fingerprintEpoch: 'pilot-static-v1',
@@ -1662,7 +1663,7 @@ export async function searchRelay(text: string, type: ItemType, signal?: AbortSi
           || first.publicationId.localeCompare(second.publicationId))
         .slice(0, 10);
       relayActivity = 'succeeded';
-      return results;
+      return { results, rejectedRoutes };
     }
     const results = await s.relayClient.searchV2({
       groupId: 'public',
@@ -1673,7 +1674,7 @@ export async function searchRelay(text: string, type: ItemType, signal?: AbortSi
       threshold: 0.65,
     });
     relayActivity = 'succeeded';
-    return results.results;
+    return { results: results.results, rejectedRoutes: [] };
   } catch (error) {
     noteClientHeldOperationEvidence(s, [error instanceof Error ? error.message : String(error)]);
     relayActivity = 'failed';
@@ -1763,9 +1764,12 @@ async function sendDesktopPayloadOnce(s: Session, input: {
   return result.requestId;
 }
 
-export async function runClientHeldOnce(): Promise<void> {
+export async function runClientHeldOnce(options: { routine?: boolean } = {}): Promise<void> {
   const s = session!;
-  const report = await s.clientHeldRuntime.runOnce();
+  const report = await s.clientHeldRuntime.runOnce({
+    scheduled: options.routine ?? false,
+    manual: options.routine ?? false,
+  });
   await recoverClientHeldDestinations(s, report.errors);
   if (session !== s) return;
   await processClientHeldInbox(s);

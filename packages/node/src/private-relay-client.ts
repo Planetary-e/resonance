@@ -15,7 +15,7 @@ import { createAdmissionPolicyQuery, parseAdmissionPolicyQueryReply, ADMISSION_P
   type AdmissionPolicyQuery } from '@resonance/core/admission-policy-query';
 import WebSocket from 'ws';
 import type { WalletPolicyObservation } from './wallet-policy-freshness.js';
-import { parseRelayAcknowledgement, parseRelayMailbox } from './relay-response.js';
+import { parseRelayAcknowledgement, parseRelayMailbox, relayAcknowledgementError, relayConnectionClosedError } from './relay-response.js';
 import {
   MAX_PRIVATE_FRAME_BYTES,
   MAX_PRIVATE_DISCOVERY_FRAME_BYTES,
@@ -266,7 +266,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       socket.on('error', error => finish(error));
       socket.on('close', (code, reason) => {
         if (!settled && !receivedResponse) {
-          finish(new Error(`Indirect destination discovery closed: ${code} ${reason.toString()}`));
+          finish(relayConnectionClosedError('Indirect destination discovery closed', code, reason));
         }
       });
     });
@@ -383,7 +383,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       socket.on('error', error => finish(error));
       socket.on('close', (code, reason) => {
         if (!settled && !receivedResponse) {
-          finish(new Error(`Private route closed: ${code} ${reason.toString()}`));
+          finish(relayConnectionClosedError('Private route closed', code, reason));
         }
       });
     });
@@ -424,7 +424,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     if (message.type !== MessageTypes.ACK) throw new Error('Unexpected private relay response');
     const ack = parseRelayAcknowledgement(message.payload);
     if (ack.ref !== ref) throw new Error('Private relay ACK does not match request');
-    if (ack.status !== 'ok') throw new Error(ack.message ?? 'Private relay rejected request');
+    if (ack.status !== 'ok') throw relayAcknowledgementError(ack, 'Private relay rejected request');
     return ack;
   }
 
@@ -441,7 +441,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     const reply = await firstReply(operation, makeRaw);
     if (reply.type === MessageTypes.ACK) {
       const ack = parseRelayAcknowledgement(reply.payload);
-      throw new Error(ack.message ?? 'Private client-held request rejected');
+      throw relayAcknowledgementError(ack, 'Private client-held request rejected');
     }
     return parseClientHeldResponsePayloadV1(reply.payload, requestId, kind);
   }
@@ -512,7 +512,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         if (reply.from !== reservation.relayId) throw new Error('Relay identity does not match offline reservation');
         if (reply.type === MessageTypes.ACK) {
           const ack = parseRelayAcknowledgement(reply.payload);
-          throw new Error(ack.message ?? 'Private client-held request rejected');
+          throw relayAcknowledgementError(ack, 'Private client-held request rejected');
         }
         payload = parseClientHeldResponsePayloadV1(reply.payload, deposit.requestId, 'offline-deposit');
       } else {

@@ -422,8 +422,8 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
     if (body.delivery !== undefined && body.delivery !== 'send' && body.delivery !== 'hold') { error(res, 'Delivery must be send or hold'); return true; }
     try {
       if (body.delivery === 'hold') { const held = await holdSearch(text, type as any, localApiLifetime(req).signal); json(res, { saved: held.id }); return true; }
-      const results = await searchRelay(text, type as any, localApiLifetime(req).signal);
-      json(res, { results });
+      const result = await searchRelay(text, type as any, localApiLifetime(req).signal);
+      json(res, result);
     } catch (err) {
       error(res, err instanceof Error ? err.message : 'Search failed', err instanceof EmbeddingInputError ? 400 : 503);
     }
@@ -434,7 +434,7 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
 
   if (url === '/api/content-requests' && method === 'GET') {
     if (!requireAuth(req, res)) return true;
-    await runClientHeldOnce();
+    await runClientHeldOnce({ routine: true });
     json(res, listClientHeldContentRequests());
     return true;
   }

@@ -241,6 +241,7 @@ import {
 } from './relay-directory.js';
 import {
   discoverRelayContactV1,
+  RelayContactDiscoveryError,
   type RelayContactDiscoveryOptions,
   type RelayContactDiscoveryResult,
 } from './relay-discovery-client.js';
@@ -3570,7 +3571,8 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           ws, operation.publicationId, frame.admission, 'publication-write', operation, now,
         )) return;
         if (!rateLimiter.check(`transport:${ip}`, 'publish')) {
-          sendOperationAck(ws, operation.publicationId, 'error', 'rate_limited'); return;
+          sendOperationAck(ws, operation.publicationId, 'error', 'rate_limited',
+            rateLimiter.retryAfterMs(`transport:${ip}`, 'publish')); return;
         }
         const result = leasedIndexes.apply(frame.operationBytes, now);
         if (['accepted', 'conflict'].includes(result.status)) leasedIndexes.save(clientHeldDirectory);
@@ -3601,7 +3603,8 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         }
         if (!await authorizeAdmission(ws, request.requestId, frame.admission, 'search', request, now)) return;
         if (!rateLimiter.check(`transport:${ip}`, 'search')) {
-          sendOperationAck(ws, request.requestId, 'error', 'rate_limited'); return;
+          sendOperationAck(ws, request.requestId, 'error', 'rate_limited',
+            rateLimiter.retryAfterMs(`transport:${ip}`, 'search')); return;
         }
         const matches = leasedIndexes.matching.search(
           decodeBase64(request.fingerprint), request.itemType, request.limit, undefined,
@@ -3661,7 +3664,8 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         }
         if (!await authorizeAdmission(ws, request.requestId, frame.admission, 'mailbox-fetch', request, now)) return;
         if (!rateLimiter.check(`transport:${ip}`, 'search')) {
-          sendOperationAck(ws, request.requestId, 'error', 'rate_limited'); return;
+          sendOperationAck(ws, request.requestId, 'error', 'rate_limited',
+            rateLimiter.retryAfterMs(`transport:${ip}`, 'search')); return;
         }
         const result = generationMailbox.fetchAck(request, now);
         respondClientHeld(request.requestId, {
@@ -4073,7 +4077,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         }
         seenRelayLinks.set(request.linkId, request.expiresAt);
         if (!rateLimiter.check(`transport:${ip}`, 'discovery')) {
-          ws.close(4008, 'rate_limited');
+          ws.close(4008, `rate_limited:${rateLimiter.retryAfterMs(`transport:${ip}`, 'discovery')}`);
           return;
         }
         const remoteRelayId = request.descriptor.relayId;
@@ -4165,7 +4169,11 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
             if (error) ws.terminate();
             else ws.close(1000, 'private_discovery_complete');
           });
-        }).catch(() => ws.close(4004, 'private_destination_unavailable'));
+        }).catch((error: unknown) => {
+          if (error instanceof RelayContactDiscoveryError && error.retryAfterMs !== undefined) {
+            ws.close(4008, `rate_limited:${error.retryAfterMs}`);
+          } else ws.close(4004, 'private_destination_unavailable');
+        });
         return;
       }
       if (isObject(frameCandidate) && frameCandidate.type === RELAY_PEER_REQUEST_FRAME_TYPE) {
@@ -4192,7 +4200,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           return;
         }
         if (!rateLimiter.check(`transport:${ip}`, 'discovery')) {
-          ws.close(4008, 'rate_limited');
+          ws.close(4008, `rate_limited:${rateLimiter.retryAfterMs(`transport:${ip}`, 'discovery')}`);
           return;
         }
         seenPeerRequests.set(request.requestId, request.expiresAt);
@@ -4669,8 +4677,12 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       ref: string,
       status: 'ok' | 'error',
       message: string,
+      retryAfterMs?: number,
     ): void {
-      const ack = createMessage<AckPayload>(MessageTypes.ACK, { ref, status, message }, relayIdentity);
+      const ack = createMessage<AckPayload>(MessageTypes.ACK, {
+        ref, status, message,
+        ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
+      }, relayIdentity);
       if (socket === ws) sendClientResponse(serializeMessage(ack), 'operation_complete');
       else socket.send(serializeMessage(ack), () => socket.close(1000, 'operation_complete'));
     }

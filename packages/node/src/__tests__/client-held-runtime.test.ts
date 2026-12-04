@@ -4,10 +4,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   createLeasedIndexV1,
+  createOfflineDiscoveryAckV1,
   createPairwiseChannelId,
   deriveSharedSecret,
   generateIdentity,
   generateRelationshipKeyMaterial,
+  parseOfflineDiscoveryAckV1,
+  parseOfflineDiscoveryDepositV1,
+  serializeOfflineDiscoveryAckV1,
+  verifyOfflineDiscoveryAckForDepositV1,
   type Identity,
   type LeasedIndexKeyMaterialV1,
   type LeasedIndexV1,
@@ -23,6 +28,7 @@ import {
 import { deriveClientHeldRegistryKey } from '../config.js';
 import { LeasedIndexLocalStore } from '../leased-index-store.js';
 import type { AdmissionCapabilityRequestContextV2 } from '../relay-client.js';
+import { RelayOperationError } from '../relay-response.js';
 import { MemoryClientHeldNetwork, TEST_ADMISSION } from './fixtures/client-held-runtime-transport.js';
 
 const NOW = 1_800_000_000_000;
@@ -352,6 +358,58 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect(results).toHaveLength(15);
     expect(new Set(results.map(operation => operation.publicationId))).toEqual(new Set(publicationIds));
   });
+
+  it('does not force exact replay of unchanged publications during a second publish', async () => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-second-publish'), () => now);
+    const runtime = await start(directory('second-publish'), generateIdentity(), network);
+    const first = await runtime.publish(publicationInput(network));
+    const before = network.submitCalls;
+    const second = await runtime.publish({
+      ...publicationInput(network),
+      originalBytes: new TextEncoder().encode('second exact original'),
+      derivationId: 'second-publication',
+      selectedRelays: [],
+    });
+    expect(second.state).toBe('waiting');
+    await runtime.rebind(network.destinations);
+    const lookups = network.lookupCalls;
+    expect((await runtime.resumePublication(second.publicationId)).state).toBe('ready');
+    expect(runtime.listPublications().find(publication => publication.publicationId === first.publicationId)?.state).toBe('ready');
+    expect(network.lookupCalls - lookups).toBe(network.destinations.length * 2);
+    expect(network.submitCalls - before).toBe(network.destinations.length);
+    expect(network.submits.filter(submit => submit.bytes === JSON.stringify(currentIndex(network, first.publicationId)))).toHaveLength(network.destinations.length);
+  });
+
+  it('returns partial search operations with exact rejected-route diagnostics', async () => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-search-diagnostics'), () => now);
+    let reject = true;
+    const factory: NonNullable<ClientHeldRuntimeOptions['transportFactory']> = (destination, provider) => {
+      const client = network.transportFactory(destination, provider);
+      return {
+        ...client,
+        async searchLeasedIndexes(request: Parameters<typeof client.searchLeasedIndexes>[0]) {
+          if (reject && destination.relayId === network.destinations[0].relayId) throw new Error('rate_limited');
+          return client.searchLeasedIndexes(request);
+        },
+      };
+    };
+    const runtime = await start(directory('search-diagnostics'), generateIdentity(), network, { transportFactory: factory });
+    const published = await runtime.publish(publicationInput(network));
+    const result = await runtime.searchDetailed({
+      groupId: 'public', itemType: 'offer', fingerprintEpoch: 'epoch-1',
+      fingerprint: new Uint8Array(64).fill(7), destinations: network.destinations,
+    });
+    expect(result.operations.map(operation => operation.publicationId)).toEqual([published.publicationId]);
+    expect(result.rejectedRoutes).toEqual([{ relayId: network.destinations[0].relayId, error: 'rate_limited' }]);
+    reject = false;
+    now += 60_000;
+    expect(await runtime.search({
+      groupId: 'public', itemType: 'offer', fingerprintEpoch: 'epoch-1',
+      fingerprint: new Uint8Array(64).fill(7), destinations: network.destinations,
+    })).toHaveLength(1);
+  });
 });
 
 describe('ClientHeldRuntime offline orchestration', () => {
@@ -573,9 +631,330 @@ describe('ClientHeldRuntime offline orchestration', () => {
     expect(second.mailboxes[0].fetch(currentIndex(first, published.publicationId).mailbox.id, now)).toEqual([]);
     expect(first.mailboxes[0].fetch(currentIndex(first, published.publicationId).mailbox.id, now)).toHaveLength(1);
   });
+
+  it('fetches five independent sender ACK routes concurrently and persists their identical generation ACK', async () => {
+    const now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-ack-parallel'), () => now, 5);
+    let gated = false;
+    let active = 0;
+    let maximumActive = 0;
+    let calls = 0;
+    let ackBytes = '';
+    let notifyArrived!: () => void;
+    let release!: () => void;
+    const arrived = new Promise<void>(resolve => { notifyArrived = resolve; });
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const factory: NonNullable<ClientHeldRuntimeOptions['transportFactory']> = (destination, provider) => {
+      const client = network.transportFactory(destination, provider);
+      return {
+        ...client,
+        async acknowledgeOfflineDiscovery(bytes: string) {
+          const result = await client.acknowledgeOfflineDiscovery(bytes);
+          if (result.status === 'ok') ackBytes = bytes;
+          return result;
+        },
+        async fetchOfflineDiscoveryAck(request: Parameters<typeof client.fetchOfflineDiscoveryAck>[0]) {
+          if (!gated) return client.fetchOfflineDiscoveryAck(request);
+          calls++;
+          active++;
+          maximumActive = Math.max(maximumActive, active);
+          if (calls === 5) notifyArrived();
+          await gate;
+          active--;
+          return { status: 'acknowledged' as const, ackBytes };
+        },
+      };
+    };
+    const owner = await start(directory('owner-ack-parallel'), generateIdentity(), network, { transportFactory: factory });
+    const published = await owner.publish(publicationInput(network));
+    const senderRoot = directory('sender-ack-parallel');
+    const senderIdentity = generateIdentity();
+    const sender = await start(senderRoot, senderIdentity, network, { transportFactory: factory });
+    const request = await sender.requestOfflineDiscovery({
+      index: currentIndex(network, published.publicationId),
+      destinations: network.destinations,
+      payload: 'parallel ACK fetch',
+      replyCapability: 'reply-capability',
+      createdAt: now,
+      expiresAt: now + 6 * DAY,
+    });
+    await owner.runOnce();
+    expect(ackBytes).not.toBe('');
+    for (const mailbox of network.mailboxes) expect(mailbox.acknowledge(ackBytes, now).status).toMatch(/^(acknowledged|duplicate)$/);
+    gated = true;
+    const draining = sender.runOnce();
+    await arrived;
+    expect(maximumActive).toBe(5);
+    release();
+    await draining;
+    expect(calls).toBe(5);
+    expect(sender.listOfflineRequests()).toHaveLength(1);
+    expect(sender.listOfflineRequests()[0].state).toBe('acknowledged');
+    expect(sender.listOfflineRequests()[0].requestId).toBe(request.requestId);
+    expect(sender.listOfflineRequests()[0].generations).toEqual([
+      { generationId: request.generations[0].generationId, receiptCount: 5, acknowledged: true },
+    ]);
+    for (const mailbox of network.mailboxes) expect(mailbox.fetch(currentIndex(network, published.publicationId).mailbox.id, now)).toEqual([]);
+    await sender.stop();
+    runtimes.splice(runtimes.indexOf(sender), 1);
+    const restarted = await start(senderRoot, senderIdentity, network, { transportFactory: factory });
+    expect(restarted.listOfflineRequests()[0].state).toBe('acknowledged');
+    expect(restarted.listOfflineRequests()[0].generations[0].acknowledged).toBe(true);
+    expect(calls).toBe(5);
+  });
+
+  it('fails closed on valid t1/t2 ACK conflicts without draining an old generation', async () => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-ack-conflict'), () => now, 5);
+    const ownerIdentity = generateIdentity();
+    const ownerRoot = directory('owner-ack-conflict');
+    let conflictingAcks: string[] = [];
+    const factory: NonNullable<ClientHeldRuntimeOptions['transportFactory']> = (destination, provider) => {
+      const client = network.transportFactory(destination, provider);
+      return {
+        ...client,
+        async fetchOfflineDiscoveryAck(request: Parameters<typeof client.fetchOfflineDiscoveryAck>[0]) {
+          const relayIndex = network.destinations.findIndex(candidate => candidate.relayId === destination.relayId);
+          if (conflictingAcks.length && request.generationId === conflictingGenerationId) {
+            if (relayIndex < 2) return { status: 'acknowledged' as const, ackBytes: conflictingAcks[relayIndex] };
+            return { status: 'not_found' as const };
+          }
+          if (conflictingAcks.length) return { status: 'pending' as const };
+          return client.fetchOfflineDiscoveryAck(request);
+        },
+      };
+    };
+    let owner = await start(ownerRoot, ownerIdentity, network);
+    const published = await owner.publish(publicationInput(network));
+    const sender = await start(directory('sender-ack-conflict'), generateIdentity(), network, { transportFactory: factory });
+    const request = await sender.requestOfflineDiscovery({
+      index: currentIndex(network, published.publicationId),
+      destinations: network.destinations,
+      payload: 'conflicting signed ACKs',
+      replyCapability: 'reply-capability',
+      createdAt: now,
+      expiresAt: now + 6 * DAY,
+    });
+    await owner.runOnce();
+    const originalRequest = owner.listOfflineInbox()[0];
+    const originalIndex = currentIndex(network, published.publicationId);
+    await owner.stop();
+    runtimes.splice(runtimes.indexOf(owner), 1);
+    const local = localKeys(ownerIdentity, ownerRoot, published.publicationId);
+    const first = serializeOfflineDiscoveryAckV1(createOfflineDiscoveryAckV1(originalRequest, originalIndex, local.keys, now + 1));
+    const second = serializeOfflineDiscoveryAckV1(createOfflineDiscoveryAckV1(originalRequest, originalIndex, local.keys, now + 2));
+    local.store.close();
+    owner = await start(ownerRoot, ownerIdentity, network);
+    expect(first).not.toBe(second);
+    const deposit = parseOfflineDiscoveryDepositV1(network.deposits[0].bytes);
+    for (const bytes of [first, second]) {
+      expect(verifyOfflineDiscoveryAckForDepositV1(parseOfflineDiscoveryAckV1(bytes), deposit, originalIndex)).toBe(true);
+    }
+    const conflictingGenerationId = request.generations[0].generationId;
+    conflictingAcks = [first, second];
+
+    now += DAY;
+    await owner.runOnce();
+    await sender.runOnce();
+    expect(sender.listOfflineRequests()[0].generations).toHaveLength(2);
+    expect(sender.listOfflineRequests()[0].generations.map(generation => generation.acknowledged)).toEqual([false, false]);
+
+    now += DAY;
+    await owner.runOnce();
+    const drained = await sender.runOnce();
+    expect(drained.offlineRequests[0].state).toBe('drain_required');
+    expect(drained.offlineRequests[0].generations).toHaveLength(2);
+    expect(drained.offlineRequests[0].generations.map(generation => generation.acknowledged)).toEqual([false, false]);
+  });
 });
 
 describe('ClientHeldRuntime content and lifecycle', () => {
+  it('honors routine maintenance intervals while still flushing pending content', async () => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-routine-intervals'), () => now);
+    let polls = 0;
+    let inboxFetches = 0;
+    const factory: NonNullable<ClientHeldRuntimeOptions['transportFactory']> = (destination, provider) => {
+      const client = network.transportFactory(destination, provider);
+      return {
+        ...client,
+        async fetchOfflineDiscovery(request: Parameters<typeof client.fetchOfflineDiscovery>[0]) {
+          inboxFetches++;
+          return client.fetchOfflineDiscovery(request);
+        },
+        async pollContent(request: Parameters<typeof client.pollContent>[0]) {
+          polls++;
+          return client.pollContent(request);
+        },
+      };
+    };
+    const runtime = await start(directory('routine-intervals'), generateIdentity(), network, {
+      transportFactory: factory,
+      contentPollIntervalMs: 1_000,
+    });
+    const published = await runtime.publish(publicationInput(network));
+    const localRelationshipKeys = generateRelationshipKeyMaterial();
+    const partner = generateRelationshipKeyMaterial();
+    await runtime.registerContentChannel({
+      channelId: createPairwiseChannelId(`match_${'M'.repeat(43)}`, localRelationshipKeys.relationshipId, partner.relationshipId),
+      localPublicationId: published.publicationId,
+      partnerPublicationId: published.publicationId,
+      localRelationshipKeys,
+      partnerRelationshipId: partner.relationshipId,
+      partnerRelationshipKey: Buffer.from(partner.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(localRelationshipKeys.channelKeyPair.secretKey, partner.channelKeyPair.publicKey),
+    });
+    await runtime.runOnce({ scheduled: true, manual: true });
+    expect(polls).toBe(1);
+    expect(inboxFetches).toBe(network.destinations.length);
+    await runtime.runOnce({ scheduled: true, manual: true });
+    expect(polls).toBe(1);
+    expect(inboxFetches).toBe(network.destinations.length);
+
+    await runtime.requestContent({
+      channelId: runtime.listContentChannels()[0].channelId,
+      index: currentIndex(network, published.publicationId),
+      createdAt: now,
+      expiresAt: now + 60_000,
+    });
+    await runtime.runOnce({ scheduled: true, manual: true });
+    expect(polls).toBe(1);
+    expect(network.contentSendWhilePollWaiting).toEqual([false]);
+    expect(runtime.listContentPendingOperations()).toEqual([]);
+    now += 1_000;
+    await runtime.runOnce({ scheduled: true, manual: true });
+    expect(polls).toBe(2);
+    expect(inboxFetches).toBe(network.destinations.length * 2);
+    await runtime.runOnce();
+    expect(inboxFetches).toBe(network.destinations.length * 3);
+  });
+
+  it('shares discovery cooldown across publications and channels without immediate route-open loops', async () => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-discovery-cooldown'), () => now);
+    const scheduler = new ManualScheduler();
+    let routeCalls = 0;
+    let failDiscovery = true;
+    const factory: NonNullable<ClientHeldRuntimeOptions['transportFactory']> = (destination, provider) => {
+      const client = network.transportFactory(destination, provider);
+      return {
+        ...client,
+        async pollContent(request: Parameters<typeof client.pollContent>[0]) {
+          routeCalls++;
+          if (failDiscovery) throw new RelayOperationError('Relay discovery connection closed without a response: 4008 rate_limited', 5_000);
+          return client.pollContent(request);
+        },
+        async lookupLeasedIndex(request: Parameters<typeof client.lookupLeasedIndex>[0]) {
+          routeCalls++;
+          return client.lookupLeasedIndex(request);
+        },
+        async submitLeasedIndexOperation(bytes: string) {
+          routeCalls++;
+          return client.submitLeasedIndexOperation(bytes);
+        },
+        async fetchOfflineDiscovery(request: Parameters<typeof client.fetchOfflineDiscovery>[0]) {
+          routeCalls++;
+          return client.fetchOfflineDiscovery(request);
+        },
+      };
+    };
+    const runtime = await start(directory('discovery-cooldown'), generateIdentity(), network, {
+      autoSchedule: true,
+      scheduler,
+      random: () => 0,
+      contentPollIntervalMs: 1_000,
+      transportFactory: factory,
+    });
+    const publications = [
+      await runtime.publish(publicationInput(network)),
+      await runtime.publish({ ...publicationInput(network), derivationId: 'cooldown-second-publication' }),
+    ];
+    for (const [index, publication] of publications.entries()) {
+      const localRelationshipKeys = generateRelationshipKeyMaterial();
+      const partner = generateRelationshipKeyMaterial();
+      await runtime.registerContentChannel({
+        channelId: createPairwiseChannelId(`match_${String(index).padStart(2, '0')}${'M'.repeat(41)}`, localRelationshipKeys.relationshipId, partner.relationshipId),
+        localPublicationId: publication.publicationId,
+        partnerPublicationId: publication.publicationId,
+        localRelationshipKeys,
+        partnerRelationshipId: partner.relationshipId,
+        partnerRelationshipKey: Buffer.from(partner.signingKeyPair.publicKey).toString('base64'),
+        sharedKey: deriveSharedSecret(localRelationshipKeys.channelKeyPair.secretKey, partner.channelKeyPair.publicKey),
+      });
+    }
+    routeCalls = 0;
+    await runtime.runOnce({ scheduled: true, manual: true });
+    const failedCalls = routeCalls;
+    expect(failedCalls).toBe(2);
+    let schedules = scheduler.delays.length;
+    scheduler.fire();
+    await vi.waitFor(() => expect(scheduler.delays.length).toBeGreaterThan(schedules));
+    expect(routeCalls).toBe(failedCalls);
+
+    const pending = await runtime.publish({
+      ...publicationInput(network), derivationId: 'cooldown-pending-publication', selectedRelays: [],
+    });
+    await runtime.rebind(network.destinations);
+    schedules = scheduler.delays.length;
+    scheduler.fire();
+    await vi.waitFor(() => expect(scheduler.delays.length).toBeGreaterThan(schedules));
+    expect(routeCalls).toBe(failedCalls);
+    expect(runtime.listPublications().find(publication => publication.publicationId === pending.publicationId)?.state).toBe('waiting');
+
+    failDiscovery = false;
+    now += 4_999;
+    schedules = scheduler.delays.length;
+    scheduler.fire();
+    await vi.waitFor(() => expect(scheduler.delays.length).toBeGreaterThan(schedules));
+    expect(routeCalls).toBe(failedCalls);
+    expect(runtime.listPublications().find(publication => publication.publicationId === pending.publicationId)?.state).toBe('waiting');
+
+    now += 1;
+    expect((await runtime.resumePublication(pending.publicationId)).state).toBe('ready');
+    expect(routeCalls).toBeGreaterThan(failedCalls);
+  });
+
+  it.each([
+    { kind: 'malformed', retryAfterMs: '5000' },
+    { kind: 'negative', retryAfterMs: -1 },
+    { kind: 'oversized', retryAfterMs: 60_002 },
+  ])('uses the 60-second fallback for $kind retry metadata', async ({ retryAfterMs }) => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory(`network-retry-fallback-${retryAfterMs}`), () => now, 1);
+    let reject = true;
+    let calls = 0;
+    const factory: NonNullable<ClientHeldRuntimeOptions['transportFactory']> = (destination, provider) => {
+      const client = network.transportFactory(destination, provider);
+      return {
+        ...client,
+        async searchLeasedIndexes(request: Parameters<typeof client.searchLeasedIndexes>[0]) {
+          calls++;
+          if (reject) throw new RelayOperationError('rate_limited', retryAfterMs);
+          return client.searchLeasedIndexes(request);
+        },
+      };
+    };
+    const runtime = await start(directory(`retry-fallback-${retryAfterMs}`), generateIdentity(), network, { transportFactory: factory });
+    const input = {
+      groupId: 'public', itemType: 'offer' as const, fingerprintEpoch: 'epoch-1',
+      fingerprint: new Uint8Array(64).fill(7), destinations: network.destinations,
+    };
+    expect((await runtime.searchDetailed(input)).rejectedRoutes).toEqual([
+      { relayId: network.destinations[0].relayId, error: 'rate_limited' },
+    ]);
+    expect(calls).toBe(1);
+    reject = false;
+
+    expect((await runtime.searchDetailed(input)).rejectedRoutes[0].error).toBe('Relay discovery capacity cooldown active');
+    expect(calls).toBe(1);
+    now += 59_999;
+    expect((await runtime.searchDetailed(input)).rejectedRoutes[0].error).toBe('Relay discovery capacity cooldown active');
+    expect(calls).toBe(1);
+    now += 1;
+    expect(await runtime.search(input)).toEqual([]);
+    expect(calls).toBe(2);
+  });
+
   it('requires explicit grant or denial and acknowledges content only after local commit', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-content'), () => now);

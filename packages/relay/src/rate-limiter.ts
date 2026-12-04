@@ -66,6 +66,12 @@ export class RateLimiter {
     return true;
   }
 
+  retryAfterMs(did: string, action: 'publish' | 'search' | 'discovery' | 'replica'): number {
+    const window = this.windows.get(did);
+    if (!window) return 0;
+    return Math.max(0, window.start + this.config.windowMs + 1 - Date.now());
+  }
+
   /** Remove expired windows to prevent memory growth. */
   cleanup(): void {
     const now = Date.now();
