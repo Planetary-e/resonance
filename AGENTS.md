@@ -1,5 +1,15 @@
 # Working on Resonance
 
+## DEC-026 private-session preflight no-go — December 2026
+
+On `feature/client-held-resource-qualification`, read
+[the private-session no-go receipt](docs/evals/v04-dec026-private-session-preflight-no-go-2026-12-04.md).
+Independent instrumentation review remains REVISE: occurrence evidence is coupled to
+emitters, explicit missing/duplicate counterexamples pass, per-attempt labels are
+incorrect, and socket residuals do not measure packet retransmission. No forecast,
+private-session implementation, DEC-026 smoke, or DEC-025 campaign is accepted. Do
+not proceed without independent occurrence/transport evidence and a fresh review.
+
 ## DEC-025 resource qualification failed — December 2026
 
 On `feature/client-held-resource-qualification`, read

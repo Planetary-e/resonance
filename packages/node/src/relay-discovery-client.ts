@@ -18,6 +18,7 @@ import {
   type RelayTransportKeyV1,
 } from '@resonance/core';
 import { relayConnectionClosedError } from './relay-response.js';
+import { ClientSocketDiagnostics } from './client-held-diagnostic-socket.js';
 
 export interface RelayContactDiscoveryOptions {
   supportedGroups?: string[];
@@ -103,6 +104,14 @@ export function discoverRelayContactV1(
       return;
     }
 
+    const diagnostics = new ClientSocketDiagnostics(
+      socket,
+      'contact-discovery',
+      'discovery',
+      request.requestId,
+      hint.expectedRelayId ?? hint.endpoint,
+    );
+
     function onAbort(): void {
       finish(asError(options.signal?.reason, 'Relay discovery cancelled'));
       // A cancelled caller must not wait for an uncooperative peer's close reply.
@@ -118,7 +127,10 @@ export function discoverRelayContactV1(
     socket.on('open', () => {
       if (settled) return;
       if (performance.now() >= deadline) { finish(new Error('Relay discovery timed out')); return; }
-      try { socket.send(serializedRequest); } catch { finish(new Error('Relay discovery send failed')); }
+      try {
+        diagnostics.sent(serializedRequest);
+        socket.send(serializedRequest);
+      } catch { finish(new Error('Relay discovery send failed')); }
     });
     socket.on('message', (data: RawData, isBinary: boolean) => {
       if (settled) return;
@@ -127,6 +139,7 @@ export function discoverRelayContactV1(
         finish(new Error('Relay discovery response must be UTF-8 JSON'));
         return;
       }
+      diagnostics.received(rawDataToString(data));
       try {
         const frame = parseRelayPeerResponseFrameV1(rawDataToString(data));
         const receivedAt = clock();

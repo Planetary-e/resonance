@@ -3,6 +3,8 @@
  * Accepts self-authenticating protocol v2 operations over short connections.
  */
 
+import type { ClientHeldDiagnosticObserver } from '@resonance/core';
+import { observeRelaySocket } from './client-held-diagnostic-socket.js';
 import { isRelayResponseLive, relayResponseDeadline, type RelayResponseDeadline } from './relay-response-deadline.js';
 import { Buffer } from 'node:buffer';
 import type { AdmissionWitness } from './admission-witness.js';
@@ -356,6 +358,10 @@ export interface RelayConfig {
   acceptNewWork?: (ingressBytes: number) => boolean;
   /** Shared meter also used by the standalone owner's total-usage policy. */
   resourceMeter?: RelayTrafficMeter;
+  /** Optional read-only semantic diagnostics; receives no plaintext, tokens, or secret keys. */
+  diagnosticObserver?: ClientHeldDiagnosticObserver;
+  /** Records observer-only failures without changing protocol control flow. */
+  diagnosticObserverError?: (error: unknown) => void;
   /** Local aggregate history state; exposed only through authenticated operational stats. */
   historyHealth?: () => RelayHistoryHealth;
 }
@@ -3466,6 +3472,13 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         followRedirects: false,
         perMessageDeflate: false,
       });
+      observeRelaySocket(
+        downstream,
+        undefined,
+        cfg.diagnosticObserver,
+        true,
+        cfg.diagnosticObserverError,
+      );
       let done = false;
       const finish = (reply?: string): void => {
         if (done) return;
@@ -3517,6 +3530,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   }
 
   function handleConnection(ws: WebSocket, req: any): void {
+    const diagnostics = observeRelaySocket(ws, req.socket, cfg.diagnosticObserver, false, cfg.diagnosticObserverError);
     const ip = req?.socket?.remoteAddress ?? 'unknown';
     let linkedRelayId: string | null = null;
     let pendingLinkChallenge: RelayLinkChallengeV1 | null = null;
@@ -3528,6 +3542,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         ws.send(raw, () => ws.close(1000, closeReason));
         return;
       }
+      diagnostics?.inner(raw, 'application-response', 'sent', privateReply.requestId);
       void createPrivateResponseV1(
         Buffer.from(raw, 'utf8'), privateReply.responseKey,
         privateReply.requestId, relayIdentity.did,
@@ -3990,6 +4005,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
               responseKey: opened.responseKey,
               requestId: frame.destination.requestId,
             };
+            diagnostics?.inner(payload, 'application-request', 'received', frame.destination.requestId);
             await handleRawMessage(payload, false, true).catch(() => ws.close(4000, 'private_operation_failed'));
           }).catch(() => ws.close(4000, 'invalid_private_destination'));
         } catch { ws.close(4000, 'invalid_private_forward'); }

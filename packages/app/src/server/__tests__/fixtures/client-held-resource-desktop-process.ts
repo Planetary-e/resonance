@@ -14,8 +14,15 @@ import {
   getSharedProjectionMatrix,
   hashEmbedding,
   presentBlindAdmissionTokenV2,
+  setClientHeldDiagnosticObserver,
 } from '@resonance/core';
-import { createRelayClient, type ClientHeldRelayClient } from '@resonance/node';
+import {
+  createRelayClient,
+  IntegratedLocalHttpTelemetry,
+  IntegratedSemanticEventSink,
+  runWithDiagnosticTrafficClass,
+  type ClientHeldRelayClient,
+} from '@resonance/node';
 
 if (['0', 'off', 'legacy'].includes((process.env.RESONANCE_CLIENT_HELD ?? '').toLowerCase())) {
   throw new Error('Integrated desktop fixture requires default-on ClientHeldRuntime');
@@ -90,8 +97,16 @@ class FixtureTelemetry {
   private rssPeakBytes = this.moduleEntryRssBytes;
   private rssTotalBytes = 0;
   private rssSamples = 0;
+  private readonly semanticSink = new IntegratedSemanticEventSink();
+  private readonly localHttp = new IntegratedLocalHttpTelemetry(this.semanticSink);
 
   constructor() {
+    if (process.env.RESONANCE_CLIENT_HELD_DIAGNOSTICS === '1') {
+      setClientHeldDiagnosticObserver(this.semanticSink.record, {
+        digestKey: Buffer.from(process.env.RESONANCE_DIAGNOSTIC_DIGEST_KEY ?? '', 'base64url'),
+        onError: this.semanticSink.recordError,
+      });
+    }
     this.loop.enable();
     this.observer = new PerformanceObserver(list => {
       for (const entry of list.getEntries()) {
@@ -123,6 +138,7 @@ class FixtureTelemetry {
           this.sockets.delete(socket);
         });
       });
+      if (process.env.RESONANCE_CLIENT_HELD_DIAGNOSTICS === '1') this.localHttp.instrument(server);
       return server;
     }) as typeof http.createServer;
     syncBuiltinESMExports();
@@ -161,10 +177,27 @@ class FixtureTelemetry {
     };
   }
 
+  diagnosticEvidence() {
+    const diagnostic = this.semanticSink.snapshot();
+    return {
+      semanticEvents: diagnostic.events,
+      observerOverflow: diagnostic.overflow,
+      observerErrors: diagnostic.observerErrors,
+      observerOverheadMicros: diagnostic.observerOverheadMicros,
+      evidenceFailed: diagnostic.evidenceFailed,
+      ...this.localHttp.snapshot(),
+    };
+  }
+
+  async closeHttpSockets(): Promise<void> {
+    await this.localHttp.close();
+  }
+
   stop(): void {
     clearInterval(this.sampler);
     this.loop.disable();
     this.observer.disconnect();
+    if (process.env.RESONANCE_CLIENT_HELD_DIAGNOSTICS === '1') setClientHeldDiagnosticObserver(undefined);
     for (const [name, original] of Object.entries(this.originals)) {
       if (name === 'httpCreateServer') http.createServer = original;
       else (fs as any)[name] = original;
@@ -318,12 +351,17 @@ async function handle(message: any): Promise<void> {
     };
   } else if (message.command === 'quiesce') {
     await session.closeSession();
-    result = { sample: telemetry.sample(), diskEvents: (telemetry as any).events };
+    await telemetry.closeHttpSockets();
+    result = { sample: telemetry.sample(), diskEvents: (telemetry as any).events, ...telemetry.diagnosticEvidence() };
   } else throw new Error('Unknown integrated desktop fixture command');
   process.send?.({ id: message.id, result });
 }
 
 async function replay(publicationId: string) {
+  return runWithDiagnosticTrafficClass('retry', () => replayAttempt(publicationId));
+}
+
+async function replayAttempt(publicationId: string) {
   const { getSession } = await import('../../session.js');
   const current = getSession();
   if (!current) throw new Error('Desktop session is locked');

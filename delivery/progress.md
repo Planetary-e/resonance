@@ -482,3 +482,11 @@
 - **Harness hygiene:** Actual default-on desktop/configured-admission measurement, fail-closed network accounting, fixed-window offered pacing, cleanup, and restored real-model offline/relock checks pass focused tests. Root build passes. The final broad independent review timed out and then failed its connection, so no final acceptance is claimed.
 - **Receipt:** `docs/evals/v04-dec025-integrated-resource-qualification-2026-12-04.md`.
 - **Next action:** Stop this same-design qualification line. A new attempt needs an owner-authorized independently reviewed architecture that reduces fresh private-discovery demand, or a separately justified deployment/topology decision. Do not start the long campaign or relax limits.
+
+## 2026-12-04T19:55:12Z — DEC-026 private-session preflight stopped at evidence gate
+
+- **Outcome:** NO-GO before both-hop session implementation. No DEC-026 smoke or forecast was accepted; the stopped DEC-025 campaign was not rerun.
+- **Instrumentation:** Optional semantic/physical diagnostic support, inner private costs, per-label totals, real HTTP correlation, WSS lifecycle capture, keyed safe digests, bounded isolated observers, and cleanup were implemented. Root build and affected private/relay/eval suites pass 79/79.
+- **Final independent review:** REVISE. Occurrence counters remain coupled to emitters; both missing-frame and paired-duplicate counterexamples pass incorrectly; per-attempt outcome/traffic labels remain wrong; socket residuals cannot substantiate retransmission/packet coverage.
+- **Receipt:** `docs/evals/v04-dec026-private-session-preflight-no-go-2026-12-04.md`.
+- **Next action:** Do not implement private sessions. A future attempt first needs independent occurrence evidence, per-attempt labels, an honest packet/transport measurement boundary, fresh review, and the frozen forecast. Preserve all no-go evidence.

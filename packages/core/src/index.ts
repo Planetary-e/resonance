@@ -1,3 +1,5 @@
+export * from './client-held-diagnostics.js';
+
 export {
   type PrivacyLevel,
   type ItemType,

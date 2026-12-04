@@ -5,6 +5,7 @@ import {
   parseLeasedIndexOperationV1,
   parseOfflineDiscoveryAckV1,
   parseOfflineDiscoveryDepositV1,
+  setClientHeldDiagnosticObserver,
 } from '@resonance/core';
 import { createConfiguredAdmissionVerifier, createRelayServer } from '@resonance/relay';
 import { RateLimiter } from '../../../relay/src/rate-limiter.js';
@@ -12,11 +13,19 @@ import { LeasedIndexStore } from '../../../relay/src/leased-index-store.js';
 import { MailboxGenerationStore } from '../../../relay/src/mailbox-generation-store.js';
 import { MatchingEngine } from '../../../relay/src/matching-engine.js';
 import { IntegratedProcessTelemetry } from './client-held-integrated-process-telemetry.js';
+import { IntegratedSemanticEventSink } from '@resonance/node';
 
 const config = JSON.parse(process.env.RESONANCE_INTEGRATED_RELAY!);
 const token = Buffer.from(process.env.RESONANCE_INTEGRATED_TOKEN!, 'base64url');
 const telemetry = new IntegratedProcessTelemetry(config.persistDir);
 const evidence: unknown[] = [];
+const semanticSink = new IntegratedSemanticEventSink();
+if (config.diagnostics === true) {
+  setClientHeldDiagnosticObserver(semanticSink.record, {
+    digestKey: Buffer.from(process.env.RESONANCE_DIAGNOSTIC_DIGEST_KEY ?? '', 'base64url'),
+    onError: semanticSink.recordError,
+  });
+}
 
 function authenticated(message: any): boolean {
   if (typeof message?.token !== 'string') return false;
@@ -164,6 +173,10 @@ const relay = createRelayServer({
   desiredReplicaCount: 5,
   minimumHealthyReplicaCount: 3,
   ...(guardedVerifier ? { admissionVerifier: guardedVerifier } : {}),
+  ...(config.diagnostics === true ? {
+    diagnosticObserver: semanticSink.record,
+    diagnosticObserverError: semanticSink.recordError,
+  } : {}),
   relayDiscovery: {
     endpoints: [config.endpoint],
     reachability: 'direct',
@@ -196,6 +209,8 @@ process.on('message', async (message: any) => {
         sample: telemetry.sample(),
         diskEvents: telemetry.diskEvents(),
         rateLimits: rateAttempts.map(value => ({ ...value })),
+        semanticEvents: semanticSink.snapshot().events,
+        semanticEvidence: semanticSink.snapshot(),
       };
     } else if (message.command === 'exit') {
       telemetry.stop();

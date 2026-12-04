@@ -51,6 +51,7 @@ import {
   type OfflineRequestDestinationV1,
 } from './offline-request-store.js';
 import { PRIVATE_OPERATION_DEADLINE_MS } from './private-operation.js';
+import { runWithDiagnosticTrafficClass } from './client-held-diagnostic-socket.js';
 import { relayRetryAfterMs } from './relay-response.js';
 import {
   createRelayClient,
@@ -288,7 +289,9 @@ export class ClientHeldRuntime {
 
   private startRun(scheduled: boolean, manual = false): Promise<ClientHeldRunReport> {
     if (this.runFlight) return this.runFlight;
-    const pending = this.track(epoch => this.run(epoch, scheduled, manual));
+    const trafficClass = Array.from(this.retryCounts.values()).some(count => count > 0) ? 'retry'
+      : scheduled ? 'background' : 'cold';
+    const pending = this.track(epoch => runWithDiagnosticTrafficClass(trafficClass, () => this.run(epoch, scheduled, manual)));
     this.runFlight = pending;
     const settled = () => {
       if (this.runFlight === pending) this.runFlight = undefined;

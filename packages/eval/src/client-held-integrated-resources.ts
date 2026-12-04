@@ -45,7 +45,7 @@ import {
   type FixedWindowAttempt,
 } from './client-held-retry-capacity.js';
 import { IntegratedDiscoveryScheduler } from './client-held-integrated-scheduler.js';
-import { IntegratedEdgeProxy, summarizeIntegratedNetwork } from './client-held-integrated-network.js';
+import { IntegratedEdgeProxy, reconcileIntegratedSemanticLedger, summarizeIntegratedNetwork } from './client-held-integrated-network.js';
 import { RuntimeTelemetry, memorySample } from './client-held-runtime-telemetry.js';
 import {
   INTEGRATED_IDLE_SECONDS,
@@ -69,6 +69,7 @@ import {
   integratedSourceIdentity,
   intervalStraddles,
   isIntegratedQualificationShape,
+  isSessionPreflightModeAllowed,
   latencySummary,
   operationKind,
   runVariation,
@@ -93,6 +94,7 @@ const { values: args } = parseArgs({
     output: { type: 'string' },
     publications: { type: 'string' },
     operations: { type: 'string' },
+    'session-preflight': { type: 'boolean', default: false },
     'idle-seconds': { type: 'string', default: String(INTEGRATED_IDLE_SECONDS) },
   },
 });
@@ -103,6 +105,8 @@ const publicationCount = Number(args.publications ?? (mode === 'smoke' ? 12 : IN
 const operationCount = Number(args.operations ?? (mode === 'smoke' ? 6 : INTEGRATED_OPERATIONS));
 const runNumber = Number(args.run);
 const idleSeconds = Number(args['idle-seconds']);
+const sessionPreflight = args['session-preflight'] === true;
+const diagnosticDigestKey = sessionPreflight ? randomBytes(32).toString('base64url') : undefined;
 let measurementStage = 'initialization';
 let candidate: ReturnType<typeof integratedCandidateIdentity> | undefined;
 
@@ -117,6 +121,9 @@ if (mode === 'run' && !isIntegratedQualificationShape(publicationCount, operatio
   throw new Error('Qualification run requires exactly 10000 seed publications and 1002 operations; use --mode smoke for development');
 }
 if (!['seed', 'smoke', 'run', 'idle', 'summarize'].includes(mode)) throw new Error(`Unknown mode: ${mode}`);
+if (sessionPreflight && !isSessionPreflightModeAllowed(mode)) {
+  throw new Error('Session preflight is restricted to the authorized development smoke');
+}
 
 function command() {
   return ['node', '--import', 'tsx', 'packages/eval/src/client-held-integrated-resources.ts', ...process.argv.slice(2)];
@@ -249,7 +256,7 @@ function seed(): boolean {
     const qualification = isIntegratedQualificationShape(publicationCount, operationCount);
     const artifact = {
       schema_version: 1,
-      authorization_id: 'DEC-025',
+      authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
       qualification: qualification ? 'integrated-reference-seed' : 'development-smoke-not-qualification',
       command: command(),
       candidate: identity(),
@@ -265,9 +272,11 @@ function seed(): boolean {
       modelFixtureLimitations: modelLimitations(),
       method: 'Real LeasedIndexStore persisted once. Each run copies exact signed state into five configured WSS relay directories before listener startup.',
     };
-    const path = writeIntegratedArtifact(output, qualification
-      ? 'client-held-integrated-seed.json'
-      : 'client-held-integrated-development-smoke-seed.json', artifact);
+    const path = writeIntegratedArtifact(output, sessionPreflight
+      ? 'client-held-session-preflight-development-smoke-seed.json'
+      : qualification
+        ? 'client-held-integrated-seed.json'
+        : 'client-held-integrated-development-smoke-seed.json', artifact);
     console.log(JSON.stringify({ path, publicationCount, elapsedMs: artifact.elapsedMs }, null, 2));
     return true;
   } finally { disk.restore(); }
@@ -469,6 +478,7 @@ class RelayProcess extends ForkedProcess {
   constructor(readonly index: number, config: any) {
     super(`integrated-relay-${index}`, fileURLToPath(new URL('./fixtures/client-held-integrated-relay.ts', import.meta.url)), {
       RESONANCE_INTEGRATED_RELAY: JSON.stringify(config),
+      RESONANCE_DIAGNOSTIC_DIGEST_KEY: diagnosticDigestKey,
     });
     this.endpoint = config.endpoint;
     this.child.on('message', (message: any) => {
@@ -522,6 +532,8 @@ class DesktopProcess extends ForkedProcess {
       RESONANCE_EXPERIMENTAL_PRIVATE_ENTRY_URLS: entryUrl,
       RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS: route.join(','),
       RESONANCE_INTEGRATED_SCOPE: JSON.stringify(scope),
+      RESONANCE_CLIENT_HELD_DIAGNOSTICS: sessionPreflight ? '1' : undefined,
+      RESONANCE_DIAGNOSTIC_DIGEST_KEY: diagnosticDigestKey,
       RESONANCE_CLIENT_HELD: undefined,
     });
     this.child.stdout?.on('data', chunk => {
@@ -649,6 +661,7 @@ async function startRuntime(directory: string): Promise<RuntimeContext> {
         role: index < INTEGRATED_REPLICAS ? 'destination' : 'entry',
         authority: issuer.authority,
         policy: issuer.policy,
+        diagnostics: sessionPreflight,
         encryptionKey: randomBytes(32).toString('base64'),
       };
       relays.push(await RelayProcess.start(index, config));
@@ -1400,6 +1413,41 @@ async function runLoad(profile: string) {
     if (!reconciled.matchesActualFinalBytes) {
       throw new Error(`Integrated disk reconciliation mismatch: ${reconciled.finalBytes}/${reconciled.actualFinalBytes}`);
     }
+    const semanticEvents = [
+      ...stoppedDesktops.flatMap(desktop => desktop.semanticEvents ?? []),
+      ...stoppedRelays.flatMap(relay => relay.semanticEvents ?? []),
+    ];
+    const relaySemantic = sessionPreflight ? reconcileIntegratedSemanticLedger(
+      proxySnapshots.map((value, relayIndex) => ({ relayIndex, ...value })),
+      semanticEvents.filter(event => event.direction === 'client_to_relay' || event.direction === 'relay_to_client'),
+    ) : { status: 'not-run' };
+    const localSemantic = sessionPreflight ? stoppedDesktops.map(desktop => {
+      const connections = desktop.localConnections ?? [];
+      const ledger = reconcileIntegratedSemanticLedger([{
+        relayIndex: desktop.pid,
+        complete: connections.every((connection: any) => connection.complete),
+        coverageMismatches: [],
+        connections,
+      }], (desktop.semanticEvents ?? []).filter((event: any) => (
+        event.direction === 'local_request' || event.direction === 'local_response' || event.direction === 'local_only'
+      )));
+      return {
+        pid: desktop.pid,
+        authoritativeBytes: desktop.sample?.httpBytes,
+        physicalCoveragePass: ledger.physicalBytes === desktop.sample?.httpBytes,
+        observerOverflow: desktop.observerOverflow === true,
+        observerErrors: desktop.observerErrors ?? [],
+        observerOverheadMicros: desktop.observerOverheadMicros ?? 0,
+        ...ledger,
+      };
+    }) : [];
+    const observerEvidenceFailed = stoppedDesktops.some(desktop => desktop.evidenceFailed === true)
+      || stoppedRelays.some(relay => relay.semanticEvidence?.evidenceFailed === true);
+    const semanticReconciliationPass = !sessionPreflight || (
+      'valid' in relaySemantic && relaySemantic.valid === true
+      && localSemantic.every(value => value.valid === true && value.physicalCoveragePass === true)
+      && !observerEvidenceFailed
+    );
     const evaluation = {
       operationShapePass: operationSummary.submitted === operationCount
         && (!qualification || isIntegratedQualificationShape(publicationCount, operationCount)),
@@ -1412,6 +1460,7 @@ async function runLoad(profile: string) {
         .every(record => record.latencyMs <= INTEGRATED_TARGETS.privateOperationMs),
       networkCoveragePass: relayTrafficDeltas.every(value => Number.isSafeInteger(value) && value >= 0)
         && relayNetwork.coverageMismatches.length === 0,
+      semanticReconciliationPass,
       diskReconciliationPass: reconciled.matchesActualFinalBytes,
       applicationRssPass: peakApplicationRssBytes <= INTEGRATED_TARGETS.maximumApplicationRssBytes,
       aggregateRssPass: peakAggregateRssBytes <= INTEGRATED_TARGETS.maximumApplicationRssBytes,
@@ -1420,7 +1469,7 @@ async function runLoad(profile: string) {
     };
     const artifact = {
       schema_version: 1,
-      authorization_id: 'DEC-025',
+      authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
       qualification: qualification ? 'integrated-local-quantitative-run' : 'development-smoke-not-qualification',
       profile,
       run: runNumber,
@@ -1486,6 +1535,23 @@ async function runLoad(profile: string) {
         initialization: 'Persisted reference copying before listener startup has no network traffic. Desktop init/unlock/policy/token import and pair warm-up are included in the full-lifecycle total.',
         coverageMismatches: relayNetwork.coverageMismatches,
       },
+      semantic: {
+        status: sessionPreflight ? 'measured' : 'not-run',
+        labels: 'direct protocol fields only; no byte-size inference',
+        physicalCountersAuthoritative: true,
+        costModel: 'JSON syntax/content/base64 are partitioned; HPKE and padding use binary measurements; nested layers never add to physical frameBytes',
+        observerDiagnostics: [
+          ...stoppedDesktops.map(desktop => ({
+            pid: desktop.pid,
+            overflow: desktop.observerOverflow === true,
+            errors: desktop.observerErrors ?? [],
+            overheadMicros: desktop.observerOverheadMicros ?? 0,
+          })),
+          ...stoppedRelays.map((relay, relayIndex) => ({ relayIndex, ...relay.semanticEvidence })),
+        ],
+        relay: relaySemantic,
+        desktopLocal: localSemantic,
+      },
       processTree: {
         peakApplicationRssBytes,
         peakAggregateRssBytes,
@@ -1522,9 +1588,11 @@ async function runLoad(profile: string) {
         ...modelLimitations(),
       ],
     };
-    const name = qualification
-      ? `client-held-integrated-${profile}-run-${runNumber}.json`
-      : `client-held-integrated-development-smoke-${profile}-run-${runNumber}.json`;
+    const name = sessionPreflight
+      ? `client-held-session-preflight-development-smoke-${profile}-run-${runNumber}.json`
+      : qualification
+        ? `client-held-integrated-${profile}-run-${runNumber}.json`
+        : `client-held-integrated-development-smoke-${profile}-run-${runNumber}.json`;
     const path = writeIntegratedArtifact(output, name, artifact);
     console.log(JSON.stringify({ path, profile, run: runNumber, operations: operationSummary, evaluation, elapsedMs }, null, 2));
     if (!artifact.pass) process.exitCode = 1;
@@ -1637,7 +1705,7 @@ async function idle() {
     };
     const artifact = {
       schema_version: 1,
-      authorization_id: 'DEC-025',
+      authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
       qualification: qualification ? 'integrated-bounded-30-minute-idle' : 'development-idle-not-qualification',
       command: command(),
       candidate: identity(),
@@ -1670,9 +1738,11 @@ async function idle() {
         ...modelLimitations(),
       ],
     };
-    const path = writeIntegratedArtifact(output, qualification
-      ? 'client-held-integrated-idle-1800s.json'
-      : 'client-held-integrated-development-idle.json', artifact);
+    const path = writeIntegratedArtifact(output, sessionPreflight
+      ? 'client-held-session-preflight-development-idle.json'
+      : qualification
+        ? 'client-held-integrated-idle-1800s.json'
+        : 'client-held-integrated-development-idle.json', artifact);
     console.log(JSON.stringify({ path, elapsedMs, idleCpuPercentOfOneCore, evaluation }, null, 2));
     if (!artifact.pass) process.exitCode = 1;
   } finally {
@@ -1716,6 +1786,7 @@ function summarize() {
       p99Pass: p99.maximum <= INTEGRATED_TARGETS.p99Ms && !intervalStraddles(p99.studentT95Interval, INTEGRATED_TARGETS.p99Ms),
       networkCoveragePass: network.valid,
       networkPass: network.networkPass,
+      semanticReconciliationPass: runs.every(run => run.evaluation.semanticReconciliationPass === true),
       relayRssPass: relayPeak <= INTEGRATED_TARGETS.maximumRelayRssBytes,
       applicationRssPass: Math.max(...runs.map(run => run.processTree.peakApplicationRssBytes)) <= INTEGRATED_TARGETS.maximumApplicationRssBytes,
       aggregateRssPass: Math.max(...runs.map(run => run.processTree.peakAggregateRssBytes)) <= INTEGRATED_TARGETS.maximumApplicationRssBytes,
@@ -1760,7 +1831,7 @@ function summarize() {
   const idlePass = !!idleArtifact?.pass;
   const receipt = {
     schema_version: 1,
-    authorization_id: 'DEC-025',
+    authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
     recorded_at: new Date().toISOString(),
     candidate: identity(),
     commands: [
@@ -1813,7 +1884,7 @@ try {
   const offeredWaitAborted = message.includes('Offered-load wait aborted');
   const failure = {
     schema_version: 1,
-    authorization_id: 'DEC-025',
+    authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
     qualification: 'failed-no-substitution',
     status: 'failed-incomplete',
     complete: false,
@@ -1832,7 +1903,10 @@ try {
     stack: error instanceof Error ? error.stack : undefined,
     modelFixtureLimitations: modelLimitations(),
   };
-  const path = writeIntegratedArtifact(output, `client-held-integrated-failure-${mode}-${args.profile}-run-${runNumber}.json`, failure);
+  const failureName = sessionPreflight
+    ? `client-held-session-preflight-failure-${mode}-${args.profile}-run-${runNumber}.json`
+    : `client-held-integrated-failure-${mode}-${args.profile}-run-${runNumber}.json`;
+  const path = writeIntegratedArtifact(output, failureName, failure);
   console.error(JSON.stringify({ failure: path, error: failure.error }, null, 2));
   process.exitCode = 1;
 }

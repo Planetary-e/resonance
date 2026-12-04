@@ -1,4 +1,5 @@
 import { createServer, connect, type Server, type Socket } from 'node:net';
+import type { ClientHeldSemanticEvent, DiagnosticSocketTuple } from '@resonance/core';
 
 export interface IntegratedEdgeConnection {
   connectionId: number;
@@ -9,6 +10,13 @@ export interface IntegratedEdgeConnection {
   authoritativeBytes: number;
   backendConnected: boolean;
   complete: boolean;
+  clientTuple: DiagnosticSocketTuple;
+  relayTuple: DiagnosticSocketTuple | null;
+  lifecycle: {
+    acceptedBytes: number;
+    backendConnectedBytes: number | null;
+    closedBytes: number | null;
+  };
 }
 
 interface IntegratedNetworkSummaryRun {
@@ -44,6 +52,326 @@ function isNonnegativeSafeInteger(value: unknown): value is number {
 
 function isPositiveSafeInteger(value: unknown): value is number {
   return isNonnegativeSafeInteger(value) && value > 0;
+}
+
+export interface IntegratedSemanticEdge {
+  relayIndex: number;
+  complete: boolean;
+  coverageMismatches: unknown[];
+  connections: IntegratedEdgeConnection[];
+}
+
+export function reconcileIntegratedSemanticLedger(
+  edges: readonly IntegratedSemanticEdge[],
+  events: readonly ClientHeldSemanticEvent[],
+) {
+  const failures: Array<Record<string, unknown>> = [];
+  const physical = new Map<string, { edge: IntegratedSemanticEdge; connection: IntegratedEdgeConnection }>();
+  const byTuple = new Map<string, Array<{ edge: IntegratedSemanticEdge; connection: IntegratedEdgeConnection }>>();
+  for (const edge of edges) {
+    if (edge.complete !== true || !Array.isArray(edge.coverageMismatches) || edge.coverageMismatches.length) {
+      failures.push({ reason: 'coverage_mismatch', relayIndex: edge.relayIndex });
+    }
+    for (const connection of edge.connections) {
+      const key = `${edge.relayIndex}:${connection.connectionId}`;
+      if (physical.has(key)) failures.push({ reason: 'duplicate_connection', connection: key });
+      else physical.set(key, { edge, connection });
+      for (const tuple of [connection.clientTuple, connection.relayTuple]) {
+        if (!tuple) continue;
+        const tupleKey = diagnosticTupleKey(tuple);
+        const candidates = byTuple.get(tupleKey) ?? [];
+        candidates.push({ edge, connection });
+        byTuple.set(tupleKey, candidates);
+      }
+    }
+  }
+
+  const matched = new Map<string, ClientHeldSemanticEvent[]>();
+  const eventIds = new Set<string>();
+  const observerSequences = new Map<string, number[]>();
+  const observerRawCounts = new Map<string, number>();
+  const lifecycleEvents = new Map<string, ClientHeldSemanticEvent>();
+  const terminalOutcomes = new Map<string, ClientHeldSemanticEvent['outcome']>();
+  const innerMeasurements = new Map<string, ClientHeldSemanticEvent[]>();
+  const eventConnections = new Map<ClientHeldSemanticEvent, string>();
+  for (const event of events) {
+    const eventId = `${event.observerId}:${event.sequence}`;
+    if (eventIds.has(eventId)) failures.push({ reason: 'duplicate_event', eventId });
+    eventIds.add(eventId);
+    const sequences = observerSequences.get(event.observerId) ?? [];
+    sequences.push(event.sequence);
+    observerSequences.set(event.observerId, sequences);
+    if (event.frameKind === 'raw') observerRawCounts.set(event.observerId, (observerRawCounts.get(event.observerId) ?? 0) + 1);
+    if (event.terminal === true) {
+      const previous = terminalOutcomes.get(event.exchangeDigest);
+      if (previous && previous !== event.outcome) failures.push({ reason: 'conflicting_terminal_outcome', eventId });
+      terminalOutcomes.set(event.exchangeDigest, event.outcome);
+    }
+    if (event.frameKind === 'lifecycle') {
+      if (lifecycleEvents.has(event.observerId)) failures.push({ reason: 'duplicate_lifecycle', eventId });
+      lifecycleEvents.set(event.observerId, event);
+    }
+    if (event.frameKind === 'inner') {
+      const key = `${event.exchangeDigest}:${event.innerLayer ?? 'missing'}:${event.phase}`;
+      const entries = innerMeasurements.get(key) ?? [];
+      entries.push(event);
+      innerMeasurements.set(key, entries);
+    }
+    if (event.operationKind === 'unknown' || event.phase === 'unknown') {
+      failures.push({ reason: 'unknown_semantic_label', eventId });
+    }
+    if (!isNonnegativeSafeInteger(event.frameBytes)
+      || !Object.values(event.costs).every(isNonnegativeSafeInteger)) {
+      failures.push({ reason: 'invalid_semantic_cost', eventId });
+      continue;
+    }
+    const candidates = (byTuple.get(diagnosticTupleKey(event.socket)) ?? []).filter(({ connection }) => (
+      event.observedAtMicros >= connection.observedAtMicros
+      && (connection.closedAtMicros === null || event.observedAtMicros <= connection.closedAtMicros)
+    ));
+    if (candidates.length !== 1) {
+      failures.push({
+        reason: candidates.length === 0 ? 'missing_connection' : 'ambiguous_connection',
+        eventId,
+      });
+      continue;
+    }
+    const key = `${candidates[0].edge.relayIndex}:${candidates[0].connection.connectionId}`;
+    const entries = matched.get(key) ?? [];
+    entries.push(event);
+    matched.set(key, entries);
+    eventConnections.set(event, key);
+  }
+  for (const [observerId, sequences] of observerSequences) {
+    sequences.sort((first, second) => first - second);
+    if (sequences[0] !== 1 || sequences.some((value, index) => index > 0 && value !== sequences[index - 1] + 1)) {
+      failures.push({ reason: 'observer_sequence_gap', observerId });
+    }
+  }
+  for (const observerId of observerSequences.keys()) {
+    const lifecycle = lifecycleEvents.get(observerId);
+    if (!lifecycle) {
+      failures.push({ reason: 'missing_terminal_lifecycle', observerId });
+      continue;
+    }
+    const transport = lifecycle.transportLifecycle;
+    if (!transport || !isNonnegativeSafeInteger(transport.closeBytes) || !isNonnegativeSafeInteger(transport.frames)) {
+      failures.push({ reason: 'invalid_terminal_lifecycle', observerId });
+      continue;
+    }
+    const snapshots = [transport.upgradeBytes, transport.openBytes, transport.closeBytes]
+      .filter((value): value is number => value !== null);
+    if (snapshots.some(value => !isNonnegativeSafeInteger(value))
+      || snapshots.some((value, index) => index > 0 && value < snapshots[index - 1])) {
+      failures.push({ reason: 'lifecycle_byte_mismatch', observerId });
+    }
+    if (transport.frames !== (observerRawCounts.get(observerId) ?? 0)) {
+      failures.push({ reason: 'transport_occurrence_mismatch', observerId });
+    }
+    const connectionKey = eventConnections.get(lifecycle);
+    const record = connectionKey ? physical.get(connectionKey) : undefined;
+    if (record && transport.closeBytes !== record.connection.authoritativeBytes) {
+      failures.push({ reason: 'lifecycle_byte_mismatch', observerId });
+    }
+  }
+  for (const event of events) {
+    if (event.frameKind === 'raw' && event.observerRole === 'desktop-client'
+      && ['publish', 'search', 'mailbox', 'content'].includes(event.operationKind)
+      && !terminalOutcomes.has(event.exchangeDigest)) {
+      failures.push({ reason: 'missing_terminal_outcome', eventId: `${event.observerId}:${event.sequence}` });
+    }
+  }
+  for (const [key, measurements] of innerMeasurements) {
+    if (measurements.some(event => JSON.stringify(event.costs) !== JSON.stringify(measurements[0].costs))) {
+      failures.push({ reason: 'inner_measurement_mismatch', measurement: key });
+    }
+  }
+
+  const totals = emptySemanticTotals();
+  const connections: Array<Record<string, unknown>> = [];
+  let physicalBytes = 0;
+  let semanticBytes = 0;
+  let transportResidualBytes = 0;
+  for (const [key, { edge, connection }] of physical) {
+    physicalBytes += connection.authoritativeBytes;
+    const eventsForConnection = matched.get(key) ?? [];
+    const rawEvents = eventsForConnection.filter(event => event.frameKind === 'raw');
+    if (!connection.complete || connection.closedAtMicros === null) {
+      failures.push({ reason: 'incomplete_connection', connection: key });
+    }
+    if (!isNonnegativeSafeInteger(connection.authoritativeBytes)) {
+      failures.push({ reason: 'invalid_physical_bytes', connection: key });
+    }
+    const lifecycle = connection.lifecycle;
+    if (!isNonnegativeSafeInteger(lifecycle.acceptedBytes)
+      || lifecycle.backendConnectedBytes !== null && !isNonnegativeSafeInteger(lifecycle.backendConnectedBytes)
+      || lifecycle.closedBytes !== connection.authoritativeBytes
+      || lifecycle.backendConnectedBytes !== null && lifecycle.backendConnectedBytes < lifecycle.acceptedBytes
+      || lifecycle.closedBytes !== null && lifecycle.backendConnectedBytes !== null
+        && lifecycle.closedBytes < lifecycle.backendConnectedBytes) {
+      failures.push({ reason: 'lifecycle_byte_mismatch', connection: key });
+    }
+    if (connection.authoritativeBytes > 0 && rawEvents.length === 0) {
+      failures.push({ reason: 'missing_semantic_events', connection: key });
+    }
+    const directions = new Map<string, ClientHeldSemanticEvent[]>();
+    for (const event of rawEvents) {
+      const entries = directions.get(event.direction) ?? [];
+      entries.push(event);
+      directions.set(event.direction, entries);
+    }
+    let attributed = 0;
+    for (const [direction, directionEvents] of directions) {
+      if (direction === 'local_request' || direction === 'local_response' || direction === 'local_only') {
+        for (const event of directionEvents) {
+          attributed += event.frameBytes;
+          recordSemanticTotals(totals, event, event.frameBytes, terminalOutcomes.get(event.exchangeDigest));
+        }
+        continue;
+      }
+      const roles = new Map<string, ClientHeldSemanticEvent[]>();
+      for (const event of directionEvents) {
+        const entries = roles.get(event.observerRole) ?? [];
+        entries.push(event);
+        roles.set(event.observerRole, entries);
+      }
+      if (roles.size !== 2) {
+        failures.push({ reason: 'unmatched_or_duplicate_frame', connection: key, direction });
+        continue;
+      }
+      const ordered = [...roles.values()].map(entries => entries.sort((first, second) => first.sequence - second.sequence));
+      if (ordered[0].length !== ordered[1].length) {
+        failures.push({ reason: 'unmatched_or_duplicate_frame', connection: key, direction });
+        continue;
+      }
+      for (let index = 0; index < ordered[0].length; index++) {
+        const pair = [ordered[0][index], ordered[1][index]];
+        if (new Set(pair.map(event => event.frameDigest)).size !== 1
+          || new Set(pair.map(event => event.exchangeDigest)).size !== 1
+          || new Set(pair.map(event => event.frameBytes)).size !== 1) {
+          failures.push({ reason: 'frame_pair_mismatch', connection: key, direction, index });
+          continue;
+        }
+        attributed += pair[0].frameBytes;
+        recordSemanticPairTotals(totals, pair[0], pair[1], terminalOutcomes);
+      }
+    }
+    const residual = connection.authoritativeBytes - attributed;
+    if (!isNonnegativeSafeInteger(residual)) failures.push({ reason: 'negative_residual', connection: key });
+    else {
+      semanticBytes += attributed;
+      transportResidualBytes += residual;
+    }
+    connections.push({
+      relayIndex: edge.relayIndex,
+      connectionId: connection.connectionId,
+      physicalBytes: connection.authoritativeBytes,
+      semanticBytes: attributed,
+      transportResidualBytes: isNonnegativeSafeInteger(residual) ? residual : null,
+      events: eventsForConnection.length,
+      lifecycle: { ...lifecycle },
+    });
+  }
+  for (const measurements of innerMeasurements.values()) {
+    const event = measurements[0];
+    const traffic = measurements.find(value => value.trafficClass !== 'cold') ?? event;
+    recordSemanticTotals(
+      totals,
+      { ...event, trafficClass: traffic.trafficClass },
+      0,
+      terminalOutcomes.get(event.exchangeDigest),
+    );
+  }
+  return {
+    valid: failures.length === 0,
+    physicalBytes,
+    semanticBytes: failures.length === 0 ? semanticBytes : null,
+    transportResidualBytes: failures.length === 0 ? transportResidualBytes : null,
+    residualDecomposition: 'Combined physical residual for TLS/WSS/HTTP lifecycle/control/framing and packet retransmission; no finer decomposition is claimed',
+    additiveRules: 'Raw frame bytes and outer costs add per matched occurrence; inner semantic costs add once per exchange/layer/phase; terminal outcomes and lifecycle metadata are non-additive',
+    totals,
+    failures,
+    connections,
+  };
+}
+
+function diagnosticTupleKey(tuple: DiagnosticSocketTuple): string {
+  const endpoints = [
+    [tuple.localAddress, tuple.localPort],
+    [tuple.remoteAddress, tuple.remotePort],
+  ].sort((first, second) => JSON.stringify(first).localeCompare(JSON.stringify(second)));
+  return JSON.stringify(endpoints);
+}
+
+function emptySemanticTotals() {
+  return {
+    byOperationKind: {} as Record<string, number>,
+    byExchange: {} as Record<string, number>,
+    byPhase: {} as Record<string, number>,
+    byDestination: {} as Record<string, number>,
+    byOutcome: {} as Record<string, number>,
+    byTrafficClass: {} as Record<string, number>,
+    costsByOperationKind: {} as Record<string, Record<string, number>>,
+    costsByExchange: {} as Record<string, Record<string, number>>,
+    costsByPhase: {} as Record<string, Record<string, number>>,
+    costsByDestination: {} as Record<string, Record<string, number>>,
+    costsByOutcome: {} as Record<string, Record<string, number>>,
+    costsByTrafficClass: {} as Record<string, Record<string, number>>,
+  };
+}
+
+function recordSemanticPairTotals(
+  totals: ReturnType<typeof emptySemanticTotals>,
+  first: ClientHeldSemanticEvent,
+  second: ClientHeldSemanticEvent,
+  terminalOutcomes: ReadonlyMap<string, ClientHeldSemanticEvent['outcome']>,
+): void {
+  const pair = [first, second];
+  const label = pair.find(event => event.operationKind !== 'private-operation' && event.operationKind !== 'control') ?? first;
+  const outcome = label.direction === 'client_to_relay'
+    ? pair.find(event => event.observerRole === 'relay-inbound') ?? second
+    : pair.find(event => event.observerRole === 'desktop-client' || event.observerRole === 'relay-outbound') ?? second;
+  const traffic = pair.find(event => event.trafficClass !== 'cold') ?? label;
+  recordSemanticTotals(totals, {
+    ...label,
+    outcome: outcome.outcome,
+    trafficClass: traffic.trafficClass,
+    destinationDigest: label.destinationDigest ?? outcome.destinationDigest,
+  }, first.frameBytes, terminalOutcomes.get(first.exchangeDigest));
+}
+
+function recordSemanticTotals(
+  totals: ReturnType<typeof emptySemanticTotals>,
+  event: ClientHeldSemanticEvent,
+  bytes: number,
+  terminalOutcome?: ClientHeldSemanticEvent['outcome'],
+): void {
+  const outcome = terminalOutcome ?? event.outcome;
+  addTotal(totals.byOperationKind, event.operationKind, bytes);
+  addTotal(totals.byExchange, event.exchangeDigest, bytes);
+  addTotal(totals.byPhase, event.phase, bytes);
+  addTotal(totals.byDestination, event.destinationDigest ?? 'unattributed', bytes);
+  addTotal(totals.byOutcome, outcome, bytes);
+  addTotal(totals.byTrafficClass, event.trafficClass, bytes);
+  addCosts(totals.costsByOperationKind, event.operationKind, event.costs);
+  addCosts(totals.costsByExchange, event.exchangeDigest, event.costs);
+  addCosts(totals.costsByPhase, event.phase, event.costs);
+  addCosts(totals.costsByDestination, event.destinationDigest ?? 'unattributed', event.costs);
+  addCosts(totals.costsByOutcome, outcome, event.costs);
+  addCosts(totals.costsByTrafficClass, event.trafficClass, event.costs);
+}
+
+function addCosts(
+  totals: Record<string, Record<string, number>>,
+  key: string,
+  costs: ClientHeldSemanticEvent['costs'],
+): void {
+  const target = totals[key] ??= {};
+  for (const [field, bytes] of Object.entries(costs)) target[field] = (target[field] ?? 0) + bytes;
+}
+
+function addTotal(totals: Record<string, number>, key: string, bytes: number): void {
+  totals[key] = (totals[key] ?? 0) + bytes;
 }
 
 export class IntegratedEdgeProxy {
@@ -114,10 +442,21 @@ export class IntegratedEdgeProxy {
       authoritativeBytes: 0,
       backendConnected: false,
       complete: false,
+      clientTuple: socketTuple(front),
+      relayTuple: null,
+      lifecycle: {
+        acceptedBytes: front.bytesRead + front.bytesWritten,
+        backendConnectedBytes: null,
+        closedBytes: null,
+      },
     };
     const back = connect({ port: this.backendPort, host: hostFor(this.endpoint) });
     this.connections.set(connectionId, { front, back, record });
-    back.once('connect', () => { record.backendConnected = true; });
+    back.once('connect', () => {
+      record.backendConnected = true;
+      record.relayTuple = socketTuple(back);
+      record.lifecycle.backendConnectedBytes = front.bytesRead + front.bytesWritten;
+    });
     front.on('error', () => back.destroy());
     back.on('error', () => front.destroy());
     front.pipe(back).pipe(front);
@@ -138,6 +477,7 @@ export class IntegratedEdgeProxy {
     record.clientBytesRead = front.bytesRead;
     record.clientBytesWritten = front.bytesWritten;
     record.authoritativeBytes = front.bytesRead + front.bytesWritten;
+    record.lifecycle.closedBytes = record.authoritativeBytes;
     record.closedAtMicros = Math.floor((performance.timeOrigin + performance.now()) * 1000);
     record.complete = true;
   }
@@ -145,4 +485,13 @@ export class IntegratedEdgeProxy {
 
 function hostFor(endpoint: string): string {
   return new URL(endpoint).hostname.replace(/^\[|\]$/g, '');
+}
+
+function socketTuple(socket: Socket): DiagnosticSocketTuple {
+  return Object.freeze({
+    localAddress: socket.localAddress ?? '',
+    localPort: socket.localPort ?? 0,
+    remoteAddress: socket.remoteAddress ?? '',
+    remotePort: socket.remotePort ?? 0,
+  });
 }

@@ -40,7 +40,9 @@ import {
   decodeUTF8,
   decryptMatchNotice,
   decryptRelationshipMessage,
+  diagnosticOperationKind,
   encodeUTF8,
+  semanticCosts,
   isRelayTransportKeyActiveV1,
   offlineDiscoveryAdmissionBindingV1,
   openPrivateResponseV1,
@@ -61,6 +63,7 @@ import {
   verifySearchResponsePayloadV2,
   type AckPayload,
   type AdmissionCapabilityV2,
+  type DiagnosticEncryptionMeasurement,
   type EncryptedMailboxEnvelope,
   type MatchNoticePayload,
   type Message,
@@ -99,6 +102,7 @@ import {
   type OfflineDiscoveryReplicaReceiptV1,
 } from '@resonance/core';
 import { discoverRelayContactV1 } from './relay-discovery-client.js';
+import { ClientSocketDiagnostics } from './client-held-diagnostic-socket.js';
 import { verifyPrivateDestinationAddressV1 } from './private-destination-dns.js';
 import { createPrivateTrafficScheduler } from './private-traffic-scheduler.js';
 import { createPrivateOperation, PrivateOperationError, type PrivateOperation } from './private-operation.js';
@@ -147,6 +151,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
   const proofReservations = new WeakMap<PrivateOperation, (maximumBytes: number) => void>();
   const operations = new Set<PrivateOperation>();
   const operationRoutes = new WeakMap<PrivateOperation, Map<string, DiscoveredPrivateRoute>>();
+  const operationDiagnostics = new WeakMap<PrivateOperation, Set<ClientSocketDiagnostics>>();
   let closed = false;
 
   async function runOperation<T>(work: (operation: PrivateOperation) => Promise<T>): Promise<T> {
@@ -154,9 +159,18 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     const operation = createPrivateOperation();
     operations.add(operation);
     operationRoutes.set(operation, new Map());
-    try { return await work(operation); }
-    catch (error) { throw operation.failure(error instanceof Error ? error : new Error(String(error))); }
-    finally { operation.dispose(); operations.delete(operation); operationRoutes.delete(operation); proofReservations.delete(operation); }
+    const diagnostics = new Set<ClientSocketDiagnostics>();
+    operationDiagnostics.set(operation, diagnostics);
+    try {
+      const value = await work(operation);
+      for (const diagnostic of diagnostics) diagnostic.terminal('accepted');
+      return value;
+    } catch (error) {
+      const outcome = error instanceof PrivateOperationError && error.outcome === 'unknown' ? 'unknown' : 'error';
+      for (const diagnostic of diagnostics) diagnostic.terminal(outcome);
+      throw operation.failure(error instanceof Error ? error : new Error(String(error)));
+    }
+    finally { operation.dispose(); operations.delete(operation); operationRoutes.delete(operation); operationDiagnostics.delete(operation); proofReservations.delete(operation); }
   }
 
   async function admittedRequest(url: string, action: RelayAdmissionActionV2, request: unknown,
@@ -223,6 +237,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         handshakeTimeout: 8_000, maxPayload: MAX_PRIVATE_DISCOVERY_FRAME_BYTES,
         followRedirects: false, perMessageDeflate: false,
       });
+      const diagnostics = new ClientSocketDiagnostics(socket, 'indirect-discovery', 'discovery', request.requestId, endpoint);
       let settled = false;
       let receivedResponse = false;
       const timer = setTimeout(() => finish(new Error('Indirect destination discovery timed out')), 8_000);
@@ -241,12 +256,16 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       signal.addEventListener('abort', onAbort, { once: true });
       socket.on('open', () => {
         if (settled || signal.aborted) return;
-        try { socket.send(requestRaw); }
+        try {
+          diagnostics.sent(requestRaw);
+          socket.send(requestRaw);
+        }
         catch (error) { finish(error instanceof Error ? error : new Error(String(error))); }
       });
       socket.on('message', (data, binary) => {
         if (settled || signal.aborted) return;
         if (binary) { finish(new Error('Private discovery response must be JSON text')); return; }
+        diagnostics.received(data.toString('utf8'));
         if (receivedResponse) { finish(new Error('Entry sent multiple discovery responses')); return; }
         receivedResponse = true;
         try {
@@ -323,9 +342,11 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     const check = () => { valid(); assertRouteCurrent({ entry, destination }); if (typeof prepared !== 'string') prepared.valid(); };
     check();
     const plaintext = decodeUTF8(typeof prepared === 'string' ? prepared : prepared.raw);
+    const innerCosts = semanticCosts({ raw: encodeUTF8(plaintext), direction: 'client_to_relay', plaintextBytes: plaintext.byteLength });
     operation.check(signal);
+    const encryption: DiagnosticEncryptionMeasurement[] = [];
     const exchange = await createPrivateRequestV1(
-      plaintext, entry.key, destination.key,
+      plaintext, entry.key, destination.key, Date.now(), value => { encryption.push(value); },
     );
     operation.check(signal);
     const requestRaw = serializePrivateRequestLayerV1(exchange.request);
@@ -335,6 +356,14 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         handshakeTimeout: 10_000, maxPayload: MAX_PRIVATE_FRAME_BYTES,
         followRedirects: false, perMessageDeflate: false,
       });
+      const diagnostics = new ClientSocketDiagnostics(
+        socket,
+        'private-entry-request',
+        diagnosticOperationKind(encodeUTF8(plaintext)),
+        exchange.request.requestId,
+        destination.candidate.descriptor.relayId,
+      );
+      operationDiagnostics.get(operation)?.add(diagnostics);
       let settled = false;
       let receivedResponse = false;
       function finish(error?: Error, response?: Message): void {
@@ -355,6 +384,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         try {
           operation.check(signal);
           check();
+          diagnostics.sent(requestRaw, plaintext.byteLength, encryption, innerCosts);
           // Once handed to the socket, failure cannot prove non-delivery.
           if (accountDelivery) operation.markSent();
           socket.send(requestRaw);
@@ -366,7 +396,8 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         if (receivedResponse) { finish(new Error('Private relay sent multiple responses')); return; }
         receivedResponse = true;
         void (async () => {
-          const encrypted = parsePrivateResponseV1(data.toString('utf8'));
+          const raw = data.toString('utf8');
+          const encrypted = parsePrivateResponseV1(raw);
           const plaintext = await openPrivateResponseV1(
             encrypted, exchange.responsePrivateKey, exchange.request.requestId,
             destination.candidate.descriptor.relayId,
@@ -376,6 +407,12 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
           if (!verifyMessage(message) || message.from !== destination.candidate.descriptor.relayId) {
             throw new Error('Private destination response has an invalid signature');
           }
+          diagnostics.received(
+            raw,
+            plaintext.byteLength,
+            'received',
+            semanticCosts({ raw: encodeUTF8(plaintext), direction: 'relay_to_client', plaintextBytes: plaintext.byteLength }),
+          );
           operation.check(signal);
           finish(undefined, message);
         })().catch(error => finish(error instanceof Error ? error : new Error(String(error))));

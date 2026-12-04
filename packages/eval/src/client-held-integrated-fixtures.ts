@@ -50,12 +50,33 @@ export const INTEGRATED_SOURCE_FILES = [
   'packages/app/src/server/api.ts',
   'packages/app/src/server/session.ts',
   'packages/app/src/server/client-held-session.ts',
+  'packages/core/src/index.ts',
+  'packages/core/src/crypto.ts',
+  'packages/core/src/client-held-diagnostics.ts',
+  'packages/core/src/private-envelope.ts',
+  'packages/core/src/private-forward.ts',
+  'packages/core/src/private-discovery.ts',
+  'packages/core/src/relay-discovery.ts',
+  'packages/core/src/relay-link.ts',
+  'packages/core/src/admission-policy-query.ts',
+  'packages/core/src/admission-policy-transfer.ts',
+  'packages/core/src/client-held-rpc-v1.ts',
+  'packages/core/src/protocol-v2.ts',
+  'packages/core/src/search-v2.ts',
+  'packages/node/src/client-held-diagnostic-socket.ts',
+  'packages/node/src/client-held-semantic-event-sink.ts',
+  'packages/node/src/client-held-local-http-telemetry.ts',
+  'packages/node/src/index.ts',
+  'packages/node/src/relay-discovery-client.ts',
   'packages/node/src/client-held-runtime.ts',
   'packages/node/src/relay-client.ts',
   'packages/node/src/private-relay-client.ts',
   'packages/node/src/managed-admission-wallet.ts',
   'packages/node/src/offline-request-store.ts',
   'packages/relay/src/server.ts',
+  'packages/relay/src/client-held-diagnostic-socket.ts',
+  'packages/relay/src/relay-link-client.ts',
+  'packages/relay/src/relay-discovery-client.ts',
   'packages/relay/src/rate-limiter.ts',
   'packages/relay/src/leased-index-store.ts',
   'packages/relay/src/matching-engine.ts',
@@ -246,7 +267,7 @@ export function integratedCandidateIdentity() {
 }
 
 export function writeIntegratedArtifact(outputDirectory: string, name: string, value: unknown): string {
-  if (!/^client-held-integrated-[a-z0-9-]+\.json$/.test(name)) throw new Error('Invalid integrated artifact name');
+  if (!/^(?:client-held-integrated|client-held-session-preflight)-[a-z0-9-]+\.json$/.test(name)) throw new Error('Invalid integrated artifact name');
   mkdirSync(outputDirectory, { recursive: true });
   const path = resolve(outputDirectory, name);
   writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, { flag: 'wx' });
@@ -283,6 +304,10 @@ export function expectedPairTokenCount(operations: number): number {
 
 export function isIntegratedQualificationShape(publications: number, operations: number): boolean {
   return publications === INTEGRATED_PUBLICATIONS && operations === INTEGRATED_OPERATIONS;
+}
+
+export function isSessionPreflightModeAllowed(mode: string): boolean {
+  return mode === 'smoke';
 }
 
 export function itemTypeForSequence(sequence: number): ItemType {

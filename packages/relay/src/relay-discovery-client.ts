@@ -19,6 +19,8 @@ import {
   type RelayPeerRequestV1,
   type RelayTransportKeyV1,
 } from '@resonance/core';
+import { clientHeldDiagnosticObserver } from '@resonance/core';
+import { observeRelaySocket } from './client-held-diagnostic-socket.js';
 
 export class RelayContactDiscoveryError extends Error {
   constructor(message: string, readonly retryAfterMs?: number) {
@@ -113,6 +115,13 @@ export function discoverRelayContactV1(
       reject(asError(error, 'Cannot open relay discovery connection'));
       return;
     }
+
+    observeRelaySocket(
+      socket,
+      undefined,
+      clientHeldDiagnosticObserver(),
+      true,
+    );
 
     socket.on('upgrade', response => {
       if (settled) return;

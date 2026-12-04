@@ -1,9 +1,19 @@
-import { once } from 'node:events';
+import { EventEmitter, once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import http from 'node:http';
 import { connect, createServer, type Server, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import {
+  semanticCosts,
+  diagnosticDigest,
+  diagnosticOperationKind,
+  diagnosticPhase,
+  setClientHeldDiagnosticObserver,
+  type ClientHeldSemanticEvent,
+  type DiagnosticSocketTuple,
+} from '@resonance/core';
 import {
   INTEGRATED_OPERATIONS,
   INTEGRATED_PUBLICATIONS,
@@ -16,13 +26,22 @@ import {
   integratedOperationErrorDetails,
   integratedSearchDetails,
   isIntegratedQualificationShape,
+  isSessionPreflightModeAllowed,
   operationKind,
   summarizeIntegratedOperations,
   waitForIntegratedApi,
   writeIntegratedArtifact,
   type IntegratedOperationRecord,
 } from '../client-held-integrated-fixtures.js';
-import { IntegratedEdgeProxy, summarizeIntegratedNetwork } from '../client-held-integrated-network.js';
+import {
+  IntegratedEdgeProxy,
+  reconcileIntegratedSemanticLedger,
+  summarizeIntegratedNetwork,
+  type IntegratedEdgeConnection,
+  type IntegratedSemanticEdge,
+} from '../client-held-integrated-network.js';
+import { observeRelaySocket } from '../../../relay/src/client-held-diagnostic-socket.js';
+import { IntegratedLocalHttpTelemetry, IntegratedSemanticEventSink } from '@resonance/node';
 
 const directories: string[] = [];
 afterEach(() => {
@@ -42,7 +61,451 @@ async function closeServer(server: Server): Promise<void> {
   if (server.listening) await new Promise<void>(accept => server.close(() => accept()));
 }
 
+const frontTuple: DiagnosticSocketTuple = { localAddress: 'client', localPort: 1000, remoteAddress: 'proxy', remotePort: 2000 };
+const backTuple: DiagnosticSocketTuple = { localAddress: 'proxy', localPort: 3000, remoteAddress: 'relay', remotePort: 4000 };
+const zeroCosts = () => ({
+  signedApplicationRequestBytes: 0,
+  signedApplicationResponseBytes: 0,
+  admissionCapabilityBytes: 0,
+  policyRequestBytes: 0,
+  policyCertificateBytes: 0,
+  policyProofBytes: 0,
+  issuanceBytes: 0,
+  ackBytes: 0,
+  jsonSyntaxBytes: 0,
+  base64ExpansionBytes: 0,
+  hpkeFramingBytes: 0,
+  paddingExpansionBytes: 0,
+});
+
+function physicalConnection(overrides: Partial<IntegratedEdgeConnection> = {}): IntegratedEdgeConnection {
+  return {
+    connectionId: 1,
+    observedAtMicros: 100,
+    closedAtMicros: 200,
+    clientBytesRead: 100,
+    clientBytesWritten: 100,
+    authoritativeBytes: 200,
+    backendConnected: true,
+    complete: true,
+    clientTuple: frontTuple,
+    relayTuple: backTuple,
+    lifecycle: { acceptedBytes: 0, backendConnectedBytes: 0, closedBytes: 200 },
+    ...overrides,
+  };
+}
+
+function semanticEvent(
+  observerRole: ClientHeldSemanticEvent['observerRole'],
+  socket: DiagnosticSocketTuple,
+  sequence: number,
+): ClientHeldSemanticEvent {
+  return {
+    schemaVersion: 1,
+    frameKind: 'raw',
+    observerId: observerRole,
+    observerRole,
+    sequence,
+    observedAtMicros: 150,
+    operationKind: 'publish',
+    exchangeDigest: 'exchange-digest',
+    frameDigest: 'frame-digest',
+    phase: 'private-entry-request',
+    destinationDigest: null,
+    outcome: observerRole === 'desktop-client' ? 'sent' : 'received',
+    trafficClass: 'cold',
+    direction: 'client_to_relay',
+    socket,
+    frameBytes: 100,
+    costs: zeroCosts(),
+  };
+}
+
+function terminalEvent(sequence = 2, observedAtMicros = 150): ClientHeldSemanticEvent {
+  return {
+    ...semanticEvent('desktop-client', frontTuple, sequence),
+    frameKind: 'terminal',
+    terminal: true,
+    outcome: 'accepted',
+    direction: 'local_only',
+    frameBytes: 0,
+    frameDigest: 'terminal-digest',
+    observedAtMicros,
+  };
+}
+
+function lifecycleEvent(
+  observerRole: ClientHeldSemanticEvent['observerRole'],
+  socket: DiagnosticSocketTuple,
+  sequence: number,
+  observedAtMicros = 150,
+  observerId: string = observerRole,
+): ClientHeldSemanticEvent {
+  return {
+    ...semanticEvent(observerRole, socket, sequence),
+    frameKind: 'lifecycle',
+    transportLifecycle: { upgradeBytes: 0, openBytes: 0, closeBytes: 200, frames: 1 },
+    observerId,
+    operationKind: 'control',
+    phase: 'shutdown',
+    outcome: 'received',
+    direction: 'local_only',
+    frameBytes: 0,
+    frameDigest: `${observerId}-lifecycle`,
+    observedAtMicros,
+  };
+}
+
+function validLedgerInput() {
+  return {
+    edges: [{ relayIndex: 0, complete: true, coverageMismatches: [], connections: [physicalConnection()] }] as IntegratedSemanticEdge[],
+    events: [
+      semanticEvent('desktop-client', frontTuple, 1),
+      semanticEvent('relay-inbound', backTuple, 1),
+      terminalEvent(),
+      lifecycleEvent('desktop-client', frontTuple, 3),
+      lifecycleEvent('relay-inbound', backTuple, 2),
+    ],
+  };
+}
+
 describe('DEC-025 integrated resource fixtures', () => {
+  it('uses real Node HTTP semantics for split, coalesced, and keepalive traffic', async () => {
+    const sink = new IntegratedSemanticEventSink();
+    setClientHeldDiagnosticObserver(sink.record, {
+      digestKey: new Uint8Array(32).fill(31),
+      onError: sink.recordError,
+    });
+    const local = new IntegratedLocalHttpTelemetry(sink);
+    const agent = new http.Agent({ keepAlive: true });
+    let delayed: http.ServerResponse | undefined;
+    const server = http.createServer((request, response) => {
+      response.setHeader('content-type', 'application/json');
+      const chunks: Buffer[] = [];
+      request.on('data', chunk => { chunks.push(Buffer.from(chunk)); });
+      request.once('end', () => {
+        const id = JSON.parse(Buffer.concat(chunks).toString('utf8')).requestId;
+        if (id === 'coalesced-1') {
+          delayed = response;
+          return;
+        }
+        if (id === 'coalesced-2' && delayed) {
+          delayed.end(JSON.stringify({ accepted: true }));
+        }
+        response.end(JSON.stringify({ accepted: true }));
+      });
+    });
+    local.instrument(server);
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const port = (server.address() as { port: number }).port;
+    const call = (id: string) => new Promise<void>((resolve, reject) => {
+      const request = http.request({
+        host: '127.0.0.1', port, path: '/api/search', method: 'POST', agent,
+      }, response => {
+        response.resume();
+        response.once('end', () => resolve());
+      });
+      request.on('error', reject);
+      request.write(`{"requestId":"${id}","text":"split-`);
+      request.write('body","password":"do-not-emit"}');
+      request.end();
+    });
+    try {
+      await call('split-1');
+      await call('split-2');
+
+      const socket = connect(port, '127.0.0.1');
+      await once(socket, 'connect');
+      let responses = '';
+      socket.on('data', chunk => { responses += chunk.toString(); });
+      const raw = (id: string) => {
+        const body = JSON.stringify({ requestId: id, text: 'coalesced-user-text' });
+        return `POST /api/search HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: ${Buffer.byteLength(body)}\r\nConnection: keep-alive\r\n\r\n${body}`;
+      };
+      socket.write(`${raw('coalesced-1')}${raw('coalesced-2')}`);
+      while ((responses.match(/HTTP\/1\.1 200 OK/g) ?? []).length < 2) await once(socket, 'data');
+      socket.destroy();
+
+      await local.close();
+      const snapshot = local.snapshot();
+      expect(snapshot.complete).toBe(true);
+      expect(snapshot.localConnections.every(connection => connection.complete)).toBe(true);
+      expect(snapshot.physicalBytes).toBeGreaterThan(0);
+      const events = sink.snapshot().events;
+      const requests = events.filter(event => event.direction === 'local_request' && event.frameKind === 'raw');
+      const responsesSeen = events.filter(event => event.direction === 'local_response' && event.frameKind === 'raw');
+      const terminalResponses = events.filter(event => event.direction === 'local_response' && event.frameKind === 'terminal');
+      expect(requests).toHaveLength(4);
+      expect(responsesSeen).toHaveLength(4);
+      expect(terminalResponses).toHaveLength(4);
+      const applicationEvents = [...requests, ...responsesSeen, ...terminalResponses];
+      expect(new Set(applicationEvents.map(event => event.exchangeDigest)).size).toBe(4);
+      for (const request of requests) {
+        expect(responsesSeen.some(response => response.exchangeDigest === request.exchangeDigest)).toBe(true);
+        expect(terminalResponses.some(response =>
+          response.exchangeDigest === request.exchangeDigest && response.outcome === 'accepted')).toBe(true);
+      }
+      expect(applicationEvents.every(event => event.operationKind === 'search')).toBe(true);
+      expect(events.reduce((sum, event) => sum + event.frameBytes, 0)).toBeLessThanOrEqual(snapshot.physicalBytes);
+      expect(JSON.stringify(events)).not.toContain('do-not-emit');
+      expect(JSON.stringify(events)).not.toContain('coalesced-user-text');
+      expect(sink.snapshot().evidenceFailed).toBe(false);
+    } finally {
+      agent.destroy();
+      await local.close();
+      await closeServer(server);
+      setClientHeldDiagnosticObserver(undefined);
+    }
+  });
+
+  it('keeps enabled relay observers behavior-neutral and emits no plaintext', () => {
+    const socket = new EventEmitter() as any;
+    socket.ping = () => true;
+    socket.pong = () => true;
+    socket.close = () => true;
+    const writes: unknown[] = [];
+    socket.send = (raw: unknown) => { writes.push(raw); return true; };
+    const events: ClientHeldSemanticEvent[] = [];
+    const key = new Uint8Array(32).fill(7);
+    observeRelaySocket(socket, {
+      localAddress: 'relay', localPort: 4000, remoteAddress: 'proxy', remotePort: 3000,
+    } as Socket, event => { events.push(event); }, false, undefined, key);
+    const raw = JSON.stringify({ type: 'search_request', requestId: 'request-1', secret: 'do-not-emit' });
+    socket.emit('message', Buffer.from(raw), false);
+    expect(socket.send(raw)).toBe(true);
+    expect(writes).toEqual([raw]);
+    expect(events).toHaveLength(2);
+    expect(events.map(event => event.operationKind)).toEqual(['search', 'search']);
+    expect(JSON.stringify(events)).not.toContain('do-not-emit');
+    expect(events.every(event => event.frameDigest.startsWith('hmac-sha512:'))).toBe(true);
+    expect(diagnosticDigest('known-content', key)).not.toBe(diagnosticDigest('known-content', new Uint8Array(32).fill(8)));
+    expect(JSON.stringify(events)).not.toContain(Buffer.from(key).toString('base64'));
+  });
+
+  it('isolates throwing observers and bounds event retention without changing socket behavior', () => {
+    const socket = new EventEmitter() as any;
+    socket.ping = () => true;
+    socket.pong = () => true;
+    socket.close = () => true;
+    socket.send = () => true;
+    const errors: unknown[] = [];
+    observeRelaySocket(socket, {
+      localAddress: 'relay', localPort: 4000, remoteAddress: 'proxy', remotePort: 3000,
+    } as Socket, () => { throw new Error('observer failed'); }, false, error => { errors.push(error); }, new Uint8Array(32).fill(9));
+    const raw = JSON.stringify({ type: 'search_request', requestId: 'request-1' });
+    expect(() => socket.emit('message', Buffer.from(raw), false)).not.toThrow();
+    expect(socket.send(raw)).toBe(true);
+    expect(errors).toHaveLength(2);
+
+    const sink = new IntegratedSemanticEventSink(1);
+    sink.record(semanticEvent('desktop-client', frontTuple, 1));
+    sink.record(semanticEvent('desktop-client', frontTuple, 2));
+    expect(sink.snapshot()).toMatchObject({ overflow: true, evidenceFailed: true });
+    expect(sink.snapshot().events).toHaveLength(1);
+  });
+
+  it('reconciles valid semantic events to physical bytes and retains transport residual', () => {
+    const input = validLedgerInput();
+    const inner = {
+      ...semanticEvent('desktop-client', frontTuple, 4),
+      frameKind: 'inner',
+      innerLayer: 'signed-application',
+      direction: 'local_only',
+      frameBytes: 0,
+      costs: { ...zeroCosts(), signedApplicationRequestBytes: 64, admissionCapabilityBytes: 20 },
+    } as ClientHeldSemanticEvent;
+    const innerResponse = {
+      ...inner,
+      phase: 'application-response',
+      costs: { ...zeroCosts(), signedApplicationResponseBytes: 32 },
+    } as ClientHeldSemanticEvent;
+    input.events.push(inner, {
+      ...inner,
+      observerId: 'relay-inbound',
+      observerRole: 'relay-inbound',
+      sequence: 3,
+      socket: backTuple,
+    }, {
+      ...innerResponse,
+      sequence: 5,
+    }, {
+      ...innerResponse,
+      observerId: 'relay-inbound',
+      observerRole: 'relay-inbound',
+      sequence: 4,
+      socket: backTuple,
+    });
+    const ledger = reconcileIntegratedSemanticLedger(input.edges, input.events);
+    expect(ledger).toMatchObject({
+      valid: true,
+      physicalBytes: 200,
+      semanticBytes: 100,
+      transportResidualBytes: 100,
+      failures: [],
+    });
+    expect(ledger.connections[0]).toMatchObject({
+      physicalBytes: 200,
+      semanticBytes: 100,
+      transportResidualBytes: 100,
+      events: 9,
+    });
+    expect(ledger.totals.costsByOperationKind.publish.signedApplicationRequestBytes).toBe(64);
+    expect(ledger.totals.costsByOperationKind.publish.signedApplicationResponseBytes).toBe(32);
+    expect(ledger.totals.costsByOutcome.accepted.admissionCapabilityBytes).toBe(20);
+  });
+
+  it('uses canonical endpoints and lifecycle time to resolve sequential tuple reuse', () => {
+    const reverse = (tuple: DiagnosticSocketTuple): DiagnosticSocketTuple => ({
+      localAddress: tuple.remoteAddress,
+      localPort: tuple.remotePort,
+      remoteAddress: tuple.localAddress,
+      remotePort: tuple.localPort,
+    });
+    const input = validLedgerInput();
+    input.edges[0].connections[0].clientTuple = reverse(frontTuple);
+    input.edges[0].connections[0].relayTuple = reverse(backTuple);
+    let ledger = reconcileIntegratedSemanticLedger(input.edges, input.events);
+    expect(ledger.valid).toBe(true);
+
+    input.edges[0].connections.push(physicalConnection({
+      connectionId: 2,
+      observedAtMicros: 300,
+      closedAtMicros: 400,
+      clientTuple: reverse(frontTuple),
+      relayTuple: reverse(backTuple),
+    }));
+    const laterClient = semanticEvent('desktop-client', frontTuple, 1);
+    laterClient.observerId = 'later-client';
+    laterClient.observedAtMicros = 350;
+    const laterRelay = semanticEvent('relay-inbound', backTuple, 1);
+    laterRelay.observerId = 'later-relay';
+    laterRelay.observedAtMicros = 350;
+    const laterTerminal = terminalEvent(2, 350);
+    laterTerminal.observerId = 'later-client';
+    const later = [
+      laterClient,
+      laterRelay,
+      laterTerminal,
+      lifecycleEvent('desktop-client', frontTuple, 3, 350, 'later-client'),
+      lifecycleEvent('relay-inbound', backTuple, 2, 350, 'later-relay'),
+    ];
+    input.events.push(...later);
+    ledger = reconcileIntegratedSemanticLedger(input.edges, input.events);
+    expect(ledger.valid).toBe(true);
+    expect(ledger.physicalBytes).toBe(400);
+    expect(ledger.semanticBytes).toBe(200);
+    expect(ledger.totals.byPhase['private-entry-request']).toBe(200);
+
+    const ambiguous = validLedgerInput();
+    ambiguous.edges[0].connections.push(physicalConnection({ connectionId: 2 }));
+    ledger = reconcileIntegratedSemanticLedger(ambiguous.edges, ambiguous.events);
+    expect(ledger.valid).toBe(false);
+    expect(ledger.failures.some(failure => failure.reason === 'ambiguous_connection')).toBe(true);
+  });
+
+  it('fails closed for every missing, duplicate, incomplete, negative, and coverage failure class', () => {
+    const cases: Array<[string, (input: ReturnType<typeof validLedgerInput>) => void]> = [
+      ['unmatched_or_duplicate_frame', input => {
+        input.events = input.events.filter(event =>
+          event.frameKind !== 'raw' || event.observerRole !== 'relay-inbound');
+      }],
+      ['missing_connection', input => { input.events[0].socket = { ...frontTuple, localPort: 9999 }; }],
+      ['duplicate_event', input => { input.events.push({ ...input.events[0] }); }],
+      ['duplicate_connection', input => { input.edges[0].connections.push(physicalConnection()); }],
+      ['incomplete_connection', input => {
+        input.edges[0].connections[0].complete = false;
+        input.edges[0].connections[0].closedAtMicros = null;
+      }],
+      ['negative_residual', input => { input.edges[0].connections[0].authoritativeBytes = 50; }],
+      ['coverage_mismatch', input => { input.edges[0].coverageMismatches.push({ reason: 'endpoint' }); }],
+      ['invalid_semantic_cost', input => { input.events[0].costs.hpkeFramingBytes = -1; }],
+      ['unknown_semantic_label', input => { input.events[0].operationKind = 'unknown'; }],
+      ['observer_sequence_gap', input => { input.events[0].sequence = 2; }],
+      ['lifecycle_byte_mismatch', input => { input.edges[0].connections[0].lifecycle.closedBytes = 199; }],
+      ['frame_pair_mismatch', input => { input.events[1].frameDigest = 'different-frame'; }],
+      ['missing_terminal_lifecycle', input => { input.events = input.events.filter(event => event.frameKind !== 'lifecycle'); }],
+      ['missing_terminal_outcome', input => { input.events = input.events.filter(event => event.frameKind !== 'terminal'); }],
+      ['transport_occurrence_mismatch', input => {
+        for (const event of input.events) {
+          if (event.frameKind === 'lifecycle' && event.transportLifecycle) event.transportLifecycle.frames = 2;
+        }
+      }],
+      ['missing_semantic_events', input => { input.events = []; }],
+    ];
+    for (const [reason, mutate] of cases) {
+      const input = validLedgerInput();
+      mutate(input);
+      const ledger = reconcileIntegratedSemanticLedger(input.edges, input.events);
+      expect(ledger.valid, reason).toBe(false);
+      expect(ledger.semanticBytes, reason).toBeNull();
+      expect(ledger.transportResidualBytes, reason).toBeNull();
+      expect(ledger.failures.some(failure => failure.reason === reason), reason).toBe(true);
+    }
+  });
+
+  it('recognizes private forwards, private/client-held responses, and policy replies by exact type', () => {
+    const cases = [
+      [{ stage: 'entry', relayId: 'entry' }, 'private-operation', 'private-entry-request'],
+      [{ type: 'relay_private_forward', destination: { relayId: 'destination' } }, 'private-operation', 'destination-forward'],
+      [{ type: 'private_response', destinationRelayId: 'destination' }, 'private-operation', 'application-response'],
+      [{ type: 'client-held-response', payload: { kind: 'search' } }, 'search', 'application-response'],
+      [{ type: 'client-held-response', payload: { kind: 'content' } }, 'content', 'application-response'],
+      [{ type: 'admission_policy_query_reply', certificate: { votes: [] } }, 'admission', 'policy-observation'],
+    ] as const;
+    for (const [frame, operation, phase] of cases) {
+      const raw = JSON.stringify(frame);
+      expect(diagnosticOperationKind(raw)).toBe(operation);
+      expect(diagnosticPhase(raw)).toBe(phase);
+    }
+    expect(diagnosticOperationKind('{}')).toBe('unknown');
+    expect(diagnosticPhase('{}')).toBe('unknown');
+  });
+
+  it('measures direct semantic cost fields without retaining plaintext or raw tokens', () => {
+    const application = Buffer.from('signed-application').toString('base64');
+    const raw = JSON.stringify({
+      type: 'leased-index-search',
+      operationBytes: application,
+      admission: { capability: 'one-use' },
+      policyObservation: { head: 'policy-head' },
+      policyProof: { step: 'proof-step' },
+      tokens: ['raw-token'],
+      ackBytes: application,
+    });
+    const costs = semanticCosts({
+      raw,
+      direction: 'client_to_relay',
+      plaintextBytes: 10,
+      encryption: [{ plaintextBytes: 10, paddedPlaintextBytes: 16, ciphertextBytes: 20, encapsulatedBytes: 30 }],
+    });
+    expect(costs.signedApplicationRequestBytes).toBe(10);
+    expect(costs.admissionCapabilityBytes).toBeGreaterThan(0);
+    expect(costs.issuanceBytes).toBeGreaterThan(0);
+    expect(costs.ackBytes).toBeGreaterThan(0);
+    expect(costs.jsonSyntaxBytes).toBeGreaterThan(0);
+    expect(costs.base64ExpansionBytes).toBeGreaterThan(0);
+    expect(costs.hpkeFramingBytes).toBe(34);
+    expect(costs.paddingExpansionBytes).toBe(6);
+    const query = semanticCosts({
+      raw: JSON.stringify({ type: 'admission_policy_query', request: { head: 'policy-head' } }),
+      direction: 'client_to_relay',
+    });
+    expect(query.policyRequestBytes).toBeGreaterThan(0);
+    const certificate = semanticCosts({
+      raw: JSON.stringify({ type: 'admission_policy_query_reply', certificate: { votes: ['vote'] } }),
+      direction: 'relay_to_client',
+    });
+    expect(certificate.policyCertificateBytes).toBeGreaterThan(0);
+    const proof = semanticCosts({
+      raw: JSON.stringify({ type: 'admission_policy_evidence_reply', data: application }),
+      direction: 'relay_to_client',
+    });
+    expect(proof.policyProofBytes).toBeGreaterThan(0);
+    expect(JSON.stringify(costs)).not.toContain('raw-token');
+    expect(JSON.stringify(costs)).not.toContain(application);
+  });
+
   it('retains rejected-route diagnostics and partial phases when recording failures', () => {
     const rejectedRoutes = [{ relayId: 'relay-1', error: 'timeout' }];
     expect(integratedSearchDetails({ status: 200, body: { rejectedRoutes } }, 4, 'generation-1')).toEqual({
@@ -147,6 +610,8 @@ describe('DEC-025 integrated resource fixtures', () => {
   it('preserves the frozen shape and bounded per-pair wallet sizing', () => {
     expect(isIntegratedQualificationShape(INTEGRATED_PUBLICATIONS, INTEGRATED_OPERATIONS)).toBe(true);
     expect(isIntegratedQualificationShape(12, 6)).toBe(false);
+    expect(isSessionPreflightModeAllowed('smoke')).toBe(true);
+    expect(['idle', 'run', 'summarize', 'seed'].every(mode => !isSessionPreflightModeAllowed(mode))).toBe(true);
     expect(Array.from({ length: 1002 }, (_, index) => operationKind(index)).reduce((counts, kind) => {
       counts[kind]++;
       return counts;
@@ -186,6 +651,8 @@ describe('DEC-025 integrated resource fixtures', () => {
     expect(() => writeIntegratedArtifact(directory, name, { second: true })).toThrow(/exists|EEXIST/);
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ first: true });
     expect(() => writeIntegratedArtifact(directory, '../client-held-local-resources.json', {})).toThrow('Invalid integrated artifact name');
+    const preflight = writeIntegratedArtifact(directory, 'client-held-session-preflight-development-smoke-nominal-run-1.json', { preflight: true });
+    expect(JSON.parse(readFileSync(preflight, 'utf8'))).toEqual({ preflight: true });
   });
 
   it('counts duplicate/shared connections once at their authoritative endpoint with a startup-zero baseline', async () => {
