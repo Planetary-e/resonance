@@ -816,3 +816,19 @@ for both peers' traffic, durable receipt, consent and acknowledgement.
 Drive each recipient while its peer sends. Require a newly created outbound ID, matching owner receipt, exact returned content and an acknowledged owner grant. Retain one ten-second active budget and the existing discovery reservation. Join both started driver promises before releasing the offer. Server-side maintenance can continue. The ten-second limit gates success and cleanup may outlast it. Test a send that cannot complete until its peer polls.
 
 Independent review accepted the concurrent evaluator after rejection and late-completion controls. The build, 41 affected tests and two real relay controls passed. Run one six-operation nominal diagnostic using the archived traced runner and 600-second observation limit. Preserve all gates and record the interruption or final result.
+
+### Concurrent peer desktop result
+
+The six nominal publish, search and mailbox operations all passed. Their
+active latencies ranged from 0.56 to 5.75 seconds. The evaluator completed
+before the 600-second limit. Content setup waited 50.70 seconds for offered
+capacity and then reported a timeout. No content exchange attempt began.
+The final artifact gives the setup error category without the last setup
+substage, so this run cannot establish which setup call timed out or
+validate the concurrent exchange end to end.
+
+Semantic reconciliation reported 20 connections missing semantic events
+and one missing terminal lifecycle. The capture counted 106,198 packets
+with zero kernel drops. Mapping failed for 38 legs and front-read versus
+backend-write reconciliation failed. DEC-026 remains NO-GO.
+See [the diagnostic result](../handover/2026-12-04/dec026-peer-run/result.json).
