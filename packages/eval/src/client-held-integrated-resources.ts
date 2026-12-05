@@ -1402,6 +1402,35 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
   };
 }
 
+// The per-run occurrence key is destroyed at exit. Reconcile partial and setup-only
+// evidence after every owned child has stopped, while that ephemeral key is available.
+function partialSemanticSummary(runtime: RuntimeContext, workers: readonly DesktopProcess[]) {
+  const sources = [...workers.map(worker => worker.stoppedResult), ...runtime.relays.map(relay => relay.cleanupEvidence)];
+  const failuresByReason = (ledger: ReturnType<typeof reconcileIntegratedSemanticLedger>) => {
+    const reasons: Record<string, number> = {};
+    for (const { reason } of ledger.failures) reasons[String(reason)] = (reasons[String(reason)] ?? 0) + 1;
+    return { valid: ledger.valid, physicalBytes: ledger.physicalBytes, semanticBytes: ledger.semanticBytes,
+      residualBytes: ledger.transportResidualBytes, reasons };
+  };
+  const events = sources.flatMap(source => source?.semanticEvents ?? []);
+  const relay = failuresByReason(reconcileIntegratedSemanticLedger(
+    runtime.proxies.map((proxy, relayIndex) => ({ relayIndex, ...proxy.snapshot() })),
+    events.filter(event => ['desktop-client', 'relay-inbound', 'relay-outbound'].includes(event.observerRole)),
+    Buffer.from(diagnosticDigestKey!, 'base64url')));
+  const local = workers.map(worker => {
+    const source = worker.stoppedResult;
+    const connections = source?.localConnections ?? [];
+    const ledger = reconcileIntegratedSemanticLedger([{ relayIndex: worker.child.pid!, connections,
+      complete: connections.every((c: any) => c.complete), coverageMismatches: [] }],
+      (source?.semanticEvents ?? []).filter((e: any) => e.observerRole === 'desktop-local-api'));
+    return { ...failuresByReason(ledger), byteCoverage: !!source && ledger.physicalBytes === source.sample?.httpBytes };
+  });
+  const completeObservers = workers.length > 0 && sources.every(Boolean)
+    && workers.every(worker => worker.stoppedResult?.evidenceFailed === false)
+    && runtime.relays.every(relay => relay.cleanupEvidence?.semanticEvidence?.evidenceFailed === false);
+  return { completeObservers, valid: completeObservers && relay.valid && local.every(row => row.valid && row.byteCoverage), relay, local };
+}
+
 async function runLoad(profile: string) {
   if (profile !== 'nominal' && profile !== 'burst8') throw new Error('Integrated profile must be nominal or burst8');
   const concurrency = profile === 'nominal' ? 2 : 8;
@@ -1848,6 +1877,10 @@ async function runLoad(profile: string) {
         writeFileSync(nativeEdgeExport, JSON.stringify({
           schemaVersion: 1, candidate: identity(),
           nativeModuleSha256: createHash('sha256').update(readFileSync(nativeObserverPath)).digest('hex'),
+          ...(pairStartupOnly || lifetime.failure ? (() => {
+            try { return { partialSemantic: partialSemanticSummary(runtime, lifetime.workers) }; }
+            catch { return { partialSemantic: { valid: false, error: 'partial_reconciliation_failed' } }; }
+          })() : {}),
           edges: runtime.proxies.map(proxy => proxy.snapshot().connections),
           locals: lifetime.workers.map(desktop => ({
             pid: desktop.child.pid, registeredAtCreation: true, stopped: !desktop.alive(),
