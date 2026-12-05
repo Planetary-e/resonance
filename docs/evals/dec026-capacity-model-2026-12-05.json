@@ -1,0 +1,51 @@
+{
+  "sourceTraceSha256": "5520ce0d9f19a080eb2f1860290385b75cf523252b06a31f76b520c718d0fbf4",
+  "successfulTraceOperations": {
+    "offline-ack": 2,
+    "offline-ack-fetch": 3,
+    "offline-deposit": 2,
+    "offline-fetch": 2,
+    "offline-target": 3,
+    "publication-lookup": 7,
+    "publication-submit": 3
+  },
+  "successfulTraceOnly": {
+    "noPolicyObservation": {
+      "routes": 22,
+      "entryAggregate": 66,
+      "destinationAggregate": 44
+    },
+    "policyEveryAdmittedOperation": {
+      "routes": 22,
+      "entryAggregate": 86,
+      "destinationAggregate": 84
+    }
+  },
+  "unsafeRemoveAllPublicationLookupsCounterfactual": {
+    "noPolicyObservation": {
+      "routes": 15,
+      "entryAggregate": 45,
+      "destinationAggregate": 30
+    },
+    "policyEveryAdmittedOperation": {
+      "routes": 15,
+      "entryAggregate": 58,
+      "destinationAggregate": 56
+    }
+  },
+  "historicalBytesDenominatorTest": {
+    "physicalBytes": 36055286,
+    "observedGood": 4,
+    "submitted": 6,
+    "MiBPerObservedGood": 8.596250057220459,
+    "MiBPerGoodIfAllSixSucceeded": 5.730833371480306,
+    "minimumByteReductionFractionAtSixGood": 0.8255053087084097
+  },
+  "limits": [
+    "Aggregate demand is not one relay/IP bucket.",
+    "A sub-minute interval can straddle fixed windows.",
+    "Failed and untraced calls, policy proof traffic, fallback and background work are omitted.",
+    "Policy scenarios are conditional; this trace does not identify observer configuration.",
+    "No byte attribution or session savings forecast is established."
+  ]
+}
