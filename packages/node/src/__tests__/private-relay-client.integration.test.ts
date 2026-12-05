@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { afterEach, afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { rmSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
@@ -408,4 +409,24 @@ describe('personal client private transport', () => {
       rmSync(destinationDir, { recursive: true, force: true });
     }
   }, 30_000); // RSA setup, one intentional ten-second timeout, then an independent ten-second retry budget.
+});
+
+it('keeps signed request and decrypted reply observers with each real batched caller', async () => {
+  const context=new AsyncLocalStorage<string>();
+  const seen: {caller:string|undefined;request:number;response:number}[]=[];
+  setClientHeldDiagnosticObserver(event=>{
+    if(event.observerRole==='desktop-client'&&event.frameKind==='inner'&&event.innerLayer==='signed-application')
+      seen.push({caller:context.getStore(),request:event.costs.signedApplicationRequestBytes,response:event.costs.signedApplicationResponseBytes});
+  },{digestKey:new Uint8Array(32).fill(93)});
+  const client=createRelayClient({relayUrl:DESTINATION,privateEntryUrls:[ENTRY],privateTraffic:{batchWindowMs:20,jitterMs:0}});
+  try{
+    await Promise.all(['first','second'].map((caller,index)=>context.run(caller,()=>client.searchV2({
+      groupId:'public',fingerprintEpoch:'pilot-static-v1',fingerprint:new Uint8Array(64).fill(index),itemType:'need',k:5,threshold:0.9,
+    }))));
+    for(const caller of ['first','second']){
+      expect(seen.filter(row=>row.caller===caller&&row.request>0)).toHaveLength(1);
+      expect(seen.filter(row=>row.caller===caller&&row.response>0)).toHaveLength(1);
+    }
+    expect(seen).toHaveLength(4);
+  }finally{client.disconnect();}
 });

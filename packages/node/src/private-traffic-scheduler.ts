@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 /** Bounded local timing variation; this is not a multi-user mix network. */
 import { randomInt } from 'node:crypto';
 
@@ -11,6 +12,7 @@ export interface PrivateTrafficScheduleOptions {
 }
 
 interface Entry {
+  runInContext: ReturnType<typeof AsyncLocalStorage.snapshot>;
   controller: AbortController;
   start(): void;
   reject(error: Error): void;
@@ -52,10 +54,12 @@ export function createPrivateTrafficScheduler(options: PrivateTrafficScheduleOpt
   }
 
   function fail(entry: Entry, error: Error): void {
-    if (entry.done) return;
-    remove(entry);
-    entry.reject(error);
-    entry.controller.abort(error);
+    entry.runInContext(() => {
+      if (entry.done) return;
+      remove(entry);
+      entry.reject(error);
+      entry.controller.abort(error);
+    });
   }
 
   function flush(): void {
@@ -81,18 +85,23 @@ export function createPrivateTrafficScheduler(options: PrivateTrafficScheduleOpt
     schedule<T>(work: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<T> {
       if (signal?.aborted) return Promise.reject(signal.reason);
       if (all.size >= capacity) return Promise.reject(new Error('Private traffic queue is full'));
+      // A shared flush timer belongs to the first queued caller. Capture each
+      // caller separately so work and cancellation observers keep their scope.
+      const runInContext = AsyncLocalStorage.snapshot();
       return new Promise<T>((resolve, reject) => {
         const entry: Entry = {
-          controller: new AbortController(), done: false, reject,
+          controller: new AbortController(), done: false, reject, runInContext,
           start() {
-            void Promise.resolve().then(() => {
-              entry.controller.signal.throwIfAborted();
-              return work(entry.controller.signal);
-            }).then(value => {
-              if (entry.done) return;
-              remove(entry);
-              resolve(value);
-            }, error => fail(entry, error instanceof Error ? error : new Error(String(error))));
+            runInContext(() => {
+              void Promise.resolve().then(() => {
+                entry.controller.signal.throwIfAborted();
+                return work(entry.controller.signal);
+              }).then(value => {
+                if (entry.done) return;
+                remove(entry);
+                resolve(value);
+              }, error => fail(entry, error instanceof Error ? error : new Error(String(error))));
+            });
           },
         };
         all.add(entry);
