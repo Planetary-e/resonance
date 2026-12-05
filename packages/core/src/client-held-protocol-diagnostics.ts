@@ -6,12 +6,14 @@ import {
   type DiagnosticProtocolState, type DiagnosticSocketTuple,
 } from './client-held-diagnostics.js';
 
+const monotonicMicros = () => Number(process.hrtime.bigint() / 1000n);
 const micros = () => Math.floor((performance.timeOrigin + performance.now()) * 1000);
 const tuple = (s: Socket): DiagnosticSocketTuple => ({ localAddress: s.localAddress ?? '', localPort: s.localPort ?? 0,
   remoteAddress: s.remoteAddress ?? '', remotePort: s.remotePort ?? 0 });
 let sequence = 0;
 function state(source: DiagnosticProtocolState['source'], tls: boolean): DiagnosticProtocolState {
-  return { source, transport: tls ? 'tls' : 'plain', startedAtMicros: micros(), closedAtMicros: null,
+  return { source, monotonicClock: 'node-hrtime-same-host', monotonicStartedMicros: monotonicMicros(),
+    monotonicConnectedMicros: null, monotonicClosedMicros: null, transport: tls ? 'tls' : 'plain', startedAtMicros: micros(), closedAtMicros: null,
     tcpConnected: false, tlsEstablished: false, tlsAuthorized: null, httpObserved: false, upgradeObserved: false,
     webSocketEstablished: false, valid: true };
 }
@@ -27,11 +29,11 @@ export function observeClientProtocol(ws: any, assigned: (socket: Socket, socket
     if (captured) return;
     captured = socket;
     result.transport = (socket as TLSSocket).encrypted ? 'tls' : 'plain';
-    const connected = () => { result.tcpConnected = true; assigned(socket, tuple(socket)); };
+    const connected = () => { result.tcpConnected = true; result.monotonicConnectedMicros = monotonicMicros(); assigned(socket, tuple(socket)); };
     if (!socket.connecting && socket.remotePort) connected();
     else socket.once('connect', connected);
     socket.once('secureConnect', () => { result.tlsEstablished = true; result.tlsAuthorized = (socket as TLSSocket).authorized === true; });
-    socket.prependOnceListener('close', () => { result.closedAtMicros = micros(); });
+    socket.prependOnceListener('close', () => { result.closedAtMicros = micros(); result.monotonicClosedMicros = monotonicMicros(); });
   };
   request?.once('socket', capture);
   if (request?.socket) capture(request.socket);
@@ -52,10 +54,10 @@ export function observeServerProtocol(server: HttpServer, tls: boolean, observer
   if (!observer) return { upgraded() {} };
   server.on('connection', (socket: Socket) => {
     const record = { state: state('relay-http-server', tls), socket, tuple: tuple(socket), id: `relay-protocol-${process.pid}-${++sequence}` };
-    record.state.tcpConnected = true;
+    record.state.tcpConnected = true; record.state.monotonicConnectedMicros = monotonicMicros();
     records.set(socket, record);
     socket.once('close', () => {
-      record.state.closedAtMicros = micros();
+      record.state.closedAtMicros = micros(); record.state.monotonicClosedMicros = monotonicMicros();
       record.state.valid &&= identityValid;
       // Accepted WebSockets retain their ordinary DATA/lifecycle oracle. Never replace missing DATA with this record.
       if (record.state.webSocketEstablished) return;
@@ -94,13 +96,15 @@ export function observeServerProtocol(server: HttpServer, tls: boolean, observer
 }
 
 /** Only protocol classification; callers must separately prove unique tuple/time joins at both endpoints. */
-export function classifyPreUpgrade(client: DiagnosticProtocolState, relay: DiagnosticProtocolState): 'tls-before-http' | 'http-before-websocket' | undefined {
+export function classifyPreUpgrade(client: DiagnosticProtocolState, relay: DiagnosticProtocolState): 'tls-before-http' | 'tls-established-before-http' | 'http-before-websocket' | undefined {
   if (!client.valid || !relay.valid || client.source !== 'client-http-request' || relay.source !== 'relay-http-server'
     || client.transport !== 'tls' || relay.transport !== 'tls' || !client.tcpConnected || !relay.tcpConnected
     || client.closedAtMicros === null || relay.closedAtMicros === null
-    || client.webSocketEstablished || relay.webSocketEstablished || client.upgradeObserved) return;
+    || client.webSocketEstablished || relay.webSocketEstablished || client.upgradeObserved
+    || client.httpObserved && !relay.httpObserved) return;
   return !client.tlsEstablished && !relay.tlsEstablished && !client.httpObserved && !relay.httpObserved
-    ? 'tls-before-http' : client.tlsEstablished && client.tlsAuthorized === true && relay.tlsEstablished ? 'http-before-websocket' : undefined;
+    ? 'tls-before-http' : client.tlsEstablished && client.tlsAuthorized === true && relay.tlsEstablished
+      ? client.httpObserved || relay.httpObserved ? 'http-before-websocket' : 'tls-established-before-http' : undefined;
 }
 
 /** Endpoint-local selector. The caller supplies an independently measured same-clock close bracket.

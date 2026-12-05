@@ -2,6 +2,7 @@ import type { Socket } from 'node:net';
 import type { WebSocket } from 'ws';
 import {
   clientHeldDiagnosticDigestKey,
+  observeClientProtocol,
   prepareDiagnosticWire,
   diagnosticDestinationDigest,
   diagnosticDigest,
@@ -37,6 +38,7 @@ export function observeRelaySocket(
   let upgradeBytes: number | null = null;
   let openBytes: number | null = null;
   const wire = prepareDiagnosticWire(socket, digestKey);
+  const protocol = outbound ? observeClientProtocol(socket, (connection, observedTuple) => { activeSocket = connection; tuple = observedTuple; }) : undefined;
   let sequence = 0;
   socket.once('upgrade', response => {
     activeSocket = response.socket;
@@ -115,9 +117,10 @@ export function observeRelaySocket(
     raw(diagnosticBytes(data), outbound ? 'client_to_relay' : 'relay_to_client');
     return send(data as any, ...args as []);
   };
-  socket.once('close', code => {
+  const closed = (code: number) => {
     const state = socket as unknown as { _closeFrameSent?: boolean; _closeFrameReceived?: boolean };
     const lifecycle = {
+      protocol: protocol?.(),
       byteBoundary: (activeSocket as Socket & { encrypted?: boolean })?.encrypted ? 'tls-plaintext-stream' as const : 'socket-stream' as const,
       upgradeBytes,
       openBytes,
@@ -157,6 +160,12 @@ export function observeRelaySocket(
     } finally {
       recordDiagnosticObserverOverhead((performance.now() - started) * 1000);
     }
+  };
+  socket.once('close', code => {
+    queueMicrotask(() => {
+      if (activeSocket && protocol?.().monotonicClosedMicros === null) activeSocket.once('close', () => closed(code));
+      else closed(code);
+    });
   });
   return {
     observerId,

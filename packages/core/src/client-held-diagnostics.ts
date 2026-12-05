@@ -56,6 +56,10 @@ export type DiagnosticFrameKind = 'raw' | 'inner' | 'terminal' | 'lifecycle';
 
 export interface DiagnosticProtocolState {
   source: 'client-http-request' | 'relay-http-server';
+  monotonicClock: 'node-hrtime-same-host';
+  monotonicStartedMicros: number;
+  monotonicConnectedMicros: number | null;
+  monotonicClosedMicros: number | null;
   transport: 'tls' | 'plain';
   startedAtMicros: number;
   closedAtMicros: number | null;

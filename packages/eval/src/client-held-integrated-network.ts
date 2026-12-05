@@ -1,6 +1,6 @@
 import { loadNativeSocketSampler, observeSocketDisposition, type NativeSocketSampler, type SocketDisposition } from './native-socket-disposition.js';
 import { createServer, Socket, type Server } from 'node:net';
-import { clientHeldDiagnosticDigestKey, occurrenceDigest, emptyOccurrences, type ClientHeldSemanticEvent, type DiagnosticSocketTuple } from '@resonance/core';
+import { clientHeldDiagnosticDigestKey, classifyPreUpgrade, occurrenceDigest, emptyOccurrences, type ClientHeldSemanticEvent, type DiagnosticSocketTuple } from '@resonance/core';
 
 export interface IntegratedEdgeConnection {
   connectionId: number;
@@ -11,6 +11,9 @@ export interface IntegratedEdgeConnection {
   authoritativeBytes: number;
   backendConnected: boolean;
   complete: boolean;
+  protocolLifetimes?: { clock: 'node-hrtime-same-host';
+    front: { connectedMicros: number; closedMicros: number | null };
+    back: { connectedMicros: number | null; closedMicros: number | null } };
   nativeDisposition?: { front: SocketDisposition; back: SocketDisposition };
   backendBytesRead?: number;
   backendBytesWritten?: number;
@@ -92,6 +95,17 @@ export function reconcileIntegratedSemanticLedger(
     }
   }
 
+  // Bind pre-upgrade observers from their independently captured socket lifetimes.
+  // Wall-clock emission after close cannot identify a reused tuple.
+  const protocolBindings = new Map<string, Array<{ edge: IntegratedSemanticEdge; connection: IntegratedEdgeConnection }>>();
+  for (const event of events) {
+    if (event.frameKind !== 'lifecycle' || !event.transportLifecycle?.protocol
+      || event.transportLifecycle.protocol.webSocketEstablished) continue;
+    const candidates = (byTuple.get(diagnosticTupleKey(event.socket)) ?? []).filter(({ connection }) => endpointProtocolMatches(event, connection));
+    const previous = protocolBindings.get(event.observerId);
+    // Duplicate lifecycle observers must never turn an ambiguous selection into a unique one.
+    protocolBindings.set(event.observerId, previous ? [...previous, ...candidates] : candidates);
+  }
   const matched = new Map<string, ClientHeldSemanticEvent[]>();
   const eventIds = new Set<string>();
   const observerSequences = new Map<string, number[]>();
@@ -139,7 +153,9 @@ export function reconcileIntegratedSemanticLedger(
       const entries = matched.get(established.connection)!;
       entries.push(event); eventConnections.set(event, established.connection); continue;
     }
-    const candidates = (byTuple.get(diagnosticTupleKey(event.socket)) ?? []).filter(({ connection }) => (
+    const bound = protocolBindings.get(event.observerId);
+    const candidates = bound !== undefined ? bound.filter(({ connection }) => protocolTupleSide(event, connection) !== undefined)
+      : (byTuple.get(diagnosticTupleKey(event.socket)) ?? []).filter(({ connection }) => (
       event.observedAtMicros >= connection.observedAtMicros
       && (connection.closedAtMicros === null || event.observedAtMicros <= connection.closedAtMicros)
     ));
@@ -167,6 +183,33 @@ export function reconcileIntegratedSemanticLedger(
       failures.push({ reason: 'observer_sequence_gap', observerId });
     }
   }
+  const preUpgradeConnections = new Map<string, string>();
+  const preUpgradeObservers = new Set<string>();
+  for (const [connectionKey, connectionEvents] of matched) {
+    const lifecycles = connectionEvents.filter(event => event.frameKind === 'lifecycle');
+    const clients = lifecycles.filter(event => event.transportLifecycle?.protocol?.source === 'client-http-request'
+      && ['desktop-client', 'relay-outbound'].includes(event.observerRole));
+    const relays = lifecycles.filter(event => event.transportLifecycle?.protocol?.source === 'relay-http-server'
+      && event.observerRole === 'relay-inbound');
+    if (clients.length !== 1 || relays.length !== 1 || lifecycles.length !== 2) continue;
+    const pair = [clients[0], relays[0]];
+    if (pair.some(event => !endpointProtocolMatches(event, physical.get(connectionKey)!.connection))) continue;
+    if (connectionEvents.some(event => event.frameKind === 'raw' || event.frameKind === 'inner'
+      || event.frameBytes !== 0 || Object.values(event.costs).some(value => value !== 0)
+      || event.frameKind === 'terminal' && !['unknown', 'error', 'cancelled', 'rejected'].includes(event.outcome))) continue;
+    if (pair.some(event => {
+      const transport = event.transportLifecycle!;
+      if (transport.frames !== 0 || transport.upgradeBytes !== null || transport.openBytes !== null) return true;
+      const wire = transport.wire;
+      if (event === clients[0] && !wire) return true;
+      return wire !== undefined && (wire.valid !== false || [wire.sent, wire.received].some(side =>
+        side.messages !== 0 || side.payloadBytes !== 0 || side.controls !== 0 || side.digest !== ''));
+    })) continue;
+    const classification = classifyPreUpgrade(clients[0].transportLifecycle!.protocol!, relays[0].transportLifecycle!.protocol!);
+    if (!classification) continue;
+    preUpgradeConnections.set(connectionKey, classification);
+    for (const event of pair) preUpgradeObservers.add(event.observerId);
+  }
   for (const observerId of observerSequences.keys()) {
     const lifecycle = lifecycleEvents.get(observerId);
     if (!lifecycle) {
@@ -187,7 +230,7 @@ export function reconcileIntegratedSemanticLedger(
     if (transport.frames !== (observerRawCounts.get(observerId) ?? 0)) {
       failures.push({ reason: 'transport_occurrence_mismatch', observerId });
     }
-    if (lifecycle.observerRole !== 'desktop-local-api' && lifecycle.observerRole !== 'issuer') {
+    if (lifecycle.observerRole !== 'desktop-local-api' && lifecycle.observerRole !== 'issuer' && !preUpgradeObservers.has(observerId)) {
       const wire = transport.wire;
       if (!wire?.valid) failures.push({ reason: 'missing_or_incomplete_wire_oracle', observerId });
       else if (!digestKey) failures.push({ reason: 'missing_occurrence_digest_key', observerId });
@@ -252,7 +295,7 @@ export function reconcileIntegratedSemanticLedger(
         && lifecycle.closedBytes < lifecycle.backendConnectedBytes) {
       failures.push({ reason: 'lifecycle_byte_mismatch', connection: key });
     }
-    if (connection.authoritativeBytes > 0 && rawEvents.length === 0) {
+    if (connection.authoritativeBytes > 0 && rawEvents.length === 0 && !preUpgradeConnections.has(key)) {
       failures.push({ reason: 'missing_semantic_events', connection: key });
     }
     const directions = new Map<string, ClientHeldSemanticEvent[]>();
@@ -310,6 +353,7 @@ export function reconcileIntegratedSemanticLedger(
       semanticBytes: attributed,
       transportResidualBytes: isNonnegativeSafeInteger(residual) ? residual : null,
       events: eventsForConnection.length,
+      preUpgradeTransport: preUpgradeConnections.get(key) ?? null,
       lifecycle: { ...lifecycle },
     });
   }
@@ -334,6 +378,37 @@ export function reconcileIntegratedSemanticLedger(
     failures,
     connections,
   };
+}
+
+
+function protocolTupleSide(event: ClientHeldSemanticEvent, connection: IntegratedEdgeConnection): 'front' | 'back' | undefined {
+  const expected = event.observerRole === 'relay-inbound' ? connection.relayTuple
+    : event.observerRole === 'desktop-client' || event.observerRole === 'relay-outbound' ? connection.clientTuple : null;
+  if (!expected || !connection.relayTuple || diagnosticTupleKey(connection.clientTuple) === diagnosticTupleKey(connection.relayTuple)) return;
+  const actual = event.socket;
+  if (actual.localAddress !== expected.remoteAddress || actual.localPort !== expected.remotePort
+    || actual.remoteAddress !== expected.localAddress || actual.remotePort !== expected.localPort) return;
+  return event.observerRole === 'relay-inbound' ? 'back' : 'front';
+}
+
+function endpointProtocolMatches(event: ClientHeldSemanticEvent, connection: IntegratedEdgeConnection): boolean {
+  const protocol = event.transportLifecycle?.protocol, lifetimes = connection.protocolLifetimes;
+  const side = protocolTupleSide(event, connection);
+  if (!side || !protocol?.valid || !connection.complete || !connection.backendConnected
+    || lifetimes?.clock !== 'node-hrtime-same-host' || protocol.monotonicClock !== lifetimes.clock) return false;
+  if (side === 'front' && protocol.source !== 'client-http-request' || side === 'back' && protocol.source !== 'relay-http-server') return false;
+  const { monotonicStartedMicros: started, monotonicConnectedMicros: connected, monotonicClosedMicros: closed } = protocol;
+  if (!isNonnegativeSafeInteger(started) || !isNonnegativeSafeInteger(connected) || !isNonnegativeSafeInteger(closed)
+    || started > connected || connected > closed) return false;
+  for (const life of [lifetimes.front, lifetimes.back]) {
+    if (!isNonnegativeSafeInteger(life.connectedMicros) || !isNonnegativeSafeInteger(life.closedMicros)
+      || life.connectedMicros > life.closedMicros) return false;
+  }
+  if (lifetimes.front.connectedMicros > lifetimes.back.connectedMicros!) return false;
+  // Both independent actual socket lifetimes must overlap. No inferred connection attempt,
+  // wall-clock tolerance or arbitrary post-close grace period can establish this match.
+  const lifetime = lifetimes[side];
+  return connected <= lifetime.closedMicros! && closed >= lifetime.connectedMicros!;
 }
 
 function diagnosticTupleKey(tuple: DiagnosticSocketTuple): string {
@@ -450,7 +525,9 @@ export class IntegratedEdgeProxy {
   }
 
   snapshot() {
-    const connections = [...this.connections.values()].map(({ record }) => ({ ...record }));
+    const connections = [...this.connections.values()].map(({ record }) => ({ ...record,
+      ...(record.protocolLifetimes ? { protocolLifetimes: { clock: record.protocolLifetimes.clock,
+        front: { ...record.protocolLifetimes.front }, back: { ...record.protocolLifetimes.back } } } : {}) }));
     const incomplete = connections.filter(connection => !connection.complete);
     return {
       baselineBytes: this.baselineBytes,
@@ -501,6 +578,8 @@ export class IntegratedEdgeProxy {
     const connectionId = ++this.nextConnectionId;
     const record: IntegratedEdgeConnection = {
       connectionId,
+      protocolLifetimes: { clock: 'node-hrtime-same-host', front: { connectedMicros: Number(process.hrtime.bigint() / 1000n), closedMicros: null },
+        back: { connectedMicros: null, closedMicros: null } },
       observedAtMicros: Math.floor((performance.timeOrigin + performance.now()) * 1000),
       closedAtMicros: null,
       clientBytesRead: 0,
@@ -521,6 +600,7 @@ export class IntegratedEdgeProxy {
     this.connections.set(connectionId, { front, back, record, native });
     back.once('connect', () => {
       if (this.sampler) record.backendConnectedAtMicros = Math.floor((performance.timeOrigin + performance.now()) * 1000);
+      record.protocolLifetimes!.back.connectedMicros = Number(process.hrtime.bigint() / 1000n);
       record.backendConnected = true;
       record.relayTuple = socketTuple(back);
       record.lifecycle.backendConnectedBytes = front.bytesRead + front.bytesWritten;
@@ -529,8 +609,8 @@ export class IntegratedEdgeProxy {
     back.on('error', () => front.destroy());
     front.pipe(back).pipe(front);
     const close = () => this.finish(connectionId);
-    front.once('close', close);
-    back.once('close', close);
+    front.once('close', () => { record.protocolLifetimes!.front.closedMicros = Number(process.hrtime.bigint() / 1000n); close(); });
+    back.once('close', () => { record.protocolLifetimes!.back.closedMicros = Number(process.hrtime.bigint() / 1000n); close(); });
   }
 
   private finish(connectionId: number): void {
