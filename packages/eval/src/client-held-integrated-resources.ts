@@ -47,6 +47,7 @@ import {
 } from './client-held-retry-capacity.js';
 import { IntegratedInterruptionEvidence, installInterruptionCheckpoint } from './client-held-interruption-evidence.js';
 import { IntegratedEvidenceAttributionError, IntegratedEvidenceJournal, EVIDENCE_CLOCK, evidenceMicros, integratedSearchScope, publicationEvidence, searchEvidence, exactSearchRequestId, mailboxEvidence, type IntegratedEvidenceWindow } from './client-held-integrated-evidence.js';
+import { IntegratedIssuanceQueue } from './client-held-integrated-issuance.js';
 import { IntegratedDiscoveryScheduler, scheduleIntegratedOffer } from './client-held-integrated-scheduler.js';
 import { IntegratedEdgeProxy, measureIntegratedFrontendDemand, reconcileIntegratedSemanticLedger, summarizeIntegratedNetwork } from './client-held-integrated-network.js';
 import { RuntimeTelemetry, memorySample } from './client-held-runtime-telemetry.js';
@@ -375,24 +376,16 @@ class Issuer {
     return result;
   }
 
-  async tokens(count: number, signal?: AbortSignal): Promise<string[]> {
-    const tokens: string[] = [];
-    for (let offset = 0; offset < count; offset += 8) {
+  private readonly issuance = new IntegratedIssuanceQueue();
+
+  tokens(count: number, signal?: AbortSignal): Promise<string[]> {
+    return this.issuance.issue(count, async () => {
+      const blinded = await createBlindAdmissionRequestV2(this.scope, this.rsa.publicKey);
       signal?.throwIfAborted();
-      const batch = Array.from({ length: Math.min(8, count - offset) }, async () => {
-        const blinded = await createBlindAdmissionRequestV2(this.scope, this.rsa.publicKey);
-        signal?.throwIfAborted();
-        const issued = await issueBlindAdmissionRequestV2(this.issuer, blinded.request);
-        signal?.throwIfAborted();
-        return blinded.finalize(issued);
-      });
-      const settled = await Promise.allSettled(batch);
+      const issued = await issueBlindAdmissionRequestV2(this.issuer, blinded.request);
       signal?.throwIfAborted();
-      const failed = settled.find(value => value.status === 'rejected');
-      if (failed) throw (failed as PromiseRejectedResult).reason;
-      tokens.push(...settled.map(value => (value as PromiseFulfilledResult<string>).value));
-    }
-    return tokens;
+      return blinded.finalize(issued);
+    }, signal);
   }
 }
 
