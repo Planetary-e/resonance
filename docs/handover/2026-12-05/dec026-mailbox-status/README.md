@@ -29,3 +29,17 @@ The trace recorded 106 runtime scopes and 268 tasks. Three requester sockets sen
 The new delayed-sender control reproduces a separate cause of indefinite pending delivery. The receiver committed a request, signed an ACK, sent it to one replica and restarted. Four replicas could still return that same deposit. At a later time the receiver signed a fresh ACK for the same generation. The first replica already held the earlier signature, and another replica accepted the later one. The sender correctly rejected the conflicting bytes and stayed queued.
 
 The fixed receiver keeps the exact delivered signature in the local encrypted inbox for replay. It first tries a replica that returned the deposit in this pass and preserves historical sources for failover. The same test drained five independent stores with five identical ACK submissions and one durable inbox record. The sender acknowledged the request after restart. The root build and 64 affected runtime/store tests passed, including genuine conflicting-ACK rejection. Legacy snapshots remain readable. Previously lost signatures and already conflicting historical replicas cannot be reconstructed from the old local record.
+
+## Frozen desktop controls
+
+Each run rebuilt tracked sources from the stated commit and ran the same two-desktop test with the test CA. The duration includes the test runner. Each desktop selected one destination. The separate integrated smoke uses five replicas. Observer completeness concerns the diagnostic events exported by this fixture. Physical packet reconciliation and the qualification denominator belong to the separate smoke.
+
+| Source | Explicit controls | Installed ws | Result | Diagnostic observations |
+| --- | --- | --- | --- | --- |
+| a7a11f9 | Both off | 8.21.3 | Passed in 176.94 s | 3,752 records, two observer errors, zero missing or duplicate lifecycles and zero occurrence mismatches. [Trace](vertical-a7a11f9.json) |
+| 07596b5 | Publication contact reuse | 8.21.3 | Passed in 178.03 s | 3,746 records, zero observer errors or lifecycle mismatches. Nine successful calls sent application DATA after omitting both discovery phases. One destination refused discovery. The installed dependency differed from the 8.23.1 lock. [Trace](contacts-07596b5.json) |
+| 8c9b6f8 | Publication contact reuse and content handoff | 8.23.1 | Passed in 175.29 s | 3,566 records, zero observer errors, missing or duplicate lifecycles, occurrence mismatches or observed destination gate refusals. Three pending sockets drained. [Trace](composed-8c9b6f8.json) · [Installed dependency hashes](composed-8c9b6f8-source.json) |
+
+At 8c9b6f8 the two consecutive requester sends succeeded in 941 and 894 ms. The owner sent the grant response in 879 ms. Of two handoff attempts, the owner reported delivery with an independently acknowledged message and the requester reported an error. The signed ACK replay, native close observer and durable-receipt visibility have distinct controls. No content response, operation or ACK increases the frozen good-operation denominator.
+
+To repeat the last row, install the locked dependencies in a clean checkout, build, and set both `RESONANCE_TEST_PUBLICATION_CONTACT_REUSE=1` and `RESONANCE_TEST_CONTENT_HANDOFF=1` alongside the tracing variables above. Check the installed dependency using `node -p "require('ws/package.json').version"`. The earlier exploratory run that restarted some processes against a newer build is excluded from this table.

@@ -556,3 +556,7 @@ Three isolated worktrees compared successor-poll timing, exact sender replay and
 ## 2026-12-05T14:59:24Z — DEC-026 mailbox and restart diagnosis
 
 The killed-sender recovery control passed. A separate lifecycle progressed through lease renewal, pause and withdrawal, then encountered a 49.8-second cooldown before the final 45-second recovery assertion. Targeted replica repairs and complete-page scans are on the evidence branch. The [three desktop traces](../docs/handover/2026-12-05/dec026-mailbox-status/README.md) identify their respective source revisions and limitations. The six-operation forecast remains open.
+
+## 2026-12-05T15:23:32Z — Frozen desktop with both controls
+
+Both requester content sends and the grant response succeeded. The two-desktop lifecycle passed with verified ws 8.23.1, with zero missing or duplicate socket lifecycles. One optional handoff reported an error. The five-replica workload, physical reconciliation and resource forecast remain open. [Desktop traces](../docs/handover/2026-12-05/dec026-mailbox-status/README.md) · [Transport memory](../docs/handover/2026-12-05/dec026-memory/README.md)

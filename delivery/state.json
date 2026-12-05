@@ -12,12 +12,12 @@
   "worktree": {
     "path": "/Users/marcos/Documents/Codex/2026-09-15/i-x20/resonance-v04",
     "branch": "feature/client-held-resource-qualification",
-    "head": "46004a9",
+    "head": "8c9b6f8",
     "dirty_tree_preserved": true,
     "session_only_installation": true
   },
   "current_feature_id": "FEAT-001",
-  "next_action": "DEC-026 remains NO-GO. Check the corrected desktop trace, bounded handoff and independent transport reconciliation before the next six-operation preflight. Recompute the full forecast with measured five-replica costs. See docs/handover/2026-12-05/dec026-mailbox-status/README.md.",
+  "next_action": "DEC-026 remains NO-GO. The frozen two-desktop control passed with both opt-ins. Independently validate the Linux native observer, run the separately named six-operation measurement, and price the resident-publication scans in the frozen mix. See docs/handover/2026-12-05/dec026-mailbox-status/README.md.",
   "pending_decision_ids": [],
   "approvals": {
     "product_scope": "approved",
@@ -29,6 +29,6 @@
   "session": {
     "id": "kimi-resonance-v04-20261025T190412Z",
     "started_at": "2026-10-25T19:04:12Z",
-    "updated_at": "2026-12-05T14:59:24Z"
+    "updated_at": "2026-12-05T15:23:32Z"
   }
 }
