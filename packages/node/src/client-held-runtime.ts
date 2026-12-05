@@ -1267,7 +1267,7 @@ export class ClientHeldRuntime {
       }
       for (const bytes of [...deposits.keys()].sort()) {
         const sources = deposits.get(bytes)!;
-        const [received] = this.offlineStore().receiveMany([bytes], now, { [bytes]: sources });
+        const received = this.offlineStore().receive(bytes, now, sources);
         observedAckSources.set(received.ackBytes, sources);
       }
       deposits.clear();

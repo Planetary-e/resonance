@@ -623,6 +623,17 @@ describe('recipient dedup and generation drain', () => {
 });
 
 describe('closed clients and immutable expiry', () => {
+  it('drops delivered recipient signatures at expiry during maintenance without reopening the store', () => {
+    const env = fixture();
+    const created = create(env);
+    const received = env.recipient.receive(created.depositBytes, NOW + 1);
+    env.recipient.markAcknowledged(received.ackBytes);
+    expect(env.recipient.listInbox()[0].deliveredAcks).toEqual([received.ackBytes]);
+    env.setNow(NOW + DAY);
+    expect(env.recipient.pendingAcks()).toEqual([]);
+    expect(env.recipient.listInbox()[0].deliveredAcks).toEqual([]);
+  });
+
   it('performs no work after close and refuses new sends at request expiry', () => {
     vi.useFakeTimers();
     const env = fixture();

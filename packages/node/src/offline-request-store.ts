@@ -175,6 +175,7 @@ export class OfflineRequestStore {
   private readonly snapshot: Snapshot;
   private readonly now: () => number;
   private closed = false;
+  private nextDeliveredAckExpiry = Infinity;
 
   private constructor(snapshot: Snapshot, now: () => number) {
     this.snapshot = snapshot;
@@ -504,18 +505,10 @@ export class OfflineRequestStore {
     sources?: Readonly<Record<string, OfflineRequestDestinationV1 | readonly OfflineRequestDestinationV1[]>>,
   ): OfflineRequestReceiveResultV1[] {
     this.ensureOpen();
-    return Array.from(new Set(raw)).sort().map(bytes => {
-      const source = sources?.[bytes];
-      const candidates: readonly (OfflineRequestDestinationV1 | undefined)[] = Array.isArray(source)
-        ? source.length ? source : [undefined]
-        : [source as OfflineRequestDestinationV1 | undefined];
-      let result: OfflineRequestReceiveResultV1 | undefined;
-      for (const candidate of candidates) result = this.receive(bytes, now, candidate);
-      return result!;
-    });
+    return Array.from(new Set(raw)).sort().map(bytes => this.receive(bytes, now, sources?.[bytes]));
   }
 
-  receive(raw: string, now: number, source?: OfflineRequestDestinationV1): OfflineRequestReceiveResultV1 {
+  receive(raw: string, now: number, sources?: OfflineRequestDestinationV1 | readonly OfflineRequestDestinationV1[]): OfflineRequestReceiveResultV1 {
     this.ensureOpen();
     const deposit = parseOfflineDiscoveryDepositV1(raw);
     const state = this.snapshot.read();
@@ -531,17 +524,18 @@ export class OfflineRequestStore {
     if (now >= request.expiresAt || request.generationId !== retained.generationId
       || request.publicationId !== index.publicationId
       || request.clientLeaseId !== index.clientLeaseId) throw new Error('Expired or mismatched offline request');
-    const verifiedSource = source ? normalizeDestinations([source])[0] : undefined;
+    const candidates: readonly OfflineRequestDestinationV1[] = !sources ? [] : 'relayId' in sources ? [sources] : sources;
     const ackId = createOfflineDiscoveryAckIdV1(request);
     const existingAck = state.pendingAcks.find(bytes => parseOfflineDiscoveryAckV1(bytes).ackId === ackId);
     const existing = state.inbox.find(item => item.clientLeaseId === request.clientLeaseId
       && item.requestId === request.requestId);
     const duplicate = existing !== undefined;
     const sourceRelays = [...(existing?.sourceRelays ?? [])];
-    if (verifiedSource && !sourceRelays.some(item => item.relayId === verifiedSource.relayId
-      && item.relayUrl === verifiedSource.relayUrl)) {
+    for (const candidate of candidates) {
+      const [source] = normalizeDestinations([candidate]);
+      if (sourceRelays.some(item => item.relayId === source.relayId && item.relayUrl === source.relayUrl)) continue;
       if (sourceRelays.length >= 5) throw new Error('Offline request source capacity reached');
-      sourceRelays.push(verifiedSource);
+      sourceRelays.push(source);
     }
     if (!duplicate) {
       const committed: OfflineInboxStateV1 = {
@@ -570,6 +564,8 @@ export class OfflineRequestStore {
 
   pendingAcks(): string[] {
     this.ensureOpen();
+    const now = this.now();
+    if (now >= this.nextDeliveredAckExpiry) this.expire(now);
     return [...this.snapshot.read().pendingAcks];
   }
 
@@ -611,10 +607,12 @@ export class OfflineRequestStore {
     const ack = parseOfflineDiscoveryAckV1(ackBytes);
     const state = this.snapshot.read();
     if (!state.pendingAcks.includes(ackBytes)) throw new Error('Unknown pending ACK');
+    this.nextDeliveredAckExpiry = Math.min(this.nextDeliveredAckExpiry, ack.requestExpiresAt);
     this.snapshot.write({
       ...state,
       inbox: state.inbox.map(item => {
-        if (item.requestId !== ack.requestId || item.clientLeaseId !== ack.clientLeaseId) return item;
+        if (item.requestId !== ack.requestId || item.clientLeaseId !== ack.clientLeaseId
+          || state.withdrawnLeases.includes(item.clientLeaseId) || ack.requestExpiresAt <= this.now()) return item;
         const delivered = item.deliveredAcks ?? [];
         return delivered.includes(ackBytes) ? item : { ...item, deliveredAcks: [...delivered, ackBytes] };
       }),
@@ -666,11 +664,19 @@ export class OfflineRequestStore {
 
   private expire(now: number): void {
     const state = this.snapshot.read();
+    let nextExpiry = Infinity;
+    const inbox = state.inbox.map(item => {
+      if (!item.deliveredAcks?.length) return item;
+      const deliveredAcks = item.deliveredAcks.filter(bytes => {
+        const expires = parseOfflineDiscoveryAckV1(bytes).requestExpiresAt;
+        if (expires <= now) return false;
+        nextExpiry = Math.min(nextExpiry, expires);
+        return true;
+      });
+      return { ...item, deliveredAcks };
+    });
     this.snapshot.write({
-      ...state,
-      inbox: state.inbox.map(item => item.deliveredAcks
-        ? { ...item, deliveredAcks: item.deliveredAcks.filter(bytes => parseOfflineDiscoveryAckV1(bytes).requestExpiresAt > now) }
-        : item),
+      ...state, inbox,
       outbox: state.outbox.map(entry => {
         const latest = entry.generations.at(-1)!;
         const deposit = parseOfflineDiscoveryDepositV1(latest.depositBytes);
@@ -679,6 +685,7 @@ export class OfflineRequestStore {
           : entry;
       }),
     });
+    this.nextDeliveredAckExpiry = nextExpiry;
   }
 
   private ensureOpen(): void {
