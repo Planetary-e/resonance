@@ -1883,6 +1883,7 @@ function finishClientHeldRun(s: Session, run: Promise<Pick<ClientHeldRunReport, 
 export async function refreshClientHeldPublicationBindings(s: Session, fallbackUrls: readonly string[], signal?: AbortSignal): Promise<void> {
   const lifetime = signal ? AbortSignal.any([signal, s.clientHeldMaintenance.controller.signal]) : s.clientHeldMaintenance.controller.signal;
   lifetime.throwIfAborted();
+  if (s.clientHeldRuntime.listPublications().length === 0) return;
   const destinations = await refreshClientHeldDestinations(s, fallbackUrls, lifetime);
   lifetime.throwIfAborted();
   if (destinations.length && s.clientHeldRuntime.listPublications().some(publication => (

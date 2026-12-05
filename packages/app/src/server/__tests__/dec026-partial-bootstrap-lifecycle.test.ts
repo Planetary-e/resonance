@@ -62,12 +62,12 @@ it('propagates a recovered fifth route to an existing binding once and leaves he
  expect(rebind).toHaveBeenCalledTimes(1);expect(f.discover).toHaveBeenCalledTimes(1);
 });
 
-it('does not rebind an empty runtime on each mailbox maintenance request',async()=>{
+it('does not discover or rebind an empty runtime on mailbox maintenance',async()=>{
  const {refreshClientHeldPublicationBindings}=await import('../session.js');
  const f=fixture(async()=> 'fresh-fifth');const rebind=vi.fn();
  f.s.clientHeldRuntime={listPublications:()=>[],rebind} as unknown as S['clientHeldRuntime'];
  await refreshClientHeldPublicationBindings(f.s,[]);await refreshClientHeldPublicationBindings(f.s,[]);
- expect(rebind).not.toHaveBeenCalled();expect(f.discover).toHaveBeenCalledTimes(1);
+ expect(rebind).not.toHaveBeenCalled();expect(f.discover).not.toHaveBeenCalled();
 });
 
 it('owner cancellation fences maintenance after a pending binding change',async()=>{
