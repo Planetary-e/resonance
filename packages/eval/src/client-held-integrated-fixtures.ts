@@ -177,6 +177,21 @@ export function operationKind(sequence: number): IntegratedOperationKind {
   return (['publish', 'search', 'mailbox'] as const)[sequence % 3];
 }
 
+/** The intentional exact replay is recorded after the six offers and graded separately. */
+export function sixBoundedOffersGood(records: readonly IntegratedOperationRecord[]): boolean {
+  const offers = records.filter(record => record.outcome !== 'retry');
+  const retries = records.filter(record => record.outcome === 'retry');
+  if (offers.length !== 6 || new Set(offers.map(record => record.sequence)).size !== 6) return false;
+  if (!offers.every(record => Number.isInteger(record.sequence) && record.sequence >= 0 && record.sequence < 6
+    && record.worker === record.sequence % 2 && record.kind === operationKind(record.sequence)
+    && record.outcome === 'good')) return false;
+  const pairByWorker = [0, 1].map(worker => new Set(offers.filter(row => row.worker === worker).map(row => row.pair)));
+  if (pairByWorker.some(pairs => pairs.size !== 1) || new Set(offers.map(row => row.pair)).size !== 2) return false;
+  return retries.length <= 1 && retries.every(retry => retry.sequence === 6 && retry.kind === 'publish'
+    && !!retry.publicationId && offers.some(original => original.kind === 'publish'
+      && original.worker === retry.worker && original.pair === retry.pair && original.publicationId === retry.publicationId));
+}
+
 export function digest(value: string | Uint8Array): string {
   return createHash('sha256').update(value).digest('base64url');
 }

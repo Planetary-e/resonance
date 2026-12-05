@@ -80,6 +80,7 @@ import {
   isSessionPreflightModeAllowed,
   latencySummary,
   operationKind,
+  sixBoundedOffersGood,
   runVariation,
   summarizeIntegratedOperations,
   transportErrorClass,
@@ -1722,9 +1723,7 @@ async function runLoad(profile: string) {
       ...(boundedSix ? {
         fixedPairsPass: measurement.nextPair === 2 && lifetime.workers.length === 4
           && measurement.warmups.length === 4 && measurement.warmups.every(row => row.ready),
-        sixGoodOffersPass: operations.length === 6 && new Set(operations.map(row => row.sequence)).size === 6
-          && operations.every(row => row.sequence >= 0 && row.sequence < 6 && row.worker === row.sequence % 2
-            && row.kind === operationKind(row.sequence) && row.outcome === 'good'),
+        sixGoodOffersPass: sixBoundedOffersGood(operations),
       } : {}),
       operationShapePass: operationSummary.submitted === operationCount
         && (!qualification || isIntegratedQualificationShape(publicationCount, operationCount)),
@@ -1763,7 +1762,7 @@ async function runLoad(profile: string) {
         balance: 'publish/search/mailbox assigned round-robin 334/334/334 at the frozen 1002 shape',
         concurrency,
         maximumLogicalOperationsPerDesktopPair: measurement.pairLimit,
-        walletFunding: [...measurement.stoppedPairs, ...measurement.pairs].map(pair => ({
+        walletFunding: measurement.stoppedPairs.map(pair => ({
           pair: pair.index, requester: pair.requester.walletInventory?.summary(), owner: pair.owner.walletInventory?.summary(),
         })),
         runtime: 'actual forked app server/start.ts with RESONANCE_CLIENT_HELD unset and default-on ClientHeldRuntime',
