@@ -1,0 +1,22 @@
+# DEC-026 matched native/WASM configured launches
+
+Four real independent reduced launch arms passed on the same source, same minified workspace bundle, same 64 MiB old-space/1 MiB semi-space/optimize-for-size profile and same 64/256-token setup. Order: WASM/native/native/WASM. Native opt-in was explicitly recorded for every child; relays receiving that environment flag does not imply they executed desktop password derivation. No observed OOM or sampler errors. Root Linux build passed. Source contains reviewed 7888246, cherry-picked 1453118, plus the receipt's exact control hashes.
+
+| Backend/arm | Configured owner B | Configured requester B | Requester after re-unlock B | Conditional configured 16+8 B, parent excluded |
+| --- | ---: | ---: | ---: | ---: |
+| WASM 0 | 106,348,544 | 107,405,312 | 178,585,600 | 2,341,445,632 |
+| native 1 | 107,855,872 | 107,376,640 | 111,534,080 | 2,350,870,528 |
+| native 2 | 121,155,584 | 120,524,800 | 123,006,976 | 2,564,448,256 |
+| WASM 3 | 122,232,832 | 122,740,736 | 192,466,944 | 2,590,371,840 |
+
+Native does **not** show an 80 MB configured saving under this heap profile. It avoids the large repeated-unlock residency increase seen in both WASM arms. Native post-reunlock conditional sums remain 2,398,679,040–2,596,888,576 B before parent, loaded publications/stores, model or unmeasured overhead. Thus this remains insufficient for a passing 2GiB design. Conditional replication is not an actual 24-process run or guaranteed lower bound. GC/allocator state produces nontrivial inter-arm variation; neither isolated KDF deltas nor selected minima can replace this evidence.
+
+Actual HTTP init: native 111.12–132.65 ms versus WASM 166.52–173.93 ms. Initial unlock includes application recovery/routing work and ranged 500.44–661.04 ms native versus 504.54–624.19 ms WASM. Subsequent requester unlock 102.77/108.34 ms native versus 187.59/151.65 ms WASM. Private search 394.17/450.85 ms native versus 433.93/539.82 ms WASM. These are individual reduced controls, not distributions or acceptance claims.
+
+Independent source review found no parameter/envelope drift: native Argon2id memory 65536 KiB, passes 3, parallelism 1, tagLength 32 match original WASM settings. Existing 16-byte salt, v2 envelope and final key zeroization remain. The reviewed implementation includes cross-backend Unicode/NUL password unlocking and wrong-password tests; those tests belong to 7888246, not an additional test count invented here. Native async worker-pool scheduling can change resource overlap and is not certified by parameter equivalence.
+
+The ordinary burst evaluator can create eight pairs concurrently and initialize both desktops in each pair concurrently. Up to sixteen real 64 MiB KDF scratch allocations can overlap. These controls initialize desktops sequentially, so a resident forecast could not certify that startup peak even if its sum passed. The next bounded experiment must observe actual concurrent initialization and charge any proposed ready queue from before process fork through readiness and first real operation. Actual eight-pair availability/whole-workload accounting still needs later measurement; no scheduling or resource gate changed here.
+
+Independent staging review accepted the stated reduced evidence. Limits: stage identity is a copy-operation manifest rather than independently enumerated final-tree verification; arbitrary computed dynamic imports could load unbundled copies, so identity proof is restricted to exercised paths. Sampler root PID birth was refreshed each scan; PID reuse in a long run could count an unrelated process. No reuse was evidenced in these short controls; future controls will pin root birth. Semantic diagnostic collection is off here, as in production-like launch; integrated preflight enables it and its loaded sink/native edge overhead is unmeasured. Fixed embedding, sequential startup, same dependency closure, no forced GC and all earlier nonqualification limitations remain.
+
+Reproduce this commit using the frozen source/dependency closure and a fresh candidate-source manifest, root build, then `DEC026_LAUNCH_OUTPUT=/tmp/<fresh-name>.json node scripts/dec026-launch-memory.mjs`. Default matched modes are four bundled-size64 arms and backend sequence WASM/native/native/WASM. Output does not overwrite prior receipts. Inspect completed/control/API/OOM facts rather than controller exit status alone. No production default, workload or native evidence gate was changed.

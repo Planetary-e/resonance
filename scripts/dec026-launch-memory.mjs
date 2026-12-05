@@ -20,13 +20,15 @@ const stage = stageCompiled(source, compiled);
 const core = await import(pathToFileURL(join(compiled, 'packages/core/src/index.js')));
 const policyApi = await import(pathToFileURL(join(compiled, 'packages/core/src/admission-policy.js')));
 const expectedTokens = Number(process.env.DEC026_REQUESTER_TOKENS ?? '256');
-const modes = (process.env.DEC026_LAUNCH_MODES ?? 'bundled,bundled-size64,bundled-size32').split(',');
+const modes = (process.env.DEC026_LAUNCH_MODES ?? 'bundled-size64,bundled-size64,bundled-size64,bundled-size64').split(',');
 const bundled = join(root, 'bundled');
 const bundleStage = modes.some(mode => mode.startsWith('bundled')) ? stageCompiled(source, bundled) : undefined;
 const bundle = bundleStage ? await stageBundled(bundled) : undefined;
 const sized = join(root, 'sized');
 const sizedStage = modes.some(mode => mode.startsWith('bundled-size')) ? stageCompiled(source, sized) : undefined;
 const sizeBundle = sizedStage ? await stageBundled(sized, { minify: true }) : undefined;
+const backends = (process.env.DEC026_KDF_BACKENDS ?? 'wasm,native,native,wasm').split(',');
+assert(backends.length === modes.length && backends.every(value => ['wasm', 'native'].includes(value)));
 const output = process.env.DEC026_LAUNCH_OUTPUT;
 assert(output); assert(modes.every(mode => ['tsx', 'compiled', 'bundled', 'bundled-size64', 'bundled-size32'].includes(mode)));
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -59,7 +61,7 @@ function start(mode, role, env, workers) {
     env: { ...process.env, ...env, RESONANCE_INTEGRATED_TOKEN: token, NODE_TLS_REJECT_UNAUTHORIZED: undefined,
       NODE_EXTRA_CA_CERTS: join(source, 'packages/relay/src/__tests__/fixtures/tls/test-ca.crt') },
     stdio: ['pipe', 'pipe', 'pipe', 'ipc'] });
-  const worker = { child, role, token, nodeFlags, apiTimings: [], oomObserved: false, next: 0, pending: new Map(), peak: 0, helperPeak: 0, helperCountPeak: 0 };
+  const worker = { child, role, token, nodeFlags, nativeKdfRequested: env.RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF === '1', apiTimings: [], oomObserved: false, next: 0, pending: new Map(), peak: 0, helperPeak: 0, helperCountPeak: 0 };
   workers.push(worker);
   let readyResolve, readyReject;
   worker.ready = new Promise((resolve, reject) => { readyResolve = resolve; readyReject = reject; });
@@ -100,7 +102,9 @@ async function api(worker, path, body, auth = true) {
   } finally { worker.apiTimings.push({ path, durationMs: performance.now() - began, status: status ?? null }); }
 }
 async function arm(mode, index) {
+  const kdfBackend = backends[index];
   const workers = [], checkpoints = [], ancestry = new Map();
+  const launch = (role, env) => start(mode, role, { ...env, RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF: kdfBackend === 'native' ? '1' : '0' }, workers);
   const folder = join(root, `arm-${index}`); mkdirSync(folder);
   let peak = 0, sampled = 0, errors = 0, maxScanMs = 0, last;
   let maxGapMs = 0, receipt, phase = 'startup';
@@ -152,13 +156,13 @@ async function arm(mode, index) {
       activeKey: policyApi.admissionKeyFingerprint(pem), keys: [{ profile: { version: 1, scope, issuerPublicKey: pem, relayUrls: [urls[1]] }, notBefore: now - 1000,
         issueUntil: now + day, spendUntil: now + 14 * day, retryUntil: now + 29 * day }] }, authority, authorityKeys.secretKey);
     const issuer = new publicVerif.Issuer(publicVerif.BlindRSAMode.PSS, scope.issuer, rsa.privateKey, rsa.publicKey);
-    const entry = start(mode, 'entry', { RESONANCE_INTEGRATED_RELAY: JSON.stringify({ role: 'entry', port: entryPort, host: '127.0.0.1', endpoint: urls[0], persistDir: join(folder, 'entry') }) }, workers);
-    const destination = start(mode, 'destination', { RESONANCE_INTEGRATED_RELAY: JSON.stringify({ role: 'destination', port: destinationPort, host: '::1', endpoint: urls[1], persistDir: join(folder, 'destination'), authority, policy, encryptionKey: randomBytes(32).toString('base64') }) }, workers);
+    const entry = launch('entry', { RESONANCE_INTEGRATED_RELAY: JSON.stringify({ role: 'entry', port: entryPort, host: '127.0.0.1', endpoint: urls[0], persistDir: join(folder, 'entry') }) });
+    const destination = launch('destination', { RESONANCE_INTEGRATED_RELAY: JSON.stringify({ role: 'destination', port: destinationPort, host: '::1', endpoint: urls[1], persistDir: join(folder, 'destination'), authority, policy, encryptionKey: randomBytes(32).toString('base64') }) });
     await Promise.all([entry.ready, destination.ready]); assert.notEqual(entry.descriptor.relayId, destination.descriptor.relayId);
     assert.equal(await entry.call('observe', { descriptor: destination.descriptor }), 'accepted');
     await checkpoint('relays-ready');
-    const desktops = ['owner', 'requester'].map(role => start(mode, role, { RESONANCE_DATA_DIR: join(folder, role), RESONANCE_PORT: '0', RESONANCE_RELAY: urls[1], RESONANCE_DESKTOP_IPC: '1',
-      RESONANCE_EXPERIMENTAL_PRIVATE_ENTRY_URLS: urls[0], RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS: urls.join(','), RESONANCE_INTEGRATED_SCOPE: JSON.stringify(scope), RESONANCE_CLIENT_HELD: undefined }, workers));
+    const desktops = ['owner', 'requester'].map(role => launch(role, { RESONANCE_DATA_DIR: join(folder, role), RESONANCE_PORT: '0', RESONANCE_RELAY: urls[1], RESONANCE_DESKTOP_IPC: '1',
+      RESONANCE_EXPERIMENTAL_PRIVATE_ENTRY_URLS: urls[0], RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS: urls.join(','), RESONANCE_INTEGRATED_SCOPE: JSON.stringify(scope), RESONANCE_CLIENT_HELD: undefined }));
     await Promise.all(desktops.map(worker => worker.ready)); await checkpoint('desktops-ready');
     const identities = [];
     for (const desktop of desktops) {
@@ -200,14 +204,14 @@ async function arm(mode, index) {
     await checkpoint('after-lock-reunlock');
     for (const desktop of desktops) await desktop.call('quiesce');
     await checkpoint('quiesced');
-    receipt = { completed: true, mode, arm: index, requesterTokenCount: expectedTokens, ownerTokenCount: 64, independentDesktops: 2, independentRelays: 2,
+    receipt = { completed: true, mode, kdfBackend, arm: index, requesterTokenCount: expectedTokens, ownerTokenCount: 64, independentDesktops: 2, independentRelays: 2,
       fixedModel: 'unchanged integrated fixture fixedEmbedding; real model weights/activation memory excluded in BOTH arms',
       controls: { independentIdentityAndStores: true, unauthenticatedReadsRejected: true, realPolicyAndTokenImport: true, realPrivateSearchAndAdmission: true, lockRevokesToken: true, persistedIdentityReopened: true },
       checkpoints, simultaneousObservedPeakBytes: peak, samples: sampled, samplingErrors: errors, maximumSampleGapMs: maxGapMs, maximumScanMs: maxScanMs,
       perRoleObservedHighWaters: workers.map(worker => ({ role: worker.role, rootBytes: worker.peak, helperBytes: worker.helperPeak, helpers: worker.helperCountPeak })) };
     return receipt;
   } catch (error) {
-    receipt = { completed: false, mode, arm: index, phase, failure: { name: error?.name ?? 'Error', code: error?.code ?? null }, checkpoints };
+    receipt = { completed: false, mode, kdfBackend, arm: index, phase, failure: { name: error?.name ?? 'Error', code: error?.code ?? null }, checkpoints };
     return receipt;
   } finally {
     observe();
@@ -218,13 +222,13 @@ async function arm(mode, index) {
       const force = setTimeout(() => worker.child.kill('SIGKILL'), 5000); await exited; clearTimeout(force);
     }
     observe(); clearInterval(timer);
-    if (receipt) Object.assign(receipt, { processes: workers.map(worker => ({ role: worker.role, nodeFlags: worker.nodeFlags, oomObserved: worker.oomObserved, exitCode: worker.child.exitCode, signal: worker.child.signalCode, apiTimings: worker.apiTimings })), simultaneousObservedPeakBytes: peak, samples: sampled, samplingErrors: errors, maximumSampleGapMs: maxGapMs, maximumScanMs: maxScanMs,
+    if (receipt) Object.assign(receipt, { processes: workers.map(worker => ({ role: worker.role, nodeFlags: worker.nodeFlags, nativeKdfRequested: worker.nativeKdfRequested, oomObserved: worker.oomObserved, exitCode: worker.child.exitCode, signal: worker.child.signalCode, apiTimings: worker.apiTimings })), simultaneousObservedPeakBytes: peak, samples: sampled, samplingErrors: errors, maximumSampleGapMs: maxGapMs, maximumScanMs: maxScanMs,
       perRoleObservedHighWaters: workers.map(worker => ({ role: worker.role, rootBytes: worker.peak, helperBytes: worker.helperPeak, helpers: worker.helperCountPeak })) });
   }
 }
 const results = [];
 for (const mode of modes) results.push(await arm(mode, results.length));
-const sourceFiles = ['scripts/dec026-launch-memory.mjs', 'scripts/dec026-stage-compiled.mjs', 'scripts/dec026-stage-bundled.mjs', 'packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts', 'packages/eval/src/fixtures/client-held-integrated-relay.ts', 'packages/app/src/server/start.ts', 'packages/app/scripts/bundle-server.sh'];
+const sourceFiles = ['scripts/dec026-launch-memory.mjs', 'scripts/dec026-stage-compiled.mjs', 'scripts/dec026-stage-bundled.mjs', 'packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts', 'packages/eval/src/fixtures/client-held-integrated-relay.ts', 'packages/app/src/server/start.ts', 'packages/app/scripts/bundle-server.sh', 'packages/core/src/crypto.ts'];
 writeFileSync(output, JSON.stringify({ kind: 'bounded-independent-launch-memory-control', node: process.version, platform: process.platform, architecture: process.arch,
   candidate: JSON.parse(readFileSync(join(source, 'candidate-source.json'), 'utf8')),
   source: sourceFiles.map(path => ({ path, sha256: createHash('sha256').update(readFileSync(join(source, path))).digest('hex') })),
