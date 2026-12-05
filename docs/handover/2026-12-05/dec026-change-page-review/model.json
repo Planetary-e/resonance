@@ -1,0 +1,202 @@
+{
+  "kind": "offline-independent-design-review",
+  "networkConnections": 0,
+  "testsPassed": 18,
+  "tests": [
+    "baseline scan membership alone is unchanged by modeled arrival",
+    "existing targeted ACK already separates arrival targets in baseline joint view",
+    "selective joint view also separates targets; no incremental privacy metric inferred",
+    "post-hint selective subset exposes modeled arrival target",
+    "shared read request schedule is target-independent by construction",
+    "targeted ACK defeats read-only transcript equality",
+    "overflow full scan defeats target-independent read count",
+    "one complete holder contributes positive despite empty partial replicas",
+    "advanced cursor plus eviction loses delayed replica-only item",
+    "equal real/cover serialized length C16 P256",
+    "equal real/cover serialized length C16 P1024",
+    "equal real/cover serialized length C16 P4096",
+    "equal real/cover serialized length C64 P256",
+    "equal real/cover serialized length C64 P1024",
+    "equal real/cover serialized length C64 P4096",
+    "equal real/cover serialized length C256 P256",
+    "equal real/cover serialized length C256 P1024",
+    "equal real/cover serialized length C256 P4096"
+  ],
+  "observerComparison": "Abstract request-membership counterexamples only; no empirical privacy/AUC proof. Fixed size is necessary, not sufficient.",
+  "sizes": [
+    {
+      "capacity": 16,
+      "payloadBytes": 256,
+      "rawSealedSlotBytes": 392,
+      "pageBytes": 8654,
+      "currentResponsePlaintextLimit": 194560,
+      "withinCurrentResponseLimit": true,
+      "responseEachHop": 22137,
+      "bothHopDataPerRelay": 71874,
+      "fiveRelayReadData": 359370,
+      "fullBudgetHeadroomBeforeAllOtherCosts": 689206
+    },
+    {
+      "capacity": 16,
+      "payloadBytes": 1024,
+      "rawSealedSlotBytes": 1160,
+      "pageBytes": 25039,
+      "currentResponsePlaintextLimit": 194560,
+      "withinCurrentResponseLimit": true,
+      "responseEachHop": 43981,
+      "bothHopDataPerRelay": 115562,
+      "fiveRelayReadData": 577810,
+      "fullBudgetHeadroomBeforeAllOtherCosts": 470766
+    },
+    {
+      "capacity": 16,
+      "payloadBytes": 4096,
+      "rawSealedSlotBytes": 4232,
+      "pageBytes": 90575,
+      "currentResponsePlaintextLimit": 194560,
+      "withinCurrentResponseLimit": true,
+      "responseEachHop": 175053,
+      "bothHopDataPerRelay": 377706,
+      "fiveRelayReadData": 1888530,
+      "fullBudgetHeadroomBeforeAllOtherCosts": -839954
+    },
+    {
+      "capacity": 64,
+      "payloadBytes": 256,
+      "rawSealedSlotBytes": 392,
+      "pageBytes": 33950,
+      "currentResponsePlaintextLimit": 194560,
+      "withinCurrentResponseLimit": true,
+      "responseEachHop": 87673,
+      "bothHopDataPerRelay": 202946,
+      "fiveRelayReadData": 1014730,
+      "fullBudgetHeadroomBeforeAllOtherCosts": 33846
+    },
+    {
+      "capacity": 64,
+      "payloadBytes": 1024,
+      "rawSealedSlotBytes": 1160,
+      "pageBytes": 99487,
+      "currentResponsePlaintextLimit": 194560,
+      "withinCurrentResponseLimit": true,
+      "responseEachHop": 175053,
+      "bothHopDataPerRelay": 377706,
+      "fiveRelayReadData": 1888530,
+      "fullBudgetHeadroomBeforeAllOtherCosts": -839954
+    },
+    {
+      "capacity": 64,
+      "payloadBytes": 4096,
+      "rawSealedSlotBytes": 4232,
+      "pageBytes": 361631,
+      "currentResponsePlaintextLimit": 194560,
+      "withinCurrentResponseLimit": false,
+      "rejection": "does not fit current single response; no chunking silently assumed"
+    },
+    {
+      "capacity": 256,
+      "payloadBytes": 256,
+      "rawSealedSlotBytes": 392,
+      "pageBytes": 135135,
+      "currentResponsePlaintextLimit": 194560,
+      "withinCurrentResponseLimit": true,
+      "responseEachHop": 349817,
+      "bothHopDataPerRelay": 727234,
+      "fiveRelayReadData": 3636170,
+      "fullBudgetHeadroomBeforeAllOtherCosts": -2587594
+    },
+    {
+      "capacity": 256,
+      "payloadBytes": 1024,
+      "rawSealedSlotBytes": 1160,
+      "pageBytes": 397280,
+      "currentResponsePlaintextLimit": 194560,
+      "withinCurrentResponseLimit": false,
+      "rejection": "does not fit current single response; no chunking silently assumed"
+    },
+    {
+      "capacity": 256,
+      "payloadBytes": 4096,
+      "rawSealedSlotBytes": 4232,
+      "pageBytes": 1445856,
+      "currentResponsePlaintextLimit": 194560,
+      "withinCurrentResponseLimit": false,
+      "rejection": "does not fit current single response; no chunking silently assumed"
+    }
+  ],
+  "budgets": [
+    {
+      "capacity": 16,
+      "pageData": 250130,
+      "N17FallbackData": 4502340,
+      "onePositiveData": 500260,
+      "coverAllResidentFetchesData": 4502340,
+      "fullFallbackFreshDiscoveryCharges": {
+        "entryAggregate": 270,
+        "minimumBusiestOf3": 90,
+        "destinationEach": 36
+      },
+      "emptyEntryDiscoveryCapacity3x60": 180,
+      "twoAttemptsOnPageReadDataOnly": 500260
+    },
+    {
+      "capacity": 64,
+      "pageData": 359370,
+      "N17FallbackData": 4611580,
+      "onePositiveData": 609500,
+      "coverAllResidentFetchesData": 4611580,
+      "fullFallbackFreshDiscoveryCharges": {
+        "entryAggregate": 270,
+        "minimumBusiestOf3": 90,
+        "destinationEach": 36
+      },
+      "emptyEntryDiscoveryCapacity3x60": 180,
+      "twoAttemptsOnPageReadDataOnly": 718740
+    },
+    {
+      "capacity": 256,
+      "pageData": 1014730,
+      "N17FallbackData": 5266940,
+      "onePositiveData": 1264860,
+      "coverAllResidentFetchesData": 5266940,
+      "fullFallbackFreshDiscoveryCharges": {
+        "entryAggregate": 270,
+        "minimumBusiestOf3": 90,
+        "destinationEach": 36
+      },
+      "emptyEntryDiscoveryCapacity3x60": 180,
+      "twoAttemptsOnPageReadDataOnly": 2029460
+    }
+  ],
+  "source": [
+    {
+      "path": "scripts/dec026-shared-sealed-page-review.ts",
+      "sha256": "ec3019798e5ecde728ac05ac5446d782427b05ba63f1f3aaa679d777295e1f34"
+    },
+    {
+      "path": "packages/core/src/private-envelope.ts",
+      "sha256": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78"
+    },
+    {
+      "path": "packages/core/src/private-forward.ts",
+      "sha256": "e7566635d291b5abe1dd995ebf19f8199ad8984e46ed940d72d1666b8f7611b5"
+    },
+    {
+      "path": "packages/node/src/client-held-runtime.ts",
+      "sha256": "19e122de9119cec1e552aa3ffccdf922a36bd36d6a6ce8f7708889d3d5351a4b"
+    },
+    {
+      "path": "packages/relay/src/rate-limiter.ts",
+      "sha256": "ee7a2e701a6c8d5089d2dc6aa7dcab534244759f36b9eaa0e9ac9bb7f900c8a7"
+    }
+  ],
+  "limits": [
+    "No session/live code, traffic, model inference, TLS/packet measurement, CPU benchmark or workload.",
+    "NaCl layout is representative; key privacy/cover indistinguishability not established.",
+    "1024B request has no defined new action/admission semantics. DATA sizes are serialized envelope bytes, not physical lower bounds for a protocol not yet defined.",
+    "Global bounded sealed payload pages require bounded message sizes, retention, capacity and public target-independent overflow schedule.",
+    "Existing targeted ACK/receipt behavior may be preserved; masking that baseline signal would be a separate stronger design. No incremental ACK leakage established here."
+  ],
+  "verdict": "REVISE privacy acceptance: incremental joint-view leakage unmeasured; shared payload read is conditional design direction, not implementation GO",
+  "qualified": false
+}
