@@ -836,6 +836,10 @@ describe('DEC-025 integrated resource fixtures', () => {
         expect(snapshot.totalBytes).toBe(6);
         expect(proxy.snapshot().totalBytes).toBe(6);
         expect(snapshot.connections[0]).toMatchObject({ backendConnected: true, complete: true });
+        const terminal = snapshot.connections[0].closedAtMicros;
+        expect(terminal).not.toBeNull();
+        await proxy.stop();
+        expect(proxy.snapshot().connections[0].closedAtMicros).toBe(terminal);
       }
     } finally {
       for (const client of clients) client.destroy();

@@ -535,7 +535,7 @@ export class IntegratedEdgeProxy {
 
   private finish(connectionId: number): void {
     const connection = this.connections.get(connectionId);
-    if (!connection) return;
+    if (!connection || connection.record.complete) return;
     const { front, back, record } = connection;
     if (!front.closed || !back.closed) return;
     if (connection.native) {
