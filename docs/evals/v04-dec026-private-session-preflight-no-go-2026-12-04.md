@@ -755,3 +755,25 @@ exercised the content evaluator through its request POST. The project
 build and 26 interruption/integration tests passed with the fixture CA.
 These controls establish diagnostic behavior. The workload cause and
 DEC-026 forecast remain unresolved.
+
+### Traced desktop result on 1a348d2
+
+The single nominal diagnostic reached its 600-second limit with content
+attempt two waiting 42.96 seconds for discovery capacity. The discovery
+scheduler recorded one capacity waiter and zero pending operations.
+Attempt one waited 60.01 seconds for capacity before its active deadline
+began. Its request POST took 0.62 seconds and outbound visibility took
+10.01 seconds. The owner-receive step then entered failure handling.
+The trace identifies the expensive step but does not distinguish an
+HTTP poll from a local state read within that outbound step.
+
+Four of six operations were good. Both searches and both mailboxes
+succeeded. One publish was uncertain at 1.67 seconds and the other
+exceeded the deadline at 12.49 seconds. The load stage took 417.88
+seconds and the subsequent discovery quiet period took 60.01 seconds.
+
+The capture counted 105,079 packets with zero kernel drops. Mapping
+failed for 48 legs. The runner retained 39 connections with unequal
+proxy counters and stopped on backend bytes read versus front bytes
+written. The semantic ledger and packet reconciliation did not finish.
+The required forecast remains NO-GO. See the [run evidence](../handover/2026-12-04/dec026-traced-run/result.json).
