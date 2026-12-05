@@ -109,7 +109,11 @@ def main():
     args.add_argument('--content-handoff', action='store_true')
     args.add_argument('--bundled-native', action='store_true')
     args.add_argument('--pair-startup-only', action='store_true')
+    args.add_argument('--jitless-workers', action='store_true')
+    args.add_argument('--identity-kdf-lane', action='store_true')
     options=args.parse_args()
+    if (options.jitless_workers or options.identity_kdf_lane) and (not options.bundled_native or options.pair_startup_only):
+        args.error('Memory controls require the bundled native six')
     if options.pair_startup_only and not (options.publication_contacts and options.content_handoff):
         args.error('--pair-startup-only requires both frozen development controls')
     output=Path(options.output).resolve()
@@ -154,6 +158,8 @@ def main():
                      fixtureBlindSigner='OpenSSL blinded RSA with public verification; SDK client and origin', stage=launch)
         runner = ['node', str(bundle_dir/paths[-1])]
         backend_environment = {key: '1' for key in native_vars}
+    proof['workerJitless'] = options.jitless_workers
+    proof['initialIdentityLane'] = options.identity_kdf_lane
     proof['wsVersion'] = installed_ws
     proof['candidate'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     proof['designControls'] = {'publicationContacts': options.publication_contacts, 'contentHandoff': options.content_handoff}
@@ -177,6 +183,10 @@ def main():
              '--root','/tmp/dec026-native-smoke-workload','--output',str(output/'artifacts'),'--publications','12','--operations','6','--run','1']
     if options.bundled_native:
         command.append('--bundled-native')
+    if options.jitless_workers:
+        command.append('--jitless-workers')
+    if options.identity_kdf_lane:
+        command.append('--identity-kdf-lane')
     if options.publication_contacts:
         command.append('--publication-contacts')
     if options.scoped_content_status:

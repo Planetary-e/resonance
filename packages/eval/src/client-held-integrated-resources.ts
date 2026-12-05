@@ -1,3 +1,4 @@
+import { IntegratedIdentityLane } from './client-held-identity-lane.js';
 import { IntegratedMemoryPhases } from './client-held-memory-phases.js';
 import { IntegratedWorkerLifetime, interrupted, interruptibleDelay, killOwnedProcessGroup } from './client-held-worker-lifetime.js';
 import { fork, type ChildProcess } from 'node:child_process';
@@ -106,6 +107,8 @@ const { values: args } = parseArgs({
     'session-preflight': { type: 'boolean', default: false },
     'publication-contacts': { type: 'boolean', default: false },
     'bundled-native': { type: 'boolean', default: false },
+    'jitless-workers': { type: 'boolean', default: false },
+    'identity-kdf-lane': { type: 'boolean', default: false },
     'pair-startup-only': { type: 'boolean', default: false },
     'scoped-content-status': { type: 'boolean', default: false },
     'content-handoff': { type: 'boolean', default: false },
@@ -121,6 +124,8 @@ const runNumber = Number(args.run);
 const idleSeconds = Number(args['idle-seconds']);
 const sessionPreflight = args['session-preflight'] === true;
 const designControls = {
+  jitlessWorkers: args['jitless-workers'] === true,
+  identityKdfLane: args['identity-kdf-lane'] === true,
   publicationContacts: args['publication-contacts'] === true,
   scopedContentStatus: args['scoped-content-status'] === true,
   contentHandoff: args['content-handoff'] === true,
@@ -140,6 +145,10 @@ if (pairStartupOnly && (!sessionPreflight || mode !== 'smoke' || publicationCoun
   || !designControls.publicationContacts || !designControls.contentHandoff)) {
   throw new Error('Pair startup control requires the fixed DEC-026 nominal development fixture and both controls');
 }
+if ((designControls.jitlessWorkers || designControls.identityKdfLane) && (!bundledNative || pairStartupOnly || args.profile !== 'nominal' || publicationCount !== 12 || operationCount !== 6)) {
+  throw new Error('Memory controls require the fixed bundled native nominal six');
+}
+const identityLane = designControls.identityKdfLane ? new IntegratedIdentityLane() : undefined;
 const nativeEdgeExport = process.env.RESONANCE_EVAL_NATIVE_EDGE_EXPORT;
 const nativeObserverPath = process.env.RESONANCE_EVAL_NATIVE_SOCKET_OBSERVER;
 if ((nativeEdgeExport || nativeObserverPath) && (!sessionPreflight || mode !== 'smoke' || !nativeEdgeExport || !nativeObserverPath)) {
@@ -432,7 +441,7 @@ class ForkedProcess {
   constructor(readonly name: string, fixture: string, env: NodeJS.ProcessEnv) {
     this.child = fork(bundledNative ? fixture.replace(/\.ts$/, '.js') : fixture, [], {
       cwd: process.cwd(),
-      execArgv: bundledNative ? ['--max-old-space-size=64', '--max-semi-space-size=1', '--optimize-for-size'] : ['--import', 'tsx'],
+      execArgv: bundledNative ? ['--max-old-space-size=64', '--max-semi-space-size=1', '--optimize-for-size', ...(designControls.jitlessWorkers ? ['--jitless'] : [])] : ['--import', 'tsx'],
       env: {
         ...process.env,
         ...env,
@@ -663,14 +672,18 @@ class DesktopProcess extends ForkedProcess {
   }
 
   async initialize(issuer: Issuer, tokenCount: number, discovery?: IntegratedDiscoveryScheduler): Promise<void> {
-    const initialized = await this.api('/api/init', { password: PASSWORD });
-    if (initialized.status !== 200) throw new Error(`Desktop init failed: ${JSON.stringify(initialized)}`);
-    const permit = await discovery?.scheduleStartup('unlock', INTEGRATED_REPLICAS);
-    const unlocked = await this.api('/api/unlock', { password: PASSWORD }, false).finally(() => permit?.complete());
-    if (unlocked.status !== 200) {
-      throw new Error(`Desktop unlock failed: ${JSON.stringify({ unlocked, stderr: this.stderr })}`);
-    }
-    this.sessionToken = unlocked.body.token;
+    const initializeIdentity = async () => {
+      const initialized = await this.api('/api/init', { password: PASSWORD });
+      if (initialized.status !== 200) throw new Error(`Desktop init failed: ${JSON.stringify(initialized)}`);
+      const permit = await discovery?.scheduleStartup('unlock', INTEGRATED_REPLICAS);
+      const unlocked = await this.api('/api/unlock', { password: PASSWORD }, false).finally(() => permit?.complete());
+      if (unlocked.status !== 200) {
+        throw new Error(`Desktop unlock failed: ${JSON.stringify({ unlocked, stderr: this.stderr })}`);
+      }
+      this.sessionToken = unlocked.body.token;
+    };
+    if (identityLane) await identityLane.run(initializeIdentity, this.operationSignal);
+    else await initializeIdentity();
     const policy = await this.api('/api/admission-wallet/policy', { policy: issuer.policy, authority: issuer.authority });
     if (policy.status !== 200) throw new Error(`Desktop policy failed: ${JSON.stringify(policy)}`);
     const inventory: string[] = [];
