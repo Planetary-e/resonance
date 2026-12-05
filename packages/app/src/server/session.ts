@@ -1163,6 +1163,8 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
         identity,
         admissionWallet,
         transportFactory: createClientHeldTransportFactory(identity, privatePublicationRoute, admissionWallet),
+        experimentalPublicationContactReuse: Boolean(privatePublicationRoute)
+          && process.env.RESONANCE_EXPERIMENTAL_PUBLICATION_CONTACT_REUSE === '1',
         contentPollMs: 10_000,
         contentPollIntervalMs: 5_000,
         experimentalContentHandoff: process.env.RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF === '1',

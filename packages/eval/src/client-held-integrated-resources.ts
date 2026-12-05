@@ -96,6 +96,8 @@ const { values: args } = parseArgs({
     publications: { type: 'string' },
     operations: { type: 'string' },
     'session-preflight': { type: 'boolean', default: false },
+    'publication-contacts': { type: 'boolean', default: false },
+    'content-handoff': { type: 'boolean', default: false },
     'idle-seconds': { type: 'string', default: String(INTEGRATED_IDLE_SECONDS) },
   },
 });
@@ -107,6 +109,13 @@ const operationCount = Number(args.operations ?? (mode === 'smoke' ? 6 : INTEGRA
 const runNumber = Number(args.run);
 const idleSeconds = Number(args['idle-seconds']);
 const sessionPreflight = args['session-preflight'] === true;
+const designControls = {
+  publicationContacts: args['publication-contacts'] === true,
+  contentHandoff: args['content-handoff'] === true,
+};
+if ((designControls.publicationContacts || designControls.contentHandoff) && (!sessionPreflight || mode !== 'smoke')) {
+  throw new Error('Experimental design controls require a DEC-026 development smoke');
+}
 const diagnosticDigestKey = sessionPreflight ? randomBytes(32).toString('base64url') : undefined;
 let measurementStage = 'initialization';
 let candidate: ReturnType<typeof integratedCandidateIdentity> | undefined;
@@ -258,6 +267,7 @@ function seed(): boolean {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
+      ...(sessionPreflight ? { designControls } : {}),
       qualification: qualification ? 'integrated-reference-seed' : 'development-smoke-not-qualification',
       command: command(),
       candidate: identity(),
@@ -533,6 +543,8 @@ class DesktopProcess extends ForkedProcess {
       RESONANCE_EXPERIMENTAL_PRIVATE_ENTRY_URLS: entryUrl,
       RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS: route.join(','),
       RESONANCE_INTEGRATED_SCOPE: JSON.stringify(scope),
+      RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF: designControls.contentHandoff ? '1' : '0',
+      RESONANCE_EXPERIMENTAL_PUBLICATION_CONTACT_REUSE: designControls.publicationContacts ? '1' : '0',
       RESONANCE_CLIENT_HELD_DIAGNOSTICS: sessionPreflight ? '1' : undefined,
       RESONANCE_DIAGNOSTIC_DIGEST_KEY: diagnosticDigestKey,
       RESONANCE_CLIENT_HELD: undefined,
@@ -663,6 +675,7 @@ async function startRuntime(directory: string): Promise<RuntimeContext> {
         authority: issuer.authority,
         policy: issuer.policy,
         diagnostics: sessionPreflight,
+        experimentalContentHandoff: designControls.contentHandoff,
         encryptionKey: randomBytes(32).toString('base64'),
       };
       relays.push(await RelayProcess.start(index, config));
@@ -1487,6 +1500,7 @@ async function runLoad(profile: string) {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
+      ...(sessionPreflight ? { designControls } : {}),
       qualification: qualification ? 'integrated-local-quantitative-run' : 'development-smoke-not-qualification',
       profile,
       run: runNumber,
@@ -1727,6 +1741,7 @@ async function idle() {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
+      ...(sessionPreflight ? { designControls } : {}),
       qualification: qualification ? 'integrated-bounded-30-minute-idle' : 'development-idle-not-qualification',
       command: command(),
       candidate: identity(),

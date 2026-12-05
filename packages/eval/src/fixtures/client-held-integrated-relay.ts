@@ -160,6 +160,7 @@ const guardedVerifier = verifier && {
 };
 
 const relay = createRelayServer({
+  experimentalContentHandoff: config.experimentalContentHandoff === true,
   port: config.port,
   host: config.host,
   persistDir: config.persistDir,

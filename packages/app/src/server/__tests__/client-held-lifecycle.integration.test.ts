@@ -67,6 +67,7 @@ class Desktop {
       RESONANCE_RELAY: destinationUrls[0],
       RESONANCE_DESKTOP_IPC: '1',
       RESONANCE_TEST_CLOCK_OFFSET: String(relayClockOffset),
+      RESONANCE_EXPERIMENTAL_PUBLICATION_CONTACT_REUSE: process.env.RESONANCE_TEST_PUBLICATION_CONTACT_REUSE === '1' ? '1' : '0',
       RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF: process.env.RESONANCE_TEST_CONTENT_HANDOFF === '1' ? '1' : '0',
       NODE_EXTRA_CA_CERTS: 'packages/relay/src/__tests__/fixtures/tls/test-ca.crt',
       RESONANCE_EXPERIMENTAL_PRIVATE_ENTRY_URLS: entryUrls.join(','),
