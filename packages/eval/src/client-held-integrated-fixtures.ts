@@ -417,7 +417,10 @@ export async function exchangeIntegratedContent(
   }
   async function together<A, B>(receive: () => Promise<A>, send: () => Promise<B>) {
     checkTime();
-    const [received, sent] = await Promise.allSettled([receive(), send()]);
+    const [received, sent] = await Promise.allSettled([
+      Promise.resolve().then(() => { checkTime(); return receive(); }),
+      Promise.resolve().then(() => { checkTime(); return send(); }),
+    ]);
     if (sent.status === 'rejected') throw sent.reason;
     if (received.status === 'rejected') throw received.reason;
     checkTime();
@@ -427,6 +430,7 @@ export async function exchangeIntegratedContent(
   const outboundIds = (rows: any[]) => rows.filter(row => row.direction === 'outbound'
     && row.channelId === channelId).map(row => row.requestId as string);
   trace('outbound-baseline');
+  checkTime();
   const prior = new Set(outboundIds((await requester.request('content')).requests));
   let requestId: string | undefined;
   let recovery: Promise<{ ok: true; response: Awaited<ReturnType<ContentPeer['api']>> }
@@ -458,6 +462,7 @@ export async function exchangeIntegratedContent(
         if (drive) {
           checkTime();
           trace('request-recovery-and-owner-receive');
+          checkTime();
           recovery = requester.api(route).then(
             response => ({ ok: true as const, response }),
             error => ({ ok: false as const, error }),
@@ -486,6 +491,7 @@ export async function exchangeIntegratedContent(
     );
     if (![200, 409].includes(granted.status)) throw new Error('Content grant refused');
     trace('verify-grant-ack');
+    checkTime();
     const state = await owner.request('content');
     if (!state.grants.some((grant: any) => grant.requestId === requestId && grant.state === 'used')) {
       throw new Error('Content grant lacks durable acknowledgement');
@@ -525,10 +531,49 @@ export async function createIntegratedClientHeldChannel(
     deadline,
   );
   trace?.('owner-channel-post');
+  assertIntegratedApiDeadline(deadline);
   const channel = await owner.api('/api/channels', { matchId });
+  assertIntegratedApiDeadline(deadline);
   if (channel.status !== 200 || typeof channel.body.channelId !== 'string') {
     throw new Error(`Channel setup failed: ${JSON.stringify(channel)}`);
   }
+  return channel;
+}
+
+function assertIntegratedApiDeadline(deadline: number): void {
+  if (!Number.isFinite(deadline) || Date.now() >= deadline) throw new Error('Desktop API condition timed out');
+}
+
+export interface IntegratedChannelSetupWindow {
+  phase: 'owner-match-and-channel' | 'requester-channel-visible'; budgetMs: number; elapsedMs: number; completed: boolean;
+  apiCalls: number; lastApiStatus: number | null; lastResponseAfterDeadline: boolean;
+}
+/** Preserve the original two sequential setup windows; neither is an exchange retry. */
+export async function createVisibleIntegratedClientHeldChannel(
+  owner: { api(path: string, body?: unknown): Promise<{ status: number; body: any }> },
+  requester: { api(path: string, body?: unknown): Promise<{ status: number; body: any }> },
+  matchId: string, trace?: (substage: string) => void,
+  observeWindow?: (window: IntegratedChannelSetupWindow) => void,
+) {
+  const budgetMs = INTEGRATED_TARGETS.privateOperationMs;
+  async function window<T>(phase: IntegratedChannelSetupWindow['phase'], peer: typeof owner, work: (timedPeer: typeof owner, deadline: number) => Promise<T>): Promise<T> {
+    const started = performance.now(), deadline = Date.now() + budgetMs;
+    let completed = false, apiCalls = 0, lastApiStatus: number | null = null, lastResponseAfterDeadline = false;
+    const timedPeer = { async api(path: string, body?: unknown) {
+      assertIntegratedApiDeadline(deadline); apiCalls++;
+      const response = await peer.api(path, body);
+      lastApiStatus = response.status; lastResponseAfterDeadline = Date.now() >= deadline;
+      return response;
+    } };
+    try { const result = await work(timedPeer, deadline); assertIntegratedApiDeadline(deadline); completed = true; return result; }
+    finally { observeWindow?.({ phase, budgetMs, elapsedMs: performance.now() - started, completed, apiCalls, lastApiStatus, lastResponseAfterDeadline }); }
+  }
+  const channel = await window('owner-match-and-channel', owner, (timedPeer, deadline) => createIntegratedClientHeldChannel(timedPeer, matchId, deadline, trace));
+  await window('requester-channel-visible', requester, (timedPeer, deadline) => {
+    trace?.('requester-channel-visible');
+    return waitForIntegratedApi(() => timedPeer.api('/api/channels'), response => response.status === 200
+      && Array.isArray(response.body) && response.body.some((value: any) => value.id === channel.body.channelId && value.clientHeld), deadline);
+  });
   return channel;
 }
 
@@ -539,9 +584,12 @@ export async function waitForIntegratedApi<T>(
   intervalMs = 100,
 ): Promise<T> {
   while (true) {
+    assertIntegratedApiDeadline(deadline);
     const response = await operation();
-    if (predicate(response)) return response;
-    if (Date.now() >= deadline) throw new Error('Desktop API condition timed out');
-    await new Promise(accept => setTimeout(accept, intervalMs));
+    assertIntegratedApiDeadline(deadline);
+    const complete = predicate(response);
+    assertIntegratedApiDeadline(deadline);
+    if (complete) return response;
+    await new Promise(accept => setTimeout(accept, Math.min(intervalMs, Math.max(0, deadline - Date.now()))));
   }
 }

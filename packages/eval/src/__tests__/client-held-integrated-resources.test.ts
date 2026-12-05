@@ -774,7 +774,7 @@ describe('DEC-025 integrated resource fixtures', () => {
     };
     await expect(createIntegratedClientHeldChannel(absent, 'match-1', Date.now() - 1))
       .rejects.toThrow('Desktop API condition timed out');
-    expect(absentCalls).toEqual(['/api/matches']);
+    expect(absentCalls).toEqual([]);
   });
 
   it('fails closed when any summary run lacks valid network evidence or a denominator', () => {

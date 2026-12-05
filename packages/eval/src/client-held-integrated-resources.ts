@@ -62,7 +62,8 @@ import {
   INTEGRATED_REPLICAS,
   INTEGRATED_TARGETS,
   exchangeIntegratedContent,
-  createIntegratedClientHeldChannel,
+  createVisibleIntegratedClientHeldChannel,
+  type IntegratedChannelSetupWindow,
   digest,
   errorClass,
   expectedPairTokenCount,
@@ -1341,6 +1342,7 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
   const attempts: unknown[] = [];
   let setup: unknown = { status: 'not_run' };
   let setupOfferedWaitMs = 0;
+  const setupWindows: IntegratedChannelSetupWindow[] = [];
   if (!pair?.lastMatchId) return { submitted: 4, good: 0, failures: 4, errors: ['no_good_mailbox_match'], latency: latencySummary([]), setup, attempts };
   let channelId = '';
   let setupStep = 'setup-capacity';
@@ -1350,12 +1352,10 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
     const offered = await discoveryScheduler.schedule('content');
     setupOfferedWaitMs = offered.waitedMs;
     try {
-      const channel = await createIntegratedClientHeldChannel(pair.owner, pair.lastMatchId, Date.now() + 10_000, markSetup);
+      const channel = await createVisibleIntegratedClientHeldChannel(pair.owner, pair.requester, pair.lastMatchId, markSetup,
+        window => setupWindows.push(window));
       channelId = channel.body.channelId as string;
-      markSetup('requester-channel-visible');
-      await waitForApi(() => pair.requester.api('/api/channels'), response => response.status === 200
-        && response.body.some((value: any) => value.id === channelId && value.clientHeld), Date.now() + 10_000);
-      setup = { status: 'ready', channelId, offeredWaitMs: setupOfferedWaitMs };
+      setup = { status: 'ready', channelId, offeredWaitMs: setupOfferedWaitMs, windows: setupWindows };
     } finally {
       offered.complete();
     }
@@ -1400,7 +1400,7 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
     }
   } catch (error) {
     errors.push(errorClass(error));
-    setup = { status: 'failed', step: setupStep, error: errorClass(error), offeredWaitMs: setupOfferedWaitMs };
+    setup = { status: 'failed', step: setupStep, error: errorClass(error), offeredWaitMs: setupOfferedWaitMs, windows: setupWindows };
   }
   return {
     submitted: 4,
