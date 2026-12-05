@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/fixture/run.py", line 72, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/fixture/run.py", line 59, in main
+    assert 'listening on lo' in capture.stderr.readline()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
