@@ -69,3 +69,25 @@ python3 -m unittest discover -s packages/eval/scripts -p 'test_dec026_pair_deman
 ```
 
 The normal native preflight now records the original strict verdict and separately applies the native-bracket and FIN/ACK/reset proof. A regression replays the original six-operation capture through that entry point. An independent two-hop WSS control on 744d426 matched all 20 capture directions across five proxy connections, with 294 packets and zero kernel drops. Both physical checks passed. [Control result](prospective-wss-control.json)
+
+## Fixed full-deposit page with exact signed bytes
+
+A separate offline control replaces the ciphertext's canonical Base64 text in the signed deposit with the exact underlying bytes. It packs a 12,416 B ordinary deposit into 9,692 B and a 12,603 B linked replacement into 9,879 B. The fixed 10,240 B slot accommodates the canonical linked form even at the maximum supported integer widths. Each relay independently seals each slot to the recipient with a fresh ephemeral key and nonce. A cover slot has the same width. An authenticated page includes its capacity, epoch interval, expiry and overflow flag. No publication identifier is sent as a page selector in this model. [Reproduction and numerical receipt](full-deposit-page.json)
+
+The reader reopened both original signed deposits byte for byte, verified their admission bindings, then used the existing encrypted recipient store to commit one inbox record across both generations. Both generation-specific ACKs verified and were identical after reopen. Unknown generation, expiry, withdrawal, corrupt signature, wrong signer, replayed epoch, truncation and overflow controls rejected. Any deployed design would still have to enforce ordinary admission and active-generation rules at each relay. Distribution of recipient-encrypted pages to additional readers changes who can archive ciphertext, including before a later key retirement.
+
+| Fixed slots per relay | Signed page | Current five-relay both-hop DATA | With offline compact carrier |
+| ---: | ---: | ---: | ---: |
+| 1 | 10,408 B | 359,370 B | 238,835 B |
+| 2 | 20,720 B | 577,810 B | 402,675 B |
+| 3 | 31,032 B | 577,810 B | 402,675 B |
+| 4 | 41,344 B | 1,014,730 B | 730,355 B |
+| 8 | 82,592 B | 1,888,530 B | 1,385,715 B |
+
+Three slots cost the same as two because both replies occupy the same padded transport size. Projection uses the existing signed 1 KiB request class for the frozen check's descriptor and directly serializes and decrypts the page response. It excludes new RPC admission, physical setup, faults and relay-side page production. On the local Darwin reader, five three-slot pages with seventeen retained keys required 255 trial opens and five signature checks. Three runs with one owned deposit per page took 129–131 ms each. That interval excludes network, snapshot commit, ACK transmission and new-page construction.
+
+The control has no durable mutation journal, per-front coverage proof, distributed freshness measurement or population privacy test. A cold reader or overflow needs the ordinary independent full scan. In a frozen eight-worker batch schedule, a given requester can see eight global mailbox deposits between consecutive explicit statuses. A three-slot page cannot certify an empty interval in that case. These page sizes justify further coverage and fallback modeling. They cannot establish a passing forecast.
+
+```sh
+node --import tsx scripts/dec026-full-deposit-page.ts --reader-cost
+```
