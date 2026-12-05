@@ -1,3 +1,4 @@
+import { boundedWalletDecisions } from './bounded-wallet-decisions.js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import fs, { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import http from 'node:http';
@@ -412,7 +413,8 @@ async function handle(message: any): Promise<void> {
   else if (message.command === 'invalid-admission') result = await invalidAdmission();
   else if (message.command === 'wallet-counts') {
     const wallet = current?.admissionWallet.status();
-    result = wallet ? { available: wallet.available, reserved: wallet.reserved, total: wallet.total } : null;
+    result = wallet && current ? { available: wallet.available, reserved: wallet.reserved, total: wallet.total,
+      allocator: boundedWalletDecisions(current.admissionWallet) } : null;
   } else if (message.command === 'content') {
     result = {
       requests: current?.clientHeldRuntime.listContentRequests() ?? [],

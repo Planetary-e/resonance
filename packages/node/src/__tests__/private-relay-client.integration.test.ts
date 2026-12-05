@@ -8,6 +8,7 @@ import WebSocket, { WebSocketServer } from 'ws';
 import { publicVerif } from '@cloudflare/privacypass-ts';
 import {
   createBlindAdmissionRequestV2, createPublicationRecord, generatePublicationKeyMaterial,
+  createContentPollRequestV1, createPairwiseChannelId, generateRelationshipKeyMaterial,
   issueBlindAdmissionRequestV2,
   setClientHeldDiagnosticObserver,
   type ClientHeldSemanticEvent,
@@ -223,6 +224,27 @@ describe('personal client private transport', () => {
       await expect(client.searchV2({ groupId: 'public', fingerprintEpoch: 'pilot-static-v1', fingerprint: new Uint8Array(64), itemType: 'need', k: 5, threshold: 0.9 })).rejects.toThrow('JSON text');
       expect(changed).toBe(1);
     } finally { client.disconnect(); spy.mockRestore(); }
+  });
+
+  it('preserves the wallet when a live signed poll expires during local preparation', async () => {
+    const recipient = generateRelationshipKeyMaterial();
+    const peer = generateRelationshipKeyMaterial();
+    const channelId = createPairwiseChannelId(`match_${'B'.repeat(43)}`, recipient.relationshipId, peer.relationshipId);
+    const started = Date.now();
+    const expiresAt = started + 8_000;
+    const poll = createContentPollRequestV1({ channelId, createdAt: started, expiresAt }, recipient);
+    const reserve = vi.fn(() => undefined);
+    // Advance only after both authenticated route contacts and the policy check.
+    const check = vi.fn(() => { vi.spyOn(Date, 'now').mockReturnValue(expiresAt); });
+    const client = createRelayClient({
+      relayUrl: DESTINATION, privateEntryUrls: [ENTRY],
+      admissionCapabilityProvider: Object.assign(reserve, { assertCurrent: check }),
+    });
+    try {
+      await expect(client.pollContent(poll)).rejects.toThrow('expired');
+      expect(check).toHaveBeenCalled();
+      expect(reserve).not.toHaveBeenCalled();
+    } finally { vi.restoreAllMocks(); client.disconnect(); }
   });
 
   it('does not allow the same relay URL to act as entry and destination', () => {

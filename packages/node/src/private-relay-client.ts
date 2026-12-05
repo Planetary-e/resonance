@@ -227,6 +227,11 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     }
   }
 
+  function checkContentLifetime(request: { createdAt: number; expiresAt: number }): void {
+    const now = Date.now();
+    if (now < request.createdAt || now >= request.expiresAt) throw new RelayOperationError('expired');
+  }
+
   async function admittedRequest(url: string, action: RelayAdmissionActionV2, request: unknown,
     serialize: (capability: AdmissionCapabilityV2 | undefined) => string, operation: PrivateOperation, signal: AbortSignal, requestValid = () => {},
     retained?: AdmissionCapabilityV2, requireLocalPreparation = false): Promise<PreparedPrivateRequest> {
@@ -253,10 +258,10 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       operation.check(signal);
       const route = operationRoutes.get(operation)?.get(url);
       if (route) assertRouteCurrent(route);
-      requestValid();
       if (policyObservation && (performance.now() >= observationDeadline || Date.now() < policyObservation.query.request.issuedAt
         || Date.now() >= policyObservation.query.request.expiresAt)) throw new Error('Policy observation expired before transmission');
       provider?.assertCurrent?.(capabilityContext);
+      requestValid();
     };
     valid();
     const capability = retained ?? provider?.(capabilityContext);
@@ -899,9 +904,11 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     async sendContentOperation(operationBytes: string): Promise<AckPayload> {
       return runOperation(async operation => {
         const content = parseContentChannelOperationV2(operationBytes);
+        const valid = () => checkContentLifetime(content);
+        valid();
         if (!config.experimentalContentHandoff) {
           const reply = await firstReply(operation, (url, signal) => admittedRequest(url, 'mailbox-deposit', content,
-            admission => JSON.stringify({ type: CONTENT_SEND_FRAME_TYPE, operationBytes, admission }), operation, signal));
+            admission => JSON.stringify({ type: CONTENT_SEND_FRAME_TYPE, operationBytes, admission }), operation, signal, valid));
           operation.check(); return expectedAck(reply, content.channelId);
         }
         const remainingMs = operation.remainingMs();
@@ -914,7 +921,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
           url, 'mailbox-deposit', content, admission => {
             retained = admission;
             return JSON.stringify({ type: CONTENT_SEND_FRAME_TYPE, operationBytes, admission, ...(ceiling ? { releaseBy } : {}) });
-          }, operation, signal, undefined, retained,
+          }, operation, signal, valid, retained,
         );
         let reply: Message;
         {
@@ -933,10 +940,12 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     },
     async pollContent(request: ContentPollRequestV1): Promise<string> {
       return runOperation(async operation => {
+        const valid = () => checkContentLifetime(request);
+        valid();
         const payload = await clientHeldResponse(operation, request.pollId, 'content',
           (url, signal) => admittedRequest(url, 'mailbox-fetch', request, admission => JSON.stringify({
             type: CONTENT_POLL_FRAME_TYPE, request, admission,
-          }), operation, signal), () => operation.check());
+          }), operation, signal, valid), () => operation.check());
         if (payload.kind !== 'content') throw new Error('Invalid private content response');
         operation.check();
         return payload.operationBytes;
@@ -956,9 +965,11 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         config.admissionCapabilityProvider?.assertMaintenanceDestination?.(config.relayUrl);
         try {
           if (config.admissionCapabilityProvider?.policyObservers?.()) throw new RelayOperationError('content_handoff_local_preparation_unsupported');
+          const valid = () => { checkContentLifetime(ack); checkContentLifetime(poll); };
+          valid();
           const request = createContentHandoffRequestV1(ack, poll);
           const reply = await singleReply(operation, config.relayUrl, (url, active) => admittedRequest(url, 'mailbox-fetch', poll,
-            admission => JSON.stringify({ type: CONTENT_HANDOFF_FRAME_TYPE, request, admission }), operation, active, undefined, undefined, true));
+            admission => JSON.stringify({ type: CONTENT_HANDOFF_FRAME_TYPE, request, admission }), operation, active, valid, undefined, true));
           if (reply.type === MessageTypes.ACK) { expectedAck(reply, ack.ackId); throw new Error('Unsupported content handoff'); }
           return validated(reply, () => {
             const payload = parseClientHeldResponsePayloadV1(reply.payload, poll.pollId, 'content-handoff');
