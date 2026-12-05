@@ -308,6 +308,65 @@ export function expectedPairTokenCount(operations: number): number {
   return Math.min(4096, Math.max(64, Math.ceil(estimated / 256) * 256));
 }
 
+interface WalletCapacity {
+  available: number;
+  availableCapacity: number;
+  total: number;
+  capacity: number;
+}
+
+/** Fixture-only inventory. Tokens are issued once under the original per-pair
+ * allowance, and enter the real managed wallet through its authenticated API. */
+export class IntegratedWalletInventory {
+  private inFlight?: Promise<void>;
+  private retryCount = 0;
+  private imported = 0;
+  private batches = 0;
+  private readonly tokens: string[];
+
+  constructor(tokens: string[]) {
+    this.tokens = [...tokens];
+  }
+
+  summary() {
+    return {
+      issued: this.imported + this.tokens.length,
+      confirmedImports: this.imported,
+      unimported: this.tokens.length,
+      confirmedBatches: this.batches,
+    };
+  }
+
+  refill(status: () => Promise<WalletCapacity>, send: (batch: string[]) => Promise<number>): Promise<void> {
+    this.inFlight ??= this.importNextBatch(status, send).finally(() => { this.inFlight = undefined; });
+    return this.inFlight;
+  }
+
+  private async importNextBatch(status: () => Promise<WalletCapacity>, send: (batch: string[]) => Promise<number>) {
+    if (!this.tokens.length) return;
+    let count = this.retryCount;
+    if (!count) {
+      const wallet = await status();
+      if (![wallet.available, wallet.total, wallet.capacity, wallet.availableCapacity].every(n => Number.isSafeInteger(n) && n >= 0)
+        || wallet.available > wallet.availableCapacity || wallet.total < wallet.available || wallet.total > wallet.capacity) {
+        throw new Error('Invalid integrated wallet capacity');
+      }
+      if (wallet.available > Math.floor(wallet.availableCapacity / 2)) return;
+      count = Math.min(this.tokens.length, wallet.availableCapacity - wallet.available, wallet.capacity - wallet.total);
+      if (!count) return;
+    }
+    const retry = this.retryCount !== 0;
+    this.retryCount = count;
+    const added = await send(this.tokens.slice(0, count));
+    // The managed wallet's import is atomic and deduplicates exact token bytes.
+    if (added !== count && !(retry && added === 0)) throw new Error('Unexpected integrated wallet import count');
+    this.tokens.splice(0, count);
+    this.imported += count;
+    this.batches++;
+    this.retryCount = 0;
+  }
+}
+
 export function isIntegratedQualificationShape(publications: number, operations: number): boolean {
   return publications === INTEGRATED_PUBLICATIONS && operations === INTEGRATED_OPERATIONS;
 }

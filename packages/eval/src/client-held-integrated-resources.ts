@@ -61,6 +61,7 @@ import {
   digest,
   errorClass,
   expectedPairTokenCount,
+  IntegratedWalletInventory,
   fixedFingerprint,
   fixtureText,
   integratedCandidateIdentity,
@@ -537,6 +538,7 @@ class DesktopProcess extends ForkedProcess {
   private sessionToken = '';
   private stdout = '';
   initialHttpBytes = 0;
+  walletInventory?: IntegratedWalletInventory;
   stoppedResult: any;
 
   constructor(readonly dataDir: string, route: string[], entryUrl: string, scope: unknown) {
@@ -605,19 +607,29 @@ class DesktopProcess extends ForkedProcess {
     this.sessionToken = unlocked.body.token;
     const policy = await this.api('/api/admission-wallet/policy', { policy: issuer.policy, authority: issuer.authority });
     if (policy.status !== 200) throw new Error(`Desktop policy failed: ${JSON.stringify(policy)}`);
+    const inventory: string[] = [];
     for (let offset = 0; offset < tokenCount; offset += 256) {
-      const count = Math.min(256, tokenCount - offset);
-      const tokens = await issuer.tokens(count);
-      const imported = await this.api('/api/admission-wallet/import', { tokens });
-      if (imported.status !== 200 || imported.body.imported !== count) {
-        throw new Error(`Desktop token import failed: ${JSON.stringify(imported)}`);
-      }
+      inventory.push(...await issuer.tokens(Math.min(256, tokenCount - offset)));
     }
+    this.walletInventory = new IntegratedWalletInventory(inventory);
+    await this.refillWallet();
     const sample = await this.request('sample');
     if (!sample.clientHeldDefaultOn || !sample.unlocked || !sample.wallet?.configured) {
       throw new Error('Desktop did not start with default-on runtime and configured managed wallet');
     }
     this.readySample = sample;
+  }
+
+  async refillWallet(): Promise<void> {
+    await this.walletInventory?.refill(async () => {
+      const response = await this.api('/api/admission-wallet');
+      if (response.status !== 200 || !response.body.configured) throw new Error('Integrated wallet status unavailable');
+      return response.body;
+    }, async tokens => {
+      const response = await this.api('/api/admission-wallet/import', { tokens });
+      if (response.status !== 200) throw new Error(`Integrated wallet import failed (HTTP ${response.status})`);
+      return response.body.imported;
+    });
   }
 
   async quiesce() {
@@ -935,8 +947,8 @@ async function mailboxOutcome(
   pair: DesktopPair,
   runtime: RuntimeContext,
   evidenceHistory: any[],
+  deadline: number,
 ): Promise<void> {
-  const deadline = Date.now() + INTEGRATED_TARGETS.privateOperationMs;
   let phaseStarted = performance.now();
   const response = await pair.requester.api('/api/client-held/requests', {
     sourcePublicationId: pair.sourcePublicationId,
@@ -1050,7 +1062,11 @@ async function executeOperation(
     offeredWaitMs: performance.now() - pacingStarted,
   };
   const started = performance.now();
+  const deadline = Date.now() + INTEGRATED_TARGETS.privateOperationMs;
   try {
+    // Include staged funding in active operation latency and the physical HTTP ledger.
+    await pair.requester.refillWallet();
+    if (Date.now() >= deadline) throw new Error('private_operation_deadline');
     if (kind === 'publish') {
       const response = await pair.requester.api('/api/items', {
         text: `DEC-025 measured ${measurement.profile} run ${runNumber} operation ${sequence}`,
@@ -1076,7 +1092,7 @@ async function executeOperation(
       measurement.evidenceHistory.push(...evidence);
       searchOutcome(record, response, expected, measurement.evidenceHistory, measurement.canonical);
     } else {
-      await mailboxOutcome(record, pair, runtime, measurement.evidenceHistory);
+      await mailboxOutcome(record, pair, runtime, measurement.evidenceHistory, deadline);
     }
   } catch (error) {
     record.latencyMs = performance.now() - started;
@@ -1521,6 +1537,9 @@ async function runLoad(profile: string) {
         balance: 'publish/search/mailbox assigned round-robin 334/334/334 at the frozen 1002 shape',
         concurrency,
         maximumLogicalOperationsPerDesktopPair: measurement.pairLimit,
+        walletFunding: [...measurement.stoppedPairs, ...measurement.pairs].map(pair => ({
+          pair: pair.index, requester: pair.requester.walletInventory?.summary(), owner: pair.owner.walletInventory?.summary(),
+        })),
         runtime: 'actual forked app server/start.ts with RESONANCE_CLIENT_HELD unset and default-on ClientHeldRuntime',
         admission: 'real configured blind RSA verifier and actual desktop ManagedAdmissionWallet; no live-test-v1',
         transport: 'real WSS two-relay private route; fresh production RPC connections; normal TLS verification',
