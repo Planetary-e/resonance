@@ -88,6 +88,27 @@ class RepairedAuditTest(unittest.TestCase):
                         if packet[12:14]==bytes.fromhex('0800'):packet[26:30]=bytes((10,0,0,1));packet[30:34]=bytes((10,0,0,1))
                         record['headersHex']=packet.hex()
                 with self.assertRaises((ValueError,AssertionError)):reconcile_repaired(export,metadata,stats,2)
+    def test_prospective_report_preserves_the_original_six_operation_verdict(self):
+        from audit_native_smoke import receipt_json
+        from run_native_preflight import reconcile_capture
+        directory = Path(__file__).resolve().parents[3] / 'docs/handover/2026-12-05/dec026-native-six-73f433a'
+        result = receipt_json(directory / 'result.json')
+        report = reconcile_capture(receipt_json(directory / 'edges.json'), receipt_json(directory / 'packet-metadata.json'), result['capture'], 8)
+        self.assertEqual(report['originalStrict'], {'nativeReconciled': False, 'failure': result['reconciliationFailure']})
+        self.assertTrue(report['nativeReconciled'])
+        self.assertEqual((report['consumedDirections'], report['captureDirections']), (3642, 3642))
+        self.assertEqual(report['mappedWorkloadIpBytes'], 18602990)
+
+    def test_original_success_cannot_override_a_new_boundary_failure(self):
+        from run_native_preflight import reconcile_capture
+        directory = Path(__file__).resolve().parents[3] / 'docs/handover/2026-12-05/dec026-prospective-physical-repair'
+        control = json.loads((directory / 'controls.json').read_text())['wss']
+        stats = {**control['capture'], 'kernelDrops': 1}
+        report = reconcile_capture(control['export'], control['packetMetadata'], stats, 2)
+        self.assertTrue(report['originalStrict']['nativeReconciled'])
+        self.assertFalse(report['nativeReconciled'])
+        self.assertIn('Kernel capture drops', report['reconciliationFailure'])
+
     def test_retained_wss_positive_and_real_post_close_emission_negative(self):
         root=Path(__file__).resolve().parents[3];controls=json.loads((root/'docs/handover/2026-12-05/dec026-prospective-physical-repair/controls.json').read_text())
         wss=controls['wss'];self.assertTrue(reconcile_repaired(wss['export'],wss['packetMetadata'],wss['capture'],2)['nativeReconciled'])

@@ -43,7 +43,7 @@ def late_closed_read(local, remote, received, terminal):
     return False
 
 
-def reconcile_direction(report, local, remote):
+def reconcile_direction(report, local, remote, *, shutdown_proof=late_closed_read):
     require(report.get('schemaVersion')==1 and report.get('valid') is True and report.get('failure') is None,
             'native_observation_missing_or_invalid')
     require(report.get('boundary')=='linux-tcp-info-before-handle-close','unsupported_native_boundary')
@@ -79,7 +79,7 @@ def reconcile_direction(report, local, remote):
     if terminal['state']==1:
         require(terminal['unread']==unread,'established_unread_queue_mismatch')
     late=remote['unique']-received
-    require(not late or late_closed_read(local,remote,received,terminal),'unexplained_post_close_payload')
+    require(not late or shutdown_proof(local,remote,received,terminal),'unexplained_post_close_payload')
     return {'nativeUniqueSent':local['unique'],'nativeReceivedPayload':received,'apiCountedUnemittedBytes':api_written-local['unique'],
             'kernelReceivedNotApiReadBytes':unread,'unreadQueueBytesAtObservation':terminal['unread'],
             'unreadQueueCorroboration':'equal-established' if terminal['state']==1 else 'not-interpreted-in-terminal-state',
@@ -88,7 +88,7 @@ def reconcile_direction(report, local, remote):
             'disposition':'late-shutdown-reset' if late else 'exact-native-capture'}
 
 
-def reconcile_connection(connection, front, back):
+def reconcile_connection(connection, front, back, *, shutdown_proof=late_closed_read):
     require(connection.get('complete') is True and connection.get('backendConnected') is True,'incomplete_proxy_connection')
     native=connection.get('nativeDisposition')
     require(isinstance(native,dict) and isinstance(native.get('front'),dict) and isinstance(native.get('back'),dict),'missing_native_disposition')
@@ -101,7 +101,7 @@ def reconcile_connection(connection, front, back):
             and connection['authoritativeBytes']==connection['clientBytesRead']+connection['clientBytesWritten'],
             'published_authoritative_mismatch')
     require(connection.get('lifecycle',{}).get('closedBytes')==connection['authoritativeBytes'],'published_lifecycle_mismatch')
-    result={edge:reconcile_direction(native[edge],directions[0],directions[1]) for edge,directions in (('front',front),('back',back))}
+    result={edge:reconcile_direction(native[edge],directions[0],directions[1],shutdown_proof=shutdown_proof) for edge,directions in (('front',front),('back',back))}
     result['forwardApiReadNotWritten']=connection['clientBytesRead']-connection['backendBytesWritten']
     result['reverseApiReadNotWritten']=connection['backendBytesRead']-connection['clientBytesWritten']
     return result

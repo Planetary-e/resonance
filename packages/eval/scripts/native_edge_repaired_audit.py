@@ -1,17 +1,15 @@
-"""Explicit offline candidate proof; does not rewrite the original run/result.
+"""Native lifetime and shutdown proof shared by offline replay and prospective capture.
 
 Uses native CLOCK_REALTIME initial brackets for native socket/lifetime association,
 and a FIN before the captured suffix (possibly after the pre-close native sample).
 Never matches by byte residual, nearest time, array order, or expected size.
 """
 if not __debug__:raise RuntimeError('Repaired audit requires assertions enabled')
-import ipaddress,json,sys
+import json,sys
 from collections import defaultdict
 from pathlib import Path
 import native_edge_reconciliation as gate
-import run_native_preflight as runner
-from native_edge_capture import read_packet_metadata
-from audit_native_smoke import receipt_json
+from native_edge_capture import endpoints
 from exported_lifetimes import ExportedLifetimes
 from tcp_lifetimes import CaptureAmbiguity
 
@@ -46,7 +44,7 @@ class NativeBracketLifetimes:
         for connections in export['edges']:
             for row in connections:
                 for side,key in (('front','clientTuple'),('back','relayTuple')):
-                    direction=runner.endpoints(row[key]);initiator=direction[::-1] if side=='front' else direction
+                    direction=endpoints(row[key]);initiator=direction[::-1] if side=='front' else direction
                     report=row.get('nativeDisposition',{}).get(side,{})
                     sample=report.get('initial')
                     if not report.get('valid') or not isinstance(sample,dict):raise CaptureAmbiguity('Missing valid native identity bracket')
@@ -73,7 +71,7 @@ class NativeBracketLifetimes:
                     brackets.append((direction,before,after,row['closedAtMicros'],fits[0].id))
         for desktop in export['locals']:
             for row in desktop['connections']:
-                direction=runner.endpoints(row['clientTuple']);original=(direction,row['observedAtMicros'],row['closedAtMicros'])
+                direction=endpoints(row['clientTuple']);original=(direction,row['observedAtMicros'],row['closedAtMicros'])
                 self.lookup[original]=original
                 rows.append((direction,direction[::-1],row['observedAtMicros'],row['closedAtMicros'],row['complete']))
         for group in orders.values():
@@ -90,21 +88,12 @@ class NativeBracketLifetimes:
 
 
 def reconcile_repaired(export,metadata,stats,expected_edges=None):
-    if stats.get('kernelDrops')!=0:raise ValueError('Kernel capture drops')
-    count,packets,_=read_packet_metadata(metadata)
-    if count!=stats.get('records'):raise ValueError('Capture record count differs')
-    if not all(ipaddress.ip_address(endpoint[0]).is_loopback for _,direction in packets for endpoint in direction):
-        raise ValueError('Non-loopback packet header')
-    # Explicit, temporary dependency injection into the unchanged strict gate.
-    # Every numeric/native/API/capture/FIN/coverage check still runs there.
-    original_late=gate.late_closed_read;original_map=runner.ExportedLifetimes
-    gate.late_closed_read=late_closed_read
-    runner.ExportedLifetimes=lambda tracker,rows:NativeBracketLifetimes(tracker,export)
-    try:return runner.reconcile_export(export,metadata,stats,expected_edges)
-    finally:gate.late_closed_read=original_late;runner.ExportedLifetimes=original_map
+    from run_native_preflight import reconcile_export
+    return reconcile_export(export,metadata,stats,expected_edges,native_brackets=True)
 
 
 if __name__=='__main__':
+    from audit_native_smoke import receipt_json
     path=Path(sys.argv[1]);export=receipt_json(path/'edges.json');metadata=receipt_json(path/'packet-metadata.json');result=receipt_json(path/'result.json')
     assert result['capture']['kernelDrops']==0
     print(json.dumps(reconcile_repaired(export,metadata,result['capture'],8),indent=2))

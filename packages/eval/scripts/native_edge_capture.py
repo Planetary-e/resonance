@@ -12,6 +12,9 @@ sys.path.insert(0,str(ROOT/'docs/handover/2026-12-04/dec026-desktop-packet-smoke
 from tcp_lifetimes import CaptureAmbiguity, TcpLifetimes
 
 
+def endpoints(row):return ((row['localAddress'],row['localPort']),(row['remoteAddress'],row['remotePort']))
+
+
 def read_tcp_capture(pcap, strict_mtu=True):
     packets = {}
     count = 0

@@ -1,8 +1,9 @@
 """Explicit one-smoke Linux entrypoint. Default is prerequisites only; never runs a campaign."""
-import argparse,hashlib,json,os,platform,shutil,signal,subprocess,sys,time
+import argparse,hashlib,ipaddress,json,os,platform,shutil,signal,subprocess,sys,time
 from pathlib import Path
-from native_edge_capture import TcpdumpCapture,read_tcp_capture,require_isolated_loopback,packet_metadata,read_packet_metadata
-from native_edge_reconciliation import reconcile_connection,DispositionMismatch
+from native_edge_capture import TcpdumpCapture,read_tcp_capture,require_isolated_loopback,packet_metadata,read_packet_metadata,endpoints
+from native_edge_reconciliation import reconcile_connection,late_closed_read
+from native_edge_repaired_audit import NativeBracketLifetimes,late_closed_read as native_shutdown_proof
 
 ROOT=Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(ROOT/'docs/handover/2026-12-04/dec026-desktop-packet-smoke'))
@@ -11,17 +12,7 @@ from tcp_packet_capture import take_connection
 from desktop_supervisor import wait_for_evaluator
 
 
-def endpoints(row):return ((row['localAddress'],row['localPort']),(row['remoteAddress'],row['remotePort']))
-
-
-def reconcile_export(export,path,capture_stats,expected_edges=None):
-    assert export.get('schemaVersion')==1 and len(export['edges'])>0
-    if expected_edges is not None:assert len(export['edges'])==expected_edges
-    assert any(export['edges']),'Missing native proxy exports'
-    if isinstance(path,dict):count,packets,tracker=read_packet_metadata(path)
-    else:
-        with open(path,'rb') as file: count,packets,tracker=read_tcp_capture(file)
-    assert count==capture_stats['records']
+def original_lifetimes(tracker,export):
     rows=[]
     for connections in export['edges']:
         for row in connections:
@@ -32,14 +23,32 @@ def reconcile_export(export,path,capture_stats,expected_edges=None):
         for row in desktop['connections']:
             local=endpoints(row['clientTuple'])
             rows.append((local,local[::-1],row['observedAtMicros'],row['closedAtMicros'],row['complete']))
-    mappings=ExportedLifetimes(tracker,rows);consumed=set();results=[];front_ip=0;back_ip=0;local_ip=0;observer_us=0;observer_calls=0
+    return ExportedLifetimes(tracker,rows)
+
+
+def reconcile_export(export,path,capture_stats,expected_edges=None,*,native_brackets=False):
+    assert export.get('schemaVersion')==1 and len(export['edges'])>0
+    if expected_edges is not None:assert len(export['edges'])==expected_edges
+    assert any(export['edges']),'Missing native proxy exports'
+    if isinstance(path,dict):count,packets,tracker=read_packet_metadata(path)
+    else:
+        with open(path,'rb') as file: count,packets,tracker=read_tcp_capture(file)
+    assert count==capture_stats['records']
+    if native_brackets:
+        if capture_stats.get('kernelDrops') != 0:
+            raise ValueError('Kernel capture drops')
+        if not all(ipaddress.ip_address(endpoint[0]).is_loopback for _,direction in packets for endpoint in direction):
+            raise ValueError('Non-loopback packet header')
+    mappings = NativeBracketLifetimes(tracker,export) if native_brackets else original_lifetimes(tracker,export)
+    shutdown_proof = native_shutdown_proof if native_brackets else late_closed_read
+    consumed=set();results=[];front_ip=0;back_ip=0;local_ip=0;observer_us=0;observer_calls=0
     for relay,connections in enumerate(export['edges']):
         for row in connections:
             directions=[]
             for edge,key in (('front','clientTuple'),('back','relayTuple')):
                 observed=row['observedAtMicros'] if edge=='front' else row['backendConnectedAtMicros']
                 directions.append(take_connection(packets,mappings,consumed,endpoints(row[key]),observed,row['closedAtMicros']))
-            result=reconcile_connection(row,*directions)
+            result=reconcile_connection(row,*directions,shutdown_proof=shutdown_proof)
             observer_us+=sum(side['observationMicros'] for side in row['nativeDisposition'].values())
             observer_calls+=sum(side['observationCalls'] for side in row['nativeDisposition'].values())
             front_ip+=sum(direction['ip'] for direction in directions[0])
@@ -58,6 +67,22 @@ def reconcile_export(export,path,capture_stats,expected_edges=None):
             'nativeObserverMicros':observer_us,'nativeObservationCalls':observer_calls,
             'overheadBoundary':'hot JS/native observation only; module load/export/reconciliation not included in this submetric',
             'nativeReconciled':True}
+
+
+def reconcile_capture(export,metadata,stats,expected_edges):
+    """Report the original check separately. Only the native-bracket proof sets the physical result."""
+    failures = (ValueError, KeyError, AssertionError)
+    original = {'nativeReconciled': False}
+    try:
+        original['nativeReconciled'] = reconcile_export(export,metadata,stats,expected_edges)['nativeReconciled']
+    except failures as error:
+        original['failure'] = f'{type(error).__name__}: {error}'
+    report = {'nativeReconciled': False, 'originalStrict': original, 'physicalProof': 'native-brackets-fin-ack-reset-v1'}
+    try:
+        report.update(reconcile_export(export,metadata,stats,expected_edges,native_brackets=True))
+    except failures as error:
+        report['reconciliationFailure'] = f'{type(error).__name__}: {error}'
+    return report
 
 
 def restore_candidate_identity():
@@ -127,7 +152,7 @@ def main():
     (output/'packet-metadata.json').write_text(json.dumps(metadata))
     pcap.unlink()
     report={'prerequisites':proof,'command':command,'evaluatorExit':result,'capture':stats,'nativeReconciled':False,'scope':'physical-input-diagnostic-only','qualification':'NO-GO until every independent gate and forecast review passes'}
-    try:report.update(reconcile_export(json.loads(export.read_text()),metadata,stats,expected_edges=8))
+    try:report.update(reconcile_capture(json.loads(export.read_text()),metadata,stats,expected_edges=8))
     except (OSError,ValueError,KeyError,AssertionError) as error:report['reconciliationFailure']=type(error).__name__+': '+str(error)
     (output/'result.json').write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report,indent=2));sys.exit(0 if result==0 and report['nativeReconciled'] else 1)

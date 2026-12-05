@@ -2,7 +2,7 @@
 import json,os,subprocess,time
 from pathlib import Path
 from native_edge_capture import TcpdumpCapture,require_isolated_loopback,packet_metadata
-from run_native_preflight import ROOT,reconcile_export
+from run_native_preflight import ROOT,reconcile_capture
 
 
 def main():
@@ -24,10 +24,10 @@ def main():
     if export.exists() and 'captureFailure' not in stats:
         raw=json.loads(export.read_text());report['export']=raw
         report['packetMetadata']=packet_metadata('/tmp/native-wss.pcap')
-        try:report['reconciled']=reconcile_export(raw,report['packetMetadata'],stats,expected_edges=2)
+        try:report['reconciled']=reconcile_capture(raw,report['packetMetadata'],stats,expected_edges=2)
         except (ValueError,KeyError,AssertionError) as error:report['reconciliationFailure']=type(error).__name__+': '+str(error)
     print(json.dumps(report,indent=2))
-    assert result.returncode==0 and 'reconciled' in report
+    assert result.returncode==0 and report.get('reconciled',{}).get('nativeReconciled') is True
 
 
 if __name__=='__main__':main()
