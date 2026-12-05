@@ -11,6 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { publicVerif } from '@cloudflare/privacypass-ts';
 import { stageCompiled } from './dec026-stage-compiled.mjs';
 import { stageBundled } from './dec026-stage-bundled.mjs';
+import { readMemoryMaps } from './dec026-memory-maps.mjs';
 
 assert.equal(process.platform, 'linux', 'Compare against frozen Linux memory, not a cross-platform substitution');
 const source = resolve(process.env.DEC026_LAUNCH_SOURCE ?? '.');
@@ -27,8 +28,10 @@ const bundle = bundleStage ? await stageBundled(bundled) : undefined;
 const sized = join(root, 'sized');
 const sizedStage = modes.some(mode => mode.startsWith('bundled-size')) ? stageCompiled(source, sized) : undefined;
 const sizeBundle = sizedStage ? await stageBundled(sized, { minify: true }) : undefined;
-const backends = (process.env.DEC026_KDF_BACKENDS ?? 'wasm,native,native,wasm').split(',');
+const backends = (process.env.DEC026_KDF_BACKENDS ?? 'native,native,native,native').split(',');
 assert(backends.length === modes.length && backends.every(value => ['wasm', 'native'].includes(value)));
+const initModes = (process.env.DEC026_INIT_MODES ?? 'concurrent,queued,queued,concurrent').split(',');
+assert(initModes.length === modes.length && initModes.every(value => ['concurrent', 'queued'].includes(value)));
 const output = process.env.DEC026_LAUNCH_OUTPUT;
 assert(output); assert(modes.every(mode => ['tsx', 'compiled', 'bundled', 'bundled-size64', 'bundled-size32'].includes(mode)));
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -55,13 +58,14 @@ function start(mode, role, env, workers) {
   const nodeFlags = mode.startsWith('bundled-size') ? [`--max-old-space-size=${mode.endsWith('64') ? 64 : 32}`, '--max-semi-space-size=1', '--optimize-for-size'] : mode === 'tsx' ? ['--import', 'tsx'] : [];
   const fixture = role === 'owner' || role === 'requester' ? 'packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process'
     : 'packages/eval/src/fixtures/client-held-integrated-relay';
+  nodeFlags.push('--import', join(source, 'scripts/dec026-kdf-observer.mjs'));
   const token = randomBytes(32).toString('base64url');
   const child = fork(join(base, fixture + (mode === 'tsx' ? '.ts' : '.js')), [], {
     cwd: base, execArgv: nodeFlags,
     env: { ...process.env, ...env, RESONANCE_INTEGRATED_TOKEN: token, NODE_TLS_REJECT_UNAUTHORIZED: undefined,
       NODE_EXTRA_CA_CERTS: join(source, 'packages/relay/src/__tests__/fixtures/tls/test-ca.crt') },
     stdio: ['pipe', 'pipe', 'pipe', 'ipc'] });
-  const worker = { child, role, token, nodeFlags, nativeKdfRequested: env.RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF === '1', apiTimings: [], oomObserved: false, next: 0, pending: new Map(), peak: 0, helperPeak: 0, helperCountPeak: 0 };
+  const worker = { child, role, token, nodeFlags, nativeKdfRequested: env.RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF === '1', apiTimings: [], kdfEvents: [], rootBorn: table().get(child.pid)?.born, rootPidReuseObserved: false, oomObserved: false, next: 0, pending: new Map(), peak: 0, helperPeak: 0, helperCountPeak: 0 };
   workers.push(worker);
   let readyResolve, readyReject;
   worker.ready = new Promise((resolve, reject) => { readyResolve = resolve; readyReject = reject; });
@@ -74,6 +78,7 @@ function start(mode, role, env, workers) {
     if (match) { worker.base = `http://127.0.0.1:${match[1]}`; clearTimeout(readyTimer); readyResolve(); }
   });
   child.on('message', message => {
+    if (message.event === 'kdf-interval') { worker.kdfEvents.push({ id: message.id, kind: message.kind, atMicros: message.atMicros }); return; }
     if (message.event === 'ready') { worker.descriptor = message.descriptor; clearTimeout(readyTimer); readyResolve(); }
     if (message.event === 'failed') { clearTimeout(readyTimer); readyReject(new Error(message.error)); }
     const pending = worker.pending.get(message.id);
@@ -93,16 +98,25 @@ function start(mode, role, env, workers) {
   return worker;
 }
 async function api(worker, path, body, auth = true) {
-  const began = performance.now(); let status;
+  const began = performance.now(), startedMicros = Number(process.hrtime.bigint() / 1000n); let status;
   try {
   const response = await fetch(worker.base + path, { method: body === undefined ? 'GET' : 'POST',
     headers: { 'content-type': 'application/json', ...(auth && worker.sessionToken ? { authorization: `Bearer ${worker.sessionToken}` } : {}) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(20000) });
   status = response.status; return { status, body: await response.json() };
-  } finally { worker.apiTimings.push({ path, durationMs: performance.now() - began, status: status ?? null }); }
+  } finally { worker.apiTimings.push({ path, startedMicros, durationMs: performance.now() - began, status: status ?? null }); }
 }
 async function arm(mode, index) {
-  const kdfBackend = backends[index];
+  const kdfBackend = backends[index], initMode = initModes[index];
+  const armBegan = performance.now(); let desktopsBegan, bothConfiguredMs, firstWorkCompletedMs;
+  let authTail = Promise.resolve();
+  const authIntervals = [];
+  const auth = (role, work) => {
+    const interval = { role, queuedMicros: Number(process.hrtime.bigint() / 1000n), startedMicros: null, completedMicros: null }; authIntervals.push(interval);
+    const execute = async () => { interval.startedMicros = Number(process.hrtime.bigint() / 1000n); try { return await work(); } finally { interval.completedMicros = Number(process.hrtime.bigint() / 1000n); } };
+    if (initMode === 'concurrent') return execute();
+    const next = authTail.then(execute); authTail = next.catch(() => {}); return next;
+  };
   const workers = [], checkpoints = [], ancestry = new Map();
   const launch = (role, env) => start(mode, role, { ...env, RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF: kdfBackend === 'native' ? '1' : '0' }, workers);
   const folder = join(root, `arm-${index}`); mkdirSync(folder);
@@ -112,7 +126,13 @@ async function arm(mode, index) {
     const started = performance.now();
     try {
       const rows = table();
-      for (const worker of workers) if (rows.has(worker.child.pid)) ancestry.set(worker.child.pid, { born: rows.get(worker.child.pid).born, worker });
+      for (const worker of workers) {
+        const row = rows.get(worker.child.pid);
+        if (!row) continue;
+        if (worker.rootBorn === undefined && row.parent === process.pid && worker.child.exitCode === null && worker.child.signalCode === null) worker.rootBorn = row.born;
+        if (row.born !== worker.rootBorn) { worker.rootPidReuseObserved = true; continue; }
+        ancestry.set(worker.child.pid, { born: worker.rootBorn, worker });
+      }
       let changed = true;
       while (changed) {
         changed = false;
@@ -123,7 +143,7 @@ async function arm(mode, index) {
           }
         }
       }
-      const units = workers.map(worker => ({ role: worker.role, rootBytes: rows.get(worker.child.pid)?.rss ?? 0, helperBytes: 0, helpers: 0 }));
+      const units = workers.map(worker => ({ role: worker.role, rootBytes: rows.get(worker.child.pid)?.born === worker.rootBorn ? rows.get(worker.child.pid)?.rss ?? 0 : 0, helperBytes: 0, helpers: 0 }));
       for (const [pid, { born, worker }] of ancestry) if (pid !== worker.child.pid && rows.get(pid)?.born === born) {
         const unit = units[workers.indexOf(worker)]; unit.helperBytes += rows.get(pid).rss; unit.helpers++;
       }
@@ -140,7 +160,7 @@ async function arm(mode, index) {
     phase = name;
     const reported = await Promise.all(workers.map(async worker => ({ role: worker.role, sample: await worker.call('sample') })));
     const observed = observe(); assert(observed);
-    checkpoints.push({ name, ...observed, reported: reported.map(({ role, sample }) => ({ role, rssBytes: sample.rssBytes, moduleEntryRssBytes: sample.moduleEntryRssBytes,
+    checkpoints.push({ name, ...observed, memoryMaps: workers.map(worker => ({ role: worker.role, ...readMemoryMaps(worker.child.pid) })), reported: reported.map(({ role, sample }) => ({ role, rssBytes: sample.rssBytes, moduleEntryRssBytes: sample.moduleEntryRssBytes, memory: sample.memory, gc: sample.gc ? { count: sample.gc.count, durationMs: sample.gc.durationMs } : undefined,
       unlocked: sample.unlocked, configuredWallet: sample.wallet?.configured, walletTokens: sample.wallet?.total,
       runtimeDefaultOn: sample.clientHeldDefaultOn })) });
   };
@@ -161,16 +181,22 @@ async function arm(mode, index) {
     await Promise.all([entry.ready, destination.ready]); assert.notEqual(entry.descriptor.relayId, destination.descriptor.relayId);
     assert.equal(await entry.call('observe', { descriptor: destination.descriptor }), 'accepted');
     await checkpoint('relays-ready');
+    desktopsBegan = performance.now();
     const desktops = ['owner', 'requester'].map(role => launch(role, { RESONANCE_DATA_DIR: join(folder, role), RESONANCE_PORT: '0', RESONANCE_RELAY: urls[1], RESONANCE_DESKTOP_IPC: '1',
       RESONANCE_EXPERIMENTAL_PRIVATE_ENTRY_URLS: urls[0], RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS: urls.join(','), RESONANCE_INTEGRATED_SCOPE: JSON.stringify(scope), RESONANCE_CLIENT_HELD: undefined }));
     await Promise.all(desktops.map(worker => worker.ready)); await checkpoint('desktops-ready');
-    const identities = [];
-    for (const desktop of desktops) {
+    const identities = new Map();
+    const initialize = async desktop => {
       phase = `${desktop.role}-initializing`;
       assert.equal((await api(desktop, '/api/items', undefined, false)).status, 401);
-      const initialized = await api(desktop, '/api/init', { password: 'real-launch-memory-fixture' }, false); assert.equal(initialized.status, 200); identities.push(initialized.body.did);
+      await auth(desktop.role, async () => {
+      const initialized = await api(desktop, '/api/init', { password: 'real-launch-memory-fixture' }, false); assert.equal(initialized.status, 200); identities.set(desktop.role, initialized.body.did);
+      await checkpoint(`${desktop.role}-after-init`);
       const unlocked = await api(desktop, '/api/unlock', { password: 'real-launch-memory-fixture' }, false); assert.equal(unlocked.status, 200); desktop.sessionToken = unlocked.body.token;
+      await checkpoint(`${desktop.role}-after-unlock`);
+      });
       assert.equal((await api(desktop, '/api/admission-wallet/policy', { policy, authority })).status, 200);
+      await checkpoint(`${desktop.role}-after-policy`);
       const count = desktop.role === 'owner' ? 64 : expectedTokens;
       for (let offset = 0; offset < count; offset += 256) {
         const tokens = [];
@@ -182,8 +208,11 @@ async function arm(mode, index) {
       }
       const sample = await desktop.call('sample'); assert(sample.unlocked && sample.clientHeldDefaultOn && sample.wallet.configured);
       assert.equal(sample.wallet.total, count); await checkpoint(`${desktop.role}-unlocked-configured`);
-    }
-    assert.equal(new Set(identities).size, 2);
+    };
+    await Promise.all(desktops.map(initialize));
+    bothConfiguredMs = performance.now() - desktopsBegan;
+    await checkpoint('both-unlocked-configured');
+    assert.equal(new Set(identities.values()).size, 2);
     const requester = desktops[1];
     if (process.env.DEC026_CHECK_TOKEN_CAPACITY === '1' && expectedTokens === 256) {
       const blinded = await core.createBlindAdmissionRequestV2(scope, rsa.publicKey);
@@ -192,26 +221,27 @@ async function arm(mode, index) {
       assert.equal(rejected.status, 409); assert.equal(rejected.body.error, 'Admission wallet has room for at most 256 available tokens');
     }
     phase = 'real-private-search';
-    const search = await api(requester, '/api/search', { text: 'DEC-025 fixed launch derivation control', type: 'need', delivery: 'send' });
-    assert.equal(search.status, 200); assert.equal(search.body.results.length, 0);
-    const evidence = await destination.call('evidence'); assert(evidence.some(row => row.kind === 'admission' && row.status === 'accepted'));
+    const searches = await Promise.all(desktops.map(desktop => api(desktop, '/api/search', { text: 'DEC-025 fixed launch derivation control', type: 'need', delivery: 'send' })));
+    for (const search of searches) { assert.equal(search.status, 200); assert.equal(search.body.results.length, 0); }
+    firstWorkCompletedMs = performance.now() - desktopsBegan;
+    const evidence = await destination.call('evidence'); assert(evidence.filter(row => row.kind === 'admission' && row.status === 'accepted').length >= 2);
     await checkpoint('after-real-private-search');
     const previous = requester.sessionToken;
     assert.equal((await api(requester, '/api/lock', {})).status, 200);
     assert.equal((await api(requester, '/api/items')).status, 401);
     const restored = await api(requester, '/api/unlock', { password: 'real-launch-memory-fixture' }, false); assert.equal(restored.status, 200);
-    assert.equal(restored.body.did, identities[1]); requester.sessionToken = restored.body.token; assert.notEqual(previous, requester.sessionToken);
+    assert.equal(restored.body.did, identities.get('requester')); requester.sessionToken = restored.body.token; assert.notEqual(previous, requester.sessionToken);
     await checkpoint('after-lock-reunlock');
     for (const desktop of desktops) await desktop.call('quiesce');
     await checkpoint('quiesced');
-    receipt = { completed: true, mode, kdfBackend, arm: index, requesterTokenCount: expectedTokens, ownerTokenCount: 64, independentDesktops: 2, independentRelays: 2,
+    receipt = { completed: true, mode, kdfBackend, initMode, authIntervals, chargedTiming: { armElapsedMs: performance.now() - armBegan, beforeDesktopForkToBothConfiguredMs: bothConfiguredMs, beforeDesktopForkToFirstRealWorkMs: firstWorkCompletedMs }, arm: index, requesterTokenCount: expectedTokens, ownerTokenCount: 64, independentDesktops: 2, independentRelays: 2,
       fixedModel: 'unchanged integrated fixture fixedEmbedding; real model weights/activation memory excluded in BOTH arms',
       controls: { independentIdentityAndStores: true, unauthenticatedReadsRejected: true, realPolicyAndTokenImport: true, realPrivateSearchAndAdmission: true, lockRevokesToken: true, persistedIdentityReopened: true },
       checkpoints, simultaneousObservedPeakBytes: peak, samples: sampled, samplingErrors: errors, maximumSampleGapMs: maxGapMs, maximumScanMs: maxScanMs,
       perRoleObservedHighWaters: workers.map(worker => ({ role: worker.role, rootBytes: worker.peak, helperBytes: worker.helperPeak, helpers: worker.helperCountPeak })) };
     return receipt;
   } catch (error) {
-    receipt = { completed: false, mode, kdfBackend, arm: index, phase, failure: { name: error?.name ?? 'Error', code: error?.code ?? null }, checkpoints };
+    receipt = { completed: false, mode, kdfBackend, initMode, arm: index, phase, failure: { name: error?.name ?? 'Error', code: error?.code ?? null }, checkpoints };
     return receipt;
   } finally {
     observe();
@@ -222,13 +252,14 @@ async function arm(mode, index) {
       const force = setTimeout(() => worker.child.kill('SIGKILL'), 5000); await exited; clearTimeout(force);
     }
     observe(); clearInterval(timer);
-    if (receipt) Object.assign(receipt, { processes: workers.map(worker => ({ role: worker.role, nodeFlags: worker.nodeFlags, nativeKdfRequested: worker.nativeKdfRequested, oomObserved: worker.oomObserved, exitCode: worker.child.exitCode, signal: worker.child.signalCode, apiTimings: worker.apiTimings })), simultaneousObservedPeakBytes: peak, samples: sampled, samplingErrors: errors, maximumSampleGapMs: maxGapMs, maximumScanMs: maxScanMs,
+    if (receipt?.chargedTiming) receipt.chargedTiming.fullLifecycleElapsedMs = performance.now() - armBegan;
+    if (receipt) Object.assign(receipt, { processes: workers.map(worker => ({ role: worker.role, nodeFlags: worker.nodeFlags, nativeKdfRequested: worker.nativeKdfRequested, rootPidReuseObserved: worker.rootPidReuseObserved, kdfEvents: worker.kdfEvents, oomObserved: worker.oomObserved, exitCode: worker.child.exitCode, signal: worker.child.signalCode, apiTimings: worker.apiTimings })), simultaneousObservedPeakBytes: peak, samples: sampled, samplingErrors: errors, maximumSampleGapMs: maxGapMs, maximumScanMs: maxScanMs,
       perRoleObservedHighWaters: workers.map(worker => ({ role: worker.role, rootBytes: worker.peak, helperBytes: worker.helperPeak, helpers: worker.helperCountPeak })) });
   }
 }
 const results = [];
 for (const mode of modes) results.push(await arm(mode, results.length));
-const sourceFiles = ['scripts/dec026-launch-memory.mjs', 'scripts/dec026-stage-compiled.mjs', 'scripts/dec026-stage-bundled.mjs', 'packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts', 'packages/eval/src/fixtures/client-held-integrated-relay.ts', 'packages/app/src/server/start.ts', 'packages/app/scripts/bundle-server.sh', 'packages/core/src/crypto.ts'];
+const sourceFiles = ['scripts/dec026-launch-memory.mjs', 'scripts/dec026-stage-compiled.mjs', 'scripts/dec026-stage-bundled.mjs', 'packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts', 'packages/eval/src/fixtures/client-held-integrated-relay.ts', 'packages/app/src/server/start.ts', 'packages/app/scripts/bundle-server.sh', 'packages/core/src/crypto.ts', 'scripts/dec026-kdf-observer.mjs', 'scripts/dec026-memory-maps.mjs'];
 writeFileSync(output, JSON.stringify({ kind: 'bounded-independent-launch-memory-control', node: process.version, platform: process.platform, architecture: process.arch,
   candidate: JSON.parse(readFileSync(join(source, 'candidate-source.json'), 'utf8')),
   source: sourceFiles.map(path => ({ path, sha256: createHash('sha256').update(readFileSync(join(source, path))).digest('hex') })),
