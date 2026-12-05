@@ -578,3 +578,7 @@ The second six-operation attempt stopped during setup. A later four-desktop cont
 ## 2026-12-05T17:43:53Z — bounded six-operation run
 
 Source `0185e9a` completed five of six good operations, two of four good content exchanges and the separate five-store exact replay. Four desktops and eight relays fit under the 2 GiB ceiling. The full forecast and strict message ledger remain open. [Receipt](../docs/handover/2026-12-05/dec026-bundled-six-0185e9a/README.md)
+
+## 2026-12-05T18:20:00Z — Six primary operations passed
+
+At `0791a0b` both five-store publications, both searches and both mailbox deliveries passed. The message ledger reconciled across all twelve workers. The supervisor stopped the run during the fourth content offer after the third had failed. DEC-026 remains NO-GO. [Results, cause and limits](../docs/handover/2026-12-05/dec026-bundled-six-0791a0b/README.md)
