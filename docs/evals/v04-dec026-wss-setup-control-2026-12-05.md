@@ -114,12 +114,15 @@ observations nor fills their historical unknown bytes by multiplication.
 From the isolated checkout with dependencies resolving from its `node_modules`:
 
 ```sh
+control_dir="$(mktemp -d /tmp/dec026-wss-setup.XXXXXX)"
 NODE_EXTRA_CA_CERTS="$PWD/packages/relay/src/__tests__/fixtures/tls/test-ca.crt" \
-DEC026_SETUP_OUTPUT="$PWD/docs/evals/dec026-wss-setup-control-2026-12-05.json" \
+DEC026_SETUP_OUTPUT="$control_dir/result.json" \
 node_modules/.bin/vitest run --config scripts/dec026-wss-setup.config.ts
 ```
 
-The final command passed **1/1 test**. Fixture key/certificate files already exist
+The archived measurement command passed **1/1 test**. Reproductions write to a
+fresh temporary directory; the control now uses exclusive creation and refuses
+to replace existing evidence. Fixture key/certificate files already exist
 in the repository; the output contains neither private key material nor generated
 identities. Random handshake signatures, generated descriptors, ephemeral ports
 and versions can change exact lengths on reproduction; the partition and safety
@@ -131,3 +134,32 @@ kernel acceptance/delivery at final shutdown is not separately packet-verified.
 Local API traffic and the standalone lifecycle experiment are outside this
 control. No host performance/energy claim or DEC-026 GO follows. Exact packet
 closure, qualifying workload demand and the architecture decision remain open.
+
+
+## Build and forwarding correction
+
+The initial measurement fixture passed its transpiled focused test but failed
+root TypeScript build because its replacement `send` lacked a declared receiver
+and called an overloaded function with an incorrectly narrowed rest tuple. The
+correction explicitly types `this: WebSocket` and forwards the original complete
+argument list with `Reflect.apply`. It preserves `send(data)`, `send(data,
+callback)` and `send(data, options, callback)` without dropping options or callbacks.
+
+A failed asynchronous gate now rejects the active search immediately, invokes a
+provided unsent callback with the error, and terminates the socket even if that
+callback throws. Cleanup disconnects the client and joins pending gates before
+restoring the prototype, preventing a delayed send after fixture teardown. The
+original protocol deadlines remain unchanged.
+
+`npm run build` passed in the isolated checkout. The real focused WSS control
+then passed **1/1 test**, writing a new candidate receipt in a fresh `mktemp -d`
+directory. Its sanitized copy is
+[the separate typed-control receipt](dec026-wss-setup-typed-control-2026-12-05.json).
+It measured entry setup/DATA/residual of **14,774 / 31,607 / 468 B** and destination
+**9,841 / 25,223 / 327 B**. DATA and residual partitions match conceptually; tiny
+setup-length variation is allowed, and no literal byte equality is asserted.
+
+The original receipt and all its source hashes remain byte-identical to commit
+`b769fc3`; they describe the earlier measured source. The new receipt identifies
+the corrected source separately. Both receipts' arithmetic closes. Output now uses
+exclusive creation (`wx`) so a reproduction cannot overwrite prior evidence.

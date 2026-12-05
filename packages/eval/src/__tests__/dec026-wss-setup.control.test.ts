@@ -23,20 +23,24 @@ it('measures trusted WSS negotiation before first DATA on both actual private ho
   const gated = new WeakSet<WebSocket>();
   const gateWork: Promise<void>[] = [];
   const originalSend = WebSocket.prototype.send;
+  let rejectGate!: (error: Error) => void;
+  const gateFailure = new Promise<never>((_resolve, reject) => { rejectGate = reject; });
   const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
   // Hold the first client DATA at the existing send boundary. TLS validation and
   // HTTP upgrade already completed; the server cannot respond to unsent DATA.
-  WebSocket.prototype.send = function (data: any, ...args: any[]) {
+  WebSocket.prototype.send = function (this: WebSocket, data: unknown, ...args: unknown[]): void {
     const socket = (this as any)._socket;
     const proxy = proxies.find(candidate => Number(new URL(candidate.endpoint).port) === socket?.remotePort);
-    if (!proxy || (this as any)._isServer || gated.has(this)) return originalSend.call(this, data, ...args as []);
+    if (!proxy || (this as any)._isServer || gated.has(this)) return Reflect.apply(originalSend, this, [data, ...args]);
     expect(socket.encrypted).toBe(true);
     expect(socket.authorized).toBe(true);
     gated.add(this);
+    let forwarded = false;
     const task = (async () => {
       let previous = '', stable = 0;
       for (let attempt = 0; attempt < 100; attempt++) {
         await wait(10);
+        if (this.readyState !== WebSocket.OPEN) throw new Error('Socket closed before gated DATA was sent');
         // Test-only read of the existing proxy's live sockets; no production API change.
         const candidates = [...(proxy as any).connections.values()].filter((value: any) =>
           value.front.remotePort === socket.localPort && value.front.localPort === socket.remotePort) as any[];
@@ -53,11 +57,21 @@ it('measures trusted WSS negotiation before first DATA on both actual private ho
         gates.set(key, { relayIndex: proxy.relayIndex, connectionId: connection.record.connectionId,
           phase: diagnosticPhase(String(data)), setupRead: vector[0], setupWritten: vector[1],
           setupBytes: vector[0] + vector[1], plateauSamples: stable + 1 });
-        originalSend.call(this, data, ...args as []);
+        forwarded = true;
+        Reflect.apply(originalSend, this, [data, ...args]);
         return;
       }
       throw new Error('Negotiation counters did not settle before bounded DATA gate');
-    })().catch(error => { errors.push(String(error)); this.terminate(); });
+    })().catch(error => {
+      const failure = error instanceof Error ? error : new Error(String(error));
+      errors.push(String(failure));
+      rejectGate(failure); // Do not wait for a protocol timeout to report a broken gate.
+      const callback = args.at(-1);
+      try {
+        if (!forwarded && typeof callback === 'function') callback(failure);
+      } catch (callbackError) { errors.push(String(callbackError)); }
+      finally { this.terminate(); }
+    });
     gateWork.push(task);
   } as typeof WebSocket.prototype.send;
   let client: ReturnType<typeof createRelayClient> | undefined;
@@ -77,7 +91,7 @@ it('measures trusted WSS negotiation before first DATA on both actual private ho
     }
     expect(relays[0].observeRelayDescriptor(relays[1].getRelayDescriptor()!)).toBe('accepted');
     client = createRelayClient({ relayUrl: proxies[1].endpoint, privateEntryUrls: [proxies[0].endpoint], privateTraffic: { batchWindowMs: 10, jitterMs: 0 } });
-    await client.searchV2({ groupId: 'public', fingerprintEpoch: 'pilot-static-v1', fingerprint: new Uint8Array(64), itemType: 'need', k: 5, threshold: 0.9 });
+    await Promise.race([gateFailure, client.searchV2({ groupId: 'public', fingerprintEpoch: 'pilot-static-v1', fingerprint: new Uint8Array(64), itemType: 'need', k: 5, threshold: 0.9 })]);
     client.disconnect();
     await Promise.all(gateWork);
     await expect.poll(() => proxies.every(proxy => proxy.snapshot().complete)).toBe(true);
@@ -111,11 +125,12 @@ it('measures trusted WSS negotiation before first DATA on both actual private ho
       residualDefinition: 'After-setup bytes minus matched DATA; includes TLS record overhead, WS framing/control/close, late tickets and TLS shutdown, not individually allocated.',
       semanticValid: ledger.valid, semanticFailures: ledger.failures, observerErrors: errors, completeConnections: rows.length, rows, hops,
       limits: ['No packet capture or performance claim.', 'No private sessions or connection reuse implemented.', 'One empty-result protocol search, not configured client-held admission or desktop workload.', 'Do not scale these setup costs onto historical unknown bytes.', 'No keys, payloads, stable identities or message digests exported; only source-file hashes.'] };
-    if (process.env.DEC026_SETUP_OUTPUT) writeFileSync(process.env.DEC026_SETUP_OUTPUT, JSON.stringify(result, null, 2) + '\n');
+    if (process.env.DEC026_SETUP_OUTPUT) writeFileSync(process.env.DEC026_SETUP_OUTPUT, JSON.stringify(result, null, 2) + '\n', { flag: 'wx' });
     else console.log(JSON.stringify(result, null, 2));
   } finally {
-    WebSocket.prototype.send = originalSend;
     client?.disconnect();
+    await Promise.all(gateWork);
+    WebSocket.prototype.send = originalSend;
     for (const proxy of proxies) await proxy.stop();
     for (const relay of relays.reverse()) await relay.stop({ graceful: false });
     setClientHeldDiagnosticObserver(undefined);
