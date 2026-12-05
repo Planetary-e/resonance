@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/fixture/linux.py", line 206, in <module>
+    if __name__ == '__main__': main()
+                               ~~~~^^
+  File "/fixture/linux.py", line 201, in main
+    row['verified'] = verify(row)
+                      ~~~~~~^^^^^
+  File "/fixture/linux.py", line 169, in verify
+    assert row['receiver_drained']['tcp_bytes_received']-row['receiver_before']['tcp_bytes_received'] == accepted-(row['receiver_before']['tcp_bytes_received']-1)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
