@@ -13,8 +13,13 @@ type Semantic = Pick<ClientHeldSemanticEvent, 'observerId' | 'observerRole' | 's
   | 'phase' | 'direction' | 'trafficClass' | 'outcome' | 'frameBytes' | 'frameDigest' | 'exchangeDigest' | 'costs' | 'transportLifecycle'>
   & Partial<Pick<ClientHeldSemanticEvent, 'operationKind' | 'observedAtMicros'>>;
 type ScopeResult = Scope & { startedAtMs: number; finishedAtMs: number; outcome: 'ok' | 'forward-failed' | 'discovery-refused' | 'other' };
+type DiagnosticFailure = 'socket-before-upgrade' | 'observer' | 'forecast' | 'collector-limit' | 'duplicate-scope' | 'drain';
+export function classifyDiagnosticError(error: unknown): DiagnosticFailure {
+  return error instanceof Error && error.message === 'Diagnostic socket tuple unavailable before upgrade'
+    ? 'socket-before-upgrade' : 'observer';
+}
 export type AttributionMessage = { kind: 'semantic'; event: Semantic; scope?: Scope }
-  | { kind: 'forecast-task'; task: ForecastTask } | { kind: 'runtime'; result: ScopeResult } | { kind: 'observer-error' };
+  | { kind: 'forecast-task'; task: ForecastTask } | { kind: 'runtime'; result: ScopeResult } | { kind: 'observer-error'; category?: DiagnosticFailure };
 const LABELS = new Set(['publication-submit', 'publication-lookup', 'search', 'offline-deposit', 'offline-ack-fetch',
   'offline-target', 'offline-fetch', 'offline-ack', 'content-request', 'content-response', 'content-poll', 'content-ack']);
 const stamp = () => performance.timeOrigin + performance.now();
@@ -37,17 +42,17 @@ export function installDesktopPrivateAttribution(): void {
   let sequence = 0, count = 0, overflow = false;
   const send = (payload: AttributionMessage) => {
     if (++count > 12_000) {
-      if (!overflow) { overflow = true; process.send?.({ type: 'private-attribution', payload: { kind: 'observer-error' } }); }
+      if (!overflow) { overflow = true; process.send?.({ type: 'private-attribution', payload: { kind: 'observer-error', category: 'collector-limit' } }); }
       return;
     }
     process.send?.({ type: 'private-attribution', payload });
   };
   setClientHeldDiagnosticObserver(event => send({ kind: 'semantic', event: reduced(event), scope: scope.getStore() }),
-    { digestKey: key, onError: () => send({ kind: 'observer-error' }) });
+    { digestKey: key, onError: error => send({ kind: 'observer-error', category: classifyDiagnosticError(error) }) });
   key.fill(0);
   const prototype = ClientHeldRuntime.prototype as unknown as { request(...args: unknown[]): Promise<unknown> };
   const forecast = process.env.RESONANCE_TEST_FORECAST_TRACE === '1'
-    ? installForecastTasks(prototype, incarnation, task => send({ kind: 'forecast-task', task }), () => send({ kind: 'observer-error' })) : undefined;
+    ? installForecastTasks(prototype, incarnation, task => send({ kind: 'forecast-task', task }), () => send({ kind: 'observer-error', category: 'forecast' })) : undefined;
   const groups = new Map<string, number>();
   const destinations = new Map<string, number>();
   const request = prototype.request;
@@ -103,19 +108,24 @@ export class PrivateForwardAttribution {
   private closed = new Set<string>();
   private records = 0;
   private observerErrors = 0;
+  private errorGroups = new Map<string, number>();
   private drains: { role: string; incarnation: number; started: number; remaining: number }[] = [];
   drain(role: string, incarnation: number, result?: { started: number; remaining: number }) {
     if (!result || !Number.isSafeInteger(result.started) || !Number.isSafeInteger(result.remaining)
       || result.started < 0 || result.remaining < 0 || this.drains.length >= 32) { this.error(); return; }
     this.drains.push({ role, incarnation, started: result.started, remaining: result.remaining });
-    if (result.remaining) this.error();
+    if (result.remaining) this.error('collector', 'drain');
   }
   private overflow = false;
   private duplicateLifecycles = 0;
   private occurrenceMismatches = 0;
   private key: Uint8Array;
   constructor(key: Uint8Array, private readonly maxRecords = 12_000) { this.key = new Uint8Array(key); }
-  error() { this.observerErrors++; }
+  error(role: AttributionRole | 'collector' = 'collector', category: DiagnosticFailure = 'observer') {
+    this.observerErrors++;
+    const key = role + '/' + category;
+    this.errorGroups.set(key, (this.errorGroups.get(key) ?? 0) + 1);
+  }
   private take(): boolean { if (++this.records <= this.maxRecords) return true; this.overflow = true; return false; }
   message(role: AttributionRole, message: AttributionMessage) {
     if (message.kind === 'semantic') this.semantic(role, message.event, message.scope);
@@ -125,9 +135,9 @@ export class PrivateForwardAttribution {
       const result = message.result;
       this.forecast.outcome(role, result);
       const name = this.scopeKey(role, result);
-      if (this.scopes.has(name)) this.observerErrors++;
+      if (this.scopes.has(name)) this.error(role, 'duplicate-scope');
       else this.scopes.set(name, result);
-    } else this.error();
+    } else this.error(role, message.category);
   }
   private scopeKey(role: string, scope: Scope) { return `${role}:${scope.incarnation}:${scope.sequence}`; }
   semantic(role: AttributionRole, event: Semantic, scope?: Scope) {
@@ -269,6 +279,7 @@ export class PrivateForwardAttribution {
         targetSocketLifecycleCoverage: 'not separately exported', uniqueObserved: rows.filter(row => row.join === 'unique-observed').length,
         ambiguous: rows.filter(row => row.join === 'ambiguous').length, unknown: rows.filter(row => row.join === 'unknown').length, rows },
       runtimeOutcomes: [...this.scopes.entries()].map(([key, result]) => ({ role: key.startsWith('desktop-owner:') ? 'desktop-owner' : 'desktop-requester', ...result })),
+      observerErrorCounts: Object.fromEntries(this.errorGroups),
       socketDrain: this.drains, socketDisposition: { boundary: 'Observed semantic callbacks and optional actual close event; no inferred closure or zero-DATA exemption',
         missingLifecycleDefinition: 'At least one raw DATA event with no lifecycle callback; cannot be classified zero-DATA',
         groups: [...dispositionGroups.values()] },

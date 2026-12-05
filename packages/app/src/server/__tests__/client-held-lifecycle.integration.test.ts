@@ -18,6 +18,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createRelayTestEndpoints, type RelayTestEndpoint } from '../../../../relay/src/__tests__/fixtures/relay-test-endpoint.js';
 import { discoverRelayContactV1 } from '../../../../node/src/relay-discovery-client.js';
 
+import { classifyDiagnosticError } from './fixtures/private-forward-attribution.js';
 import type { PrivateForwardAttribution, AttributionRole, AttributionMessage } from './fixtures/private-forward-attribution.js';
 
 const attributionOutput = process.env.RESONANCE_TEST_PRIVATE_ATTRIBUTION_OUTPUT;
@@ -173,7 +174,7 @@ beforeEach(async () => {
     attribution = new PrivateForwardAttribution(attributionKey);
     // Relay callbacks pass evaluator-owned roles below; this global observer is
     // only the source of the shared run key for existing wire instrumentation.
-    setClientHeldDiagnosticObserver(() => {}, { digestKey: attributionKey, onError: () => attribution?.error() });
+    setClientHeldDiagnosticObserver(() => {}, { digestKey: attributionKey, onError: error => attribution?.error('collector', classifyDiagnosticError(error)) });
   }
   relayClockOffset = 0;
   acceptNewWork = true;
@@ -237,7 +238,8 @@ beforeEach(async () => {
       ...(attribution ? {
         diagnosticObserver: (event: import('@resonance/core').ClientHeldSemanticEvent) => attribution?.semantic(
           (index === 0 ? 'entry-owner' : index === 1 ? 'entry-requester' : 'destination') as AttributionRole, event),
-        diagnosticObserverError: () => attribution?.error(),
+        diagnosticObserverError: (error: unknown) => attribution?.error(
+          index === 0 ? 'entry-owner' : index === 1 ? 'entry-requester' : 'destination', classifyDiagnosticError(error)),
         privateForwardDiagnostic: (event: import('@resonance/relay').PrivateForwardDiagnosticEvent) => attribution?.failure(
           (index === 0 ? 'entry-owner' : index === 1 ? 'entry-requester' : 'destination') as AttributionRole, event),
         privateDestinationDiagnostic: (event: import('@resonance/relay').PrivateDestinationDiagnosticEvent) => attribution?.gate(event),
