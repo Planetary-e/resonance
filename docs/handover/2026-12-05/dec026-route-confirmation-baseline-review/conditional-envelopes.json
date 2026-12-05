@@ -1,0 +1,481 @@
+{
+  "kind": "baseline-relative-route-confirmation-conditional-review",
+  "observedHazardOrLatency": false,
+  "qualification": false,
+  "retrySplice": {
+    "coldBundle": 21948,
+    "newOrdinaryTwoWssSetupAndPostData": 10254,
+    "confirmationWsAndCarriers": 2135,
+    "sum": 34337,
+    "condition": "Pre-application mismatch only; one permitted paid recovery, same original identity/reservation and original deadline. All TLS/IP/new policy/witness traffic and second failures still charged separately. Spliced size scenario, not measured new-protocol retry."
+  },
+  "scopeAndRetryEnvelope": [
+    {
+      "ownerClientAgeEpochs": 16,
+      "chargedInitialPairs": 240,
+      "hypotheticalAdditionalTransportBytesEachRpc": 0,
+      "remainingForPreApplicationMismatchRetry": 29323664,
+      "maxPaidRetryScenarios": 853,
+      "expectedHazardFrontierIfIndependent": 0.05251169662644669,
+      "conditionalBudgetProbabilities": [
+        {
+          "assumedMismatchProbability": 0.001,
+          "probabilityMismatchCountFitsRetryAllowance": 1.0
+        },
+        {
+          "assumedMismatchProbability": 0.01,
+          "probabilityMismatchCountFitsRetryAllowance": 1.0
+        },
+        {
+          "assumedMismatchProbability": 0.03,
+          "probabilityMismatchCountFitsRetryAllowance": 1.0
+        },
+        {
+          "assumedMismatchProbability": 0.05,
+          "probabilityMismatchCountFitsRetryAllowance": 0.9306270477996266
+        }
+      ]
+    },
+    {
+      "ownerClientAgeEpochs": 16,
+      "chargedInitialPairs": 240,
+      "hypotheticalAdditionalTransportBytesEachRpc": 132,
+      "remainingForPreApplicationMismatchRetry": 27179456,
+      "maxPaidRetryScenarios": 791,
+      "expectedHazardFrontierIfIndependent": 0.04869490273331692,
+      "conditionalBudgetProbabilities": [
+        {
+          "assumedMismatchProbability": 0.001,
+          "probabilityMismatchCountFitsRetryAllowance": 1.0
+        },
+        {
+          "assumedMismatchProbability": 0.01,
+          "probabilityMismatchCountFitsRetryAllowance": 1.0
+        },
+        {
+          "assumedMismatchProbability": 0.03,
+          "probabilityMismatchCountFitsRetryAllowance": 1.0
+        },
+        {
+          "assumedMismatchProbability": 0.05,
+          "probabilityMismatchCountFitsRetryAllowance": 0.22879773569072986
+        }
+      ]
+    },
+    {
+      "ownerClientAgeEpochs": 16,
+      "chargedInitialPairs": 240,
+      "hypotheticalAdditionalTransportBytesEachRpc": 512,
+      "remainingForPreApplicationMismatchRetry": 21006736,
+      "maxPaidRetryScenarios": 611,
+      "expectedHazardFrontierIfIndependent": 0.03761388820487565,
+      "conditionalBudgetProbabilities": [
+        {
+          "assumedMismatchProbability": 0.001,
+          "probabilityMismatchCountFitsRetryAllowance": 1.0
+        },
+        {
+          "assumedMismatchProbability": 0.01,
+          "probabilityMismatchCountFitsRetryAllowance": 1.0
+        },
+        {
+          "assumedMismatchProbability": 0.03,
+          "probabilityMismatchCountFitsRetryAllowance": 0.9999999816039372
+        },
+        {
+          "assumedMismatchProbability": 0.05,
+          "probabilityMismatchCountFitsRetryAllowance": 2.4280498861326404e-14
+        }
+      ]
+    },
+    {
+      "ownerClientAgeEpochs": 16,
+      "chargedInitialPairs": 240,
+      "hypotheticalAdditionalTransportBytesEachRpc": 1024,
+      "remainingForPreApplicationMismatchRetry": 12689808,
+      "maxPaidRetryScenarios": 369,
+      "expectedHazardFrontierIfIndependent": 0.022716079783304605,
+      "conditionalBudgetProbabilities": [
+        {
+          "assumedMismatchProbability": 0.001,
+          "probabilityMismatchCountFitsRetryAllowance": 1.0
+        },
+        {
+          "assumedMismatchProbability": 0.01,
+          "probabilityMismatchCountFitsRetryAllowance": 1.0
+        },
+        {
+          "assumedMismatchProbability": 0.03,
+          "probabilityMismatchCountFitsRetryAllowance": 8.115069822525024e-09
+        },
+        {
+          "assumedMismatchProbability": 0.05,
+          "probabilityMismatchCountFitsRetryAllowance": 6.17012897413177e-71
+        }
+      ]
+    },
+    {
+      "ownerClientAgeEpochs": 44,
+      "chargedInitialPairs": 660,
+      "hypotheticalAdditionalTransportBytesEachRpc": 0,
+      "remainingForPreApplicationMismatchRetry": 20105504,
+      "maxPaidRetryScenarios": 585,
+      "expectedHazardFrontierIfIndependent": 0.03601329721743413,
+      "conditionalBudgetProbabilities": [
+        {
+          "assumedMismatchProbability": 0.001,
+          "probabilityMismatchCountFitsRetryAllowance": 1.0
+        },
+        {
+          "assumedMismatchProbability": 0.01,
+          "probabilityMismatchCountFitsRetryAllowance": 1.0
+        },
+        {
+          "assumedMismatchProbability": 0.03,
+          "probabilityMismatchCountFitsRetryAllowance": 0.9999942531323429
+        },
+        {
+          "assumedMismatchProbability": 0.05,
+          "probabilityMismatchCountFitsRetryAllowance": 5.372463258582447e-18
+        }
+      ]
+    },
+    {
+      "ownerClientAgeEpochs": 44,
+      "chargedInitialPairs": 660,
+      "hypotheticalAdditionalTransportBytesEachRpc": 132,
+      "remainingForPreApplicationMismatchRetry": 17961296,
+      "maxPaidRetryScenarios": 523,
+      "expectedHazardFrontierIfIndependent": 0.032196503324304356,
+      "conditionalBudgetProbabilities": [
+        {
+          "assumedMismatchProbability": 0.001,
+          "probabilityMismatchCountFitsRetryAllowance": 1.0
+        },
+        {
+          "assumedMismatchProbability": 0.01,
+          "probabilityMismatchCountFitsRetryAllowance": 1.0
+        },
+        {
+          "assumedMismatchProbability": 0.03,
+          "probabilityMismatchCountFitsRetryAllowance": 0.9507168124415468
+        },
+        {
+          "assumedMismatchProbability": 0.05,
+          "probabilityMismatchCountFitsRetryAllowance": 7.766290121600392e-29
+        }
+      ]
+    },
+    {
+      "ownerClientAgeEpochs": 44,
+      "chargedInitialPairs": 660,
+      "hypotheticalAdditionalTransportBytesEachRpc": 512,
+      "remainingForPreApplicationMismatchRetry": 11788576,
+      "maxPaidRetryScenarios": 343,
+      "expectedHazardFrontierIfIndependent": 0.02111548879586309,
+      "conditionalBudgetProbabilities": [
+        {
+          "assumedMismatchProbability": 0.001,
+          "probabilityMismatchCountFitsRetryAllowance": 1.0
+        },
+        {
+          "assumedMismatchProbability": 0.01,
+          "probabilityMismatchCountFitsRetryAllowance": 1.0
+        },
+        {
+          "assumedMismatchProbability": 0.03,
+          "probabilityMismatchCountFitsRetryAllowance": 1.5895150396327186e-12
+        },
+        {
+          "assumedMismatchProbability": 0.05,
+          "probabilityMismatchCountFitsRetryAllowance": 1.3704550040074515e-80
+        }
+      ]
+    },
+    {
+      "ownerClientAgeEpochs": 44,
+      "chargedInitialPairs": 660,
+      "hypotheticalAdditionalTransportBytesEachRpc": 1024,
+      "remainingForPreApplicationMismatchRetry": 3471648,
+      "maxPaidRetryScenarios": 101,
+      "expectedHazardFrontierIfIndependent": 0.006217680374292046,
+      "conditionalBudgetProbabilities": [
+        {
+          "assumedMismatchProbability": 0.001,
+          "probabilityMismatchCountFitsRetryAllowance": 1.0
+        },
+        {
+          "assumedMismatchProbability": 0.01,
+          "probabilityMismatchCountFitsRetryAllowance": 1.3131552649555026e-07
+        },
+        {
+          "assumedMismatchProbability": 0.03,
+          "probabilityMismatchCountFitsRetryAllowance": 8.19595602819822e-103
+        },
+        {
+          "assumedMismatchProbability": 0.05,
+          "probabilityMismatchCountFitsRetryAllowance": 1.6344909184274764e-226
+        }
+      ]
+    },
+    {
+      "ownerClientAgeEpochs": 100,
+      "chargedInitialPairs": 1500,
+      "hypotheticalAdditionalTransportBytesEachRpc": 0,
+      "remainingForPreApplicationMismatchRetry": 1669184,
+      "maxPaidRetryScenarios": 48,
+      "expectedHazardFrontierIfIndependent": 0.002954937207584339,
+      "conditionalBudgetProbabilities": [
+        {
+          "assumedMismatchProbability": 0.001,
+          "probabilityMismatchCountFitsRetryAllowance": 0.9999999999601286
+        },
+        {
+          "assumedMismatchProbability": 0.01,
+          "probabilityMismatchCountFitsRetryAllowance": 2.7930116385714505e-26
+        },
+        {
+          "assumedMismatchProbability": 0.03,
+          "probabilityMismatchCountFitsRetryAllowance": 4.8937210325366886e-147
+        },
+        {
+          "assumedMismatchProbability": 0.05,
+          "probabilityMismatchCountFitsRetryAllowance": 5.975515627854317e-283
+        }
+      ]
+    },
+    {
+      "ownerClientAgeEpochs": 100,
+      "chargedInitialPairs": 1500,
+      "hypotheticalAdditionalTransportBytesEachRpc": 132,
+      "remainingForPreApplicationMismatchRetry": -475024,
+      "maxPaidRetryScenarios": 0,
+      "expectedHazardFrontierIfIndependent": 0.0,
+      "conditionalBudgetProbabilities": [
+        {
+          "assumedMismatchProbability": 0.001,
+          "probabilityMismatchCountFitsRetryAllowance": 0.0
+        },
+        {
+          "assumedMismatchProbability": 0.01,
+          "probabilityMismatchCountFitsRetryAllowance": 0.0
+        },
+        {
+          "assumedMismatchProbability": 0.03,
+          "probabilityMismatchCountFitsRetryAllowance": 0.0
+        },
+        {
+          "assumedMismatchProbability": 0.05,
+          "probabilityMismatchCountFitsRetryAllowance": 0.0
+        }
+      ]
+    },
+    {
+      "ownerClientAgeEpochs": 100,
+      "chargedInitialPairs": 1500,
+      "hypotheticalAdditionalTransportBytesEachRpc": 512,
+      "remainingForPreApplicationMismatchRetry": -6647744,
+      "maxPaidRetryScenarios": 0,
+      "expectedHazardFrontierIfIndependent": 0.0,
+      "conditionalBudgetProbabilities": [
+        {
+          "assumedMismatchProbability": 0.001,
+          "probabilityMismatchCountFitsRetryAllowance": 0.0
+        },
+        {
+          "assumedMismatchProbability": 0.01,
+          "probabilityMismatchCountFitsRetryAllowance": 0.0
+        },
+        {
+          "assumedMismatchProbability": 0.03,
+          "probabilityMismatchCountFitsRetryAllowance": 0.0
+        },
+        {
+          "assumedMismatchProbability": 0.05,
+          "probabilityMismatchCountFitsRetryAllowance": 0.0
+        }
+      ]
+    },
+    {
+      "ownerClientAgeEpochs": 100,
+      "chargedInitialPairs": 1500,
+      "hypotheticalAdditionalTransportBytesEachRpc": 1024,
+      "remainingForPreApplicationMismatchRetry": -14964672,
+      "maxPaidRetryScenarios": 0,
+      "expectedHazardFrontierIfIndependent": 0.0,
+      "conditionalBudgetProbabilities": [
+        {
+          "assumedMismatchProbability": 0.001,
+          "probabilityMismatchCountFitsRetryAllowance": 0.0
+        },
+        {
+          "assumedMismatchProbability": 0.01,
+          "probabilityMismatchCountFitsRetryAllowance": 0.0
+        },
+        {
+          "assumedMismatchProbability": 0.03,
+          "probabilityMismatchCountFitsRetryAllowance": 0.0
+        },
+        {
+          "assumedMismatchProbability": 0.05,
+          "probabilityMismatchCountFitsRetryAllowance": 0.0
+        }
+      ]
+    }
+  ],
+  "uniformEntryOccupancy": [
+    {
+      "drawsPerDestinationInOneStableEpoch": 1,
+      "expectedDistinctEntries": 1.0,
+      "probabilityNextEntryUnseen": 0.6666666666666666,
+      "probabilityAll3Seen": 0.0
+    },
+    {
+      "drawsPerDestinationInOneStableEpoch": 2,
+      "expectedDistinctEntries": 1.6666666666666667,
+      "probabilityNextEntryUnseen": 0.4444444444444444,
+      "probabilityAll3Seen": 5.551115123125783e-17
+    },
+    {
+      "drawsPerDestinationInOneStableEpoch": 3,
+      "expectedDistinctEntries": 2.111111111111111,
+      "probabilityNextEntryUnseen": 0.2962962962962962,
+      "probabilityAll3Seen": 0.22222222222222246
+    },
+    {
+      "drawsPerDestinationInOneStableEpoch": 5,
+      "expectedDistinctEntries": 2.6049382716049383,
+      "probabilityNextEntryUnseen": 0.13168724279835387,
+      "probabilityAll3Seen": 0.617283950617284
+    },
+    {
+      "drawsPerDestinationInOneStableEpoch": 10,
+      "expectedDistinctEntries": 2.947975410252502,
+      "probabilityNextEntryUnseen": 0.017341529915832606,
+      "probabilityAll3Seen": 0.9480262155159275
+    },
+    {
+      "drawsPerDestinationInOneStableEpoch": 20,
+      "expectedDistinctEntries": 2.999097814020535,
+      "probabilityNextEntryUnseen": 0.00030072865982171717,
+      "probabilityAll3Seen": 0.9990978148809265
+    }
+  ],
+  "threeDrawExactProbabilities": {
+    "oneEntry": 0.1111111111111111,
+    "twoEntries": 0.6666666666666666,
+    "threeEntries": 0.2222222222222222
+  },
+  "hypotheticalSuccessScenarios": [
+    {
+      "assumedIndependentPreApplicationMismatchProbability": 0.003,
+      "assumedRetrySuccessWithinRemainingOriginalDeadline": 0,
+      "assumedPrivateRpcsPerLogicalOperation": 1,
+      "conditionalLogicalSuccessProbability": 0.997,
+      "conditionalProbabilityAtLeast997GoodOf1000": 0.6472320573190895,
+      "expectedMismatchAttemptsInFrozenRpcCount": 48.732,
+      "expectedAdditionalRetrySpliceBytes": 1673310.684
+    },
+    {
+      "assumedIndependentPreApplicationMismatchProbability": 0.01,
+      "assumedRetrySuccessWithinRemainingOriginalDeadline": 0.9,
+      "assumedPrivateRpcsPerLogicalOperation": 3,
+      "conditionalLogicalSuccessProbability": 0.997002999,
+      "conditionalProbabilityAtLeast997GoodOf1000": 0.6479049673074627,
+      "expectedMismatchAttemptsInFrozenRpcCount": 162.44,
+      "expectedAdditionalRetrySpliceBytes": 5577702.28
+    },
+    {
+      "assumedIndependentPreApplicationMismatchProbability": 0.01,
+      "assumedRetrySuccessWithinRemainingOriginalDeadline": 0.99,
+      "assumedPrivateRpcsPerLogicalOperation": 15,
+      "conditionalLogicalSuccessProbability": 0.9985010495451366,
+      "conditionalProbabilityAtLeast997GoodOf1000": 0.9346304007662676,
+      "expectedMismatchAttemptsInFrozenRpcCount": 162.44,
+      "expectedAdditionalRetrySpliceBytes": 5577702.28
+    },
+    {
+      "assumedIndependentPreApplicationMismatchProbability": 0.05,
+      "assumedRetrySuccessWithinRemainingOriginalDeadline": 0.99,
+      "assumedPrivateRpcsPerLogicalOperation": 5,
+      "conditionalLogicalSuccessProbability": 0.9975024987503127,
+      "conditionalProbabilityAtLeast997GoodOf1000": 0.7582445905132154,
+      "expectedMismatchAttemptsInFrozenRpcCount": 812.2,
+      "expectedAdditionalRetrySpliceBytes": 27888511.400000002
+    },
+    {
+      "assumedIndependentPreApplicationMismatchProbability": 0.05,
+      "assumedRetrySuccessWithinRemainingOriginalDeadline": 0,
+      "assumedPrivateRpcsPerLogicalOperation": 5,
+      "conditionalLogicalSuccessProbability": 0.7737809374999998,
+      "conditionalProbabilityAtLeast997GoodOf1000": 1.7409157072446033e-105,
+      "expectedMismatchAttemptsInFrozenRpcCount": 812.2,
+      "expectedAdditionalRetrySpliceBytes": 27888511.400000002
+    }
+  ],
+  "calendarBoundarySensitivity": [
+    {
+      "assumedProofToDispatchElapsedMs": 10,
+      "calendar5sExpiryProbabilityIfPhaseUniform": 0.002,
+      "originalDeadlineModeCalendarBoundaryPenalty": 0
+    },
+    {
+      "assumedProofToDispatchElapsedMs": 50,
+      "calendar5sExpiryProbabilityIfPhaseUniform": 0.01,
+      "originalDeadlineModeCalendarBoundaryPenalty": 0
+    },
+    {
+      "assumedProofToDispatchElapsedMs": 100,
+      "calendar5sExpiryProbabilityIfPhaseUniform": 0.02,
+      "originalDeadlineModeCalendarBoundaryPenalty": 0
+    },
+    {
+      "assumedProofToDispatchElapsedMs": 250,
+      "calendar5sExpiryProbabilityIfPhaseUniform": 0.05,
+      "originalDeadlineModeCalendarBoundaryPenalty": 0
+    },
+    {
+      "assumedProofToDispatchElapsedMs": 1000,
+      "calendar5sExpiryProbabilityIfPhaseUniform": 0.2,
+      "originalDeadlineModeCalendarBoundaryPenalty": 0
+    }
+  ],
+  "logicalTargetPerRpcFailureMaxima": [
+    {
+      "privateRpcsPerLogicalOperation": 1,
+      "maximumIndependentFinalPerRpcFailureForExpected99_7PercentLogical": 0.0030000000000000027
+    },
+    {
+      "privateRpcsPerLogicalOperation": 3,
+      "maximumIndependentFinalPerRpcFailureForExpected99_7PercentLogical": 0.0010010016700073843
+    },
+    {
+      "privateRpcsPerLogicalOperation": 5,
+      "maximumIndependentFinalPerRpcFailureForExpected99_7PercentLogical": 0.000600721298727791
+    },
+    {
+      "privateRpcsPerLogicalOperation": 15,
+      "maximumIndependentFinalPerRpcFailureForExpected99_7PercentLogical": 0.00020028054252707594
+    },
+    {
+      "privateRpcsPerLogicalOperation": 45,
+      "maximumIndependentFinalPerRpcFailureForExpected99_7PercentLogical": 6.676463826005286e-05
+    }
+  ],
+  "limits": [
+    "Successful cold recovery is conditional on unchanged local permission/exact configured endpoint/pinned relay identity and valid current admission. Revoked permission, unauthorized endpoint/identity replacement and persistent refusal are not recoverable by arbitrary contact reuse; their retry success is zero until separately authorized state changes.",
+    "No empirical independence, hazard, retry success, latency or distribution is supplied by the WSS size/race controls.",
+    "Mean expected997 is not a guarantee of997/1000; binomial tail assumes identical independent logical outcomes and is illustrative, not the actual mixed workload.",
+    "Uniform independent entry choice is mandatory. A cold draw cannot be redirected to a warm pair, and an age/rebind/permission change creates a new scope. Correlated/active failures can force all misses; no stochastic allowance protects against them.",
+    "Calendar5s expiry was an offline experimental restriction, not a binding original property. Selectable original-operation-deadline mode keeps the same byte lengths and the unchanged original active deadline; actual end-to-end expiry/deadline behavior remains unmeasured.",
+    "A metadata handshake failure before application send does not refund its frames, sockets or local work. No new application retry/default exists. Once application bytes have been handed off, exact reservation/idempotency and uncertainty rules remain authoritative; previously accepted deposits are never withdrawn.",
+    "K3 requires no new authorization under revoked policy after effective cutoff. The baseline race demonstrates application ciphertext can arrive before dispatch admission rejects it; this does not authorize stale application policy or require a new stronger global no-disclosure oracle."
+  ],
+  "sourceSha256": {
+    "docs/handover/2026-12-05/dec026-route-confirmation-offline/result.json": "fca524d1e450691e58fc7ffadb2328180d7db843a723281141aba3f7f986c9c2",
+    "scripts/dec026-route-confirmation-review.py": "bd85faa154fd8f6227bcf2c3ba628326e9e08388b3e552625f08fd6663b42a2e",
+    "packages/node/src/private-relay-client.ts": "ad1a16807c05a1ec9d42b067e511a23fdfce602fff5d874a3455bbf2ed91eb30",
+    "packages/relay/src/server.ts": "162d019df9b6ebb59fa9926f8bac644367e062f69dff31efeecafa2606107a73",
+    "docs/developers/v0.4-acceptance-kpis.md": "d072f21cbbeab4bb0f879f5b4ae2b3f9188821ff4ad29513694f93590e2d9fe9"
+  }
+}

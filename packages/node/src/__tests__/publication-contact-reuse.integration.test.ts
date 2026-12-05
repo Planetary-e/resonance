@@ -20,7 +20,7 @@ const digest = (s: string) => createHash('sha256').update(s).digest('base64url')
 const receipts: unknown[] = [];
 afterEach(() => { vi.restoreAllMocks(); setClientHeldDiagnosticObserver(undefined); });
 
-async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-invalid' | 'binding' | 'ambiguous' | 'redraw' | 'contact-expired' | 'restart' | 'entry-changed' | 'provisional' | 'sibling' | 'owner-reuse' | 'per-publication' | 'owner-permission') {
+async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-invalid' | 'binding' | 'ambiguous' | 'redraw' | 'contact-expired' | 'restart' | 'entry-changed' | 'provisional' | 'sibling' | 'owner-reuse' | 'per-publication' | 'owner-permission' | 'remote-after-discovery' | 'local-at-send') {
   expect(process.env.NODE_TLS_REJECT_UNAUTHORIZED).not.toBe('0');
   const root = mkdtempSync(join(tmpdir(), 'dec026-contact-'));
   const relays: ReturnType<typeof createRelayServer>[] = [];
@@ -29,12 +29,18 @@ async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-in
     destination: { sockets: 0, socketBytes: 0, dataBytes: 0, phases: {} as Record<string, number>, phaseBytes: {} as Record<string, number> } };
   const errors: string[] = [], charges: Record<string, number> = {};
   const discoveryByHop = { entry: 0, destination: 0, unknown: 0 };
-  let capabilities = 0, active = true;
+  let capabilities = 0, active = true, remoteAllowed = true, localAllowed = true;
+  const raceOrder: string[] = []; let admissionChecks = 0;
   const provider: AdmissionCapabilityProviderV2 = context => {
     capabilities++;
+    if (mode === 'remote-after-discovery') {
+      expect(data.entry.phases['contact-discovery']).toBe(2); expect(data.entry.phases['indirect-discovery']).toBe(2); expect(data.destination.phases['contact-discovery']).toBe(2);
+      remoteAllowed = false; raceOrder.push('remote-revoke-after-fresh-route');
+    }
     return { version: 2, kind: 'admission-capability', scheme: 'live-test-v1', issuer: 'community:test',
       token: digest(`token:${context.requestBinding}`), requestProof: digest(context.requestBinding) } as AdmissionCapabilityV2;
   };
+  provider.assertCurrent = () => { if (!localAllowed) { raceOrder.push('local-current-guard-refused'); throw Error('Local permission withdrawn'); } };
   const nativeCharge = RateLimiter.prototype.checkMany;
   vi.spyOn(RateLimiter.prototype, 'checkMany').mockImplementation(function(this: RateLimiter, key, action, count) {
     const result = nativeCharge.call(this, key, action, count);
@@ -48,6 +54,7 @@ async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-in
   const observe = (role: keyof typeof data) => (event: ClientHeldSemanticEvent) => {
     if (event.observerRole !== 'relay-inbound') return;
     const row = data[role];
+    if (event.frameKind === 'raw' && ['private-entry-request','destination-forward'].includes(event.phase)) raceOrder.push(`${role}-application-DATA`);
     if (event.frameKind === 'raw') { row.dataBytes += event.frameBytes; row.phases[event.phase] = (row.phases[event.phase] ?? 0) + 1; row.phaseBytes[event.phase] = (row.phaseBytes[event.phase] ?? 0) + event.frameBytes; }
     if (event.frameKind === 'lifecycle' && event.transportLifecycle) { row.sockets++; row.socketBytes += event.transportLifecycle.closeBytes; }
   };
@@ -62,6 +69,8 @@ async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-in
         tls: { cert: readFileSync(join(__dirname, '../../../relay/src/__tests__/fixtures/tls/localhost.crt')),
           key: readFileSync(join(__dirname, '../../../relay/src/__tests__/fixtures/tls/localhost.key')) },
         admissionVerifier: { verifyAndSpend(capability, context) {
+          admissionChecks++;
+          if (!remoteAllowed) { raceOrder.push('destination-admission-refused'); return { status: 'rejected' as const }; }
           if (mode === 'sibling' && i === 2) return { status: 'rejected' as const };
           return { status: capability.requestProof === digest(context.requestBinding) ? 'accepted' as const : 'rejected' as const };
         } },
@@ -91,7 +100,37 @@ async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-in
       createdAt: now, expiresAt: now + 86400000 }, keys);
     const exact = serializeLeasedIndexOperationV1(index);
     const lookup = () => createLeasedIndexLookupRequestV1({ publicationId: index.publicationId, createdAt: Date.now(), expiresAt: Date.now() + 10000 }, generateSigningKeyPair());
-    if (mode !== 'baseline') scope = new ExperimentalPublicationContactScope(index.publicationId, () => { if (!active) throw new Error('Stopped'); });
+    if (!['baseline','remote-after-discovery','local-at-send'].includes(mode)) scope = new ExperimentalPublicationContactScope(index.publicationId, () => { if (!active) throw new Error('Stopped'); });
+    if (mode === 'remote-after-discovery' || mode === 'local-at-send') {
+      let opened = 0;
+      if (mode === 'local-at-send') {
+        const emit = WebSocket.prototype.emit;
+        vi.spyOn(WebSocket.prototype, 'emit').mockImplementation(function(this: WebSocket, event: string | symbol, ...args: unknown[]) {
+          if (event === 'open' && !(this as any)._isServer && (this as any)._socket?.remotePort === relays[0].getListeningPort() && ++opened === 3) {
+            localAllowed = false; raceOrder.push('local-revoke-at-actual-open');
+          }
+          return Reflect.apply(emit, this, [event, ...args]);
+        });
+      }
+      await expect(client.submitLeasedIndexOperation(exact)).rejects.toThrow();
+      expect(capabilities).toBe(1); expect(relays[1].getStats().leased_active_publications).toBe(0);
+      client.disconnect();
+      await expect.poll(() => data.entry.sockets).toBe(3);
+      await expect.poll(() => data.destination.sockets).toBe(mode === 'remote-after-discovery' ? 2 : 1);
+      if (mode === 'remote-after-discovery') {
+        expect(data.entry.phases['private-entry-request']).toBe(1); expect(data.destination.phases['destination-forward']).toBe(1); expect(admissionChecks).toBe(1);
+        expect(raceOrder.indexOf('remote-revoke-after-fresh-route')).toBeLessThan(raceOrder.indexOf('entry-application-DATA'));
+        expect(raceOrder.indexOf('destination-application-DATA')).toBeLessThan(raceOrder.indexOf('destination-admission-refused'));
+      } else {
+        expect(opened).toBe(3); expect(data.entry.phases['private-entry-request'] ?? 0).toBe(0); expect(data.destination.phases['destination-forward'] ?? 0).toBe(0); expect(admissionChecks).toBe(0);
+        expect(raceOrder).toEqual(['local-revoke-at-actual-open','local-current-guard-refused']);
+      }
+      expect(errors).toEqual([]);
+      const result = { mode, data, charges, discoveryByHop, capabilities, admissionChecks, raceOrder, committedPublications: 0, observerErrors: errors.length,
+        boundary: 'Original private client; fresh route; trusted WSS, decrypted relay socket counters. No packet/no-disclosure qualification.',
+        admission: 'Synthetic request-bound verifier; remote refusal is changed after fresh metadata validation and before application socket send.' };
+      receipts.push(result); return result;
+    }
     if (mode === 'provisional' || mode === 'sibling') {
       let held!: () => void;
       const holding = new Promise<void>(resolve => { held = resolve; });
@@ -243,3 +282,5 @@ it('bounds a test-only owner metadata counterfactual across two authorized publi
 });
 
 it('removes widened metadata authority before any new socket or capability on later publication consent withdrawal', async () => { await control('owner-permission'); });
+
+it.each(['remote-after-discovery','local-at-send'] as const)('compares original fresh route actual-send/admission boundary on %s', async mode => { await control(mode); });

@@ -13,7 +13,8 @@ import { verifyPrivateDestinationAddressV1 } from '../packages/node/src/private-
 import { RateLimiter } from '../packages/relay/src/rate-limiter.js';
 
 const DOMAIN = 'DEC026-OFFLINE-ONLY-NOT-WIRE-route-proof-v0';
-const WINDOW = 5000, now = 1_800_000_000_100;
+const ORIGINAL_DEADLINE_MODE = process.env.DEC026_OFFLINE_CONFIRMATION_ORIGINAL_DEADLINE === '1';
+const WINDOW = ORIGINAL_DEADLINE_MODE ? 10000 : 5000, now = 1_800_000_000_100;
 const suite = new CipherSuite({ kem: new DhkemP256HkdfSha256(), kdf: new HkdfSha256(), aead: new Aes128Gcm() });
 const bytes = (value: unknown) => Buffer.from(JSON.stringify(value));
 const hash = (value: unknown) => createHash('sha256').update(bytes(value)).digest('base64url');
@@ -87,8 +88,10 @@ class Relay {
 async function challenge(expected: PublicState, selected: PublicState, roster: Map<string, string>, at = now): Promise<Request> {
   assert(roster.get(expected.endpoint) === expected.descriptor.relayId && roster.get(selected.endpoint) === selected.descriptor.relayId && expected.role !== selected.role, 'Exact configured endpoint is not in the local authorized roster');
   assert(current(expected, at), 'Inactive cached descriptor/key');
+  const expiry = Math.min(ORIGINAL_DEADLINE_MODE ? now + 10000 : (Math.floor(at / WINDOW) + 1) * WINDOW, expected.descriptor.expiresAt, expected.key.expiresAt);
+  assert(expiry > at, 'Original operation or route expiry elapsed');
   const secret = randomBytes(32);
-  const wire: any[] = [0, expected.role, nonce(), (Math.floor(at / WINDOW) + 1) * WINDOW, selected.descriptor.relayId];
+  const wire: any[] = [0, expected.role, nonce(), expiry, selected.descriptor.relayId];
   const recipientPublicKey = await suite.kem.deserializePublicKey(Buffer.from(expected.key.publicKey, 'base64'));
   const sender = await suite.createSenderContext({ recipientPublicKey, info: Buffer.from(DOMAIN) });
   const cipher = await sender.seal(secret, bytes(wire));
@@ -96,6 +99,7 @@ async function challenge(expected: PublicState, selected: PublicState, roster: M
   return { wire, secretHash: createHash('sha256').update(secret).digest('base64url'), expected, selected: selected.descriptor.relayId };
 }
 function accept(request: Request, response: any[], _ignoredIdentity: Identity, socketNonce?: string, at = now): string {
+  assert(current(request.expected,at), 'Cached route expired before actual validation');
   assert(response.length === 10 && response[0] === 0 && response[1] === request.expected.role && response[2] === hash(request.wire), 'Wrong challenge/audience/role');
   assert(verify(bytes([DOMAIN, response.slice(0, 9)]), Buffer.from(response[9], 'base64url'), Buffer.from(request.expected.descriptor.relayKey, 'base64')), 'Wrong relay signing key');
   assert(response[5] === request.wire[3] && at >= response[5] - WINDOW && at < response[5], 'Proof expired/outside fixed window');
@@ -216,6 +220,10 @@ try {
  clock++; check(limiter.check('one-source','discovery'),'first millisecond after rate window restores allowance');
 } finally { Date.now=originalDate; }
 const originalDeadline = now + 10000;
+const lateRequest=await challenge(entry.public,destination.public,roster,now+9000);
+const lateProof=await entry.prove(lateRequest.wire,eSocket,now+9000);
+check(lateRequest.wire[3]<=originalDeadline&&!!accept(lateRequest,lateProof,entry.identity,undefined,now+9000),'late fresh confirmation preserves original operation deadline');
+check(!entry.consume(lateProof[4],eSocket,originalDeadline),'late confirmation cannot extend dispatch beyond original deadline');
 check(now + 9000 + 2000 > originalDeadline, 'mismatch+refresh cannot reset original ten-second deadline');
 
 const routedChallenge = [0, destination.endpoint, d.wire];
@@ -277,7 +285,7 @@ const framer={packageVersion:JSON.parse(readFileSync(wsPackage,'utf8')).version,
  caveat:'Installed host framer provenance, not a claim that host dependency closure equals the patched Linux candidate image.'};
 const retranscript = await challenge(entry.public,destination.public,roster);
 check(retranscript.wire[2]!==e.wire[2]&&retranscript.wire[5]!==e.wire[5], 'second operation has no repeated client nonce or ephemeral encapsulation');
-console.log(JSON.stringify({kind:'offline-not-wire-compact-route-confirmation',implementedProtocol:false,productionChanges:0,networkSockets:0,transcriptWindowMs:WINDOW,maximumExistingDiscoveryFrameBytes:MAX_PRIVATE_DISCOVERY_FRAME_BYTES,
+console.log(JSON.stringify({kind:'offline-not-wire-compact-route-confirmation',implementedProtocol:false,productionChanges:0,networkSockets:0,expiryMode:ORIGINAL_DEADLINE_MODE?'original-operation-deadline':'calendar-five-second-experiment',transcriptWindowMs:WINDOW,maximumExistingDiscoveryFrameBytes:MAX_PRIVATE_DISCOVERY_FRAME_BYTES,
  selectedSerialProofRounds:2,localRosterSentOnWire:false,retainedDescriptorOrKeyIdentifierSent:false,
  assertions,framer,proofRows,proofDataBytesBothHops:proofData,proofWebsocketBytesBothHops:proofWs,grantCarrierBytesBothHops:grantCarrier,
  worstApplicationWsHeaderGrowthBytes:12,countedBytesPerRpcBeforeTlsIp:counted,

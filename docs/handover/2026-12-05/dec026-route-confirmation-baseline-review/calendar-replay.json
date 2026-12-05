@@ -1,0 +1,234 @@
+{
+  "kind": "offline-not-wire-compact-route-confirmation",
+  "implementedProtocol": false,
+  "productionChanges": 0,
+  "networkSockets": 0,
+  "expiryMode": "calendar-five-second-experiment",
+  "transcriptWindowMs": 5000,
+  "maximumExistingDiscoveryFrameBytes": 1048576,
+  "selectedSerialProofRounds": 2,
+  "localRosterSentOnWire": false,
+  "retainedDescriptorOrKeyIdentifierSent": false,
+  "assertions": [
+    "positive: both actual connections grant exactly one dispatch",
+    "used grant cannot be replayed",
+    "hop challenges and HPKE ephemeral keys are independent",
+    "stale intermediary proof fails fresh challenge",
+    "entry proof cannot impersonate destination",
+    "malicious intermediary cannot sign as destination",
+    "known actual connection nonce mismatch fails",
+    "exact fixed-window expiry rejects proof",
+    "future-window replay rejects proof",
+    "server refuses same challenge replay within window",
+    "fresh proof cannot transfer to another destination socket",
+    "revocation between proof and dispatch refuses grant",
+    "counterexample: previously signed proof remains client-valid after unobserved revocation",
+    "revoked role denies before granting",
+    "rotated current key cannot satisfy retained old expectation",
+    "rotation negative retains time-active historical public key",
+    "identity signature without actual retained HPKE private key cannot prove key possession",
+    "endpoint replacement denies old exact endpoint",
+    "role substitution breaks transcript",
+    "unconfigured target cannot inherit a scope",
+    "grant capacity fails closed without eviction/reuse",
+    "changed storage counterexample still has a valid live-key proof",
+    "client rejects changed signed metadata despite live-key proof",
+    "role withdrawal invalidates a still-unexpired grant",
+    "same endpoint replacement cannot change the pinned relay identity",
+    "closed socket cannot use its own previously valid grant",
+    "unchanged frame cap rejects oversized challenge before proof generation",
+    "counterexample: live authorized signer can claim fresh allowed state despite its undisclosed revocation",
+    "fixed-window: complete entry proof+app charge 1",
+    "fixed-window: complete entry proof+app charge 2",
+    "fixed-window: complete entry proof+app charge 3",
+    "fixed-window: complete entry proof+app charge 4",
+    "fixed-window: complete entry proof+app charge 5",
+    "fixed-window: complete entry proof+app charge 6",
+    "fixed-window: complete entry proof+app charge 7",
+    "fixed-window: complete entry proof+app charge 8",
+    "fixed-window: complete entry proof+app charge 9",
+    "fixed-window: complete entry proof+app charge 10",
+    "fixed-window: complete entry proof+app charge 11",
+    "fixed-window: complete entry proof+app charge 12",
+    "fixed-window: complete entry proof+app charge 13",
+    "fixed-window: complete entry proof+app charge 14",
+    "fixed-window: complete entry proof+app charge 15",
+    "fixed-window: complete entry proof+app charge 16",
+    "fixed-window: complete entry proof+app charge 17",
+    "fixed-window: complete entry proof+app charge 18",
+    "fixed-window: complete entry proof+app charge 19",
+    "fixed-window: complete entry proof+app charge 20",
+    "fixed-window: 21st complete entry RPC cannot bypass 60 gate",
+    "partial proof failure retains its already consumed per-frame charge",
+    "inclusive exact rate-window boundary does not reset",
+    "first millisecond after rate window restores allowance",
+    "late fresh confirmation preserves original operation deadline",
+    "late confirmation cannot extend dispatch beyond original deadline",
+    "mismatch+refresh cannot reset original ten-second deadline",
+    "entry signs the exact routed endpoint, observed address and both connection nonces",
+    "actual-source independent destination address/domain check accepts literal pair without DNS traffic",
+    "wrong reported destination address/domain fails independent check",
+    "intermediary cannot alter its signed observed-forward binding",
+    "old intermediary wrapper cannot satisfy a new destination challenge",
+    "signed exact target cannot be silently replaced",
+    "fresh proof still requires separately active local permission",
+    "unchanged proof never restores withdrawn local permission",
+    "rebind fences an old locally held grant",
+    "original deadline rejects dispatch after mismatch+refresh without resetting budget",
+    "entry challenge: actual WS parse/mask/frame ceiling",
+    "entry proof: actual WS parse/mask/frame ceiling",
+    "routed destination challenge C-E: actual WS parse/mask/frame ceiling",
+    "destination challenge E-D: actual WS parse/mask/frame ceiling",
+    "destination proof D-E: actual WS parse/mask/frame ceiling",
+    "attested destination proof E-C: actual WS parse/mask/frame ceiling",
+    "success/deny proof bodies have equal field widths",
+    "measured signed proof+real WS frames+grant carriers under optimistic per-RPC ceiling",
+    "second operation has no repeated client nonce or ephemeral encapsulation"
+  ],
+  "framer": {
+    "packageVersion": "8.21.3",
+    "senderSourceSha256": "d0791d30c3defd44dcabbddb879a901c757993fea2c00a7ffea01d53b23b4b77",
+    "caveat": "Installed host framer provenance, not a claim that host dependency closure equals the patched Linux candidate image."
+  },
+  "proofRows": [
+    {
+      "name": "entry challenge",
+      "copies": 1,
+      "masked": true,
+      "dataBytes": 260,
+      "websocketBytes": 268
+    },
+    {
+      "name": "entry proof",
+      "copies": 1,
+      "masked": false,
+      "dataBytes": 298,
+      "websocketBytes": 302
+    },
+    {
+      "name": "routed destination challenge C-E",
+      "copies": 1,
+      "masked": true,
+      "dataBytes": 285,
+      "websocketBytes": 293
+    },
+    {
+      "name": "destination challenge E-D",
+      "copies": 1,
+      "masked": true,
+      "dataBytes": 260,
+      "websocketBytes": 268
+    },
+    {
+      "name": "destination proof D-E",
+      "copies": 1,
+      "masked": false,
+      "dataBytes": 298,
+      "websocketBytes": 302
+    },
+    {
+      "name": "attested destination proof E-C",
+      "copies": 1,
+      "masked": false,
+      "dataBytes": 601,
+      "websocketBytes": 605
+    }
+  ],
+  "proofDataBytesBothHops": 2002,
+  "proofWebsocketBytesBothHops": 2038,
+  "grantCarrierBytesBothHops": 85,
+  "worstApplicationWsHeaderGrowthBytes": 12,
+  "countedBytesPerRpcBeforeTlsIp": 2135,
+  "budget": {
+    "rpcs": 16244,
+    "availableForProofAndAllRemainingCosts": 69272124,
+    "remainingBeforeProofTlsIpMissesUpdates": 34591184,
+    "maximumExtraTlsIpBytesPerRpc": 2129.4745136665847,
+    "maximumAdditionalColdRefreshBundlesWithZeroExtraTransport": 1576,
+    "exampleSixAdditionalTlsRecords132Bytes": 32446976,
+    "uniformOneExtraFullCoverTranscriptPerRpc": 1485912,
+    "allRpcMismatchPlusOnePaidColdRefresh": -321932128,
+    "standaloneWarmProofOnlyCoverSlotSpliceBeforeTlsCloseAndFailures": 11885,
+    "standaloneCoverSlotSplice": {
+      "measuredTwoWssSetupBytes": 9847,
+      "offlineProofWsBytes": 2038,
+      "warning": "Splice, not a measured standalone operation; excludes further TLS/IP/control/close, cold refresh and scheduling."
+    },
+    "coldOwnerEpochSensitivity": [
+      {
+        "owners": 16,
+        "coldPairs": 240,
+        "remainingBeforeTlsIpFailures": 29323664
+      },
+      {
+        "owners": 44,
+        "coldPairs": 660,
+        "remainingBeforeTlsIpFailures": 20105504
+      },
+      {
+        "owners": 100,
+        "coldPairs": 1500,
+        "remainingBeforeTlsIpFailures": 1669184
+      }
+    ],
+    "endpointSensitivity": [
+      {
+        "configuredDestinationEndpointBytes": 128,
+        "bytesPerRpcBeforeTlsIp": 2245,
+        "remainingBeforeTlsIpColdMisses": 32804344
+      },
+      {
+        "configuredDestinationEndpointBytes": 512,
+        "bytesPerRpcBeforeTlsIp": 2629,
+        "remainingBeforeTlsIpColdMisses": 26566648
+      },
+      {
+        "configuredDestinationEndpointBytes": 1024,
+        "bytesPerRpcBeforeTlsIp": 3141,
+        "remainingBeforeTlsIpColdMisses": 18249720
+      },
+      {
+        "configuredDestinationEndpointBytes": 2048,
+        "bytesPerRpcBeforeTlsIp": 4165,
+        "remainingBeforeTlsIpColdMisses": 1615864
+      }
+    ]
+  },
+  "gates": {
+    "additionalProofEntry": 32488,
+    "additionalProofDestination": 16244,
+    "existingApplicationEntry": 16244,
+    "existingApplicationDestination": 16244,
+    "fullRpcsPerEntrySource60sIfNoOtherCharges": 20,
+    "withOneUniformExtraProofTranscriptPerRpc": 12,
+    "strictInclusiveWindowPreserved": true
+  },
+  "mismatch": {
+    "mode": "fixed-size proof/deny; client mismatches locally and evicts cached contact; explicit paid cold recovery, never silent target/key swap",
+    "coldStreamSpliceBytes": 21948,
+    "proofOfUnchangedRoleAfterGeneration": false,
+    "disclosureAfterRevocationPrevented": false
+  },
+  "limits": [
+    "Offline state machine only; connection objects represent an honest server binding grants to an actual transient socket. No WSS/TLS-transcript binding or grant carrier is implemented.",
+    "Real HPKE challenge proves possession of the expected per-relay P256 private key; Ed25519 signature proves the pinned relay identity. A malicious authorized relay can still lie about its current role/revocation/storage. No global current-state oracle exists.",
+    "A relay state change after proof can invalidate its one-use grant at dispatch; the client may already have disclosed application ciphertext before that atomic check. Fresh discovery has a similar observation-to-use interval; no stronger revocation/disclosure parity is inferred.",
+    "No static client/publication/owner identifier, cached descriptor digest/keyId, or complete roster is sent. The opaque fresh HPKE challenge is tried only against the relay current key. Client compares the returned public-state digest locally, avoiding an explicit retained-version tag. Selected public relay identities/digests remain visible; fixed success/deny length does not hide signed status, forced misses or time-to-application from the involved relay.",
+    "Entry remote-address assertion is signed and checked against independent DNS exactly as the existing trust boundary, but a malicious entry can lie about what socket it used; this is not an independent proof of operator/network diversity. Destination proof forwarded by an intermediary must stay on the bound destination socket; replay/forgery/wrong-socket controls fail closed. Malicious delay/drop stays an availability failure with charged work.",
+    "Six signed/framed proof messages include the exact routing instruction and signed entry forward/address assertion, and add two chosen serial logical rounds before application DATA. Nonce/grant storage, policy/admission, permission, actual address/DNS checks, frame gates and the original deadline remain mandatory.",
+    "The selected target endpoint is sent once in the routed challenge and signed by hash in the entry attestation. Long allowed URLs consume the same margin; source supports up to 2048-byte endpoints and sensitivity is retained. Constant-width public metadata hashes are response-side only.",
+    "A proof-only cover transcript exposes an unused grant to involved relays and is not observer equality. Its extra six frames/two rounds/three gate charges per slot and whole schedule must be paid; no cover ACK requirement is introduced.",
+    "Websocket lengths are measured through installed ws Sender.frame with correct client masking. TLS/IP/local/runtime bytes, deadline/CPU/packet behavior and arbitrary retry/failure schedules remain unmeasured. No physical/header gate is relaxed."
+  ],
+  "sourceSha256": {
+    "docs/handover/2026-12-05/dec026-route-metadata-control/offline.json": "41597437a75a37f832b8d4e3af97ca32f29a3274fc413bc701733396b054c86a",
+    "docs/evals/dec026-wss-setup-control-2026-12-05.json": "f023fd8bc8af21d160bcddfc9e6ffd430e0fcb7390f588cc835d5cee438230d2",
+    "scripts/dec026-route-confirmation-offline.ts": "9247381bb72ad70cdb1db3c5798267425e43a35f03c093e34b19268ac7c5b48c",
+    "packages/core/src/crypto.ts": "35773c965dc231a0c0859e0d8f42be3540f129057c1967993df8a2a6d02a0c62",
+    "packages/core/src/private-envelope.ts": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78",
+    "packages/relay/src/rate-limiter.ts": "ee7a2e701a6c8d5089d2dc6aa7dcab534244759f36b9eaa0e9ac9bb7f900c8a7",
+    "packages/core/src/relay-discovery.ts": "8d9e558e63e0c33721f7fd3bdb4733e9e57c944582a66aa6f23f2dc90b732b34",
+    "packages/node/src/private-destination-dns.ts": "aa486640f6adfd6a01dc1cb596fe24b8716f761825ccd10bfe9d147f3b5f43f2",
+    "package-lock.json": "2645d9a600971095a28cb7d4ad13100d051ce81ae29a286b6e0876a9b3a40987"
+  }
+}
