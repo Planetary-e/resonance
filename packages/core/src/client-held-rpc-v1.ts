@@ -26,6 +26,7 @@ import type { RelationshipKeyMaterial } from './relationship-v2.js';
 export const CLIENT_HELD_RESPONSE_MESSAGE_TYPE = 'client-held-response' as const;
 export const MAX_CLIENT_HELD_RPC_BYTES = 262_144;
 export const CLIENT_HELD_RPC_LIFETIME_MS = 60_000;
+export const OFFLINE_FETCH_PAGE_LIMIT = 64;
 
 export const LEASED_INDEX_OPERATION_FRAME_TYPE = 'leased_index_operation' as const;
 export const LEASED_INDEX_LOOKUP_FRAME_TYPE = 'leased_index_lookup' as const;
@@ -590,7 +591,7 @@ export function parseClientHeldResponsePayloadV1(
     value.operationBytes.forEach(bytes => parseLeasedIndexOperationV1(bytes));
   } else if (kind === 'offline-fetch') {
     if (!hasOnlyKeys(value, ['depositBytes', 'kind', 'requestId']) || !Array.isArray(value.depositBytes)
-      || value.depositBytes.length > 64) throw new Error('Invalid offline fetch response');
+      || value.depositBytes.length > OFFLINE_FETCH_PAGE_LIMIT) throw new Error('Invalid offline fetch response');
     value.depositBytes.forEach(bytes => parseOfflineDiscoveryDepositV1(bytes));
   } else if (kind === 'offline-ack-fetch') {
     const hasAck = 'ackBytes' in value;

@@ -20,6 +20,7 @@ import {
   isLeasedIndexActiveV1,
   offlineDiscoveryAdmissionBindingV1,
   OfflineDiscoveryQuotaLedgerV1,
+  OFFLINE_FETCH_PAGE_LIMIT,
   parseLeasedIndexOperationV1,
   parseOfflineDiscoveryAckV1,
   parseOfflineDiscoveryDepositV1,
@@ -444,7 +445,7 @@ export class MailboxGenerationStore {
     return false;
   }
 
-  fetch(mailboxId: string, now: number, limit = 64): string[] {
+  fetch(mailboxId: string, now: number, limit = OFFLINE_FETCH_PAGE_LIMIT): string[] {
     const result: { key: string; bytes: string }[] = [];
     for (const lease of this.leases.values()) {
       if (lease.withdrawal) continue;
@@ -457,7 +458,7 @@ export class MailboxGenerationStore {
       }
     }
     return result.sort((a, b) => a.key.localeCompare(b.key))
-      .slice(0, Math.max(0, Math.min(limit, 64))).map(item => item.bytes);
+      .slice(0, Math.max(0, Math.min(limit, OFFLINE_FETCH_PAGE_LIMIT))).map(item => item.bytes);
   }
 
   fetchAck(request: OfflineAckFetchRequestV1, now: number): GenerationMailboxAckFetchResult {

@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import {
   MAX_LEASE_DURATION_MS,
+  OFFLINE_FETCH_PAGE_LIMIT,
   createContentDeliveryAckV1,
   createContentPollRequestV1,
   createLeasedIndexGenerationIdV1,
@@ -1232,19 +1233,28 @@ export class ClientHeldRuntime {
         && operation.expiresAt > now)
       .sort((a, b) => b.leaseSequence - a.leaseSequence).slice(0, 8);
     const deposits = new Map<string, ClientHeldRelayDestination[]>();
+    const scanned = new Map<string, Set<string>>();
     for (const operation of operations) {
+      // The relay authorizes the generation, then reads by mailbox ID across
+      // generations. A lagging replica can accept an older signed fetch.
+      const mailbox = operation.mailbox.id;
+      const complete = scanned.get(mailbox) ?? new Set<string>();
+      const destinations = opened.record.selectedRelays.filter(destination => !complete.has(destination.relayId));
+      if (!destinations.length) continue;
+      scanned.set(mailbox, complete);
       const request = createOfflineFetchRequestV1({
         index: operation,
         createdAt: now,
         expiresAt: Math.min(operation.expiresAt, now + PRIVATE_OPERATION_DEADLINE_MS),
       }, keysFromStore(opened.store));
-      const responses = await Promise.allSettled(opened.record.selectedRelays.map(destination => (
+      const responses = await Promise.allSettled(destinations.map(destination => (
         this.request(destination, epoch, client => client.fetchOfflineDiscovery(request), `offline-fetch:${request.mailboxId}`)
       )));
       this.assertActive(epoch);
       for (const [index, response] of responses.entries()) {
         if (response.status === 'fulfilled') {
-          const destination = opened.record.selectedRelays[index];
+          const destination = destinations[index];
+          if (response.value.length < OFFLINE_FETCH_PAGE_LIMIT) complete.add(destination.relayId);
           for (const bytes of response.value) {
             const sources = deposits.get(bytes) ?? [];
             if (!sources.some(source => source.relayId === destination.relayId && source.relayUrl === destination.relayUrl)) {

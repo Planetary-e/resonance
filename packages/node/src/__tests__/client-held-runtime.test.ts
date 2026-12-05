@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   createLeasedIndexV1,
+  createLeasedIndexGenerationIdV1,
+  OFFLINE_FETCH_PAGE_LIMIT,
   createLeasedIndexWithdrawalV1,
   setClientHeldDiagnosticObserver,
   type ClientHeldSemanticEvent,
@@ -714,6 +716,43 @@ describe('ClientHeldRuntime offline orchestration', () => {
     expect(network.deposits).toHaveLength(2);
     expect(network.deposits[1]).toEqual(network.deposits[0]);
     expect(sender.listOfflineRequests()[0].state).toBe('stored');
+  });
+
+  it.each([false, true])('reads each complete relay mailbox once and keeps older generation fallback (full page %s)', async fullPage => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-mailbox-scan'), () => now, 3);
+    const calls: number[] = [];
+    const owner = await start(directory('owner-mailbox-scan'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        const replica = network.destinations.findIndex(d => d.relayId === destination.relayId);
+        return { ...client,
+          async submitLeasedIndexOperation(bytes) {
+            if (replica === 2 && now > NOW) throw new Error('injected replica lag');
+            return client.submitLeasedIndexOperation(bytes);
+          },
+          async fetchOfflineDiscovery(request) {
+            calls.push(replica);
+            const current = network.leased[replica].currentByPublication(request.publicationId);
+            if (!current || createLeasedIndexGenerationIdV1(current) !== request.generationId) throw new Error('stale_or_quarantined');
+            const result = await client.fetchOfflineDiscovery(request);
+            return fullPage && replica === 0 && result.length ? Array<string>(OFFLINE_FETCH_PAGE_LIMIT).fill(result[0]) : result;
+          },
+        };
+      },
+    });
+    const publication = await owner.publish(publicationInput(network));
+    const sender = await start(directory('sender-mailbox-scan'), generateIdentity(), network);
+    const request = await sender.requestOfflineDiscovery({
+      index: currentIndex(network, publication.publicationId), destinations: network.destinations,
+      payload: 'persist before renewal', replyCapability: 'reply-capability', expiresAt: NOW + 6 * DAY,
+    });
+    now += DAY;
+    await owner.runOnce();
+    expect(calls).toEqual(fullPage ? [0, 1, 2, 0, 2] : [0, 1, 2, 2]);
+    expect(owner.listOfflineInbox().map(entry => entry.requestId)).toEqual([request.requestId]);
+    expect((await sender.refreshMailboxes()).errors).toEqual([]);
+    expect(sender.listOfflineRequests()[0].generations[0].acknowledged).toBe(true);
   });
 
   it('redeposits an initially accepted request after the target refreshes before scheduled maintenance', async () => {
