@@ -1,0 +1,47 @@
+{
+  "baseCommit": "1e381d5",
+  "productionChange": "Invert the known target item type only when recovering an expired partner generation through complementary search.",
+  "before": {
+    "testsPassed": 5,
+    "testsFailed": 7,
+    "ordinaryFreshPartnerRecovery": "failed for need and offer",
+    "wrongTypeSuccessor": "incorrectly selected"
+  },
+  "after": {
+    "testsPassed": 12,
+    "testsFailed": 0,
+    "rootBuild": "pass"
+  },
+  "boundaries": [
+    "Ordinary exported session method, real session/encrypted state, actual ClientHeldRuntime and five independent LeasedIndexStores.",
+    "Test-only memory transport and fixed admission provider; no WSS, online availability, wallet or resource qualification claim.",
+    "Refresh was accepted before predecessor expiry; requested after expiry. No implicit revival of an already expired lease.",
+    "No integrated smoke or campaign."
+  ],
+  "source": [
+    {
+      "path": "packages/app/src/server/session.ts",
+      "sha256": "ec6edfe5d9e95ee17f451c404972ad6a7c80a60aca6a2a34c6f12dedb42c3e35"
+    },
+    {
+      "path": "packages/app/src/server/__tests__/partner-generation-recovery.integration.test.ts",
+      "sha256": "c8973bc4bd0358923396460b4759488a0613ab80c23f1c4b479f51be2aa898a9"
+    },
+    {
+      "path": "packages/node/src/client-held-runtime.ts",
+      "sha256": "aef45ee97f0fac6ee4a37a49b4c43296811827a0f26f1ee016f5b2f3101e9305"
+    },
+    {
+      "path": "packages/node/src/__tests__/fixtures/client-held-runtime-transport.ts",
+      "sha256": "104b5ff517f81eff0276986b695bdb802026d34750a7d35702b58733cff0b9c1"
+    },
+    {
+      "path": "packages/relay/src/leased-index-store.ts",
+      "sha256": "4f0f584829a91d25dec67d2790d268f057a90a61f79242ece5850750a8e2bac9"
+    },
+    {
+      "path": "scripts/dec026-target-lookup-evidence.py",
+      "sha256": "608e25fd09641b63d34239446d664e439ab60c3d8d65886b699a9dbfcff4abee"
+    }
+  ]
+}

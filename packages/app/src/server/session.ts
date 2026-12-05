@@ -1797,7 +1797,10 @@ async function findClientHeldIndex(s: Session, fingerprint: string, itemType: It
 
 async function currentPartnerIndex(s: Session, index: LeasedIndexV1): Promise<LeasedIndexV1> {
   if (isLeasedIndexActiveV1(index, Date.now())) return index;
-  return findClientHeldIndex(s, index.fingerprint.value, index.itemType, index.publicationId);
+  // Search takes the querying item's type and returns its complement. Here the
+  // retained index already describes the target, unlike initial offline discovery.
+  const queryItemType = index.itemType === 'need' ? 'offer' : 'need';
+  return findClientHeldIndex(s, index.fingerprint.value, queryItemType, index.publicationId);
 }
 
 async function sendDesktopPayloadOnce(s: Session, input: {
