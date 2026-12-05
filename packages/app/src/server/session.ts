@@ -241,8 +241,28 @@ const CLIENT_HELD_DISCOVERY_MAX_BACKOFF_MS = 30_000;
 
 function noteClientHeldOperationEvidence(s: Session, errors: readonly string[]): boolean {
   if (!errors.some(error => /relay identity|invalid signature|exact deposit receipt|signed transport key/i.test(error))) return false;
-  s.clientHeldDiscovery.refreshRequired = true;
+  s.clientHeldDiscovery = { ...s.clientHeldDiscovery, refreshRequired: true };
   return true;
+}
+
+interface DestinationDiscoveryFlight {
+  full: boolean;
+  configured: string[];
+  completion: Promise<ClientHeldRelayDestination[]>;
+}
+const discoveryFlights = new WeakMap<Session, DestinationDiscoveryFlight>();
+
+async function waitForDiscovery(flight: DestinationDiscoveryFlight, signal: AbortSignal): Promise<boolean> {
+  signal.throwIfAborted();
+  let rejectAbort!: (reason: unknown) => void;
+  const aborted = new Promise<never>((_, reject) => { rejectAbort = reject; });
+  const onAbort = () => rejectAbort(signal.reason);
+  signal.addEventListener('abort', onAbort, { once: true });
+  try {
+    // The initiating caller can cancel independently. Live waiters retry from
+    // the encrypted cache if that caller disconnected during discovery.
+    return await Promise.race([flight.completion.then(() => true, () => false), aborted]);
+  } finally { signal.removeEventListener('abort', onAbort); }
 }
 
 export async function refreshClientHeldDestinations(
@@ -254,24 +274,47 @@ export async function refreshClientHeldDestinations(
   const ownerSignal = s.clientHeldMaintenance.controller.signal;
   const lifetime = signal ? AbortSignal.any([signal, ownerSignal]) : ownerSignal;
   lifetime.throwIfAborted();
-  const configured = configuredClientHeldUrls(s, fallbackUrls);
-  const saved = s.clientHeldState.destinations().filter(destination => configured.includes(destination.relayUrl));
-  if (saved.length && !force && !s.clientHeldDiscovery.refreshRequired) return saved;
-  if (!configured.length || Date.now() < s.clientHeldDiscovery.nextAttemptAt) return saved;
-  const discovered = await discoverClientHeldDestinations(s, configured, lifetime);
-  lifetime.throwIfAborted();
-  if (discovered.length) {
-    s.clientHeldState.setDestinations(discovered);
-    s.clientHeldDiscovery = { refreshRequired: false, failures: 0, nextAttemptAt: 0 };
-    return discovered;
+  const configured = [...new Set(configuredClientHeldUrls(s, fallbackUrls))].slice(0, 5);
+  const active = discoveryFlights.get(s);
+  if (active) {
+    const completed = await waitForDiscovery(active, lifetime);
+    const revalidated = completed && active.full && active.configured.length === configured.length
+      && configured.every((url, index) => url === active.configured[index]);
+    return refreshClientHeldDestinations(s, fallbackUrls, signal, force && !revalidated);
   }
-  const failures = Math.min(6, s.clientHeldDiscovery.failures + 1);
-  s.clientHeldDiscovery.failures = failures;
-  s.clientHeldDiscovery.nextAttemptAt = Date.now() + Math.min(
-    CLIENT_HELD_DISCOVERY_MAX_BACKOFF_MS,
-    CLIENT_HELD_DISCOVERY_RETRY_MS * 2 ** Math.max(0, failures - 1),
-  );
-  return saved;
+  const startingState = s.clientHeldDiscovery;
+  const saved = s.clientHeldState.destinations().filter(destination => configured.includes(destination.relayUrl));
+  const full = force || s.clientHeldDiscovery.refreshRequired;
+  const missing = configured.filter(url => !saved.some(destination => destination.relayUrl === url));
+  const toDiscover = full ? configured : missing;
+  if (!toDiscover.length || Date.now() < s.clientHeldDiscovery.nextAttemptAt) return saved;
+  const completion = (async () => {
+    const discovered = await discoverClientHeldDestinations(s, toDiscover, lifetime);
+    lifetime.throwIfAborted();
+    // Incremental discovery keeps previously authenticated endpoints. For an
+    // explicit identity refresh, use only identities seen in that refresh.
+    const byUrl = new Map((full ? discovered : [...saved, ...discovered]).map(item => [item.relayUrl, item]));
+    const verified = configured.flatMap(url => byUrl.has(url) ? [byUrl.get(url)!] : []);
+    if (discovered.length) s.clientHeldState.setDestinations(verified);
+    if (s.clientHeldDiscovery !== startingState && s.clientHeldDiscovery.refreshRequired) {
+      // Evidence arriving during this flight still requires independent revalidation.
+      return discovered.length ? verified : saved;
+    }
+    if (verified.length === configured.length) {
+      s.clientHeldDiscovery = { refreshRequired: false, failures: 0, nextAttemptAt: 0 };
+    } else {
+      const failures = Math.min(6, s.clientHeldDiscovery.failures + 1);
+      s.clientHeldDiscovery = {
+        refreshRequired: full && !discovered.length,
+        failures,
+        nextAttemptAt: Date.now() + Math.min(CLIENT_HELD_DISCOVERY_MAX_BACKOFF_MS, CLIENT_HELD_DISCOVERY_RETRY_MS * 2 ** (failures - 1)),
+      };
+    }
+    return discovered.length ? verified : saved;
+  })();
+  discoveryFlights.set(s, { full, configured, completion });
+  try { return await completion; }
+  finally { discoveryFlights.delete(s); }
 }
 
 function createClientHeldTransportFactory(identity: Identity, route: PrivatePublicationRoute | undefined,

@@ -186,7 +186,7 @@ it('uses cached private destinations and drops a partial forced refresh on sessi
   const { refreshClientHeldDestinations } = await import('../session.js');
   const controller = new AbortController();
   const urls = ['wss://127.0.0.1:3011/', 'wss://127.0.0.1:3012/'];
-  const saved = [{ relayUrl: urls[0], relayId: 'old' }];
+  const saved = urls.map((relayUrl, i) => ({ relayUrl, relayId: 'old-' + i }));
   const persist = vi.fn();
   const resolve = vi.fn(async (url: string, signal: AbortSignal) => {
     if (url === urls[0]) return 'fresh';
@@ -207,6 +207,46 @@ it('uses cached private destinations and drops a partial forced refresh on sessi
   expect(resolve).toHaveBeenCalledTimes(2);
   expect(persist).not.toHaveBeenCalled();
   expect(session.clientHeldDiscovery.failures).toBe(0);
+});
+
+it('repairs a partial five-destination bootstrap without repeatedly discovering its four healthy routes', async () => {
+  const { refreshClientHeldDestinations } = await import('../session.js');
+  const urls = Array.from({ length: 5 }, (_, i) => `wss://127.0.0.1:${3100 + i}/`);
+  type Destination = { relayUrl: string; relayId: string };
+  let saved: Destination[] = [];
+  let fifthReady = false;
+  let releaseFifth!: () => void;
+  const fifth = new Promise<void>(resolve => { releaseFifth = resolve; });
+  const resolve = vi.fn(async (url: string) => {
+    if (url === urls[4]) {
+      if (!fifthReady) throw new Error('Temporary discovery refusal');
+      await fifth;
+    }
+    return 'identity-' + urls.indexOf(url);
+  });
+  const session = {
+    privatePublicationRoute: { relayUrl: urls[0], fallbackUrls: urls.slice(1) },
+    relayClient: { discoverPrivateDestinationId: resolve },
+    clientHeldState: { destinations: () => saved, setDestinations: (value: Destination[]) => { saved = value; } },
+    clientHeldMaintenance: { controller: new AbortController() },
+    clientHeldDiscovery: { refreshRequired: false, failures: 0, nextAttemptAt: 0 },
+  } as unknown as Parameters<typeof refreshClientHeldDestinations>[0];
+  expect(await refreshClientHeldDestinations(session, [])).toHaveLength(4);
+  expect(await refreshClientHeldDestinations(session, [])).toHaveLength(4);
+  expect(resolve).toHaveBeenCalledTimes(5);
+  fifthReady = true;
+  session.clientHeldDiscovery.nextAttemptAt = 0;
+  const repair = refreshClientHeldDestinations(session, []);
+  const follower = refreshClientHeldDestinations(session, []);
+  const cancel = new AbortController();
+  const cancelled = refreshClientHeldDestinations(session, [], cancel.signal);
+  cancel.abort();
+  await expect(cancelled).rejects.toThrow();
+  releaseFifth();
+  expect(await repair).toEqual(await follower);
+  expect(saved.map(value => value.relayUrl)).toEqual(urls);
+  expect(await refreshClientHeldDestinations(session, [])).toHaveLength(5);
+  expect(resolve.mock.calls.map(([url]) => url)).toEqual([...urls, urls[4]]);
 });
 
 it('never contacts the configured destination when private bootstrap through the entry fails', async () => {
