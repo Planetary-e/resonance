@@ -46,7 +46,7 @@ import {
 } from './client-held-retry-capacity.js';
 import { IntegratedInterruptionEvidence, installInterruptionCheckpoint } from './client-held-interruption-evidence.js';
 import { IntegratedDiscoveryScheduler } from './client-held-integrated-scheduler.js';
-import { IntegratedEdgeProxy, reconcileIntegratedSemanticLedger, summarizeIntegratedNetwork } from './client-held-integrated-network.js';
+import { IntegratedEdgeProxy, measureIntegratedFrontendDemand, reconcileIntegratedSemanticLedger, summarizeIntegratedNetwork } from './client-held-integrated-network.js';
 import { RuntimeTelemetry, memorySample } from './client-held-runtime-telemetry.js';
 import {
   INTEGRATED_IDLE_SECONDS,
@@ -1595,6 +1595,11 @@ async function runLoad(profile: string) {
         labels: 'direct protocol fields only; no byte-size inference',
         physicalCountersAuthoritative: true,
         costModel: 'JSON syntax/content/base64 are partitioned; HPKE and padding use binary measurements; nested layers never add to physical frameBytes',
+        ...(sessionPreflight ? { frontendDemand: measureIntegratedFrontendDemand(
+          stoppedDesktops.map(desktop => desktop.semanticEvents ?? []),
+          stoppedRelays.flatMap((relay, relayIndex) => relayIndex < INTEGRATED_REPLICAS ? []
+            : [{ relayIndex, events: relay.semanticEvidence?.events ?? [] }]),
+        ) } : {}),
         observerDiagnostics: [
           ...stoppedDesktops.map(desktop => ({
             pid: desktop.pid,
