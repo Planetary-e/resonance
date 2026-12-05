@@ -63,32 +63,44 @@ function isPositiveSafeInteger(value: unknown): value is number {
 }
 
 type FrontFrame = Pick<ClientHeldSemanticEvent, 'observerRole' | 'observerId' | 'phase' | 'direction' |
-  'exchangeDigest' | 'frameDigest' | 'frameKind' | 'observedAtMicros' | 'operationKind'>;
+  'exchangeDigest' | 'frameDigest' | 'frameKind' | 'observedAtMicros' | 'operationKind' | 'outcome' | 'terminal'>;
 
 /** Export diagnostic intervals only when both independent endpoints saw the exact
  * request and response. Unfinished and unmatched requests remain in the denominator. */
 export function measureIntegratedFrontendDemand(
   desktops: ReadonlyArray<readonly FrontFrame[]>,
-  entries: ReadonlyArray<{ relayIndex: number; events: readonly FrontFrame[] }>,
+  relays: ReadonlyArray<{ relayIndex: number; isEntry: boolean; events: readonly FrontFrame[] }>,
 ) {
   type Observation = { slot: number; event: FrontFrame };
-  const observations = new Map<string, { desktop: Observation[]; entry: Observation[] }>();
-  function add(slot: number, event: FrontFrame, side: 'desktop' | 'entry') {
+  const observations = new Map<string, { desktop: Observation[]; entry: Observation[]; destination: Observation[] }>();
+  function add(slot: number, event: FrontFrame, side: 'desktop' | 'entry' | 'destination') {
     if (event.frameKind !== 'raw') return;
     if (side === 'desktop') {
       if (event.observerRole !== 'desktop-client' || event.phase !== 'private-entry-request') return;
     } else if (event.observerRole !== 'relay-inbound'
-      || (event.phase !== 'private-entry-request' && event.phase !== 'application-response')) return;
+      || (event.phase !== (side === 'entry' ? 'private-entry-request' : 'destination-forward') && event.phase !== 'application-response')) return;
     let group = observations.get(event.exchangeDigest);
-    if (!group) observations.set(event.exchangeDigest, group = { desktop: [], entry: [] });
+    if (!group) observations.set(event.exchangeDigest, group = { desktop: [], entry: [], destination: [] });
     group[side].push({ slot, event });
   }
-  desktops.forEach((events, slot) => events.forEach(event => add(slot, event, 'desktop')));
-  entries.forEach(({ relayIndex, events }) => events.forEach(event => add(relayIndex, event, 'entry')));
+  const terminals = new Map<number, Map<string, FrontFrame[]>>();
+  desktops.forEach((events, slot) => {
+    const byObserver = new Map<string, FrontFrame[]>();
+    terminals.set(slot, byObserver);
+    for (const event of events) {
+      add(slot, event, 'desktop');
+      if (event.observerRole === 'desktop-client' && event.frameKind === 'terminal' && event.terminal) {
+        const previous = byObserver.get(event.observerId) ?? [];
+        previous.push(event); byObserver.set(event.observerId, previous);
+      }
+    }
+  });
+  relays.forEach(({ relayIndex, isEntry, events }) => events.forEach(event => add(relayIndex, event, isEntry ? 'entry' : 'destination')));
   const rows: { sentUs: number; receivedUs: number; desktopSlot: number; entrySlot: number;
-    operationKind: FrontFrame['operationKind'] }[] = [];
+    destinationSlot: number | null; authenticatedUs: number | null; operationKind: FrontFrame['operationKind'] }[] = [];
   let incomplete = 0;
   let inconsistent = 0;
+  let unverifiedDestination = 0;
   for (const [digest, group] of observations) {
     const sends = group.desktop.filter(row => row.event.direction === 'client_to_relay');
     const replies = group.desktop.filter(row => row.event.direction === 'relay_to_client');
@@ -111,13 +123,32 @@ export function measureIntegratedFrontendDemand(
       || sent.event.observedAtMicros > answered.event.observedAtMicros || accepted.event.observedAtMicros > returned.event.observedAtMicros) {
       inconsistent++; continue;
     }
-    rows.push({ sentUs: sent.event.observedAtMicros, receivedUs: answered.event.observedAtMicros,
+    const forwarded = group.destination.filter(row => row.event.direction === 'client_to_relay' && row.event.phase === 'destination-forward');
+    const responded = group.destination.filter(row => row.event.direction === 'relay_to_client' && row.event.phase === 'application-response');
+    let destinationSlot = null;
+    if (group.destination.length === 2 && forwarded.length === 1 && responded.length === 1
+      && forwarded[0].slot === responded[0].slot && forwarded[0].slot !== accepted.slot
+      && forwarded[0].event.observerId === responded[0].event.observerId
+      && responded[0].event.frameDigest === answered.event.frameDigest
+      && Number.isSafeInteger(forwarded[0].event.observedAtMicros) && forwarded[0].event.observedAtMicros >= 0
+      && Number.isSafeInteger(responded[0].event.observedAtMicros)
+      && forwarded[0].event.observedAtMicros <= responded[0].event.observedAtMicros) {
+      destinationSlot = forwarded[0].slot;
+    } else unverifiedDestination++;
+    const terminal = terminals.get(sent.slot)?.get(sent.event.observerId) ?? [];
+    const authenticatedUs = terminal.length === 1 && terminal[0].exchangeDigest === digest && terminal[0].outcome === 'accepted'
+      && Number.isSafeInteger(terminal[0].observedAtMicros) && terminal[0].observedAtMicros >= answered.event.observedAtMicros
+      ? terminal[0].observedAtMicros : null;
+    rows.push({ authenticatedUs, destinationSlot, sentUs: sent.event.observedAtMicros, receivedUs: answered.event.observedAtMicros,
       desktopSlot: sent.slot, entrySlot: accepted.slot, operationKind: sent.event.operationKind });
   }
   rows.sort((a, b) => a.sentUs - b.sentUs);
   const origin = rows[0]?.sentUs ?? 0;
-  for (const row of rows) { row.sentUs -= origin; row.receivedUs -= origin; }
-  return { observedExchanges: observations.size, incomplete, inconsistent, rows };
+  for (const row of rows) {
+    row.sentUs -= origin; row.receivedUs -= origin;
+    if (row.authenticatedUs !== null) row.authenticatedUs -= origin;
+  }
+  return { observedExchanges: observations.size, incomplete, inconsistent, unverifiedDestination, rows };
 }
 
 export interface IntegratedSemanticEdge {

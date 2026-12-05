@@ -191,7 +191,7 @@ describe('DEC-025 integrated resource fixtures', () => {
   it('reconciles actual two-hop private WSS emitters with one signed-inner request and response charge', async () => {
     const events: ClientHeldSemanticEvent[] = [], errors: unknown[] = [];
     setClientHeldDiagnosticObserver(event => events.push(event), { digestKey: new Uint8Array(32).fill(31), onError: error => errors.push(error) });
-    const entryFrames: ClientHeldSemanticEvent[] = [];
+    const entryFrames: ClientHeldSemanticEvent[] = [], destinationFrames: ClientHeldSemanticEvent[] = [];
     const relays: ReturnType<typeof createRelayServer>[] = [], proxies: IntegratedEdgeProxy[] = [];
     let client: ReturnType<typeof createRelayClient> | undefined;
     try {
@@ -202,7 +202,7 @@ describe('DEC-025 integrated resource fixtures', () => {
         const proxy = await IntegratedEdgeProxy.start(index, port, host); proxies.push(proxy);
         const directory = mkdtempSync(join(tmpdir(), 'resonance-private-proxy-')); directories.push(directory);
         const relay = createRelayServer({ port, host, persistDir: directory, identityPassphrase: 'private proxy diagnostic identity',
-          diagnosticObserver: event => { events.push(event); if (index === 0) entryFrames.push(event); }, diagnosticObserverError: error => errors.push(error),
+          diagnosticObserver: event => { events.push(event); (index === 0 ? entryFrames : destinationFrames).push(event); }, diagnosticObserverError: error => errors.push(error),
           tls: { cert: readFileSync(join(__dirname, '../../../relay/src/__tests__/fixtures/tls/localhost.crt')), key: readFileSync(join(__dirname, '../../../relay/src/__tests__/fixtures/tls/localhost.key')) },
           relayDiscovery: { endpoints: [proxy.endpoint], reachability: 'direct', supportedGroups: ['public'], storage: { capacityBytes: 1000000, availableBytes: 900000 } },
         });
@@ -214,12 +214,16 @@ describe('DEC-025 integrated resource fixtures', () => {
       client.disconnect();
       await expect.poll(() => proxies.every(proxy => proxy.snapshot().complete)).toBe(true);
       const ledger = reconcileIntegratedSemanticLedger(proxies.map((proxy, relayIndex) => ({ relayIndex, ...proxy.snapshot() })), events);
-      const frontend = (desktop: ClientHeldSemanticEvent[], entry: ClientHeldSemanticEvent[]) =>
-        measureIntegratedFrontendDemand([desktop], [{ relayIndex: 5, events: entry }]);
+      const frontend = (desktop: ClientHeldSemanticEvent[], entry: ClientHeldSemanticEvent[], destination = destinationFrames) =>
+        measureIntegratedFrontendDemand([desktop], [{ relayIndex: 5, isEntry: true, events: entry },
+          { relayIndex: 0, isEntry: false, events: destination }]);
       const measured = frontend(events, entryFrames);
       expect(measured).toMatchObject({ observedExchanges: 1, incomplete: 0, inconsistent: 0,
-        rows: [{ desktopSlot: 0, entrySlot: 5, sentUs: 0, operationKind: 'search' }] });
+        unverifiedDestination: 0, rows: [{ desktopSlot: 0, entrySlot: 5, destinationSlot: 0, sentUs: 0, operationKind: 'search' }] });
       expect(measured.rows[0].receivedUs).toBeGreaterThan(0);
+      expect(measured.rows[0].authenticatedUs).toBeGreaterThanOrEqual(measured.rows[0].receivedUs);
+      expect(frontend(events.filter(event => !event.terminal), entryFrames).rows[0].authenticatedUs).toBeNull();
+      expect(frontend(events, entryFrames, [])).toMatchObject({ unverifiedDestination: 1, rows: [{ destinationSlot: null }] });
       const request = entryFrames.find(e => e.frameKind === 'raw' && e.phase === 'private-entry-request'
         && e.observerRole === 'relay-inbound')!;
       expect(frontend(events, entryFrames.filter(e => e !== request))).toMatchObject({ incomplete: 1, rows: [] });

@@ -1597,8 +1597,8 @@ async function runLoad(profile: string) {
         costModel: 'JSON syntax/content/base64 are partitioned; HPKE and padding use binary measurements; nested layers never add to physical frameBytes',
         ...(sessionPreflight ? { frontendDemand: measureIntegratedFrontendDemand(
           stoppedDesktops.map(desktop => desktop.semanticEvents ?? []),
-          stoppedRelays.flatMap((relay, relayIndex) => relayIndex < INTEGRATED_REPLICAS ? []
-            : [{ relayIndex, events: relay.semanticEvidence?.events ?? [] }]),
+          stoppedRelays.map((relay, relayIndex) => ({ relayIndex, isEntry: relayIndex >= INTEGRATED_REPLICAS,
+            events: relay.semanticEvidence?.events ?? [] })),
         ) } : {}),
         observerDiagnostics: [
           ...stoppedDesktops.map(desktop => ({
