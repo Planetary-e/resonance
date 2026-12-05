@@ -574,3 +574,7 @@ The fixed-capacity page alternatives miss the unchanged burst budget. A separate
 ## 2026-12-05T17:12:28Z — Startup, proxy responsiveness and process memory
 
 The second six-operation attempt stopped during setup. A later four-desktop control reached all five destinations for every initial publication and reconciled physical traffic. Its semantic ledger and 2 GiB memory gate failed. A controlled comparison isolated a proxy stall during wallet issuance, and a native encrypted-store control measured the retained SQLite footprint. See the [active checkpoint and reproduction receipts](../docs/developers/v0.4-completion-plan.md).
+
+## 2026-12-05T17:43:53Z — bounded six-operation run
+
+Source `0185e9a` completed five of six good operations, two of four good content exchanges and the separate five-store exact replay. Four desktops and eight relays fit under the 2 GiB ceiling. The full forecast and strict message ledger remain open. [Receipt](../docs/handover/2026-12-05/dec026-bundled-six-0185e9a/README.md)

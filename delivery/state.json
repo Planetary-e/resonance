@@ -12,12 +12,12 @@
   "worktree": {
     "path": "/Users/marcos/Documents/Codex/2026-09-15/i-x20/resonance-v04",
     "branch": "feature/client-held-resource-qualification",
-    "head": "3bca433",
+    "head": "398493f",
     "dirty_tree_preserved": true,
     "session_only_installation": true
   },
   "current_feature_id": "FEAT-001",
-  "next_action": "Verify the source-pinned bundled desktop and evaluator, reconcile the relay occurrence evidence, and measure the reviewed six-operation design under the original limits. See the active DEC-026 checkpoint.",
+  "next_action": "Resolve publication readback cooldown, owner wallet depletion and unmatched content responses. Validate the resource forecast at burst geometry and obtain independent review before a prototype.",
   "pending_decision_ids": [],
   "approvals": {
     "product_scope": "approved",
@@ -29,6 +29,6 @@
   "session": {
     "id": "kimi-resonance-v04-20261025T190412Z",
     "started_at": "2026-10-25T19:04:12Z",
-    "updated_at": "2026-12-05T17:12:28Z"
+    "updated_at": "2026-12-05T17:43:53Z"
   }
 }
