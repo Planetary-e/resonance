@@ -895,3 +895,18 @@ For the observed four good operations, the required historical reduction is 88.3
 In the retained clock-advance trace, 22 successful fresh-route calls alone required at least 66 aggregate entry and 44 aggregate destination discovery charges. The desktop fixture installs no policy observers. These totals span multiple hops and may cross window boundaries. They explain how legitimate foreground work competes with maintenance for capacity; they cannot identify the exhausted bucket by summation. A successful submit still needs its separate evidence read before the desktop can report ready.
 
 The offline transport audit reproduced the shutdown signature for all 147 backend cases and left 15 front write deficits totaling 380 B unresolved. Those bytes are small relative to the historical resource miss. Their importance is that the current observer cannot distinguish an unsent queued write from an omitted on-wire range. A deciding control must predict the discrepancy using a socket-specific native/kernel observation independent of the capture and the JS write request. Retrospective packet classification leaves the original failed run intact. [Reproducible audit and controls](../handover/2026-12-04/dec026-joined-run/retrospective.md)
+
+### Fixed-window pacing controls on December 5
+
+The evaluator used to reconstruct each relay window from accepted charges for one action. The relay starts one window per caller, and the first action of any kind sets its expiry. Two deterministic controls against the real RateLimiter on base 4a53a9f showed errors in both directions. Times below are milliseconds from the first publish.
+
+| Accepted discovery history after the publish at 0 | Offer | Old evaluator | Relay |
+| --- | --- | --- | --- |
+| 60 units at 50,000 | 1 unit at 60,001 | Wait another 50,000 ms | Admits immediately |
+| 1 unit at 50,000 and 59 at 60,001 | 35 units at 110,001 | Admits immediately | Refuses for another 10,001 ms |
+
+The integrated fixture now exports the relay's actual expiration for charges to its loopback transport caller. The evaluator preserves receipt timestamps for quiet periods and uses the observed expiration to pace new offers. Historical timestamp-only traces retain their inferred windows. An IPv4 and an IPv6 check each forked the actual integrated relay fixture, performed a trusted WSS descriptor lookup, and retrieved one accepted discovery charge with the expected caller and a 60,001 ms expiry offset.
+
+Independent review found a second issue. A weighted offer can remain unfinished while its sibling scheduler is waiting. After a clock reset, the previous evaluator could grant 60 new units while an earlier offer of 59 still awaited completion. The corrected scheduler holds those units through completion and refreshes the observed charges before granting the next offer. The two-window regression exercises that ordering. Production relay admission, limits and operation deadlines retain their existing behavior.
+
+The root build and 27 focused scheduler, interruption and limiter tests passed. The two timing errors were demonstrated with controlled clocks. The retained desktop artifacts cannot establish how much time either error contributed to an earlier run. The standalone desktop lifecycle test has its own admission path and does not use this evaluator scheduler.

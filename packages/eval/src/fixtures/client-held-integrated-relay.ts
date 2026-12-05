@@ -37,12 +37,12 @@ function record(value: unknown): void {
   evidence.push({ atMicros: Math.floor((performance.timeOrigin + performance.now()) * 1000), ...value as object });
 }
 
-const rateAttempts: Array<{ timestamp: number; did: string; action: string; count: number; accepted: boolean }> = [];
+const rateAttempts: Array<{ timestamp: number; windowExpiresAt?: number; did: string; action: string; count: number; accepted: boolean }> = [];
 const checkMany = RateLimiter.prototype.checkMany;
 RateLimiter.prototype.checkMany = function (did, action, count) {
   const timestamp = Date.now();
   const accepted = checkMany.call(this, did, action, count);
-  rateAttempts.push({ timestamp, did, action, count, accepted });
+  rateAttempts.push({ timestamp, windowExpiresAt: this.windowExpiresAt(did), did, action, count, accepted });
   return accepted;
 };
 
@@ -197,7 +197,8 @@ process.on('message', async (message: any) => {
     else if (message.command === 'stats') {
       result = { relay: relay.getStats(), sample: telemetry.sample() };
     } else if (message.command === 'rate-limits') {
-      result = rateAttempts.map(value => ({ ...value }));
+      // Each isolated edge proxy connects from its configured loopback address.
+      result = rateAttempts.filter(value => value.did === `transport:${config.host}`);
     } else if (message.command === 'observe') {
       result = relay.observeRelayDescriptor(message.descriptor);
     } else if (message.command === 'stop') {

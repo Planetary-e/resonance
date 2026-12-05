@@ -1,11 +1,47 @@
 export interface FixedWindowAttempt {
   bucket: string;
   timestamp: number;
+  /** Relay-observed expiration, shared across actions for this caller. */
+  windowExpiresAt?: number;
 }
 
 export interface RetryCapacityOptions {
   limit?: number;
   windowMs?: number;
+}
+
+function currentWindow(
+  attempts: readonly FixedWindowAttempt[],
+  bucket: string,
+  now: number,
+  windowMs: number,
+) {
+  const ordered = attempts.filter(attempt => attempt.bucket === bucket && attempt.timestamp <= now)
+    .sort((first, second) => first.timestamp - second.timestamp);
+  let active: FixedWindowAttempt[] = [];
+  let nextExpiry = Infinity;
+  const observed = ordered.some(attempt => attempt.windowExpiresAt !== undefined);
+  if (observed) {
+    for (const attempt of ordered) {
+      // A timestamp-only historical charge has no authoritative epoch.
+      // With mixed evidence, retain it for its own full window.
+      const expiry = attempt.windowExpiresAt ?? attempt.timestamp + windowMs + 1;
+      if (expiry <= now) continue;
+      active.push(attempt);
+      nextExpiry = Math.min(nextExpiry, expiry);
+    }
+  } else {
+    // Older receipts and reservation-only callers infer windows from timestamps.
+    for (const attempt of ordered) {
+      if (!active.length || attempt.timestamp - active[0].timestamp > windowMs) {
+        active = [];
+        nextExpiry = attempt.timestamp + windowMs + 1;
+      }
+      active.push(attempt);
+    }
+    if (active.length && now - active[0].timestamp > windowMs) active = [];
+  }
+  return { active, nextExpiry, observed };
 }
 
 export function attemptsInFixedWindow(
@@ -14,21 +50,7 @@ export function attemptsInFixedWindow(
   now: number,
   options: RetryCapacityOptions = {},
 ): FixedWindowAttempt[] {
-  const windowMs = options.windowMs ?? 60_000;
-  const ordered = attempts.filter(attempt => attempt.bucket === bucket)
-    .sort((first, second) => first.timestamp - second.timestamp);
-  if (ordered.length === 0 || ordered[0].timestamp > now) return [];
-  let windowStarted = ordered[0].timestamp;
-  let active: FixedWindowAttempt[] = [];
-  for (const attempt of ordered) {
-    if (attempt.timestamp > now) break;
-    if (attempt.timestamp - windowStarted > windowMs) {
-      windowStarted = attempt.timestamp;
-      active = [];
-    }
-    active.push(attempt);
-  }
-  return now - windowStarted > windowMs ? [] : active;
+  return currentWindow(attempts, bucket, now, options.windowMs ?? 60_000).active;
 }
 
 export function fixedWindowRetryDelayMs(
@@ -37,12 +59,10 @@ export function fixedWindowRetryDelayMs(
   now: number,
   options: RetryCapacityOptions = {},
 ): number {
-  const limit = options.limit ?? 10;
-  const windowMs = options.windowMs ?? 60_000;
-  const active = attemptsInFixedWindow(attempts, bucket, now, options);
-  if (active.length < limit) return 0;
-  const windowStarted = Math.min(...active.map(attempt => attempt.timestamp));
-  return Math.max(1, windowStarted + windowMs - now);
+  const { active, nextExpiry, observed } = currentWindow(attempts, bucket, now, options.windowMs ?? 60_000);
+  if (active.length < (options.limit ?? 10)) return 0;
+  // Timestamp-only callers historically recheck at the inclusive boundary.
+  return Math.max(1, nextExpiry - now - (observed ? 0 : 1));
 }
 
 export async function waitForFixedWindowRetryCapacity(
@@ -94,6 +114,7 @@ export interface FixedWindowSchedulerOptions extends RetryCapacityOptions {
 
 export class FixedWindowOfferScheduler {
   private readonly reservations: FixedWindowAttempt[] = [];
+  private readonly inFlight = new Set<FixedWindowAttempt>();
   private readonly completions: FixedWindowAttempt[] = [];
   private readonly pending = new Set<Promise<void>>();
   private known: FixedWindowAttempt[] = [];
@@ -181,8 +202,11 @@ export class FixedWindowOfferScheduler {
       this.throwIfAborted();
       await this.refreshKnown();
       const now = Date.now();
-      const attempts = [...this.reservations, ...this.known];
-      const delay = Math.max(0, ...buckets.map(bucket => this.capacityDelayMs(attempts, bucket, now, weight)));
+      const attempts = [...this.reservations.filter(attempt => !this.inFlight.has(attempt)), ...this.known];
+      const held = new Map<string, number>();
+      for (const attempt of this.inFlight) held.set(attempt.bucket, (held.get(attempt.bucket) ?? 0) + 1);
+      const delay = Math.max(0, ...buckets.map(bucket =>
+        this.capacityDelayMs(attempts, bucket, now, weight + (held.get(bucket) ?? 0))));
       if (delay === 0) break;
       if (this.pending.size > 0) {
         await this.waitForCompletions();
@@ -198,6 +222,7 @@ export class FixedWindowOfferScheduler {
       for (let index = 0; index < weight; index++) {
         const attempt = { bucket, timestamp: scheduledAt };
         this.reservations.push(attempt);
+        this.inFlight.add(attempt);
         reserved.push(attempt);
       }
     }
@@ -215,6 +240,7 @@ export class FixedWindowOfferScheduler {
         if (this.options.diagnostics) this.completedRequests++;
         const timestamp = Date.now();
         for (const bucket of buckets) this.completions.push({ bucket, timestamp });
+        for (const attempt of reserved) this.inFlight.delete(attempt);
         if (this.options.releaseReservationsOnComplete) {
           for (const attempt of reserved) {
             const index = this.reservations.indexOf(attempt);
@@ -267,11 +293,13 @@ export class FixedWindowOfferScheduler {
 
   private capacityDelayMs(attempts: readonly FixedWindowAttempt[], bucket: string, now: number, weight: number): number {
     const limit = this.options.limit ?? 10;
-    const active = attemptsInFixedWindow(attempts, bucket, now, this.options);
+    // A grant can wait on another scheduler before its first network charge.
+    // Only completion releases these units, even across a relay window reset.
+    if (weight > limit) return Infinity;
+    const { active, nextExpiry } = currentWindow(attempts, bucket, now, this.options.windowMs ?? 60_000);
     if (active.length + weight <= limit) return 0;
-    const expiresAt = active[0].timestamp + (this.options.windowMs ?? 60_000) + 1;
     return Math.max(
-      expiresAt - now,
+      nextExpiry - now,
       quietWindowRetryDelayMs(this.completions, bucket, now, this.options),
     );
   }

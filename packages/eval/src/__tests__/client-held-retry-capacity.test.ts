@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { RateLimiter } from '../../../relay/src/rate-limiter.js';
 import {
   attemptsInFixedWindow,
   fixedWindowRetryDelayMs,
@@ -123,6 +124,88 @@ describe('client-held exact-retry fixed-window capacity', () => {
     first.complete();
     await secondPromise;
     expect(scheduler.snapshot()).toHaveLength(2);
+  });
+
+  it('grants at the shared relay window reset even when discovery began later', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(0);
+      const relay = new RateLimiter();
+      expect(relay.check(bucket, 'publish')).toBe(true);
+      vi.setSystemTime(50_000);
+      expect(relay.checkMany(bucket, 'discovery', 60)).toBe(true);
+      const known = Array.from({ length: 60 }, () => ({
+        bucket, timestamp: Date.now(), windowExpiresAt: relay.windowExpiresAt(bucket),
+      }));
+      vi.setSystemTime(60_000);
+      const scheduler = new FixedWindowOfferScheduler({ limit: 60, knownAttempts: () => known });
+      const waiting = scheduler.schedule([bucket]);
+      expect(fixedWindowRetryDelayMs(known, bucket, Date.now(), { limit: 60 })).toBe(1);
+      expect(relay.check(bucket, 'discovery')).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      const offer = await waiting;
+      expect(offer.scheduledAt).toBe(60_001);
+      expect(relay.check(bucket, 'discovery')).toBe(true);
+      offer.complete();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('holds a weighted offer until the real second window releases its observed charges', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(0);
+      const relay = new RateLimiter();
+      const known: FixedWindowAttempt[] = [];
+      expect(relay.check(bucket, 'publish')).toBe(true);
+      for (const [timestamp, count] of [[50_000, 1], [60_001, 59]]) {
+        vi.setSystemTime(timestamp);
+        expect(relay.checkMany(bucket, 'discovery', count)).toBe(true);
+        for (let index = 0; index < count; index++) {
+          known.push({ bucket, timestamp, windowExpiresAt: relay.windowExpiresAt(bucket) });
+        }
+      }
+      vi.setSystemTime(110_001);
+      const scheduler = new FixedWindowOfferScheduler({ limit: 60, knownAttempts: () => known });
+      expect(attemptsInFixedWindow(known, bucket, Date.now())).toHaveLength(59);
+      const waiting = scheduler.schedule([bucket], 35);
+      expect(relay.checkMany(bucket, 'discovery', 35)).toBe(false);
+      await vi.advanceTimersByTimeAsync(10_001);
+      const offer = await waiting;
+      expect(offer.scheduledAt).toBe(120_002);
+      expect(relay.checkMany(bucket, 'discovery', 35)).toBe(true);
+      offer.complete();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('retains a historical timestamp-only charge across an earlier observed expiry', () => {
+    const rows = [
+      { bucket, timestamp: 9, windowExpiresAt: 11 },
+      { bucket, timestamp: 10 },
+    ];
+    expect(attemptsInFixedWindow(rows, bucket, 11, { windowMs: 10 })).toEqual([rows[1]]);
+    expect(attemptsInFixedWindow(rows, bucket, 21, { windowMs: 10 })).toEqual([]);
+  });
+
+  it('holds an unfinished offer across multiple real windows until completion', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(0);
+      const scheduler = new FixedWindowOfferScheduler({
+        limit: 60, knownAttempts: () => [{ bucket, timestamp: 0, windowExpiresAt: 60_001 }],
+        releaseReservationsOnComplete: true,
+      });
+      const first = await scheduler.schedule([bucket], 59);
+      await vi.advanceTimersByTimeAsync(120_002);
+      let granted = false;
+      const second = scheduler.schedule([bucket], 60).then(offer => {
+        granted = true;
+        return offer;
+      });
+      await vi.advanceTimersByTimeAsync(1);
+      expect(granted).toBe(false);
+      first.complete();
+      (await second).complete();
+    } finally { vi.useRealTimers(); }
   });
 
   it('applies weighted offers across the fixed-window boundary and rejects impossible offers', async () => {

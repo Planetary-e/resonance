@@ -813,7 +813,9 @@ async function knownRelayAttempts(
   const batches = await Promise.all(runtime.relays.map(relay => relay.request<any[]>('rate-limits')));
   return batches.flatMap((attempts, relayIndex) => attempts.flatMap(value => (
     value.accepted === true && value.action === action
-      ? Array.from({ length: value.count }, () => ({ bucket: bucketFor(relayIndex), timestamp: value.timestamp }))
+      ? Array.from({ length: value.count }, () => ({
+        bucket: bucketFor(relayIndex), timestamp: value.timestamp, windowExpiresAt: value.windowExpiresAt,
+      }))
       : []
   )));
 }

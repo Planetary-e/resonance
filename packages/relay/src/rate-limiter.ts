@@ -66,10 +66,15 @@ export class RateLimiter {
     return true;
   }
 
-  retryAfterMs(did: string, action: 'publish' | 'search' | 'discovery' | 'replica'): number {
+  /** First millisecond in which a new counter window may begin for this caller. */
+  windowExpiresAt(did: string): number | undefined {
     const window = this.windows.get(did);
-    if (!window) return 0;
-    return Math.max(0, window.start + this.config.windowMs + 1 - Date.now());
+    return window && window.start + this.config.windowMs + 1;
+  }
+
+  retryAfterMs(did: string, action: 'publish' | 'search' | 'discovery' | 'replica'): number {
+    const expiresAt = this.windowExpiresAt(did);
+    return expiresAt === undefined ? 0 : Math.max(0, expiresAt - Date.now());
   }
 
   /** Remove expired windows to prevent memory growth. */
