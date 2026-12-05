@@ -54,7 +54,22 @@ export type DiagnosticTrafficClass = 'cold' | 'warm' | 'retry' | 'background' | 
 export type DiagnosticDirection = 'client_to_relay' | 'relay_to_client' | 'local_request' | 'local_response' | 'local_only';
 export type DiagnosticFrameKind = 'raw' | 'inner' | 'terminal' | 'lifecycle';
 
+export interface DiagnosticProtocolState {
+  source: 'client-http-request' | 'relay-http-server';
+  transport: 'tls' | 'plain';
+  startedAtMicros: number;
+  closedAtMicros: number | null;
+  tcpConnected: boolean;
+  tlsEstablished: boolean;
+  tlsAuthorized: boolean | null;
+  httpObserved: boolean;
+  upgradeObserved: boolean;
+  webSocketEstablished: boolean;
+  valid: boolean;
+}
+
 export interface DiagnosticTransportLifecycle {
+  protocol?: DiagnosticProtocolState;
   termination?: { webSocketCloseCode: number | null; closeFrameSent: boolean | null;
     closeFrameReceived: boolean | null; transportDestroyed: boolean | null };
   byteBoundary?: 'tls-plaintext-stream' | 'socket-stream';

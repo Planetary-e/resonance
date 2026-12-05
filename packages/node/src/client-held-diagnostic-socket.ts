@@ -3,6 +3,7 @@ import type { Socket } from 'node:net';
 import type WebSocket from 'ws';
 import {
   clientHeldDiagnosticObserver,
+  observeClientProtocol,
   prepareDiagnosticWire,
   diagnosticDigest,
   diagnosticExchangeDigest,
@@ -60,6 +61,7 @@ export class ClientSocketDiagnostics {
   private readonly trafficClass = traffic.getStore() ?? 'cold';
   private wire?: ReturnType<typeof prepareDiagnosticWire>;
   private terminalized = false;
+  private protocol?: ReturnType<typeof observeClientProtocol>;
 
   constructor(
     socket: WebSocket,
@@ -70,6 +72,7 @@ export class ClientSocketDiagnostics {
   ) {
     if (!this.observer) return;
     this.wire = prepareDiagnosticWire(socket);
+    this.protocol = observeClientProtocol(socket, (connection, tuple) => { this.socket = connection; this.tuple = tuple; });
     socket.once('upgrade', (response: { socket: Socket }) => {
       this.socket = response.socket;
       this.tuple = socketTuple(response.socket);
@@ -82,10 +85,16 @@ export class ClientSocketDiagnostics {
     closeGroups.set(this.observer, group);
     group.pending++;
     socket.once('close', code => {
-      try { this.emitLifecycle(code, socket); }
-      finally {
-        if (--group.pending === 0) for (const finish of group.waiters) finish();
-      }
+      const finish = () => {
+        try { this.emitLifecycle(code, socket); }
+        finally { if (--group.pending === 0) for (const waiter of group.waiters) waiter(); }
+      };
+      // ws may emit close before the underlying HTTP/TLS socket closes.
+      // Wait for that real event; never synthesize its timestamp from ws state.
+      queueMicrotask(() => {
+        if (this.socket && this.protocol?.().closedAtMicros === null) this.socket.once('close', finish);
+        else finish();
+      });
     });
     const existing = (socket as unknown as { _socket?: Socket })._socket;
     if (existing) {
@@ -138,6 +147,7 @@ export class ClientSocketDiagnostics {
     const state = socket as unknown as { _closeFrameSent?: boolean; _closeFrameReceived?: boolean };
     const closeBytes = this.socket ? socketBytes(this.socket) : 0;
     this.emitSpecial('lifecycle', 'local_only', 'received', zeroCosts(), false, undefined, undefined, {
+      protocol: this.protocol?.(),
       byteBoundary: (this.socket as Socket & { encrypted?: boolean })?.encrypted ? 'tls-plaintext-stream' : 'socket-stream',
       upgradeBytes: this.upgradeBytes,
       openBytes: this.openBytes,

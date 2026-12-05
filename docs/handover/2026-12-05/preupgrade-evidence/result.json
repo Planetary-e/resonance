@@ -1,0 +1,58 @@
+{
+  "baseCommit": "73f433a",
+  "status": "prospective-controls-pass",
+  "tests": 9,
+  "rootBuild": "pass",
+  "historicalMissingConnectionsResolved": false,
+  "qualificationChanged": false,
+  "controls": [
+    "trusted TLS ordinary HTTP refusal before WebSocket",
+    "trusted TLS explicit upgrade refusal",
+    "configured TLS endpoint abort before handshake",
+    "accepted WSS with omitted semantic DATA remains rejected",
+    "plain direct HTTP is not failed WSS",
+    "actual relay client-aborted TLS connection",
+    "existing graceful close, DATA, control and close-wait cases"
+  ],
+  "selectionControls": [
+    "same tuple distinct incarnation selected only by unique independently supplied close bracket",
+    "ambiguous reused tuple rejected",
+    "no candidate rejected"
+  ],
+  "limits": [
+    "No retrospective inference from byte count or missing DATA.",
+    "No integrated workload, physical join or coverage exemption implemented.",
+    "Protocol fields remain diagnostic, not authorization.",
+    "Actual accepted connection object binds server TLS wrapper; unknown object identity invalidates pending/future endpoint evidence."
+  ],
+  "source": [
+    {
+      "path": "packages/core/src/client-held-diagnostics.ts",
+      "sha256": "4c323ed4fa6218601dd080c57c7b1577f5c53989b922465eaac8c04d8bcbf538"
+    },
+    {
+      "path": "packages/core/src/client-held-protocol-diagnostics.ts",
+      "sha256": "903b8b3a559e7d102cb7f7eef0f86f89e96f24a0dbfde63509dd791f9f3c2723"
+    },
+    {
+      "path": "packages/core/src/index.ts",
+      "sha256": "60fe355599a0e21e57eecebf3c9e594af45f0b4f90748725176781cd61d30750"
+    },
+    {
+      "path": "packages/node/src/client-held-diagnostic-socket.ts",
+      "sha256": "0ebca04ad1c27698953f8a1fb114629dcb1448ac904888b561f8e5ca3cd093f8"
+    },
+    {
+      "path": "packages/relay/src/server.ts",
+      "sha256": "f1698c117aa784c31704dfda148b0940b5f05d756167042a8054fb0e80d14ad7"
+    },
+    {
+      "path": "packages/node/src/__tests__/preupgrade-evidence.control.test.ts",
+      "sha256": "0894d2c0f9ac06eba0a6c7797260deb6413739148d78e7aec4bb887c600b0e2f"
+    },
+    {
+      "path": "scripts/dec026-preupgrade.config.ts",
+      "sha256": "cef7b55dc2e7da124b73fe578a9ddd5ea31b86ed7384ea28865472f94cfb08a6"
+    }
+  ]
+}

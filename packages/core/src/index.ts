@@ -770,3 +770,5 @@ export {
 } from './client-held-rpc-v1.js';
 
 export * from './client-held-wire-diagnostics.js';
+
+export * from './client-held-protocol-diagnostics.js';

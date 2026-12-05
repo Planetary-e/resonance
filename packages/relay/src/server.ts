@@ -1,3 +1,4 @@
+import { observeServerProtocol } from '@resonance/core';
 /**
  * Relay server: WebSocket + HTTP admin API.
  * Accepts self-authenticating protocol v2 operations over short connections.
@@ -797,6 +798,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   let relayDescriptorStorageUpdatedAt = 0;
 
   let httpServer: HttpServer | HttpsServer;
+  let protocolDiagnostics: ReturnType<typeof observeServerProtocol> | undefined;
   let wss: WebSocketServer;
   const inboundSockets = new Set<Socket>();
   const inboundOperations = new Set<Promise<void>>();
@@ -3586,6 +3588,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   }
 
   function handleConnection(ws: WebSocket, req: any): void {
+    protocolDiagnostics?.upgraded(req.socket);
     const diagnostics = observeRelaySocket(ws, req.socket, cfg.diagnosticObserver, false, cfg.diagnosticObserverError);
     const ip = req?.socket?.remoteAddress ?? 'unknown';
     let linkedRelayId: string | null = null;
@@ -4922,6 +4925,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       httpServer = cfg.tls
         ? createHttpsServer({ ...cfg.tls, ...httpBounds, handshakeTimeout: cfg.inboundHandshakeTimeoutMs }, handleHttpRequest)
         : createHttpServer(httpBounds, handleHttpRequest);
+      protocolDiagnostics = observeServerProtocol(httpServer, !!cfg.tls, cfg.diagnosticObserver, cfg.diagnosticObserverError);
       httpServer.maxConnections = cfg.maxInboundConnections;
       // ws clears this HTTP idle timeout when it takes ownership of an upgraded
       // socket; its first-frame deadline and authenticated heartbeat then apply.
