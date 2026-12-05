@@ -47,7 +47,7 @@ class NamespaceCensusTest(unittest.TestCase):
             (proc/'70/stat').unlink();self.assertEqual(capture_namespace_census(1,8,proc,proc)['error'],'FileNotFoundError')
 
     def test_mutated_thread_pid_birth_membership_or_counter_never_validates(self):
-        for mode in ('thread-birth','pid-birth','missing-thread','extra-thread','duplicate-thread','zombie','counter','clock','wrong-group','legacy'):
+        for mode in ('thread-birth','pid-birth','missing-thread','extra-thread','duplicate-thread','zombie','counter','clock','wrong-group','boolean-pid','legacy'):
             with self.subTest(mode=mode):
                 row=model_census();after=row['threadCensus']['after'];process=after['processes'][1]
                 if mode=='thread-birth':process['threads'][0]['birthTicks']+=1
@@ -59,6 +59,7 @@ class NamespaceCensusTest(unittest.TestCase):
                 elif mode=='counter':row['kernelTasks']=3
                 elif mode=='clock':after['beforeMicros']=1
                 elif mode=='wrong-group':process['dedicatedV2Root']=False
+                elif mode=='boolean-pid':row['livePids'][0]=True
                 else:row.pop('threadCensus')
                 self.assertFalse(valid_namespace_census(row))
 

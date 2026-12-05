@@ -53,7 +53,7 @@ def _valid(row):
         if type(supervisor) is not int or supervisor != 1 or type(collector) is not int or collector <= 1:
             return False
         expected = [1, collector]
-        if row['livePids'] != expected or row['dedicatedV2Root'] is not True:
+        if row['livePids'] != expected or not all(type(pid) is int for pid in row['livePids']) or row['dedicatedV2Root'] is not True:
             return False
         proof = row['threadCensus']; before, after = proof['before'], proof['after']; counter = proof['counter']
         times = [before['beforeMicros'],before['afterMicros'],counter['beforeMicros'],counter['afterMicros'],after['beforeMicros'],after['afterMicros']]
@@ -61,7 +61,7 @@ def _valid(row):
             return False
         fingerprints = []
         for snapshot in (before, after):
-            if snapshot['livePids'] != expected or [p['pid'] for p in snapshot['processes']] != expected:
+            if snapshot['livePids'] != expected or not all(type(pid) is int for pid in snapshot['livePids']) or [p['pid'] for p in snapshot['processes']] != expected:
                 return False
             fingerprint, seen = [], set()
             for process in snapshot['processes']:
