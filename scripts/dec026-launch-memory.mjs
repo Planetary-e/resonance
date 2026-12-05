@@ -18,7 +18,10 @@ const source = resolve(process.env.DEC026_LAUNCH_SOURCE ?? '.');
 const root = mkdtempSync(join(tmpdir(), 'dec026-launch-'));
 const compiled = join(root, 'compiled');
 const stage = stageCompiled(source, compiled);
+const { IntegratedEvidenceJournal } = await import(pathToFileURL(join(compiled, 'packages/eval/src/client-held-integrated-evidence.js')));
 const core = await import(pathToFileURL(join(compiled, 'packages/core/src/index.js')));
+const useNativeFixtureSigner = process.env.DEC026_NATIVE_FIXTURE_SIGNER === '1';
+const nativeSignerModule = useNativeFixtureSigner ? await import(pathToFileURL(join(compiled, 'packages/eval/src/client-held-fixture-issuer.js'))) : undefined;
 const policyApi = await import(pathToFileURL(join(compiled, 'packages/core/src/admission-policy.js')));
 const expectedTokens = Number(process.env.DEC026_REQUESTER_TOKENS ?? '256');
 const modes = (process.env.DEC026_LAUNCH_MODES ?? 'bundled-size64,bundled-size64,bundled-size64,bundled-size64').split(',');
@@ -26,7 +29,7 @@ const bundled = join(root, 'bundled');
 const bundleStage = modes.some(mode => mode.startsWith('bundled')) ? stageCompiled(source, bundled) : undefined;
 const bundle = bundleStage ? await stageBundled(bundled) : undefined;
 const sized = join(root, 'sized');
-const sizedStage = modes.some(mode => mode.startsWith('bundled-size')) ? stageCompiled(source, sized) : undefined;
+const sizedStage = modes.some(mode => (mode.startsWith('bundled-size') || mode === 'bundled-jitless64')) ? stageCompiled(source, sized) : undefined;
 const sizeBundle = sizedStage ? await stageBundled(sized, { minify: true }) : undefined;
 const graphRoot = join(root, 'graph');
 const graphStage = modes.includes('bundled-graph64') ? stageCompiled(source, graphRoot) : undefined;
@@ -38,7 +41,7 @@ assert(initModes.length === modes.length && initModes.every(value => ['concurren
 const storeBackends = (process.env.DEC026_STORE_BACKENDS ?? modes.map(() => 'wasm').join(',')).split(',');
 assert(storeBackends.length === modes.length && storeBackends.every(value => ['wasm', 'native'].includes(value)));
 const output = process.env.DEC026_LAUNCH_OUTPUT;
-assert(output); assert(modes.every(mode => ['tsx', 'compiled', 'bundled', 'bundled-size64', 'bundled-size32', 'bundled-graph64'].includes(mode)));
+assert(output); assert(modes.every(mode => ['tsx', 'compiled', 'bundled', 'bundled-size64', 'bundled-size32', 'bundled-graph64', 'bundled-jitless64'].includes(mode)));
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 function table() {
   const rows = new Map();
@@ -59,10 +62,11 @@ async function reserve(host) {
   const port = server.address().port; await new Promise(resolve => server.close(resolve)); return port;
 }
 function start(mode, role, env, workers) {
-  const base = mode === 'bundled-graph64' ? graphRoot : mode === 'tsx' ? source : mode === 'bundled' ? bundled : mode.startsWith('bundled-size') ? sized : compiled;
-  const nodeFlags = mode.startsWith('bundled-size') || mode === 'bundled-graph64' ? [`--max-old-space-size=${mode.endsWith('64') ? 64 : 32}`, '--max-semi-space-size=1', '--optimize-for-size'] : mode === 'tsx' ? ['--import', 'tsx'] : [];
+  const base = mode === 'bundled-graph64' ? graphRoot : mode === 'tsx' ? source : mode === 'bundled' ? bundled : (mode.startsWith('bundled-size') || mode === 'bundled-jitless64') ? sized : compiled;
+  const nodeFlags = (mode.startsWith('bundled-size') || mode === 'bundled-jitless64') || mode === 'bundled-graph64' ? [`--max-old-space-size=${mode.endsWith('64') ? 64 : 32}`, '--max-semi-space-size=1', '--optimize-for-size'] : mode === 'tsx' ? ['--import', 'tsx'] : [];
   const fixture = role === 'owner' || role === 'requester' ? 'packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process'
     : 'packages/eval/src/fixtures/client-held-integrated-relay';
+  if (mode === 'bundled-jitless64') nodeFlags.push('--jitless');
   nodeFlags.push('--import', join(source, 'scripts/dec026-kdf-observer.mjs'));
   const token = randomBytes(32).toString('base64url');
   const child = fork(join(base, fixture + (mode === 'tsx' ? '.ts' : '.js')), [], {
@@ -180,7 +184,7 @@ async function arm(mode, index) {
     const policy = await policyApi.signAdmissionPolicy({ version: 1, kind: 'admission-policy', revision: 1, issuedAt: now - 1000, expiresAt: now + 29 * day,
       activeKey: policyApi.admissionKeyFingerprint(pem), keys: [{ profile: { version: 1, scope, issuerPublicKey: pem, relayUrls: [urls[1]] }, notBefore: now - 1000,
         issueUntil: now + day, spendUntil: now + 14 * day, retryUntil: now + 29 * day }] }, authority, authorityKeys.secretKey);
-    const issuer = new publicVerif.Issuer(publicVerif.BlindRSAMode.PSS, scope.issuer, rsa.privateKey, rsa.publicKey);
+    const issuer = nativeSignerModule ? new nativeSignerModule.IntegratedNativeFixtureIssuer(scope.issuer, rsa) : new publicVerif.Issuer(publicVerif.BlindRSAMode.PSS, scope.issuer, rsa.privateKey, rsa.publicKey);
     const entry = launch('entry', { RESONANCE_INTEGRATED_RELAY: JSON.stringify({ role: 'entry', port: entryPort, host: '127.0.0.1', endpoint: urls[0], persistDir: join(folder, 'entry') }) });
     const destination = launch('destination', { RESONANCE_INTEGRATED_RELAY: JSON.stringify({ role: 'destination', port: destinationPort, host: '::1', endpoint: urls[1], persistDir: join(folder, 'destination'), authority, policy, encryptionKey: randomBytes(32).toString('base64') }) });
     await Promise.all([entry.ready, destination.ready]); assert.notEqual(entry.descriptor.relayId, destination.descriptor.relayId);
@@ -229,7 +233,9 @@ async function arm(mode, index) {
     const searches = await Promise.all(desktops.map(desktop => api(desktop, '/api/search', { text: 'DEC-025 fixed launch derivation control', type: 'need', delivery: 'send' })));
     for (const search of searches) { assert.equal(search.status, 200); assert.equal(search.body.results.length, 0); }
     firstWorkCompletedMs = performance.now() - desktopsBegan;
-    const evidence = await destination.call('evidence'); assert(evidence.filter(row => row.kind === 'admission' && row.status === 'accepted').length >= 2);
+    const evidence = new IntegratedEvidenceJournal([cursor => destination.call('evidence', { cursor })]);
+    await evidence.collect();
+    assert(evidence.snapshot().filter(row => row.kind === 'admission' && row.status === 'accepted').length >= 2);
     await checkpoint('after-real-private-search');
     const previous = requester.sessionToken;
     assert.equal((await api(requester, '/api/lock', {})).status, 200);
@@ -239,14 +245,14 @@ async function arm(mode, index) {
     await checkpoint('after-lock-reunlock');
     for (const desktop of desktops) await desktop.call('quiesce');
     await checkpoint('quiesced');
-    receipt = { completed: true, mode, kdfBackend, initMode, authIntervals, chargedTiming: { armElapsedMs: performance.now() - armBegan, beforeDesktopForkToBothConfiguredMs: bothConfiguredMs, beforeDesktopForkToFirstRealWorkMs: firstWorkCompletedMs }, arm: index, requesterTokenCount: expectedTokens, ownerTokenCount: 64, independentDesktops: 2, independentRelays: 2,
+    receipt = { completed: true, mode, fixtureSignerBackend: useNativeFixtureSigner ? 'native-openssl' : 'sdk', kdfBackend, initMode, authIntervals, chargedTiming: { armElapsedMs: performance.now() - armBegan, beforeDesktopForkToBothConfiguredMs: bothConfiguredMs, beforeDesktopForkToFirstRealWorkMs: firstWorkCompletedMs }, arm: index, requesterTokenCount: expectedTokens, ownerTokenCount: 64, independentDesktops: 2, independentRelays: 2,
       fixedModel: 'unchanged integrated fixture fixedEmbedding; real model weights/activation memory excluded in BOTH arms',
       controls: { independentIdentityAndStores: true, unauthenticatedReadsRejected: true, realPolicyAndTokenImport: true, realPrivateSearchAndAdmission: true, lockRevokesToken: true, persistedIdentityReopened: true },
       checkpoints, simultaneousObservedPeakBytes: peak, samples: sampled, samplingErrors: errors, maximumSampleGapMs: maxGapMs, maximumScanMs: maxScanMs,
       perRoleObservedHighWaters: workers.map(worker => ({ role: worker.role, rootBytes: worker.peak, helperBytes: worker.helperPeak, helpers: worker.helperCountPeak })) };
     return receipt;
   } catch (error) {
-    receipt = { completed: false, mode, kdfBackend, initMode, arm: index, phase, failure: { name: error?.name ?? 'Error', code: error?.code ?? null }, checkpoints };
+    receipt = { completed: false, mode, fixtureSignerBackend: useNativeFixtureSigner ? 'native-openssl' : 'sdk', kdfBackend, initMode, arm: index, phase, failure: { name: error?.name ?? 'Error', code: error?.code ?? null }, checkpoints };
     return receipt;
   } finally {
     observe();
@@ -264,7 +270,7 @@ async function arm(mode, index) {
 }
 const results = [];
 for (const mode of modes) results.push(await arm(mode, results.length));
-const sourceFiles = ['scripts/dec026-launch-memory.mjs', 'scripts/dec026-stage-compiled.mjs', 'scripts/dec026-stage-bundled.mjs', 'packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts', 'packages/eval/src/fixtures/client-held-integrated-relay.ts', 'packages/app/src/server/start.ts', 'packages/app/scripts/bundle-server.sh', 'packages/core/src/crypto.ts', 'scripts/dec026-kdf-observer.mjs', 'scripts/dec026-memory-maps.mjs', 'packages/node/src/store.ts', 'packages/node/src/local-store-database.ts'];
+const sourceFiles = ['scripts/dec026-launch-memory.mjs', 'scripts/dec026-stage-compiled.mjs', 'scripts/dec026-stage-bundled.mjs', 'packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts', 'packages/eval/src/fixtures/client-held-integrated-relay.ts', 'packages/app/src/server/start.ts', 'packages/app/scripts/bundle-server.sh', 'packages/core/src/crypto.ts', 'scripts/dec026-kdf-observer.mjs', 'scripts/dec026-memory-maps.mjs', 'packages/node/src/store.ts', 'packages/node/src/local-store-database.ts', 'packages/eval/src/client-held-fixture-issuer.ts'];
 writeFileSync(output, JSON.stringify({ kind: 'bounded-independent-launch-memory-control', node: process.version, platform: process.platform, architecture: process.arch,
   candidate: JSON.parse(readFileSync(join(source, 'candidate-source.json'), 'utf8')),
   source: sourceFiles.map(path => ({ path, sha256: createHash('sha256').update(readFileSync(join(source, path))).digest('hex') })),
