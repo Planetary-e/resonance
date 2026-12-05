@@ -104,6 +104,7 @@ def main():
     args=argparse.ArgumentParser();args.add_argument('--execute',action='store_true');args.add_argument('--output',default='/tmp/dec026-native-preflight')
     args.add_argument('--publication-contacts', action='store_true')
     args.add_argument('--content-handoff', action='store_true')
+    args.add_argument('--bundled-native', action='store_true')
     args.add_argument('--pair-startup-only', action='store_true')
     options=args.parse_args()
     if options.pair_startup_only and not (options.publication_contacts and options.content_handoff):
@@ -127,10 +128,28 @@ def main():
     locked_ws = json.loads((ROOT / 'package-lock.json').read_text())['packages']['node_modules/ws']['version']
     if installed_ws != locked_ws:
         raise ValueError('Installed ws version differs from the frozen source lock')
-    if os.environ.get('RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF') == '1':
-        raise ValueError('This frozen native-edge diagnostic uses the original WASM identity KDF')
+    native_vars = ('RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF', 'RESONANCE_EXPERIMENTAL_NATIVE_LOCAL_STORE')
+    if any(os.environ.get(key) == '1' for key in native_vars):
+        raise ValueError('Select native backends through the source-pinned diagnostic profile')
+    backend_environment = {}
+    runner = ['node', '--import', 'tsx', 'packages/eval/src/client-held-integrated-resources.ts']
     proof['identityKdfBackend'] = 'hash-wasm-argon2id-65536-3-1'
+    proof['localStoreBackend'] = 'sql.js in memory'
     proof['fixtureLaunch'] = 'independent Node processes with --import tsx'
+    if options.bundled_native:
+        bundle_dir = Path('/opt/dec026-compiled')
+        launch = json.loads((bundle_dir/'fixture-launch.json').read_text())
+        paths = ('packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.js',
+                 'packages/eval/src/fixtures/client-held-integrated-relay.js', 'packages/eval/src/client-held-integrated-resources.js')
+        assert [row['entry'] for row in launch['bundle']['results']] == list(paths)
+        for row in launch['bundle']['results']:
+            assert hashlib.sha256((bundle_dir/row['entry']).read_bytes()).hexdigest() == row['sha256']
+        assert launch['stage']['packageLockSha256'] == hashlib.sha256((ROOT/'package-lock.json').read_bytes()).hexdigest()
+        proof.update(identityKdfBackend='node-native-argon2id-65536-3-1', localStoreBackend='node:sqlite in memory',
+                     fixtureLaunch='three bundled entries; independent child processes; child old-space 64 MiB, semi-space 1 MiB, optimize-for-size',
+                     stage=launch)
+        runner = ['node', str(bundle_dir/paths[-1])]
+        backend_environment = {key: '1' for key in native_vars}
     proof['wsVersion'] = installed_ws
     proof['candidate'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     proof['designControls'] = {'publicationContacts': options.publication_contacts, 'contentHandoff': options.content_handoff}
@@ -146,8 +165,10 @@ def main():
     export=output/'edges.json';pcap=Path('/tmp/dec026-native-preflight.pcap')
     assert not export.exists() and not pcap.exists(),'Refusing stale physical evidence' 
     capture=TcpdumpCapture(pcap)
-    command=['node','--import','tsx','packages/eval/src/client-held-integrated-resources.ts','--mode','smoke','--session-preflight',
+    command=[*runner,'--mode','smoke','--session-preflight',
              '--root','/tmp/dec026-native-smoke-workload','--output',str(output/'artifacts'),'--publications','12','--operations','6','--run','1']
+    if options.bundled_native:
+        command.append('--bundled-native')
     if options.publication_contacts:
         command.append('--publication-contacts')
     if options.content_handoff:
@@ -157,7 +178,7 @@ def main():
     try:
         with (output/'evaluator.log').open('w') as log:
             process=subprocess.Popen(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,start_new_session=True,
-                env={**os.environ,'NODE_EXTRA_CA_CERTS':str(ROOT/'packages/relay/src/__tests__/fixtures/tls/test-ca.crt'),
+                env={**os.environ,**backend_environment,'NODE_EXTRA_CA_CERTS':str(ROOT/'packages/relay/src/__tests__/fixtures/tls/test-ca.crt'),
                      'RESONANCE_EVAL_NATIVE_SOCKET_OBSERVER':str(module),'RESONANCE_EVAL_NATIVE_EDGE_EXPORT':str(export)})
             memory = TreeMemory(process)
             memory.start()

@@ -5,8 +5,10 @@ mode=${1:---check}
 if [[ "$mode" != --check && "$mode" != --execute ]]; then exit 2; fi
 if (( $# > 0 )); then shift; fi
 design_flags=()
+bundled_native=0
 for flag in "$@"; do
   case "$flag" in
+    --bundled-native) bundled_native=1; design_flags+=("$flag");;
     --publication-contacts|--content-handoff|--pair-startup-only) design_flags+=("$flag");;
     *) echo "Unsupported native preflight flag: $flag" >&2; exit 2;;
   esac
@@ -28,10 +30,11 @@ mkdir "$build_dir/.dec026-native-candidate"
 git cat-file commit "$candidate" > "$build_dir/.dec026-native-candidate/commit"
 git ls-tree -r -z --name-only "$candidate" > "$build_dir/.dec026-native-candidate/paths"
 image="dec026-local-capture:native-${candidate:0:12}"
+if [[ "$bundled_native" == 1 ]]; then image="$image-bundled"; fi
 echo "Native candidate: $candidate"
 echo "Native preflight output: $control_dir"
 echo "Native image build log: $build_log"
-docker build --network none --pull=false --build-arg "BASE_IMAGE=$base_image" -f packages/eval/native/Dockerfile -t "$image" "$build_dir" > "$build_log" 2>&1
+docker build --network none --pull=false --build-arg "BASE_IMAGE=$base_image" --build-arg "BUNDLED_NATIVE=$bundled_native" -f packages/eval/native/Dockerfile -t "$image" "$build_dir" > "$build_log" 2>&1
 container="dec026-native-${candidate:0:12}-$$"
 trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
 args=(--rm --pull=never --name "$container" --network none --cap-drop ALL --read-only --tmpfs /tmp:rw,exec,size=1g)

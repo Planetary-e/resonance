@@ -5,10 +5,13 @@ import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { build, stop } from 'esbuild';
 
-export async function stageBundled(root, { minify = false } = {}) {
+export async function stageBundled(root, { minify = false, includeEvaluator = false } = {}) {
   const results = [];
   try {
-    for (const relative of ['packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.js', 'packages/eval/src/fixtures/client-held-integrated-relay.js']) {
+    const entries = ['packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.js',
+      'packages/eval/src/fixtures/client-held-integrated-relay.js'];
+    if (includeEvaluator) entries.push('packages/eval/src/client-held-integrated-resources.js');
+    for (const relative of entries) {
       const entry = join(root, relative);
       const output = await build({ entryPoints: [entry], bundle: true, platform: 'node', format: 'esm', target: 'node24',
         treeShaking: true, minify, write: false, metafile: true, outfile: entry,

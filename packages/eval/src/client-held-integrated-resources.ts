@@ -101,6 +101,7 @@ const { values: args } = parseArgs({
     operations: { type: 'string' },
     'session-preflight': { type: 'boolean', default: false },
     'publication-contacts': { type: 'boolean', default: false },
+    'bundled-native': { type: 'boolean', default: false },
     'pair-startup-only': { type: 'boolean', default: false },
     'content-handoff': { type: 'boolean', default: false },
     'idle-seconds': { type: 'string', default: String(INTEGRATED_IDLE_SECONDS) },
@@ -120,6 +121,11 @@ const designControls = {
 };
 if ((designControls.publicationContacts || designControls.contentHandoff) && (!sessionPreflight || mode !== 'smoke')) {
   throw new Error('Experimental design controls require a DEC-026 development smoke');
+}
+const bundledNative = args['bundled-native'] === true;
+if (bundledNative && (!sessionPreflight || mode !== 'smoke' || !fileURLToPath(import.meta.url).endsWith('.js')
+  || process.env.RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF !== '1' || process.env.RESONANCE_EXPERIMENTAL_NATIVE_LOCAL_STORE !== '1')) {
+  throw new Error('Bundled native diagnostics require the staged evaluator, original-size native identity and in-memory native LocalStore');
 }
 const pairStartupOnly = args['pair-startup-only'] === true;
 if (pairStartupOnly && (!sessionPreflight || mode !== 'smoke' || publicationCount !== 12 || operationCount !== 6
@@ -151,7 +157,7 @@ if (sessionPreflight && !isSessionPreflightModeAllowed(mode)) {
 }
 
 function command() {
-  return ['node', '--import', 'tsx', 'packages/eval/src/client-held-integrated-resources.ts', ...process.argv.slice(2)];
+  return [process.execPath, ...process.execArgv, process.argv[1], ...process.argv.slice(2)];
 }
 
 function identity() {
@@ -410,9 +416,9 @@ class ForkedProcess {
   readySample: any;
 
   constructor(readonly name: string, fixture: string, env: NodeJS.ProcessEnv) {
-    this.child = fork(fixture, [], {
+    this.child = fork(bundledNative ? fixture.replace(/\.ts$/, '.js') : fixture, [], {
       cwd: process.cwd(),
-      execArgv: ['--import', 'tsx'],
+      execArgv: bundledNative ? ['--max-old-space-size=64', '--max-semi-space-size=1', '--optimize-for-size'] : ['--import', 'tsx'],
       env: {
         ...process.env,
         ...env,
