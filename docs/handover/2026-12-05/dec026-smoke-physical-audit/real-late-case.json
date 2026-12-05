@@ -1,0 +1,211 @@
+{
+  "report": {
+    "schemaVersion": 1,
+    "boundary": "linux-tcp-info-before-handle-close",
+    "valid": true,
+    "failure": null,
+    "initial": {
+      "state": 1,
+      "outstanding": 0,
+      "unsent": 0,
+      "unread": 0,
+      "sentBytes": 0,
+      "repeatedBytes": 0,
+      "receivedSequenceBytes": 0,
+      "ackedSequenceBytes": 1,
+      "beforeMicros": 1796484368112947,
+      "afterMicros": 1796484368112949
+    },
+    "terminal": {
+      "state": 1,
+      "outstanding": 0,
+      "unsent": 0,
+      "unread": 0,
+      "sentBytes": 2242,
+      "repeatedBytes": 0,
+      "receivedSequenceBytes": 4677,
+      "ackedSequenceBytes": 2243,
+      "beforeMicros": 1796484368129108,
+      "afterMicros": 1796484368129110
+    },
+    "apiReadAtDestroy": 4677,
+    "apiWrittenAtDestroy": 2242,
+    "readableEndedAtDestroy": false,
+    "writableFinishedAtDestroy": false,
+    "observationCalls": 2,
+    "observationMicros": 42.58300000037707
+  },
+  "local": {
+    "count": 11,
+    "ip": 3030,
+    "headers": 788,
+    "ack_only": 4,
+    "ack_only_ip": 288,
+    "payload": 2242,
+    "trace": [
+      {
+        "time_us": 1796484368112867,
+        "seq": 3217627743,
+        "ack": 0,
+        "flags": 2,
+        "payload": 0
+      },
+      {
+        "time_us": 1796484368112894,
+        "seq": 3217627744,
+        "ack": 2635232783,
+        "flags": 16,
+        "payload": 0
+      },
+      {
+        "time_us": 1796484368113110,
+        "seq": 3217627744,
+        "ack": 2635232783,
+        "flags": 16,
+        "payload": 1428
+      },
+      {
+        "time_us": 1796484368113115,
+        "seq": 3217629172,
+        "ack": 2635232783,
+        "flags": 24,
+        "payload": 140
+      },
+      {
+        "time_us": 1796484368115535,
+        "seq": 3217629312,
+        "ack": 2635234211,
+        "flags": 16,
+        "payload": 0
+      },
+      {
+        "time_us": 1796484368115535,
+        "seq": 3217629312,
+        "ack": 2635235158,
+        "flags": 16,
+        "payload": 0
+      },
+      {
+        "time_us": 1796484368116152,
+        "seq": 3217629312,
+        "ack": 2635235158,
+        "flags": 24,
+        "payload": 252
+      },
+      {
+        "time_us": 1796484368119540,
+        "seq": 3217629564,
+        "ack": 2635235883,
+        "flags": 24,
+        "payload": 422
+      },
+      {
+        "time_us": 1796484368127145,
+        "seq": 3217629986,
+        "ack": 2635237412,
+        "flags": 16,
+        "payload": 0
+      },
+      {
+        "time_us": 1796484368129146,
+        "seq": 3217629986,
+        "ack": 2635237460,
+        "flags": 17,
+        "payload": 0
+      },
+      {
+        "time_us": 1796484368129403,
+        "seq": 3217629987,
+        "ack": 0,
+        "flags": 4,
+        "payload": 0
+      }
+    ],
+    "initial": 3217627744,
+    "unique": 2242,
+    "repeated_payload": 0
+  },
+  "remote": {
+    "count": 10,
+    "ip": 5429,
+    "headers": 728,
+    "ack_only": 2,
+    "ack_only_ip": 144,
+    "payload": 4701,
+    "trace": [
+      {
+        "time_us": 1796484368112888,
+        "seq": 2635232782,
+        "ack": 3217627744,
+        "flags": 18,
+        "payload": 0
+      },
+      {
+        "time_us": 1796484368113118,
+        "seq": 2635232783,
+        "ack": 3217629172,
+        "flags": 16,
+        "payload": 0
+      },
+      {
+        "time_us": 1796484368113118,
+        "seq": 2635232783,
+        "ack": 3217629312,
+        "flags": 16,
+        "payload": 0
+      },
+      {
+        "time_us": 1796484368115528,
+        "seq": 2635232783,
+        "ack": 3217629312,
+        "flags": 16,
+        "payload": 1428
+      },
+      {
+        "time_us": 1796484368115534,
+        "seq": 2635234211,
+        "ack": 3217629312,
+        "flags": 24,
+        "payload": 947
+      },
+      {
+        "time_us": 1796484368118613,
+        "seq": 2635235158,
+        "ack": 3217629564,
+        "flags": 24,
+        "payload": 725
+      },
+      {
+        "time_us": 1796484368127137,
+        "seq": 2635235883,
+        "ack": 3217629986,
+        "flags": 16,
+        "payload": 1428
+      },
+      {
+        "time_us": 1796484368127143,
+        "seq": 2635237311,
+        "ack": 3217629986,
+        "flags": 24,
+        "payload": 101
+      },
+      {
+        "time_us": 1796484368127410,
+        "seq": 2635237412,
+        "ack": 3217629986,
+        "flags": 24,
+        "payload": 48
+      },
+      {
+        "time_us": 1796484368129379,
+        "seq": 2635237460,
+        "ack": 3217629987,
+        "flags": 24,
+        "payload": 24
+      }
+    ],
+    "initial": 2635232783,
+    "unique": 4701,
+    "repeated_payload": 0
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "docs/handover/2026-12-05/dec026-smoke-physical-audit/README.md": "e36401dbcb3e5c29befa7dfecff017b9717fe47a30ad306bc329213d5dca0780",
+  "docs/handover/2026-12-05/dec026-smoke-physical-audit/diagnosis.json": "699689cfb2eb79958b3a6e0c2f1f14b056de1fed3b7f97e8b765025412b5a82c",
+  "docs/handover/2026-12-05/dec026-smoke-physical-audit/real-late-case.json": "c86353ce86039c14f6f60677f4f241d16565f0471644aa1bdfc45af00c83225d",
+  "packages/eval/scripts/audit_native_smoke.py": "17cfaad5c35c66d269a2215dd2cd6bf7a046d79ff953ee24e10b31bbdad8dc3d",
+  "packages/eval/scripts/native_edge_repaired_audit.py": "777e9381bf21d74abdc9e8f08d5465f06244e7af77e8eff8fd914b85486361d9",
+  "packages/eval/scripts/test_native_edge_repaired_audit.py": "eeb9e70a83b3b3bb2e5ce88efc1c9bc12d6493cb36e557116c19bb1bb7539ce0"
+}
