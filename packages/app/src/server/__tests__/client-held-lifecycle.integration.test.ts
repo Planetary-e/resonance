@@ -83,7 +83,7 @@ class Desktop {
         attribution.message(this.role === 'owner' ? 'desktop-owner' : 'desktop-requester', message.payload as AttributionMessage);
         return;
       }
-      if (message?.type === 'clock-advanced' || message?.type === 'snapshot') {
+      if (message?.type === 'clock-advanced' || message?.type === 'snapshot' || message?.type === 'diagnostic-quiesced') {
         this.pending.get(message.id)?.(message);
         this.pending.delete(message.id);
       }
@@ -153,10 +153,15 @@ class Desktop {
     const child = this.child;
     if (!child || child.exitCode !== null || child.signalCode) { this.child = undefined; return; }
     const exited = once(child, 'exit');
-    child.stdin!.write('{"type":"resonance-shutdown","version":1}\n');
     const timeout = setTimeout(() => child.kill('SIGKILL'), 12_000);
-    await exited;
-    clearTimeout(timeout);
+    try {
+      if (attribution && child.connected) {
+        const drained = await Promise.race([this.message('diagnostic-quiesce'), exited.then(() => undefined)]);
+        attribution.drain(this.role, this.incarnation, drained?.socketDrain);
+      }
+      if (child.exitCode === null && !child.signalCode) child.stdin!.write('{"type":"resonance-shutdown","version":1}\n');
+      await exited;
+    } finally { clearTimeout(timeout); }
     this.child = undefined;
   }
 }

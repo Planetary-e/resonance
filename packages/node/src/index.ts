@@ -20,7 +20,7 @@ export { deriveAdmissionWalletKey } from './config.js';
 export type { PrivateTrafficScheduleOptions } from './private-traffic-scheduler.js';
 export { IntegratedSemanticEventSink } from './client-held-semantic-event-sink.js';
 export { IntegratedLocalHttpTelemetry } from './client-held-local-http-telemetry.js';
-export { runWithDiagnosticTrafficClass } from './client-held-diagnostic-socket.js';
+export { runWithDiagnosticTrafficClass, waitForDiagnosticSocketCloses } from './client-held-diagnostic-socket.js';
 export { PrivateOperationError, PRIVATE_OPERATION_DEADLINE_MS } from './private-operation.js';
 export { MAX_RELAY_RETRY_AFTER_MS, RelayOperationError, relayRetryAfterMs } from './relay-response.js';
 export { openPublicationOutbox, MAX_PUBLICATION_OUTBOX_BYTES, MAX_PUBLICATION_OUTBOX_ENTRIES,

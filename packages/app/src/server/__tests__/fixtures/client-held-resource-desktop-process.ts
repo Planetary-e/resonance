@@ -21,6 +21,7 @@ import {
   IntegratedLocalHttpTelemetry,
   IntegratedSemanticEventSink,
   runWithDiagnosticTrafficClass,
+  waitForDiagnosticSocketCloses,
   type ClientHeldRelayClient,
 } from '@resonance/node';
 
@@ -177,9 +178,12 @@ class FixtureTelemetry {
     };
   }
 
-  diagnosticEvidence() {
+  async diagnosticEvidence() {
+    const socketDrain = await waitForDiagnosticSocketCloses();
+    if (socketDrain.remaining > 0) this.semanticSink.recordError(new Error('Diagnostic sockets still open after shutdown'));
     const diagnostic = this.semanticSink.snapshot();
     return {
+      socketDrain,
       semanticEvents: diagnostic.events,
       observerOverflow: diagnostic.overflow,
       observerErrors: diagnostic.observerErrors,
@@ -352,7 +356,8 @@ async function handle(message: any): Promise<void> {
   } else if (message.command === 'quiesce') {
     await session.closeSession();
     await telemetry.closeHttpSockets();
-    result = { sample: telemetry.sample(), diskEvents: (telemetry as any).events, ...telemetry.diagnosticEvidence() };
+    const evidence = await telemetry.diagnosticEvidence();
+    result = { sample: telemetry.sample(), diskEvents: (telemetry as any).events, ...evidence };
   } else throw new Error('Unknown integrated desktop fixture command');
   process.send?.({ id: message.id, result });
 }

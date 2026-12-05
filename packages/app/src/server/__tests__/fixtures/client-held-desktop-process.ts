@@ -30,6 +30,16 @@ process.on('message', (message: unknown) => {
     process.send?.({ type: 'clock-advanced', id: value.id, offset: clockOffset });
     return;
   }
+  if (value.type === 'diagnostic-quiesce') {
+    void (async () => {
+      const session = await import('../../session.js');
+      await session.closeSession();
+      const { waitForDiagnosticSocketCloses } = await import('@resonance/node');
+      const socketDrain = await waitForDiagnosticSocketCloses();
+      process.send?.({ type: 'diagnostic-quiesced', id: value.id, socketDrain });
+    })().catch(() => process.send?.({ type: 'diagnostic-quiesced', id: value.id, failed: true }));
+    return;
+  }
   if (value.type !== 'snapshot') return;
   void import('../../session.js').then(session => {
     const current = session.getSession();

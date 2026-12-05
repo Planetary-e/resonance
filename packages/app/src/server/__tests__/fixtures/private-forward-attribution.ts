@@ -103,6 +103,13 @@ export class PrivateForwardAttribution {
   private closed = new Set<string>();
   private records = 0;
   private observerErrors = 0;
+  private drains: { role: string; incarnation: number; started: number; remaining: number }[] = [];
+  drain(role: string, incarnation: number, result?: { started: number; remaining: number }) {
+    if (!result || !Number.isSafeInteger(result.started) || !Number.isSafeInteger(result.remaining)
+      || result.started < 0 || result.remaining < 0 || this.drains.length >= 32) { this.error(); return; }
+    this.drains.push({ role, incarnation, started: result.started, remaining: result.remaining });
+    if (result.remaining) this.error();
+  }
   private overflow = false;
   private duplicateLifecycles = 0;
   private occurrenceMismatches = 0;
@@ -262,7 +269,7 @@ export class PrivateForwardAttribution {
         targetSocketLifecycleCoverage: 'not separately exported', uniqueObserved: rows.filter(row => row.join === 'unique-observed').length,
         ambiguous: rows.filter(row => row.join === 'ambiguous').length, unknown: rows.filter(row => row.join === 'unknown').length, rows },
       runtimeOutcomes: [...this.scopes.entries()].map(([key, result]) => ({ role: key.startsWith('desktop-owner:') ? 'desktop-owner' : 'desktop-requester', ...result })),
-      socketDisposition: { boundary: 'Observed semantic callbacks and optional actual close event; no inferred closure or zero-DATA exemption',
+      socketDrain: this.drains, socketDisposition: { boundary: 'Observed semantic callbacks and optional actual close event; no inferred closure or zero-DATA exemption',
         missingLifecycleDefinition: 'At least one raw DATA event with no lifecycle callback; cannot be classified zero-DATA',
         groups: [...dispositionGroups.values()] },
       operationForecast: this.forecast.finish(),

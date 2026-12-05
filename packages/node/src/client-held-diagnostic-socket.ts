@@ -27,6 +27,28 @@ export function runWithDiagnosticTrafficClass<T>(trafficClass: DiagnosticTraffic
   return clientHeldDiagnosticObserver() ? traffic.run(trafficClass, work) : work();
 }
 
+// A diagnostic collector may outlive the operation that terminated its socket.
+// Only actual WebSocket close callbacks remove a socket from this count.
+type CloseGroup = { pending: number; waiters: Set<() => void> };
+const closeGroups = new WeakMap<NonNullable<ReturnType<typeof clientHeldDiagnosticObserver>>, CloseGroup>();
+
+export async function waitForDiagnosticSocketCloses(timeoutMs = 2_000): Promise<{ started: number; remaining: number }> {
+  const observer = clientHeldDiagnosticObserver();
+  const group = observer && closeGroups.get(observer);
+  const started = group?.pending ?? 0;
+  if (!group || !started) return { started, remaining: 0 };
+  await new Promise<void>(resolve => {
+    const finish = () => {
+      clearTimeout(timer);
+      group.waiters.delete(finish);
+      resolve();
+    };
+    const timer = setTimeout(finish, timeoutMs);
+    group.waiters.add(finish);
+  });
+  return { started, remaining: group.pending };
+}
+
 export class ClientSocketDiagnostics {
   private readonly observer = clientHeldDiagnosticObserver();
   private readonly observerId = `desktop-${process.pid}-${++socketSequence}`;
@@ -56,7 +78,15 @@ export class ClientSocketDiagnostics {
     socket.once('open', () => {
       if (this.socket) this.openBytes = socketBytes(this.socket);
     });
-    socket.once('close', code => { this.emitLifecycle(code, socket); });
+    const group = closeGroups.get(this.observer) ?? { pending: 0, waiters: new Set<() => void>() };
+    closeGroups.set(this.observer, group);
+    group.pending++;
+    socket.once('close', code => {
+      try { this.emitLifecycle(code, socket); }
+      finally {
+        if (--group.pending === 0) for (const finish of group.waiters) finish();
+      }
+    });
     const existing = (socket as unknown as { _socket?: Socket })._socket;
     if (existing) {
       this.socket = existing;
