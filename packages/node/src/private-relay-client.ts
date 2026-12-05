@@ -105,7 +105,7 @@ import { discoverRelayContactV1 } from './relay-discovery-client.js';
 import { ClientSocketDiagnostics } from './client-held-diagnostic-socket.js';
 import { verifyPrivateDestinationAddressV1 } from './private-destination-dns.js';
 import { createPrivateTrafficScheduler } from './private-traffic-scheduler.js';
-import { createPrivateOperation, PrivateOperationError, type PrivateOperation } from './private-operation.js';
+import { createPrivateOperation, PRIVATE_OPERATION_DEADLINE_MS, PrivateOperationError, type PrivateOperation } from './private-operation.js';
 import type {
   MailboxFetchResult, ClientHeldRelayClient, RelayClientConfig, RelayClientEvents,
   RelationshipMailboxFetchResult, OfflineDepositNetworkResult, OfflineSyncNetworkResult,
@@ -139,6 +139,25 @@ function validateOfflineReservation(
   }
 }
 
+/** Internal diagnostic comparator only; deliberately absent from the public client/config API. */
+export interface PrivateContentComparatorGuard {
+  signal: AbortSignal;
+  /** Test harness must check current consent, lifecycle epoch and cancellation synchronously. */
+  isActive: () => boolean;
+}
+const contentComparators = new WeakMap<ClientHeldRelayClient,
+  (bytes: string, guard: PrivateContentComparatorGuard) => Promise<AckPayload>>();
+
+export function sendPrivateContentComparatorForTest(
+  client: ClientHeldRelayClient, bytes: string, guard: PrivateContentComparatorGuard,
+): Promise<AckPayload> {
+  const send = contentComparators.get(client);
+  if (!send || !guard || !(guard.signal instanceof AbortSignal) || typeof guard.isActive !== 'function') {
+    return Promise.reject(new Error('Private content comparator requires a private client and active consent/cancellation guard'));
+  }
+  return send(bytes, guard);
+}
+
 export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldRelayClient {
   const destinations = [...new Set([config.relayUrl, ...(config.fallbackUrls ?? [])])];
   const entryUrls = [...new Set(config.privateEntryUrls ?? [])];
@@ -150,6 +169,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
   const scheduler = createPrivateTrafficScheduler(config.privateTraffic);
   const proofReservations = new WeakMap<PrivateOperation, (maximumBytes: number) => void>();
   const operations = new Set<PrivateOperation>();
+  const comparatorValidity = new WeakMap<PrivateOperation, () => void>();
   const operationRoutes = new WeakMap<PrivateOperation, Map<string, DiscoveredPrivateRoute>>();
   const operationDiagnostics = new WeakMap<PrivateOperation, Set<ClientSocketDiagnostics>>();
   const evidenceDiagnostics = new WeakMap<Uint8Array, Message[]>();
@@ -354,13 +374,14 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
   }
 
   async function sendTo(destinationUrl: string, makeRaw: PrivateRequestBuilder, operation: PrivateOperation, signal: AbortSignal, valid = () => {}, accountDelivery = true): Promise<Message> {
+    comparatorValidity.get(operation)?.();
     valid();
     const { entry, destination } = await discoverRoute(destinationUrl, operation, signal);
     proofReservations.get(operation)?.(MAX_PRIVATE_FRAME_BYTES);
     operation.check(signal);
     valid();
     const prepared = await makeRaw();
-    const check = () => { valid(); assertRouteCurrent({ entry, destination }); if (typeof prepared !== 'string') prepared.valid(); };
+    const check = () => { comparatorValidity.get(operation)?.(); valid(); assertRouteCurrent({ entry, destination }); if (typeof prepared !== 'string') prepared.valid(); };
     check();
     const plaintext = decodeUTF8(typeof prepared === 'string' ? prepared : prepared.raw);
     const innerCosts = semanticCosts({ raw: encodeUTF8(plaintext), direction: 'client_to_relay', plaintextBytes: plaintext.byteLength });
@@ -611,7 +632,71 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     });
   }
 
-  return {
+  function compareContent(bytes: string, guard: PrivateContentComparatorGuard): Promise<AckPayload> {
+    // One fixed route keeps initial discovery bounded; no earlier fallback can
+    // make an apparent offline ACK conceal a different uncertain destination.
+    if (destinations.length !== 1 || entryUrls.length !== 1) {
+      return Promise.reject(new Error('Private content comparator requires exactly one entry and destination'));
+    }
+    return runOperation(async operation => {
+      const content = parseContentChannelOperationV2(bytes);
+      const valid = () => {
+        operation.check();
+        guard.signal.throwIfAborted();
+        if (guard.isActive() !== true) throw new Error('Private content comparator consent/lifecycle guard refused');
+        if (Date.now() < content.createdAt || Date.now() >= content.expiresAt) throw new Error('Private content comparator signed operation expired');
+      };
+      const aborted = () => operation.cancel(new Error('Private content comparator cancelled'));
+      guard.signal.addEventListener('abort', aborted, { once: true });
+      comparatorValidity.set(operation, valid);
+      let expiry: ReturnType<typeof setTimeout> | undefined;
+      try {
+        valid();
+        const remaining = content.expiresAt - Date.now();
+        if (remaining < PRIVATE_OPERATION_DEADLINE_MS) expiry = setTimeout(() => operation.cancel(new Error('Private content comparator signed operation expired')), remaining);
+        const send = () => singleReply(operation, destinations[0], (url, signal) => admittedRequest(
+          url, 'mailbox-deposit', content,
+          admission => JSON.stringify({ type: CONTENT_SEND_FRAME_TYPE, operationBytes: bytes, admission }),
+          operation, signal, valid,
+        ));
+        const first = await send();
+        valid();
+        // sendTo has decrypted and authenticated this destination envelope.
+        // Never select replay using an error string or a transport exception.
+        const ack = validated(first, () => {
+          if (first.type !== MessageTypes.ACK) throw new Error('Unexpected private relay response');
+          const parsed = parseRelayAcknowledgement(first.payload);
+          if (parsed.ref !== content.channelId) throw new Error('Private relay ACK does not match request');
+          return parsed;
+        }, value => value.status === 'ok' ? 'accepted' : 'rejected');
+        if (ack.status === 'ok') return ack;
+        if (ack.message !== 'counterparty_offline' || ack.retryAfterMs !== undefined) {
+          throw relayAcknowledgementError(ack, 'Private relay rejected request');
+        }
+        // Existing runtime recovery starts at DEFAULT_RETRY_DELAY_MS=1000.
+        // This comparator uses that base once; it is not a readiness guarantee.
+        await new Promise<void>((resolve, reject) => {
+          const cleanup = () => operation.signal.removeEventListener('abort', abort);
+          const abort = () => { clearTimeout(timer); cleanup(); reject(operation.signal.reason); };
+          const timer = setTimeout(() => { cleanup(); resolve(); }, 1_000);
+          operation.signal.addEventListener('abort', abort, { once: true });
+          if (operation.signal.aborted) abort();
+        });
+        valid();
+        // Admission/policy freshness and exact request binding are reevaluated;
+        // the managed wallet retains its prior reservation for these same bytes.
+        const second = await send();
+        valid();
+        return expectedAck(second, content.channelId);
+      } finally {
+        if (expiry !== undefined) clearTimeout(expiry);
+        guard.signal.removeEventListener('abort', aborted);
+        comparatorValidity.delete(operation);
+      }
+    });
+  }
+
+  const client: ClientHeldRelayClient = {
     async discoverPrivateDestinationId(endpoint, signal) {
       if (!destinations.includes(endpoint)) throw new Error('Unconfigured private destination');
       return runOperation(async operation => {
@@ -985,4 +1070,6 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     sendConsent() { return Promise.reject(new Error('Legacy consent is unavailable in private mode')); },
     sendChannelMessage() { throw new Error('Legacy channel messages are unavailable in private mode'); },
   };
+  contentComparators.set(client, compareContent);
+  return client;
 }
