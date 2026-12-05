@@ -20,7 +20,7 @@ if [[ -n $(git status --porcelain --untracked-files=no) ]]; then
   exit 1
 fi
 candidate=$(git rev-parse HEAD)
-base_image=${DEC026_NATIVE_BASE_IMAGE:-dec026-local-capture:desktop-e4a90d4}
+base_image=${DEC026_NATIVE_BASE_IMAGE:-dec026-local-capture:patched-ws-8.23.1}
 docker image inspect "$base_image" >/dev/null
 build_dir=$(mktemp -d /tmp/dec026-native-candidate.XXXXXX)
 control_dir=$(mktemp -d /tmp/dec026-native-control.XXXXXX)
