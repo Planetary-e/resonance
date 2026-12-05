@@ -28,6 +28,9 @@ const bundle = bundleStage ? await stageBundled(bundled) : undefined;
 const sized = join(root, 'sized');
 const sizedStage = modes.some(mode => mode.startsWith('bundled-size')) ? stageCompiled(source, sized) : undefined;
 const sizeBundle = sizedStage ? await stageBundled(sized, { minify: true }) : undefined;
+const graphRoot = join(root, 'graph');
+const graphStage = modes.includes('bundled-graph64') ? stageCompiled(source, graphRoot) : undefined;
+const graphBundle = graphStage ? await stageBundled(graphRoot, { minify: true, compactGraph: true, includeEvaluator: true }) : undefined;
 const backends = (process.env.DEC026_KDF_BACKENDS ?? 'native,native,native,native').split(',');
 assert(backends.length === modes.length && backends.every(value => ['wasm', 'native'].includes(value)));
 const initModes = (process.env.DEC026_INIT_MODES ?? 'concurrent,queued,queued,concurrent').split(',');
@@ -35,7 +38,7 @@ assert(initModes.length === modes.length && initModes.every(value => ['concurren
 const storeBackends = (process.env.DEC026_STORE_BACKENDS ?? modes.map(() => 'wasm').join(',')).split(',');
 assert(storeBackends.length === modes.length && storeBackends.every(value => ['wasm', 'native'].includes(value)));
 const output = process.env.DEC026_LAUNCH_OUTPUT;
-assert(output); assert(modes.every(mode => ['tsx', 'compiled', 'bundled', 'bundled-size64', 'bundled-size32'].includes(mode)));
+assert(output); assert(modes.every(mode => ['tsx', 'compiled', 'bundled', 'bundled-size64', 'bundled-size32', 'bundled-graph64'].includes(mode)));
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 function table() {
   const rows = new Map();
@@ -56,8 +59,8 @@ async function reserve(host) {
   const port = server.address().port; await new Promise(resolve => server.close(resolve)); return port;
 }
 function start(mode, role, env, workers) {
-  const base = mode === 'tsx' ? source : mode === 'bundled' ? bundled : mode.startsWith('bundled-size') ? sized : compiled;
-  const nodeFlags = mode.startsWith('bundled-size') ? [`--max-old-space-size=${mode.endsWith('64') ? 64 : 32}`, '--max-semi-space-size=1', '--optimize-for-size'] : mode === 'tsx' ? ['--import', 'tsx'] : [];
+  const base = mode === 'bundled-graph64' ? graphRoot : mode === 'tsx' ? source : mode === 'bundled' ? bundled : mode.startsWith('bundled-size') ? sized : compiled;
+  const nodeFlags = mode.startsWith('bundled-size') || mode === 'bundled-graph64' ? [`--max-old-space-size=${mode.endsWith('64') ? 64 : 32}`, '--max-semi-space-size=1', '--optimize-for-size'] : mode === 'tsx' ? ['--import', 'tsx'] : [];
   const fixture = role === 'owner' || role === 'requester' ? 'packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process'
     : 'packages/eval/src/fixtures/client-held-integrated-relay';
   nodeFlags.push('--import', join(source, 'scripts/dec026-kdf-observer.mjs'));
@@ -265,5 +268,5 @@ const sourceFiles = ['scripts/dec026-launch-memory.mjs', 'scripts/dec026-stage-c
 writeFileSync(output, JSON.stringify({ kind: 'bounded-independent-launch-memory-control', node: process.version, platform: process.platform, architecture: process.arch,
   candidate: JSON.parse(readFileSync(join(source, 'candidate-source.json'), 'utf8')),
   source: sourceFiles.map(path => ({ path, sha256: createHash('sha256').update(readFileSync(join(source, path))).digest('hex') })),
-  stage, bundleStage, bundle, sizedStage, sizeBundle, processBoundary: '50ms Linux procfs RSS sum of each actual child and observed descendants; controller measured separately; no forced GC or cache clearing',
+  stage, bundleStage, bundle, sizedStage, sizeBundle, graphStage, graphBundle, processBoundary: '50ms Linux procfs RSS sum of each actual child and observed descendants; controller measured separately; no forced GC or cache clearing',
   qualification: false, results }, null, 2) + '\n', { flag: 'wx' });
