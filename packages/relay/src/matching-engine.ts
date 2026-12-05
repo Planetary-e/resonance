@@ -234,6 +234,8 @@ export class MatchingEngine {
     k: number = 10,
     threshold?: number,
     scope?: string,
+    // Existing signed identity exposed to fixture observers; matching ignores it.
+    _requestId?: string,
   ): SearchResult[] {
     const t = threshold ?? this.matchThreshold;
     const matches = this.index.search(hash, queryType, k, t, scope);

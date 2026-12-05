@@ -45,6 +45,7 @@ import {
   type FixedWindowAttempt,
 } from './client-held-retry-capacity.js';
 import { IntegratedInterruptionEvidence, installInterruptionCheckpoint } from './client-held-interruption-evidence.js';
+import { IntegratedEvidenceAttributionError, IntegratedEvidenceJournal, EVIDENCE_CLOCK, evidenceMicros, integratedSearchScope, publicationEvidence, searchEvidence, exactSearchRequestId, mailboxEvidence, type IntegratedEvidenceWindow } from './client-held-integrated-evidence.js';
 import { IntegratedDiscoveryScheduler } from './client-held-integrated-scheduler.js';
 import { IntegratedEdgeProxy, measureIntegratedFrontendDemand, reconcileIntegratedSemanticLedger, summarizeIntegratedNetwork } from './client-held-integrated-network.js';
 import { RuntimeTelemetry, memorySample } from './client-held-runtime-telemetry.js';
@@ -582,6 +583,7 @@ class DesktopProcess extends ForkedProcess {
   }
 
   async api(path: string, body?: unknown, authenticated = true, method?: string) {
+    const startedMicros = evidenceMicros();
     const response = await fetch(this.base + path, {
       method: method ?? (body === undefined ? 'GET' : 'POST'),
       headers: {
@@ -591,10 +593,12 @@ class DesktopProcess extends ForkedProcess {
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       signal: AbortSignal.timeout(15_000),
     });
+    const respondedMicros = evidenceMicros();
     const text = await response.text();
+    const completedMicros = evidenceMicros();
     let parsed: any;
     try { parsed = JSON.parse(text); } catch { parsed = { error: text.slice(0, 512) }; }
-    return { status: response.status, body: parsed };
+    return { status: response.status, body: parsed, evidenceTiming: { clock: EVIDENCE_CLOCK, startedMicros, respondedMicros, completedMicros } };
   }
 
   async initialize(issuer: Issuer, tokenCount: number): Promise<void> {
@@ -654,6 +658,7 @@ class DesktopProcess extends ForkedProcess {
 }
 
 interface RuntimeContext {
+  evidence: IntegratedEvidenceJournal;
   directory: string;
   relays: RelayProcess[];
   proxies: IntegratedEdgeProxy[];
@@ -714,6 +719,7 @@ async function startRuntime(directory: string): Promise<RuntimeContext> {
       relays,
       proxies,
       destinations: relays.slice(0, INTEGRATED_REPLICAS),
+      evidence: new IntegratedEvidenceJournal(relays.slice(0, INTEGRATED_REPLICAS).map(relay => cursor => relay.request('evidence', { cursor }))),
       entries,
       entryUrls: entries.map(entry => entry.endpoint).join(','),
       issuer,
@@ -742,7 +748,6 @@ interface DesktopPair {
 interface ActiveMeasurement {
   pairs: DesktopPair[];
   stoppedPairs: DesktopPair[];
-  evidenceHistory: any[];
   canonical: Map<string, LeasedIndexV1>;
   nextPair: number;
   pairLimit: number;
@@ -827,12 +832,15 @@ async function stopPair(pair: DesktopPair): Promise<void> {
   await Promise.all([pair.requester.stop(), pair.owner.stop()]);
 }
 
-async function collectEvidence(runtime: RuntimeContext): Promise<any[]> {
-  const batches = await Promise.all(runtime.destinations.map(async (relay, relayIndex) => {
-    const evidence = await relay.request<any[]>('evidence');
-    return evidence.map(value => ({ relayIndex, ...value }));
-  }));
-  return batches.flat();
+async function collectEvidence(runtime: RuntimeContext): Promise<void> {
+  return runtime.evidence.collect();
+}
+
+function closeApiEvidence(runtime: RuntimeContext, record: IntegratedOperationRecord, window: IntegratedEvidenceWindow, response: any): void {
+  const timing = response?.evidenceTiming;
+  if (timing?.clock !== EVIDENCE_CLOCK) throw new Error('Missing API evidence response clock');
+  runtime.evidence.close(window, timing.respondedMicros, timing.startedMicros);
+  record.evidenceWindow = runtime.evidence.describe(window);
 }
 
 async function knownRelayAttempts(
@@ -946,9 +954,10 @@ async function mailboxOutcome(
   record: IntegratedOperationRecord,
   pair: DesktopPair,
   runtime: RuntimeContext,
-  evidenceHistory: any[],
   deadline: number,
+  activeStartedMicros: number,
 ): Promise<void> {
+  const window = runtime.evidence.begin('mailbox', `${pair.sourcePublicationId}:${pair.targetPublicationId}`);
   let phaseStarted = performance.now();
   const response = await pair.requester.api('/api/client-held/requests', {
     sourcePublicationId: pair.sourcePublicationId,
@@ -958,8 +967,10 @@ async function mailboxOutcome(
     requestMs: performance.now() - phaseStarted,
   };
   if (response.status !== 200 || typeof response.body.requestId !== 'string') {
-    record.relayEvidence = await collectEvidence(runtime);
-    evidenceHistory.push(...record.relayEvidence);
+    record.latencyMs = (response.evidenceTiming.completedMicros - activeStartedMicros) / 1000;
+    closeApiEvidence(runtime, record, window, response);
+    await collectEvidence(runtime);
+    record.relayEvidence = []; // No request ID was returned: keep evidence only in the complete run journal.
     record.details = { request: response, phases };
     record.outcome = transportErrorClass(response.body?.error) ? 'uncertain' : 'refused';
     record.errorClass = errorClass(response.body?.error || 'mailbox_request_refused');
@@ -970,7 +981,7 @@ async function mailboxOutcome(
   pair.lastMatchId = response.body.matchId;
   record.details = { request: response, phases };
   phaseStarted = performance.now();
-  let ownerMatches: { status: number; body: any };
+  let ownerMatches: any;
   try {
     ownerMatches = await waitForApi(
       () => pair.owner.api('/api/matches'),
@@ -981,7 +992,7 @@ async function mailboxOutcome(
     phases.ownerReceiveMs = performance.now() - phaseStarted;
   }
   phaseStarted = performance.now();
-  let requesterMatches: { status: number; body: any };
+  let requesterMatches: any;
   let requesterMatchesStatus: number | undefined;
   let offline: any;
   try {
@@ -1003,18 +1014,19 @@ async function mailboxOutcome(
       phases,
     };
   }
-  const evidence = await collectEvidence(runtime);
+  runtime.evidence.close(window, requesterMatches.evidenceTiming.respondedMicros, response.evidenceTiming.startedMicros);
+  record.evidenceWindow = runtime.evidence.describe(window);
+  record.latencyMs = (requesterMatches.evidenceTiming.completedMicros - activeStartedMicros) / 1000;
+  await collectEvidence(runtime);
+  const generationId = offline?.generations?.at(-1)?.generationId;
+  const { events: evidence, deposits, acknowledged, fetched, committed } = mailboxEvidence(runtime.evidence, window,
+    requestId, generationId, ownerMatches.evidenceTiming.respondedMicros, offline);
   record.relayEvidence = evidence;
-  evidenceHistory.push(...evidence);
-  const deposits = evidenceHistory.filter(value => value.kind === 'mailbox-deposit' && value.requestId === requestId
-    && ['stored', 'duplicate'].includes(value.status));
-  const acknowledged = evidenceHistory.filter(value => value.kind === 'mailbox-ack' && value.requestId === requestId
-    && ['acknowledged', 'duplicate'].includes(value.status));
   const complete = ownerMatches.status === 200 && requesterMatches.status === 200
     && offline?.state === 'acknowledged'
     && offline?.generations?.at(-1)?.acknowledged === true
     && new Set(deposits.map(value => value.relayIndex)).size >= 3
-    && acknowledged.length >= 1;
+    && acknowledged.length >= 1 && fetched.length >= 1 && committed === true;
   record.details = {
     request: response,
     ownerMatchesStatus: ownerMatches.status,
@@ -1022,7 +1034,7 @@ async function mailboxOutcome(
     offline,
     phases,
     depositRelayIndices: [...new Set(deposits.map(value => value.relayIndex))],
-    acknowledgementCount: acknowledged.length,
+    acknowledgementCount: acknowledged.length, senderAckFetchCount: fetched.length, senderAckCommittedBeforeResponse: committed,
   };
   if (complete) record.outcome = 'good';
   else if (deposits.length > 0 || offline?.state === 'outcome-unknown'
@@ -1063,10 +1075,18 @@ async function executeOperation(
   };
   const started = performance.now();
   const deadline = Date.now() + INTEGRATED_TARGETS.privateOperationMs;
+  const activeStartedMicros = evidenceMicros();
+  let window: IntegratedEvidenceWindow | undefined;
   try {
     // Include staged funding in active operation latency and the physical HTTP ledger.
     await pair.requester.refillWallet();
     if (Date.now() >= deadline) throw new Error('private_operation_deadline');
+    if (kind === 'publish') {
+      window = runtime.evidence.begin('publish', `operation:${sequence}`);
+    } else if (kind === 'search') {
+      const expected = records[(sequence + (runNumber - 1) * operationCount) % records.length];
+      window = runtime.evidence.begin('search', JSON.stringify([expected.index.fingerprint.value, 'need', integratedSearchScope(expected.index.groupId, expected.index.fingerprint.epoch)]));
+    }
     if (kind === 'publish') {
       const response = await pair.requester.api('/api/items', {
         text: `DEC-025 measured ${measurement.profile} run ${runNumber} operation ${sequence}`,
@@ -1075,33 +1095,49 @@ async function executeOperation(
         delivery: 'send',
       });
       record.latencyMs = performance.now() - started;
+      closeApiEvidence(runtime, record, window!, response);
+      if (typeof response.body?.id === 'string') record.publicationId = response.body.id;
       const state = response.body?.id
         ? await pair.requester.request('publication', { publicationId: response.body.id })
         : null;
-      const evidence = await collectEvidence(runtime);
+      await collectEvidence(runtime);
+      const evidence = publicationEvidence(runtime.evidence, window!, response.body?.id);
       record.relayEvidence = evidence;
-      measurement.evidenceHistory.push(...evidence);
-      publishOutcome(record, response, state, measurement.evidenceHistory);
+      publishOutcome(record, response, state, evidence);
       if (state?.index) measurement.canonical.set(createLeasedIndexGenerationIdV1(state.index), state.index);
     } else if (kind === 'search') {
       const expected = records[(sequence + (runNumber - 1) * operationCount) % records.length];
       const response = await pair.requester.api('/api/search', { text: expected.text, type: 'need', delivery: 'send' });
       record.latencyMs = performance.now() - started;
-      const evidence = await collectEvidence(runtime);
+      closeApiEvidence(runtime, record, window!, response);
+      const observedSearches = await pair.requester.request<any[]>('search-evidence');
+      const searchRequestId = exactSearchRequestId(observedSearches, window!, expected.index.fingerprint.value, expected.index.groupId, expected.index.fingerprint.epoch, INTEGRATED_REPLICAS);
+      record.requestId = searchRequestId;
+      runtime.evidence.identify(window!, searchRequestId);
+      record.evidenceWindow = runtime.evidence.describe(window!);
+      await collectEvidence(runtime);
+      const evidence = searchEvidence(runtime.evidence, window!, expected.index.fingerprint.value, expected.index.groupId, expected.index.fingerprint.epoch, searchRequestId);
       record.relayEvidence = evidence;
-      measurement.evidenceHistory.push(...evidence);
-      searchOutcome(record, response, expected, measurement.evidenceHistory, measurement.canonical);
+      searchOutcome(record, response, expected, evidence, measurement.canonical);
     } else {
-      await mailboxOutcome(record, pair, runtime, measurement.evidenceHistory, deadline);
+      await mailboxOutcome(record, pair, runtime, deadline, activeStartedMicros);
     }
   } catch (error) {
-    record.latencyMs = performance.now() - started;
+    // Attribution/IPC after a completed API cannot change application latency.
+    if (record.latencyMs <= 0) record.latencyMs = performance.now() - started;
     record.errorClass = errorClass(error);
-    record.outcome = transportErrorClass(error) ? 'uncertain' : 'refused';
+    record.outcome = error instanceof IntegratedEvidenceAttributionError ? 'inconclusive' : transportErrorClass(error) ? 'uncertain' : 'refused';
     record.details = integratedOperationErrorDetails(record.details, error);
     try {
-      record.relayEvidence = await collectEvidence(runtime);
-      measurement.evidenceHistory.push(...record.relayEvidence);
+      await collectEvidence(runtime);
+      record.relayEvidence = [];
+      if (window && window.respondedMicros !== null) {
+        if (kind === 'publish' && record.publicationId) record.relayEvidence = publicationEvidence(runtime.evidence, window, record.publicationId);
+        if (kind === 'search') {
+          const expected = records[(sequence + (runNumber - 1) * operationCount) % records.length];
+          if (record.requestId) record.relayEvidence = searchEvidence(runtime.evidence, window, expected.index.fingerprint.value, expected.index.groupId, expected.index.fingerprint.epoch, record.requestId);
+        }
+      }
     } catch (evidenceError) { record.validationFailures = [{ evidence: errorClass(evidenceError) }]; }
   } finally {
     discovery.complete();
@@ -1135,11 +1171,14 @@ async function exactReplay(
     )))).reduce((sum, value) => sum + value, 0);
   const started = performance.now();
   let replay: any;
+  const replayWindow = runtime.evidence.begin('exact-replay', original.publicationId);
   let failure = 0;
   try { replay = await pair.requester.request('replay', { publicationId: original.publicationId }); }
   catch (error) { failure = 1; replay = { error: errorClass(error) }; }
-  const evidence = await collectEvidence(runtime);
   const latencyMs = performance.now() - started;
+  runtime.evidence.close(replayWindow, evidenceMicros());
+  await collectEvidence(runtime);
+  const evidence = runtime.evidence.select(replayWindow, value => value.kind === 'publication' && value.publicationId === original.publicationId);
   const duplicateCommits = evidence.filter((value: any) => value.kind === 'publication'
     && value.publicationId === original.publicationId && value.status === 'duplicate'
     && value.operationSha256 === replay.operationSha256);
@@ -1278,7 +1317,7 @@ async function runLoad(profile: string) {
   const startup: unknown[] = [];
   const parentSamples: unknown[] = [];
   const measurement: ActiveMeasurement = {
-    pairs: [], stoppedPairs: [], evidenceHistory: [], canonical: new Map(), nextPair: 0,
+    pairs: [], stoppedPairs: [], canonical: new Map(), nextPair: 0,
     pairLimit: Math.min(INTEGRATED_PAIR_OPERATIONS, Math.max(3, Math.ceil(operationCount / concurrency))),
     runRoot, profile,
   };
@@ -1405,7 +1444,7 @@ async function runLoad(profile: string) {
       substage => progress?.phase('content', substage),
     );
     phase('content', 'collect-final-relay-evidence');
-    const unscopedEvidence = await collectEvidence(runtime);
+    await collectEvidence(runtime);
     phase('content', 'sample-before-stop');
     const finalBeforeStop = await sample('final-before-stop');
     const finalCpuBeforeStop = process.cpuUsage();
@@ -1426,6 +1465,7 @@ async function runLoad(profile: string) {
       { pair: pair.index, role: 'owner', pid: pair.owner.child.pid, ...pair.owner.stoppedResult },
     ]);
     const stoppedRelays = await Promise.all(runtime.relays.map(relay => relay.stop()));
+    await runtime.evidence.finalize(stoppedRelays.slice(0, INTEGRATED_REPLICAS).map(value => value.evidence));
     await Promise.all(runtime.proxies.map(proxy => proxy.stop()));
     const proxySnapshots = runtime.proxies.map(proxy => proxy.snapshot());
     const finalStats = stoppedRelays.map(value => value.relay);
@@ -1452,7 +1492,7 @@ async function runLoad(profile: string) {
       ? relayNetwork.totalBytes + httpBytes
       : null;
     const operationSummary = summarizeIntegratedOperations(operations);
-    const evidence = [...operations.flatMap(record => (record.relayEvidence ?? []) as any[]), ...unscopedEvidence as any[]];
+    const evidence = runtime.evidence.snapshot();
     const decisions = evidence.filter(value => value.kind === 'admission');
     const decisionLatencies = decisions.map(value => value.durationMs);
     const diskEvents = [
@@ -1758,6 +1798,7 @@ async function idle() {
     const cpuSeconds = parentCpuSeconds + [...relayCpuSeconds, ...desktopCpuSeconds].reduce((sum, value) => sum + value, 0);
     await Promise.all([requester.stop(), owner.stop()]);
     const stoppedRelays = await Promise.all(runtime.relays.map(relay => relay.stop()));
+    await runtime.evidence.finalize(stoppedRelays.slice(0, INTEGRATED_REPLICAS).map(value => value.evidence));
     const diskEvents = [
       ...requester.stoppedResult.diskEvents,
       ...owner.stoppedResult.diskEvents,

@@ -3682,7 +3682,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         }
         const matches = leasedIndexes.matching.search(
           decodeBase64(request.fingerprint), request.itemType, request.limit, undefined,
-          `${request.groupId}\n${request.fingerprintEpoch}`,
+          `${request.groupId}\n${request.fingerprintEpoch}`, request.requestId,
         );
         const operationBytes = matches.flatMap(match => {
           if (!match.publicationId || !match.generationId) return [];

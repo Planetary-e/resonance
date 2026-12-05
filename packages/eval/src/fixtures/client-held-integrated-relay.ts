@@ -12,13 +12,14 @@ import { RateLimiter } from '../../../relay/src/rate-limiter.js';
 import { LeasedIndexStore } from '../../../relay/src/leased-index-store.js';
 import { MailboxGenerationStore } from '../../../relay/src/mailbox-generation-store.js';
 import { MatchingEngine } from '../../../relay/src/matching-engine.js';
+import { IntegratedEvidenceSource } from '../client-held-integrated-evidence.js';
 import { IntegratedProcessTelemetry } from './client-held-integrated-process-telemetry.js';
 import { IntegratedSemanticEventSink } from '@resonance/node';
 
 const config = JSON.parse(process.env.RESONANCE_INTEGRATED_RELAY!);
 const token = Buffer.from(process.env.RESONANCE_INTEGRATED_TOKEN!, 'base64url');
 const telemetry = new IntegratedProcessTelemetry(config.persistDir);
-const evidence: unknown[] = [];
+const evidence = new IntegratedEvidenceSource();
 const semanticSink = new IntegratedSemanticEventSink();
 if (config.diagnostics === true) {
   setClientHeldDiagnosticObserver(semanticSink.record, {
@@ -33,9 +34,7 @@ function authenticated(message: any): boolean {
   return supplied.length === token.length && timingSafeEqual(supplied, token);
 }
 
-function record(value: unknown): void {
-  evidence.push({ atMicros: Math.floor((performance.timeOrigin + performance.now()) * 1000), ...value as object });
-}
+function record(value: object): void { evidence.record(value); }
 
 const rateAttempts: Array<{ timestamp: number; windowExpiresAt?: number; did: string; action: string; count: number; accepted: boolean }> = [];
 const checkMany = RateLimiter.prototype.checkMany;
@@ -69,7 +68,7 @@ MatchingEngine.prototype.search = function (fingerprint, itemType, ...args) {
       kind: 'search',
       fingerprint: Buffer.from(fingerprint).toString('base64'),
       itemType,
-      scope: args[2],
+      scope: args[2], requestId: args[3],
       matches: result.map(match => ({
         publicationId: match.publicationId,
         generationId: match.generationId,
@@ -82,7 +81,7 @@ MatchingEngine.prototype.search = function (fingerprint, itemType, ...args) {
       kind: 'search',
       fingerprint: Buffer.from(fingerprint).toString('base64'),
       itemType,
-      scope: args[2],
+      scope: args[2], requestId: args[3],
       error: error instanceof Error ? error.stack : String(error),
     });
     throw error;
@@ -194,7 +193,7 @@ process.on('message', async (message: any) => {
   try {
     let result: unknown;
     if (message.command === 'sample') result = telemetry.sample();
-    else if (message.command === 'evidence') result = evidence.splice(0);
+    else if (message.command === 'evidence') result = evidence.read(message.cursor ?? 0);
     else if (message.command === 'stats') {
       result = { relay: relay.getStats(), sample: telemetry.sample() };
     } else if (message.command === 'rate-limits') {
@@ -207,6 +206,7 @@ process.on('message', async (message: any) => {
       await verifier?.drainPolicyObservations();
       verifier?.close();
       result = {
+        evidence: evidence.read(),
         relay: relay.getStats(),
         sample: telemetry.sample(),
         diskEvents: telemetry.diskEvents(),

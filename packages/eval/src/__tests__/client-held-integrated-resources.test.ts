@@ -1,6 +1,7 @@
 import WebSocket from 'ws';
 import { createRelayServer } from '@resonance/relay';
 import { createRelayClient } from '@resonance/node';
+import { MatchingEngine } from '../../../relay/src/matching-engine.js';
 import { ClientSocketDiagnostics } from '../../../node/src/client-held-diagnostic-socket.js';
 import { EventEmitter, once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -11,6 +12,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   semanticCosts,
+  createLeasedIndexSearchRequestV1,
+  generateSigningKeyPair,
   createRelayPeerRequestV1,
   createRelayPeerRequestFrameV1,
   serializeRelayPeerRequestFrameV1,
@@ -211,6 +214,15 @@ describe('DEC-025 integrated resource fixtures', () => {
       expect(relays[0].observeRelayDescriptor(relays[1].getRelayDescriptor()!)).toBe('accepted');
       client = createRelayClient({ relayUrl: proxies[1].endpoint, privateEntryUrls: [proxies[0].endpoint], privateTraffic: { batchWindowMs: 10, jitterMs: 0 } });
       await client.searchV2({ groupId: 'public', fingerprintEpoch: 'pilot-static-v1', fingerprint: new Uint8Array(64), itemType: 'need', k: 5, threshold: 0.9 });
+      const matching = vi.spyOn(MatchingEngine.prototype, 'search');
+      try {
+        const request = createLeasedIndexSearchRequestV1({ groupId: 'public', itemType: 'need', fingerprintEpoch: 'pilot-static-v1',
+          fingerprint: new Uint8Array(64), limit: 5, createdAt: Date.now(), expiresAt: Date.now() + 10_000 }, generateSigningKeyPair());
+        expect(await client.searchLeasedIndexes(request)).toEqual([]);
+        expect(matching).toHaveBeenCalledTimes(1);
+        expect(matching.mock.calls[0]?.[5]).toBe(request.requestId);
+        expect(matching.mock.calls[0]?.[4]).toBe('public\npilot-static-v1');
+      } finally { matching.mockRestore(); }
       client.disconnect();
       await expect.poll(() => proxies.every(proxy => proxy.snapshot().complete)).toBe(true);
       const ledger = reconcileIntegratedSemanticLedger(proxies.map((proxy, relayIndex) => ({ relayIndex, ...proxy.snapshot() })), events);
@@ -233,7 +245,7 @@ describe('DEC-025 integrated resource fixtures', () => {
       expect(errors).toEqual([]);
       expect(ledger.failures, JSON.stringify(ledger.failures)).toEqual([]);
       const signed = events.filter(event => event.observerRole === 'desktop-client' && event.frameKind === 'inner' && event.innerLayer === 'signed-application' && event.operationKind === 'search');
-      expect(signed.map(event => event.phase)).toEqual(['application-request', 'application-response']);
+      expect(signed.map(event => event.phase)).toEqual(['application-request', 'application-response', 'application-request', 'application-response']);
       for (const cost of ['signedApplicationRequestBytes', 'signedApplicationResponseBytes'] as const) {
         const expected = signed.reduce((sum, event) => sum + event.costs[cost], 0);
         expect(expected).toBeGreaterThan(0);

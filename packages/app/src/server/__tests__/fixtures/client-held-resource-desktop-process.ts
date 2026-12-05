@@ -14,16 +14,47 @@ import {
   getSharedProjectionMatrix,
   hashEmbedding,
   presentBlindAdmissionTokenV2,
+  parseOfflineDiscoveryAckV1,
   setClientHeldDiagnosticObserver,
 } from '@resonance/core';
 import {
   createRelayClient,
+  OfflineRequestStore,
+  ClientHeldRuntime,
   IntegratedLocalHttpTelemetry,
   IntegratedSemanticEventSink,
   runWithDiagnosticTrafficClass,
   waitForDiagnosticSocketCloses,
   type ClientHeldRelayClient,
 } from '@resonance/node';
+
+const searchRequests: Array<Record<string, unknown>> = [];
+const searchClients = new WeakSet<object>();
+const originalRuntimeTransport = (ClientHeldRuntime.prototype as any).transport;
+(ClientHeldRuntime.prototype as any).transport = function (...args: any[]) {
+  const client = originalRuntimeTransport.apply(this, args) as ClientHeldRelayClient;
+  if (searchClients.has(client)) return client;
+  searchClients.add(client);
+  const search = client.searchLeasedIndexes;
+  client.searchLeasedIndexes = function (request) {
+    searchRequests.push({ requestId: request.requestId, relayId: args[0].relayId,
+      fingerprint: request.fingerprint, itemType: request.itemType,
+      scope: [request.groupId, request.fingerprintEpoch].join(String.fromCharCode(10)),
+      evidenceClock: 'node-hrtime-same-host', monotonicAtMicros: Number(process.hrtime.bigint() / 1000n) });
+    return search.call(this, request);
+  };
+  return client;
+};
+
+const generationAckCommits = new Map<string, { generationId: string; monotonicAtMicros: number }>();
+const recordGenerationAck = OfflineRequestStore.prototype.recordGenerationAck;
+OfflineRequestStore.prototype.recordGenerationAck = function (requestId, bytes) {
+  const result = recordGenerationAck.call(this, requestId, bytes);
+  const generationId = parseOfflineDiscoveryAckV1(bytes).generationId;
+  const key = `${requestId}:${generationId}`;
+  if (!generationAckCommits.has(key)) generationAckCommits.set(key, { generationId, monotonicAtMicros: Number(process.hrtime.bigint() / 1000n) });
+  return result;
+};
 
 if (['0', 'off', 'legacy'].includes((process.env.RESONANCE_CLIENT_HELD ?? '').toLowerCase())) {
   throw new Error('Integrated desktop fixture requires default-on ClientHeldRuntime');
@@ -337,13 +368,17 @@ async function handle(message: any): Promise<void> {
       offlineRequests: current?.clientHeldRuntime.listOfflineRequests().length ?? 0,
       wallet: current?.admissionWallet.status() ?? null,
     };
+  } else if (message.command === 'search-evidence') {
+    result = searchRequests.map(value => ({ ...value }));
   } else if (message.command === 'publication') {
     result = {
       publication: current?.clientHeldRuntime.listPublications().find(candidate => candidate.publicationId === message.publicationId),
       index: current?.clientHeldRuntime.currentIndex(message.publicationId) ?? null,
     };
   } else if (message.command === 'offline') {
-    result = current?.clientHeldRuntime.listOfflineRequests().find(candidate => candidate.requestId === message.requestId) ?? null;
+    const request = current?.clientHeldRuntime.listOfflineRequests().find(candidate => candidate.requestId === message.requestId);
+    result = request ? { ...request, evidenceAckClock: 'node-hrtime-same-host',
+      evidenceAckCommits: [...generationAckCommits.entries()].filter(([key]) => key.startsWith(`${message.requestId}:`)).map(([, value]) => ({ ...value })) } : null;
   } else if (message.command === 'replay') result = await replay(message.publicationId);
   else if (message.command === 'invalid-admission') result = await invalidAdmission();
   else if (message.command === 'content') {
