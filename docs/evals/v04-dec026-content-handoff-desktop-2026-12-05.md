@@ -36,3 +36,39 @@ dispatch. The full run and stop still own and await the one successor; ordinary
 ACK completion semantics are preserved. Visibility does not assert remote
 registration or ACK success. No poll count, interval, timeout or sender budget
 is increased. Build and 70 focused runtime/attribution/forecast checks pass.
+
+The reviewed correction was frozen at 0f1577e. Six real two-relay controls
+passed for admission ordering, refused/never/late admission, consent withdrawal
+and stop. The unchanged desktop lifecycle then passed in 174.76 seconds,
+including consecutive content request, explicit grant and exact content,
+restart, renewal, pause/recovery, withdrawal, no direct downgrade and lock.
+Both content-request methods and the content-response method succeeded. The
+owner handoff returned delivered plus independent ACK confirmation in 898.87 ms;
+M2 used the ordinary ACK. A second requester handoff threw after 469.08 ms near
+restart. It returned no declared status or fallback confirmation; timing alone
+does not identify its cause.
+
+The follow-up observed ledger is complete (3,630 records; zero overflow, observer
+errors, missing lifecycles, duplicates or occurrence mismatches). A later
+destination discovery-capacity refusal joins uniquely among observed frames to
+requester offline-ack-fetch incarnation 4. It is separate from the successful
+content sequence. Visibility, task dispatch and transport result are distinct
+from actual registration; the separate relay controls assert Map.set before
+M1 sender release.
+
+The successful bounded result is [followup-result.json](../handover/2026-12-05/dec026-content-handoff-desktop/followup-result.json), with
+[followup-observation.json](../handover/2026-12-05/dec026-content-handoff-desktop/followup-observation.json) and
+[followup-source.json](../handover/2026-12-05/dec026-content-handoff-desktop/followup-source.json).
+All captured source hashes remained unchanged across the run. The physically
+resolved ws dependency is a byte-identical frozen copy of original version
+8.21.3, independently pinned by the coordinator while the main dependency tree
+changed; its source hashes also remained unchanged. The lockfile alone is not
+installed-dependency identity.
+
+The deterministic negative/positive control explains the visibility correction;
+two real runs with uncontrolled timing differences do not establish a reliability
+rate. Default activation remains off, qualifiedCoverage remains false, and no
+whole-workload cost, physical-byte, persistent-session or deployment qualification
+is claimed. The artifacts export numeric aggregates, fixed labels and bounded
+local ordinal scopes, excluding equality keys/digests, raw messages, endpoints
+and peer identities.
