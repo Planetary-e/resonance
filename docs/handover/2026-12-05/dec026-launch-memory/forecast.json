@@ -1,0 +1,179 @@
+{
+  "qualification": false,
+  "model": "Independent linear role replication of each measured checkpoint; no actual 24-process run or guaranteed future bound",
+  "counts": {
+    "entry": 3,
+    "destination": 5,
+    "owner": 8,
+    "requester": 8
+  },
+  "excluded": [
+    "actual integrated evaluator parent",
+    "loaded resident publications and relay stores",
+    "full workload and transient overlap",
+    "real embedding model",
+    "unobserved between-sample peaks"
+  ],
+  "rows": [
+    {
+      "mode": "tsx",
+      "arm": 0,
+      "checkpoint": "desktops-ready",
+      "conditional24ProcessBytesExcludingController": 4950237184,
+      "excessOver2GiBExcludingController": 2802753536,
+      "controlControllerBytesNotExtrapolated": 84238336
+    },
+    {
+      "mode": "tsx",
+      "arm": 0,
+      "checkpoint": "requester-unlocked-configured",
+      "conditional24ProcessBytesExcludingController": 6617919488,
+      "excessOver2GiBExcludingController": 4470435840,
+      "controlControllerBytesNotExtrapolated": 173707264
+    },
+    {
+      "mode": "tsx",
+      "arm": 0,
+      "checkpoint": "after-real-private-search",
+      "conditional24ProcessBytesExcludingController": 6082637824,
+      "excessOver2GiBExcludingController": 3935154176,
+      "controlControllerBytesNotExtrapolated": 173838336
+    },
+    {
+      "mode": "tsx",
+      "arm": 0,
+      "checkpoint": "after-lock-reunlock",
+      "conditional24ProcessBytesExcludingController": 6623899648,
+      "excessOver2GiBExcludingController": 4476416000,
+      "controlControllerBytesNotExtrapolated": 173838336
+    },
+    {
+      "mode": "tsx",
+      "arm": 0,
+      "checkpoint": "quiesced",
+      "conditional24ProcessBytesExcludingController": 6625996800,
+      "excessOver2GiBExcludingController": 4478513152,
+      "controlControllerBytesNotExtrapolated": 173838336
+    },
+    {
+      "mode": "compiled",
+      "arm": 1,
+      "checkpoint": "desktops-ready",
+      "conditional24ProcessBytesExcludingController": 2521358336,
+      "excessOver2GiBExcludingController": 373874688,
+      "controlControllerBytesNotExtrapolated": 175149056
+    },
+    {
+      "mode": "compiled",
+      "arm": 1,
+      "checkpoint": "requester-unlocked-configured",
+      "conditional24ProcessBytesExcludingController": 4331843584,
+      "excessOver2GiBExcludingController": 2184359936,
+      "controlControllerBytesNotExtrapolated": 242782208
+    },
+    {
+      "mode": "compiled",
+      "arm": 1,
+      "checkpoint": "after-real-private-search",
+      "conditional24ProcessBytesExcludingController": 3841662976,
+      "excessOver2GiBExcludingController": 1694179328,
+      "controlControllerBytesNotExtrapolated": 242782208
+    },
+    {
+      "mode": "compiled",
+      "arm": 1,
+      "checkpoint": "after-lock-reunlock",
+      "conditional24ProcessBytesExcludingController": 4384759808,
+      "excessOver2GiBExcludingController": 2237276160,
+      "controlControllerBytesNotExtrapolated": 242782208
+    },
+    {
+      "mode": "compiled",
+      "arm": 1,
+      "checkpoint": "quiesced",
+      "conditional24ProcessBytesExcludingController": 4384759808,
+      "excessOver2GiBExcludingController": 2237276160,
+      "controlControllerBytesNotExtrapolated": 242782208
+    },
+    {
+      "mode": "compiled",
+      "arm": 2,
+      "checkpoint": "desktops-ready",
+      "conditional24ProcessBytesExcludingController": 2524565504,
+      "excessOver2GiBExcludingController": 377081856,
+      "controlControllerBytesNotExtrapolated": 243437568
+    },
+    {
+      "mode": "compiled",
+      "arm": 2,
+      "checkpoint": "requester-unlocked-configured",
+      "conditional24ProcessBytesExcludingController": 4409761792,
+      "excessOver2GiBExcludingController": 2262278144,
+      "controlControllerBytesNotExtrapolated": 121143296
+    },
+    {
+      "mode": "compiled",
+      "arm": 2,
+      "checkpoint": "after-real-private-search",
+      "conditional24ProcessBytesExcludingController": 3928461312,
+      "excessOver2GiBExcludingController": 1780977664,
+      "controlControllerBytesNotExtrapolated": 121536512
+    },
+    {
+      "mode": "compiled",
+      "arm": 2,
+      "checkpoint": "after-lock-reunlock",
+      "conditional24ProcessBytesExcludingController": 4469231616,
+      "excessOver2GiBExcludingController": 2321747968,
+      "controlControllerBytesNotExtrapolated": 121536512
+    },
+    {
+      "mode": "compiled",
+      "arm": 2,
+      "checkpoint": "quiesced",
+      "conditional24ProcessBytesExcludingController": 4469231616,
+      "excessOver2GiBExcludingController": 2321747968,
+      "controlControllerBytesNotExtrapolated": 121536512
+    },
+    {
+      "mode": "tsx",
+      "arm": 3,
+      "checkpoint": "desktops-ready",
+      "conditional24ProcessBytesExcludingController": 3351224320,
+      "excessOver2GiBExcludingController": 1203740672,
+      "controlControllerBytesNotExtrapolated": 121667584
+    },
+    {
+      "mode": "tsx",
+      "arm": 3,
+      "checkpoint": "requester-unlocked-configured",
+      "conditional24ProcessBytesExcludingController": 5311283200,
+      "excessOver2GiBExcludingController": 3163799552,
+      "controlControllerBytesNotExtrapolated": 176717824
+    },
+    {
+      "mode": "tsx",
+      "arm": 3,
+      "checkpoint": "after-real-private-search",
+      "conditional24ProcessBytesExcludingController": 4848721920,
+      "excessOver2GiBExcludingController": 2701238272,
+      "controlControllerBytesNotExtrapolated": 176848896
+    },
+    {
+      "mode": "tsx",
+      "arm": 3,
+      "checkpoint": "after-lock-reunlock",
+      "conditional24ProcessBytesExcludingController": 5389459456,
+      "excessOver2GiBExcludingController": 3241975808,
+      "controlControllerBytesNotExtrapolated": 176848896
+    },
+    {
+      "mode": "tsx",
+      "arm": 3,
+      "checkpoint": "quiesced",
+      "conditional24ProcessBytesExcludingController": 5392605184,
+      "excessOver2GiBExcludingController": 3245121536,
+      "controlControllerBytesNotExtrapolated": 176848896
+    }
+  ]
+}
