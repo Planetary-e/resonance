@@ -21,6 +21,8 @@ import {
   serializeOfflineDiscoveryAckV1,
   verifyOfflineDiscoveryAckForDepositV1,
   type Identity,
+  type ContentDeliveryAckV1,
+  type ContentPollRequestV1,
   type LeasedIndexKeyMaterialV1,
   type LeasedIndexV1,
 } from '@resonance/core';
@@ -1479,7 +1481,10 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     expect(calls).toBe(2);
   });
 
-  it.each([false, true])('requires explicit grant and drains joined recovery (retry fails: %s)', async retryFails => {
+  it.each([
+    { retryFails: false, handoff: false }, { retryFails: true, handoff: false },
+    { retryFails: false, handoff: true },
+  ])('requires explicit grant and drains joined recovery (retry fails: $retryFails, handoff: $handoff)', async ({ retryFails, handoff }) => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-content'), () => now);
     const owner = await start(directory('owner-content'), generateIdentity(), network);
@@ -1495,8 +1500,13 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     const sends: string[] = [];
     let retryGate: ReturnType<typeof testGate<void>> | undefined;
     const requester = await start(requesterRoot, requesterIdentity, network, {
+      experimentalContentHandoff: handoff,
       transportFactory(destination, provider) {
         const client = network.transportFactory(destination, provider);
+        const acknowledge = async (...args: Parameters<typeof client.acknowledgeContentOperation>) => {
+          if (pauses) { pauses.ackEntered.resolve(); await pauses.ack.promise; }
+          return client.acknowledgeContentOperation(...args);
+        };
         return {
           ...client,
           async sendContentOperation(bytes) {
@@ -1508,13 +1518,11 @@ describe('ClientHeldRuntime content and lifecycle', () => {
             if (pauses) controlledPolls++;
             return client.pollContent(...args);
           },
-          async acknowledgeContentOperation(...args) {
-            if (pauses) {
-              pauses.ackEntered.resolve();
-              await pauses.ack.promise;
-            }
-            return client.acknowledgeContentOperation(...args);
-          },
+          acknowledgeContentOperation: acknowledge,
+          ...(handoff ? { async handoffContentOperation(ack: ContentDeliveryAckV1, poll: ContentPollRequestV1) {
+            await acknowledge(ack);
+            return { requestId: poll.pollId, ackId: ack.ackId, acknowledged: true as const, status: 'refused' as const };
+          } } : {}),
           async fetchOfflineDiscovery(...args) {
             if (pauses) {
               pauses.inboxEntered.resolve();
@@ -1640,7 +1648,9 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     void first.completion.then(() => { fullRunDone = true; }, () => { fullRunDone = true; });
     try {
       await Promise.all([gates.ackEntered.promise, gates.inboxEntered.promise]);
-      expect(statusReady).toBe(false);
+      if (handoff) await vi.waitFor(() => expect(statusReady).toBe(true), { timeout: 500, interval: 10 });
+      expect(statusReady).toBe(handoff);
+      expect(fullRunDone).toBe(false);
       expect(requester.receivedContent(grantedId)).toBeDefined();
       gates.ack.resolve();
       await statuses;

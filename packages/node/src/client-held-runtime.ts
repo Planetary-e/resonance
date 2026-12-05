@@ -776,15 +776,22 @@ export class ClientHeldRuntime {
     if (contentPollDue) this.channelCursor = channels.length === 0 ? 0 : (start + selected.length) % channels.length;
     const handoff = this.options.experimentalContentHandoff
       ? { remaining: this.contentPollLimit - selected.length } : undefined;
+    let receiptsRemaining = selected.length;
+    if (!receiptsRemaining) contentPolled();
     const polling = Promise.all(selected.map(async channel => {
-      try { await this.pollContentChannel(channel.channelId, epoch, handoff); }
+      let visible = false;
+      const receiptVisible = () => {
+        if (visible) return;
+        visible = true;
+        if (--receiptsRemaining === 0) contentPolled();
+      };
+      try { await this.pollContentChannel(channel.channelId, epoch, handoff, receiptVisible); }
       catch (error) {
         const message = errorMessage(error);
         errors.push(`${channel.channelId}: ${message}`);
         this.rememberError(channel.channelId, message);
-      }
+      } finally { receiptVisible(); }
     }));
-    void polling.then(contentPolled, () => undefined);
     const publicationReports = await this.processPublications(epoch, scheduled, errors);
     const mailbox = await this.startMailboxPass(epoch, !scheduled, manual);
     errors.push(...mailbox.errors);
@@ -1360,7 +1367,7 @@ export class ClientHeldRuntime {
     }
   }
 
-  private async pollContentChannel(channelId: string, epoch: number, handoff?: { remaining: number }): Promise<void> {
+  private async pollContentChannel(channelId: string, epoch: number, handoff?: { remaining: number }, receiptVisible?: () => void): Promise<void> {
     this.assertContentConsent(channelId);
     const context = this.channelContext(channelId);
     const now = this.now();
@@ -1371,11 +1378,11 @@ export class ClientHeldRuntime {
     }, context.localRelationshipKeys);
     const destination = this.contentDestination(channelId);
     const operationBytes = await this.request(destination, epoch, client => client.pollContent(request), `content-poll:${channelId}`);
-    await this.receiveContentOperation(channelId, epoch, operationBytes, handoff);
+    await this.receiveContentOperation(channelId, epoch, operationBytes, handoff, receiptVisible);
   }
 
   private async receiveContentOperation(
-    channelId: string, epoch: number, operationBytes: string, handoff?: { remaining: number },
+    channelId: string, epoch: number, operationBytes: string, handoff?: { remaining: number }, receiptVisible?: () => void,
   ): Promise<void> {
     this.assertActive(epoch);
     this.assertContentConsent(channelId);
@@ -1400,6 +1407,10 @@ export class ClientHeldRuntime {
       const controller = new AbortController(); this.contentHandoffs.set(channelId, controller);
       const pending = this.request(destination, epoch, client => client.handoffContentOperation!(ack, poll, controller.signal), `content-handoff:${channelId}`);
       this.tasks.add(pending);
+      // P1 is already durable. Status readers must not wait for P2 delivery or
+      // expiry; full run/stop ownership still includes this one tracked handoff.
+      // This signals local visibility, never destination registration or ACK.
+      receiptVisible?.();
       const remove = () => { this.tasks.delete(pending); };
       void pending.then(remove, remove);
       try {
