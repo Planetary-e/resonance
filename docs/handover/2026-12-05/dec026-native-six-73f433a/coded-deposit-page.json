@@ -1,0 +1,79 @@
+{
+  "kind": "offline-read-only-coded-deposit",
+  "threshold": 4,
+  "payloadBytes": 10240,
+  "shareBytes": 2656,
+  "slotBytes": 2760,
+  "sizes": [
+    {
+      "capacity": 3,
+      "pageBytes": 8408,
+      "originalFiveRelayBothHopData": 359370,
+      "compactFiveRelayBothHopData": 238835
+    },
+    {
+      "capacity": 6,
+      "pageBytes": 16688,
+      "originalFiveRelayBothHopData": 577810,
+      "compactFiveRelayBothHopData": 402675
+    },
+    {
+      "capacity": 8,
+      "pageBytes": 22208,
+      "originalFiveRelayBothHopData": 577810,
+      "compactFiveRelayBothHopData": 402675
+    },
+    {
+      "capacity": 10,
+      "pageBytes": 27728,
+      "originalFiveRelayBothHopData": 577810,
+      "compactFiveRelayBothHopData": 402675
+    },
+    {
+      "capacity": 11,
+      "pageBytes": 30488,
+      "originalFiveRelayBothHopData": 577810,
+      "compactFiveRelayBothHopData": 402675
+    },
+    {
+      "capacity": 12,
+      "pageBytes": 33248,
+      "originalFiveRelayBothHopData": 1014730,
+      "compactFiveRelayBothHopData": 730355
+    }
+  ],
+  "countedTrialOpens": 850,
+  "readerMs": [
+    363.31512499999997,
+    359.2372090000001,
+    357.80270799999994
+  ],
+  "node": "v24.19.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "sourceSha256": "6961c1fc01e525b9287a5c0a5e7216b7216f4e10ec7c12fc7923ada43b1eb52f",
+  "controls": [
+    "all five four-front combinations, two signed generations",
+    "unchanged admission binding and verified exact ACKs",
+    "durable source union and reopen",
+    "expiry and withdrawal",
+    "three shares unknown",
+    "duplicate source",
+    "mixed deposits",
+    "one corrupt share recovered and excluded",
+    "unrecoverable corruption",
+    "independent cover",
+    "front signer, nonce, epoch interval, expiry and overflow rejection",
+    "full original stored independently"
+  ],
+  "unresolved": [
+    "per-front mutation journal and complete cut",
+    "one-to-three-front committed residue and read fallback",
+    "partial observer coverage",
+    "key retirement and ciphertext archival",
+    "new publication seeding",
+    "adversarial and background demand",
+    "selector and ACK timing privacy",
+    "physical transport, authorization, RSS and deadlines"
+  ]
+}

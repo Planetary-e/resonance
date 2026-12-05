@@ -93,3 +93,13 @@ The control has no durable mutation journal, per-front coverage proof, distribut
 ```sh
 node --import tsx scripts/dec026-full-deposit-page.ts --reader-cost
 ```
+
+## Coded reads of independently retained full deposits
+
+A later offline control gives each authenticated front a distinct encoding coordinate derived from its public signing key. Each front can encode its own original deposit independently. Four matching shares reconstruct the complete original bytes. Independently encrypted slots carry the digest and share. The per-front signed header binds the challenge nonce, capacity, previous and ending epochs, and expiry. This comparison assumes the reader already authenticated the five selected signers and endpoints. The experiment contains no relay journal or live page handler. [Coded read result](coded-deposit-page.json)
+
+Each fixed slot occupies 2,760 B. Ten slots produce a 27,728 B signed page, costing 577,810 B in the current serialized format or 402,675 B in the offline compact format across five fronts and both hops. Eleven slots fit the same bucket. In the compact format, ten coded slots cost the same as three separately complete slots. This covers the structural six-to-ten event gap between warm requester status reads in the frozen burst schedule when all fronts have coherent histories. It does not bound unrelated traffic, background delivery or cold-start backlog.
+
+The reader restored both ordinary and linked originals from every four-front combination. A corrupt share among five was excluded from the durable source list. Three genuine shares, a repeated coordinate, and fragments from different deposits did not yield a receipt. The ordinary receiver persisted one inbox item across both generations, retained the union of five authenticated sources, and reopened both exact signed ACKs. Wrong signer, challenge, epoch, expiry and overflow were rejected. A valid reconstruction can deliver that specific message while a missing fifth frontier still leaves other messages unknown. When fewer than four replicas have a valid share, the old complete-deposit read or an explicit incomplete outcome is still necessary. Public ciphertext archival, fresh admission, missing coverage and fallback timing require independent design review.
+
+Run `node --import tsx scripts/dec026-coded-deposit-page.ts`. On the recorded Darwin host, five ten-slot pages with seventeen recipient keys required 850 trial opens. Verification and reconstruction of both deposits took 358–363 ms in three runs. This excludes the network, durable journal commit, acknowledgement transmission and competing work. The original signed deposit remains the unit of storage, validation and acknowledgement.
