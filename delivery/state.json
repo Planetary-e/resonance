@@ -12,12 +12,12 @@
   "worktree": {
     "path": "/Users/marcos/Documents/Codex/2026-09-15/i-x20/resonance-v04",
     "branch": "feature/client-held-resource-qualification",
-    "head": "8d28d9c",
+    "head": "8fc1530",
     "dirty_tree_preserved": true,
     "session_only_installation": true
   },
   "current_feature_id": "FEAT-001",
-  "next_action": "DEC-026 remains NO-GO. The six-operation candidate delivered both mailboxes; publish, search, content setup and semantic coverage failed. The independent physical audit reconciles all 3642 directions. Validate partial bootstrap and pre-upgrade evidence controls, then review compact transport and mailbox scan redesign against the full cost model. See docs/handover/2026-12-05/dec026-native-six-73f433a/README.md.",
+  "next_action": "Run the independently reviewed six-operation candidate under the frozen criteria in docs/developers/v0.4-completion-plan.md. Retain physical and semantic evidence, exact operation windows and full-lifetime RSS. The encrypted-page and configured-memory forecasts remain NO-GO.",
   "pending_decision_ids": [],
   "approvals": {
     "product_scope": "approved",
@@ -29,6 +29,6 @@
   "session": {
     "id": "kimi-resonance-v04-20261025T190412Z",
     "started_at": "2026-10-25T19:04:12Z",
-    "updated_at": "2026-12-05T15:40:00Z"
+    "updated_at": "2026-12-05T16:27:00Z"
   }
 }
