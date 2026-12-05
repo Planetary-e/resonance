@@ -1,0 +1,185 @@
+{
+  "kind": "offline-size-scenario-not-a-new-wire-format",
+  "source": [
+    {
+      "path": "docs/handover/2026-12-05/publication-readback-model/v8-publication-sizes.json",
+      "sha256": "4ed7ef625de5ed20412a799a7366dfba7156a08e79224070a3c5b647b6c03343"
+    },
+    {
+      "path": "scripts/dec026-publication-readback-size-model.ts",
+      "sha256": "7ba92a821ee5df66d36529ba9e10a428d87e092196b4a7a8a198b69319dd155b"
+    },
+    {
+      "path": "packages/core/src/private-envelope.ts",
+      "sha256": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78"
+    },
+    {
+      "path": "packages/core/src/private-forward.ts",
+      "sha256": "e7566635d291b5abe1dd995ebf19f8199ad8984e46ed940d72d1666b8f7611b5"
+    },
+    {
+      "path": "packages/relay/src/server.ts",
+      "sha256": "a7a3e920fad22ee972f03ad9151f2941d60f802350c387ef0e47df4cb2845364"
+    },
+    {
+      "path": "packages/node/src/client-held-runtime.ts",
+      "sha256": "aef45ee97f0fac6ee4a37a49b4c43296811827a0f26f1ee016f5b2f3101e9305"
+    }
+  ],
+  "networkConnections": 0,
+  "rows": [
+    {
+      "bound": "minimum",
+      "observedLengthEnvelope": true,
+      "syntheticOpaqueBytesNotSignedSampleBodies": true,
+      "write": {
+        "requestPlaintextBytes": 1219,
+        "responsePlaintextBytes": 312,
+        "entryBytes": 15495,
+        "destinationBytes": 12105,
+        "responseEachHop": 11213,
+        "bothHopDataBytes": 50026
+      },
+      "lookup": {
+        "requestPlaintextBytes": 1150,
+        "responsePlaintextBytes": 338,
+        "entryBytes": 15495,
+        "destinationBytes": 12105,
+        "responseEachHop": 11213,
+        "bothHopDataBytes": 50026
+      },
+      "packed": {
+        "requestPlaintextBytes": 3238,
+        "responsePlaintextBytes": 943,
+        "entryBytes": 15495,
+        "destinationBytes": 12105,
+        "responseEachHop": 11213,
+        "bothHopDataBytes": 50026
+      },
+      "requestBytesUntil4096": 858,
+      "fiveReplicaInitialLookupPlusWritePlusFinalLookupData": 750390,
+      "counterfactualInitialLookupPlusInlineBatchData": 500260,
+      "mandatoryPostBarrierReadRestoredData": 750390
+    },
+    {
+      "bound": "maximum",
+      "observedLengthEnvelope": true,
+      "syntheticOpaqueBytesNotSignedSampleBodies": true,
+      "write": {
+        "requestPlaintextBytes": 1817,
+        "responsePlaintextBytes": 320,
+        "entryBytes": 15495,
+        "destinationBytes": 12105,
+        "responseEachHop": 11213,
+        "bothHopDataBytes": 50026
+      },
+      "lookup": {
+        "requestPlaintextBytes": 1150,
+        "responsePlaintextBytes": 1378,
+        "entryBytes": 15495,
+        "destinationBytes": 12105,
+        "responseEachHop": 11213,
+        "bothHopDataBytes": 50026
+      },
+      "packed": {
+        "requestPlaintextBytes": 4034,
+        "responsePlaintextBytes": 2343,
+        "entryBytes": 15495,
+        "destinationBytes": 12105,
+        "responseEachHop": 11213,
+        "bothHopDataBytes": 50026
+      },
+      "requestBytesUntil4096": 62,
+      "fiveReplicaInitialLookupPlusWritePlusFinalLookupData": 750390,
+      "counterfactualInitialLookupPlusInlineBatchData": 500260,
+      "mandatoryPostBarrierReadRestoredData": 750390
+    }
+  ],
+  "authorization": {
+    "baselineFreshActions": {
+      "search": 10,
+      "publicationWrite": 5
+    },
+    "inlineRequiredFreshActions": {
+      "search": 10,
+      "publicationWrite": 5
+    },
+    "inlinePlusRequiredPostBarrierReads": {
+      "search": 15,
+      "publicationWrite": 5
+    },
+    "walletOrIssuerSemanticsTested": false
+  },
+  "counters": {
+    "baseline": {
+      "privateExchanges": 15,
+      "freshDiscoveryEntryUnits": 45,
+      "freshDiscoveryDestinationUnits": 30
+    },
+    "eagerInlineUnapprovedPerFrameCounterfactual": {
+      "privateExchanges": 10,
+      "entryUnits": 30,
+      "destinationUnits": 20
+    },
+    "eagerInlineConservativeTwoInnerWorkCharges": {
+      "privateExchanges": 10,
+      "entryUnits": 35,
+      "destinationUnits": 25
+    },
+    "existingPublicationContactReuseBaseline": {
+      "privateExchanges": 15,
+      "entryUnits": 25,
+      "destinationUnits": 20
+    },
+    "inlineWithContactReuseAndTwoInnerWorkCharges": {
+      "privateExchanges": 10,
+      "entryUnits": 25,
+      "destinationUnits": 20
+    },
+    "scope": "Single-entry five-replica scenario. A compound handler does not exist: reduced outer-frame charges are not approved gate behavior."
+  },
+  "independentEntryEligibility": {
+    "binding": "Keep an independent entry draw for each logical RPC; a compound same-entry carrier is eligible only when the write and read draws match.",
+    "oneEntry": {
+      "eligibleDestinationPairs": 5,
+      "counterfactualSavedDataBytes": 250130
+    },
+    "threeUniformIndependentEntries": {
+      "expectedEligibleDestinationPairs": 1.6666666666666667,
+      "expectedCounterfactualSavedDataBytes": 83376.66666666667,
+      "expectedPrivateExchanges": 13.333333333333334
+    },
+    "limits": "Expectations, not measured route draws. Packing all five pairs with3entries would silently change this selection contract."
+  },
+  "alternatives": [
+    {
+      "name": "eager inline write plus exact readback",
+      "contract": "rejected as equivalent: read precedes all-submission barrier",
+      "structuralSavingsOnly": true
+    },
+    {
+      "name": "retain five ordinary post-barrier reads after inline batch",
+      "contract": "preserves tested observation timing but restores15 exchanges and adds5 read admission actions"
+    },
+    {
+      "name": "skip post-barrier read at replicas initially exact or immediately acknowledged",
+      "contract": "same stale-evidence counterexample; not equivalent"
+    },
+    {
+      "name": "post-barrier fresh signed queries over held per-destination write connections",
+      "contract": "keeps15 semantic requests and both admissions; new transport lifetime needed because existing relay closes after one reply",
+      "independentEntryDraw": "Must draw anew perRPC; only matching entry/destination can reuse. One-entry best saves5 connection setups; with3 uniform entries expected5/3 eligible connections, not an observed saving.",
+      "deadline": "Original call deadline and per-destination cancellation must bound holding/fallback; no extension.",
+      "proposalApproved": false
+    }
+  ],
+  "limits": [
+    "The baseline guarantees query starts after all submissions, not an atomic global snapshot or immunity to later mutation.",
+    "Preserving exact signed baseline lookup bytes issued after the barrier requires a later client message; eager execution cannot predict that fresh signed query.",
+    "Both per-action admissions remain necessary. Partial action refusal or ambiguous response needs post-barrier read recovery; never automatic write replay.",
+    "Packing tests use only retained V8 length bounds and opaque synthetic bytes; real batch schema, metadata, wallet proofs and future size growth are unimplemented.",
+    "No TLS/socket/packet, memory, or latency qualification. No production/evaluator change."
+  ],
+  "qualified": false,
+  "inlineEquivalent": false
+}

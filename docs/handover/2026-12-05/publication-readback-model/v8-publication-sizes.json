@@ -1,0 +1,51 @@
+{
+  "sourceCommit": "8c9b6f8",
+  "sourceArtifactName": "dec026-composed-verified-v8.json",
+  "sourceArtifactSha256": "529976f240537eb4585bced5c6ba2a3baa7a4e1675f74f3a007fb618a69477ec",
+  "qualifiedCoverage": false,
+  "retainedCompleteness": {
+    "complete": true,
+    "overflow": false,
+    "observedRecords": 3566,
+    "maxRecords": 12000,
+    "observerErrors": 0,
+    "missingLifecycle": 0,
+    "duplicateLifecycles": 0,
+    "occurrenceMismatches": 0
+  },
+  "methodCompleteness": {
+    "missingTaskTerminals": 0,
+    "missingMethodTerminals": 0,
+    "missingParents": 0,
+    "duplicateTaskStarts": 0,
+    "missingTaskStarts": 0,
+    "duplicateTaskTerminals": 0,
+    "invalidMeasurements": 0,
+    "unscopedDesktopEvents": 16
+  },
+  "histograms": {
+    "publication-submit": {
+      "signedRequest": {
+        "1219": 1,
+        "1816": 3,
+        "1817": 4
+      },
+      "signedResponse": {
+        "312": 7,
+        "320": 1
+      }
+    },
+    "publication-lookup": {
+      "signedRequest": {
+        "1150": 19
+      },
+      "signedResponse": {
+        "338": 5,
+        "780": 2,
+        "1377": 6,
+        "1378": 6
+      }
+    }
+  },
+  "boundary": "Signed application request/response layer byte lengths only; do not add to physical or raw DATA totals."
+}
