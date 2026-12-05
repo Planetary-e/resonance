@@ -1,0 +1,93 @@
+{
+  "kind": "offline-arithmetic-no-experiment",
+  "sourceSha256": {
+    "packages/eval/src/client-held-integrated-resources.ts": "d58d9a246281cd566b65afcb4e919223b0eb3a33d31838d20fabcf004da0d07a",
+    "packages/eval/src/client-held-integrated-fixtures.ts": "320420c9a6a1f58a85dfca5648390c0bd69f3fcd0b1e0e09ab8f17d10dbd57aa",
+    "packages/core/src/blind-admission-v2.ts": "22b3eaf0814cd350169e1c0550d6c6f87890a3a3f782655c06302b7fe2aed70e",
+    "packages/relay/src/blind-admission-verifier.ts": "cdde1d8423f4188c2722ba8e0e3a980fff0780293f17f08a60517a188239d68a",
+    "packages/node/src/client-held-runtime.ts": "c9615c23ef2b4b2e614768a5faa3fee32e83be61ff4804062763d266c8292607",
+    "packages/node/src/blind-admission-wallet.ts": "990762de475accbbe652cb753893bc5b16b2c026bf1ac191128e99b5d3c7be34",
+    "packages/relay/src/server.ts": "5a2d43e66e47c9b739232ef1c25a6334d2647dc82234a921c4166f654aab0063",
+    "packages/core/src/admission-v2.ts": "5b99386a918a961d947049f23f41d97b14d74ea51f39b18b266b0e01f0737850",
+    "packages/node/src/managed-admission-wallet.ts": "2108caf78703f8e17221c5f1dd60e80e949335a343202c5302d84d0ab56f803a"
+  },
+  "ownerBudget64IsFixtureIssuedInventoryNotIdentityQuota": true,
+  "balanced48OperationPair": {
+    "publish": 16,
+    "search": 16,
+    "mailbox": 16
+  },
+  "ownerWarmupAdmissionMinimum": 15,
+  "freshOwnerFetchesPerMailbox": 5,
+  "ownerMinimumWithoutSponsorship": 95,
+  "ownerMinimumDeficit": 31,
+  "maxFiveReadPassesAfterWarmup": 9,
+  "ownerResidualAfterNinePasses": 4,
+  "sponsorshipCases": [
+    {
+      "creditsPerSuccessfulFiveReadPass": 0,
+      "successfulPasses": 16,
+      "ownerMinimumUnits": 95,
+      "payerExtraUnits": 0,
+      "ownerMarginVs64": -31,
+      "extraEmptyFiveReadPassesWithinMargin": 0,
+      "ownerAndPayerReceivePlusWarmupTotal": 95
+    },
+    {
+      "creditsPerSuccessfulFiveReadPass": 1,
+      "successfulPasses": 16,
+      "ownerMinimumUnits": 79,
+      "payerExtraUnits": 16,
+      "ownerMarginVs64": -15,
+      "extraEmptyFiveReadPassesWithinMargin": 0,
+      "ownerAndPayerReceivePlusWarmupTotal": 95
+    },
+    {
+      "creditsPerSuccessfulFiveReadPass": 2,
+      "successfulPasses": 16,
+      "ownerMinimumUnits": 63,
+      "payerExtraUnits": 32,
+      "ownerMarginVs64": 1,
+      "extraEmptyFiveReadPassesWithinMargin": 0,
+      "ownerAndPayerReceivePlusWarmupTotal": 95
+    },
+    {
+      "creditsPerSuccessfulFiveReadPass": 3,
+      "successfulPasses": 16,
+      "ownerMinimumUnits": 47,
+      "payerExtraUnits": 48,
+      "ownerMarginVs64": 17,
+      "extraEmptyFiveReadPassesWithinMargin": 3,
+      "ownerAndPayerReceivePlusWarmupTotal": 95
+    },
+    {
+      "creditsPerSuccessfulFiveReadPass": 4,
+      "successfulPasses": 16,
+      "ownerMinimumUnits": 31,
+      "payerExtraUnits": 64,
+      "ownerMarginVs64": 33,
+      "extraEmptyFiveReadPassesWithinMargin": 6,
+      "ownerAndPayerReceivePlusWarmupTotal": 95
+    },
+    {
+      "creditsPerSuccessfulFiveReadPass": 5,
+      "successfulPasses": 16,
+      "ownerMinimumUnits": 15,
+      "payerExtraUnits": 80,
+      "ownerMarginVs64": 49,
+      "extraEmptyFiveReadPassesWithinMargin": 9,
+      "ownerAndPayerReceivePlusWarmupTotal": 95
+    }
+  ],
+  "currentCapabilityShape": {
+    "tokenRawBytes": 354,
+    "tokenBase64urlCharacters": 472,
+    "proofBase64urlCharacters": 86,
+    "configuredFixtureIssuerLength": 28,
+    "capabilityJsonBytes": 707,
+    "fiveAdditionalCapabilityObjectsPlaintextBytes": 3535,
+    "eightyObjectsPlaintextBytes": 56560,
+    "note": "Exact current field widths and JSON shape, synthetic values. Not a signed delivery-credit wire format, HPKE/padding/framing/eligibility proof/issuance/transport are excluded."
+  },
+  "limits": "No minted or transferred tokens; no protocol implementation, proof, test, build, packet capture or workload. Sponsorship moves the payer; total receive admission units remain95 with warmup. Extra empty, partial, denied, retry, reply, content and background demand excluded."
+}
