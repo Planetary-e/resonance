@@ -3,6 +3,14 @@
 set -euo pipefail
 mode=${1:---check}
 if [[ "$mode" != --check && "$mode" != --execute ]]; then exit 2; fi
+if (( $# > 0 )); then shift; fi
+design_flags=()
+for flag in "$@"; do
+  case "$flag" in
+    --publication-contacts|--content-handoff) design_flags+=("$flag");;
+    *) echo "Unsupported native preflight flag: $flag" >&2; exit 2;;
+  esac
+done
 root=$(git rev-parse --show-toplevel)
 cd "$root"
 if [[ -n $(git status --porcelain --untracked-files=no) ]]; then
@@ -34,5 +42,6 @@ fi
 args+=(--mount "type=bind,src=$control_dir,dst=/receipt")
 command=(python3 packages/eval/scripts/run_native_preflight.py --output /receipt)
 if [[ "$mode" == --execute ]]; then command+=(--execute); fi
+if (( ${#design_flags[@]} )); then command+=("${design_flags[@]}"); fi
 docker run "${args[@]}" "$image" "${command[@]}"
 echo "Native preflight output: $control_dir"

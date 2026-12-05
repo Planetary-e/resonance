@@ -74,6 +74,8 @@ def restore_candidate_identity():
 
 def main():
     args=argparse.ArgumentParser();args.add_argument('--execute',action='store_true');args.add_argument('--output',default='/tmp/dec026-native-preflight')
+    args.add_argument('--publication-contacts', action='store_true')
+    args.add_argument('--content-handoff', action='store_true')
     options=args.parse_args();output=Path(options.output).resolve()
     if options.execute and output.exists():
         assert output.is_dir() and not any(output.iterdir()),'--execute requires a fresh empty output directory'
@@ -89,6 +91,13 @@ def main():
     proof={'platform':platform.platform(),'nativeModuleSha256':hashlib.sha256(module.read_bytes()).hexdigest(),
            'modelBoundary':'existing quantitative fixed-embedding desktop fixture; no real learned-model inference/cache claim',
            'normalTelemetry':'disabled unless this entrypoint is explicitly executed'}
+    installed_ws = subprocess.check_output(['node', '-p', "require('ws/package.json').version"], cwd=ROOT, text=True).strip()
+    locked_ws = json.loads((ROOT / 'package-lock.json').read_text())['packages']['node_modules/ws']['version']
+    if installed_ws != locked_ws:
+        raise ValueError('Installed ws version differs from the frozen source lock')
+    proof['wsVersion'] = installed_ws
+    proof['candidate'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    proof['designControls'] = {'publicationContacts': options.publication_contacts, 'contentHandoff': options.content_handoff}
     if not options.execute:
         print(json.dumps({'prerequisites':proof,'workloadStarted':False},indent=2));return
     require_isolated_loopback()
@@ -102,6 +111,10 @@ def main():
     capture=TcpdumpCapture(pcap)
     command=['node','--import','tsx','packages/eval/src/client-held-integrated-resources.ts','--mode','smoke','--session-preflight',
              '--root','/tmp/dec026-native-smoke-workload','--output',str(output/'artifacts'),'--publications','12','--operations','6','--run','1']
+    if options.publication_contacts:
+        command.append('--publication-contacts')
+    if options.content_handoff:
+        command.append('--content-handoff')
     try:
         with (output/'evaluator.log').open('w') as log:
             process=subprocess.Popen(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,start_new_session=True,
