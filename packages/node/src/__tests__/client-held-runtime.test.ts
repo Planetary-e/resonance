@@ -966,6 +966,22 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     await completion;
   });
 
+  it('shares one new run between readers arriving after recovery admission closes', async () => {
+    const network = new MemoryClientHeldNetwork(directory('network-late-reads'), () => NOW);
+    const runtime = await start(directory('late-reads'), generateIdentity(), network);
+    const reads: ReturnType<typeof runtime.runThroughContentPolls>[] = [];
+    vi.spyOn(runtime, 'listPublications').mockImplementationOnce(() => {
+      reads.push(runtime.runThroughContentPolls(), runtime.runThroughContentPolls());
+      return [];
+    });
+    const first = runtime.runOnce();
+    await first;
+    expect(reads).toHaveLength(2);
+    expect(reads[0].completion).not.toBe(first);
+    expect(reads[0].completion).toBe(reads[1].completion);
+    await Promise.all(reads.flatMap(read => [read.contentPolled, read.completion]));
+  });
+
   it('honors routine maintenance intervals while still flushing pending content', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-routine-intervals'), () => now);
@@ -1152,7 +1168,7 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     expect(calls).toBe(2);
   });
 
-  it('requires explicit grant or denial and acknowledges content only after local commit', async () => {
+  it.each([false, true])('requires explicit grant and drains joined recovery (retry fails: %s)', async retryFails => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-content'), () => now);
     const owner = await start(directory('owner-content'), generateIdentity(), network);
@@ -1165,11 +1181,18 @@ describe('ClientHeldRuntime content and lifecycle', () => {
       inboxEntered: ReturnType<typeof testGate<void>>;
     } | undefined;
     let controlledPolls = 0;
+    const sends: string[] = [];
+    let retryGate: ReturnType<typeof testGate<void>> | undefined;
     const requester = await start(requesterRoot, requesterIdentity, network, {
       transportFactory(destination, provider) {
         const client = network.transportFactory(destination, provider);
         return {
           ...client,
+          async sendContentOperation(bytes) {
+            sends.push(bytes);
+            if (retryGate) await retryGate.promise;
+            return client.sendContentOperation(bytes);
+          },
           async pollContent(...args) {
             if (pauses) controlledPolls++;
             return client.pollContent(...args);
@@ -1237,25 +1260,52 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     expect(owner.listContentGrants()).toEqual([]);
 
     now += 1;
-    network.failNextContentSend = true;
-    await expect(requester.requestContent({
-      channelId,
-      index: currentIndex(network, ownerPublication.publicationId),
-      createdAt: now,
-      expiresAt: now + 60_000,
-    })).rejects.toThrow('injected content send failure');
-    const grantedId = requester.listContentRequests().find(request => request.direction === 'outbound'
-      && request.state === 'outcome-unknown')!.requestId;
-    network.contentSendWhilePollWaiting.length = 0;
     const contentPoll = network.gateNextContentPoll();
-    const retrying = requester.runOnce();
+    const store = (requester as unknown as { contentStore(): { listPendingOperations(): readonly unknown[] } }).contentStore();
+    const scanned = vi.spyOn(store, 'listPendingOperations');
+    const running = requester.runOnce();
     await contentPoll.entered;
+    let grantedId: string;
     try {
-      await vi.waitFor(() => expect(network.contentSendWhilePollWaiting).toEqual([true]));
-    } finally {
+      await vi.waitFor(() => expect(scanned).toHaveBeenCalled());
+      sends.length = 0;
+      network.failNextContentSend = true;
+      await expect(requester.requestContent({
+        channelId,
+        index: currentIndex(network, ownerPublication.publicationId),
+        createdAt: now,
+        expiresAt: now + 60_000,
+      })).rejects.toThrow('injected content send failure');
+      grantedId = requester.listContentPendingOperations()[0].requestId;
+      const bytes = requester.listContentPendingOperations()[0].operationBytes;
+      retryGate = testGate<void>();
+      const reads = [requester.runThroughContentPolls(), requester.runThroughContentPolls()];
+      expect(reads.every(read => read.completion === running)).toBe(true);
+      await vi.waitFor(() => expect(sends).toEqual([bytes, bytes]));
       contentPoll.release();
+      let finished = false;
+      void running.then(() => { finished = true; });
+      await new Promise(resolve => setImmediate(resolve));
+      expect(finished).toBe(false);
+      network.failNextContentSend = retryFails;
+      retryGate.resolve();
+      await Promise.all(reads.map(read => read.contentPolled));
+      const report = await running;
+      if (retryFails) {
+        expect(report.errors).toContain(`content:channel:${channelId}: injected content send failure`);
+        expect(requester.listContentPendingOperations()[0].operationBytes).toBe(bytes);
+        await requester.runOnce({ scheduled: true });
+      }
+      await requester.runOnce({ scheduled: true });
+      expect(sends).toEqual(retryFails ? [bytes, bytes, bytes] : [bytes, bytes]);
+      expect(requester.listContentPendingOperations()).toEqual([]);
+    } finally {
+      retryGate?.resolve();
+      retryGate = undefined;
+      scanned.mockRestore();
+      contentPoll.release();
+      await running;
     }
-    await retrying;
     await owner.runOnce();
     const statesAtAck: string[] = [];
     network.contentAckHook = () => {

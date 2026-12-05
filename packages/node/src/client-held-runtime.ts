@@ -160,7 +160,15 @@ export interface ClientHeldRunReport {
   errors: string[];
 }
 
+interface ContentRecovery {
+  closed: boolean;
+  readers: Set<Promise<void>>;
+  attempts: Map<string, Promise<void>>;
+  errors: string[];
+}
+
 interface ClientHeldRunFlight {
+  recovery: ContentRecovery;
   epoch: number;
   contentPolled: Promise<void>;
   completion: Promise<ClientHeldRunReport>;
@@ -296,21 +304,35 @@ export class ClientHeldRuntime {
   }
 
   runThroughContentPolls(): { contentPolled: Promise<void>; completion: Promise<ClientHeldRunReport> } {
+    const joined = this.runFlight;
     const run = this.startRun(true, true);
+    // A request may have become durable after the joined run scanned its outbox.
+    const recovery = joined === run ? this.track(async epoch => {
+      for (const operation of this.contentStore().listPendingOperations()) {
+        if (operation.kind === 'request') await this.retryPendingContent(operation, epoch, run.recovery);
+      }
+    }) : Promise.resolve();
+    if (joined === run) {
+      run.recovery.readers.add(recovery);
+      const done = () => { run.recovery.readers.delete(recovery); };
+      void recovery.then(done, done);
+    }
     return {
-      contentPolled: Promise.race([run.contentPolled, run.completion]).then(() => this.assertActive(run.epoch)),
+      contentPolled: Promise.all([Promise.race([run.contentPolled, run.completion]), recovery])
+        .then(() => this.assertActive(run.epoch)),
       completion: run.completion,
     };
   }
 
   private startRun(scheduled: boolean, manual = false): ClientHeldRunFlight {
-    if (this.runFlight) return this.runFlight;
+    if (this.runFlight && !this.runFlight.recovery.closed) return this.runFlight;
     const trafficClass = scheduled ? 'background' : 'cold';
     let resolveContentPolls!: () => void;
     const contentPolled = new Promise<void>(resolve => { resolveContentPolls = resolve; });
+    const recovery: ContentRecovery = { closed: false, readers: new Set(), attempts: new Map(), errors: [] };
     const completion = this.track(epoch => runWithDiagnosticTrafficClass(trafficClass,
-      () => this.run(epoch, scheduled, manual, resolveContentPolls)));
-    const flight = { epoch: this.epoch, contentPolled, completion };
+      () => this.run(epoch, scheduled, manual, resolveContentPolls, recovery)));
+    const flight = { epoch: this.epoch, contentPolled, completion, recovery };
     this.runFlight = flight;
     const settled = () => {
       if (this.runFlight === flight) this.runFlight = undefined;
@@ -726,7 +748,7 @@ export class ClientHeldRuntime {
     }
   }
 
-  private async run(epoch: number, scheduled: boolean, manual: boolean, contentPolled: () => void): Promise<ClientHeldRunReport> {
+  private async run(epoch: number, scheduled: boolean, manual: boolean, contentPolled: () => void, recovery: ContentRecovery): Promise<ClientHeldRunReport> {
     const errors: string[] = [];
     const contentPollDue = !scheduled || this.now() >= this.nextContentPollAt;
     const channels = contentPollDue ? this.contentStore().listChannels().filter(channel => channel.consentActive) : [];
@@ -789,27 +811,40 @@ export class ClientHeldRuntime {
     }
     await this.submitPendingOfflineAcks(epoch, errors);
     for (const operation of this.contentStore().listPendingOperations()) {
-      const key = `content:channel:${operation.channelId}`;
-      await this.serial(key, epoch, async () => {
-        try {
-          if (operation.kind === 'request') await this.sendContentRequest(operation.requestId, epoch);
-          else await this.sendContentResponse(operation.grantId, epoch);
-        } catch (error) {
-          const message = errorMessage(error);
-          errors.push(`${key}: ${message}`);
-          this.rememberError(key, message);
-        }
-      });
+      await this.retryPendingContent(operation, epoch, recovery);
     }
     await polling;
+    while (recovery.readers.size) await Promise.all(recovery.readers);
+    recovery.closed = true;
     this.schedule();
     return {
       publications: this.listPublications(),
       offlineRequests: this.listOfflineRequests(),
       contentRequests: this.contentStore().listRequests(),
       contentGrants: this.contentStore().listGrants(),
-      errors: [...errors, ...publicationReports.flatMap(report => report.errors)],
+      errors: [...errors, ...recovery.errors, ...publicationReports.flatMap(report => report.errors)],
     };
+  }
+
+  private retryPendingContent(operation: ContentPendingOperationSummaryV1, epoch: number, recovery: ContentRecovery): Promise<void> {
+    const id = operation.kind === 'request' ? operation.requestId : operation.grantId;
+    const existing = recovery.attempts.get(id);
+    if (existing) return existing;
+    const key = `content:channel:${operation.channelId}`;
+    const attempt = this.serial(key, epoch, async () => {
+      // Another send, consent change or expiry can invalidate the original snapshot.
+      if (!this.contentStore().listPendingOperations().some(current => current.operationBytes === operation.operationBytes)) return;
+      try {
+        if (operation.kind === 'request') await this.sendContentRequest(operation.requestId, epoch);
+        else await this.sendContentResponse(operation.grantId, epoch);
+      } catch (error) {
+        const message = errorMessage(error);
+        recovery.errors.push(`${key}: ${message}`);
+        this.rememberError(key, message);
+      }
+    });
+    recovery.attempts.set(id, attempt);
+    return attempt;
   }
 
   private async processPublication(publicationId: string, epoch: number, scheduled = false): Promise<ClientHeldPublicationSummary> {
