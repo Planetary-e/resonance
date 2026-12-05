@@ -51,7 +51,7 @@ import {
   searchRelay,
   holdSearch, holdMailboxCheck, listHeldRequests, releaseHeldRequest, cancelHeldRequest, removeHeldRequest, setAutomaticMailboxChecks,
   initiateChannel,
-  runClientHeldOnce,
+  refreshClientHeldMailboxes,
   waitForClientHeldContentPolls,
   requestClientHeldOffline,
   listClientHeldMatches,
@@ -352,7 +352,7 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
   if (url === '/api/matches' && method === 'GET') {
     if (!requireAuth(req, res)) return true;
     await syncMatchMailboxes();
-    await runClientHeldOnce();
+    await refreshClientHeldMailboxes();
     const s = getSession()!;
     const mailboxMatches = listExternalMailboxMatches().map(match => ({
       id: match.matchId,
@@ -469,7 +469,7 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
   if (url === '/api/channels' && method === 'GET') {
     if (!requireAuth(req, res)) return true;
     await syncMatchMailboxes();
-    await runClientHeldOnce();
+    await refreshClientHeldMailboxes();
     const s = getSession()!;
     const pairwiseChannels = s.pairwiseChannelMgr.list().map(channel => ({
       id: channel.channelId ?? channel.localKeys.relationshipId,
@@ -558,7 +558,7 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
   if (url.match(/^\/api\/channels\/[^/]+$/) && method === 'GET') {
     if (!requireAuth(req, res)) return true;
     await syncMatchMailboxes();
-    await runClientHeldOnce();
+    await refreshClientHeldMailboxes();
     const channelId = url.slice('/api/channels/'.length);
     const clientHeld = listClientHeldChannels().find(channel => channel.id === channelId);
     if (clientHeld) { json(res, clientHeld); return true; }

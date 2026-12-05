@@ -144,7 +144,8 @@ export interface Session {
   clientHeldMaintenance: {
     controller: AbortController;
     pending: Set<Promise<void>>;
-    byRun: WeakMap<Promise<ClientHeldRunReport>, Promise<void>>;
+    byRun: WeakMap<Promise<Pick<ClientHeldRunReport, 'errors'>>, Promise<void>>;
+    followup?: Promise<void>;
   };
   clientHeldState: ClientHeldSessionState;
   clientHeldSearchIndexes: Map<string, LeasedIndexV1>;
@@ -1761,7 +1762,7 @@ async function sendDesktopPayloadOnce(s: Session, input: {
   });
   if (existing) {
     if (existing.payload !== input.payload) throw new Error('A different desktop request already uses this match ID');
-    await s.clientHeldRuntime.runOnce();
+    await s.clientHeldRuntime.refreshMailboxes();
     signal?.throwIfAborted();
     await processClientHeldInbox(s);
     return existing.requestId;
@@ -1786,12 +1787,19 @@ async function sendDesktopPayloadOnce(s: Session, input: {
   return result.requestId;
 }
 
-function finishClientHeldRun(s: Session, run: Promise<ClientHeldRunReport>): Promise<void> {
+function finishClientHeldRun(s: Session, run: Promise<Pick<ClientHeldRunReport, 'errors'>>): Promise<void> {
   const { controller, pending, byRun } = s.clientHeldMaintenance;
   const existing = byRun.get(run);
   if (existing) return existing;
   const { signal } = controller;
-  const completion = run.then(async report => {
+  const completion = run.then(report => {
+    // A mailbox read and a full maintenance run can finish concurrently. A
+    // pending channel reply must be sent and recorded by one follow-up at a time.
+    const followup = (s.clientHeldMaintenance.followup ?? Promise.resolve()).then(() => finish(report));
+    s.clientHeldMaintenance.followup = followup.catch(() => {});
+    return followup;
+  });
+  async function finish(report: Pick<ClientHeldRunReport, 'errors'>) {
     signal.throwIfAborted();
     if (session !== s) return;
     await recoverClientHeldDestinations(s, report.errors, signal);
@@ -1807,7 +1815,7 @@ function finishClientHeldRun(s: Session, run: Promise<ClientHeldRunReport>): Pro
       }, signal);
       if (session === s) s.clientHeldState.markReplySent(channel.matchId);
     }
-  });
+  }
   byRun.set(run, completion);
   pending.add(completion);
   void completion.then(() => pending.delete(completion), () => {
@@ -1820,6 +1828,11 @@ function finishClientHeldRun(s: Session, run: Promise<ClientHeldRunReport>): Pro
 export async function runClientHeldOnce(): Promise<void> {
   const s = session!;
   await finishClientHeldRun(s, s.clientHeldRuntime.runOnce());
+}
+
+export async function refreshClientHeldMailboxes(): Promise<void> {
+  const s = session!;
+  await finishClientHeldRun(s, s.clientHeldRuntime.refreshMailboxes());
 }
 
 export async function waitForClientHeldContentPolls(): Promise<void> {

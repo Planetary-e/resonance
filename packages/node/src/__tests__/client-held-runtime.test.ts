@@ -1084,6 +1084,80 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     await Promise.all(reads.flatMap(read => [read.contentPolled, read.completion]));
   });
 
+  it('refreshes mailbox status while a content poll is outstanding and shares one fresh inbox read', async () => {
+    const network = new MemoryClientHeldNetwork(directory('network-mailbox-read'), () => NOW, 1);
+    const pollStarted = testGate<void>(), releasePoll = testGate<void>();
+    const inboxStarted = testGate<void>(), releaseInbox = testGate<void>();
+    let holdInbox = false, inboxReads = 0, polls = 0;
+    const runtime = await start(directory('mailbox-read'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client,
+          async pollContent(request) {
+            polls++;
+            pollStarted.resolve();
+            await releasePoll.promise;
+            return client.pollContent(request);
+          },
+          async fetchOfflineDiscovery(request) {
+            inboxReads++;
+            if (holdInbox) { inboxStarted.resolve(); await releaseInbox.promise; }
+            return client.fetchOfflineDiscovery(request);
+          },
+        };
+      },
+    });
+    const publication = await runtime.publish(publicationInput(network));
+    const local = generateRelationshipKeyMaterial(), peer = generateRelationshipKeyMaterial();
+    await runtime.registerContentChannel({
+      channelId: createPairwiseChannelId(`match_${'M'.repeat(43)}`, local.relationshipId, peer.relationshipId),
+      localPublicationId: publication.publicationId, partnerPublicationId: publication.publicationId,
+      localRelationshipKeys: local, partnerRelationshipId: peer.relationshipId,
+      partnerRelationshipKey: Buffer.from(peer.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(local.channelKeyPair.secretKey, peer.channelKeyPair.publicKey),
+    });
+    try {
+      await runtime.refreshMailboxes();
+      expect(polls).toBe(0);
+      expect(inboxReads).toBe(1);
+      const lookups = network.lookupCalls;
+      const maintenance = runtime.runOnce({ scheduled: true });
+      await pollStarted.promise;
+      holdInbox = true;
+      const first = runtime.refreshMailboxes();
+      await inboxStarted.promise;
+      const second = runtime.refreshMailboxes();
+      releaseInbox.resolve();
+      expect((await first).errors).toEqual([]);
+      expect((await second).errors).toEqual([]);
+      expect(inboxReads).toBe(2);
+      expect(polls).toBe(1);
+      expect(network.lookupCalls).toBe(lookups);
+      releasePoll.resolve();
+      await maintenance;
+    } finally { releaseInbox.resolve(); releasePoll.resolve(); }
+  });
+
+  it('fences a mailbox read when the runtime stops before the reply', async () => {
+    const network = new MemoryClientHeldNetwork(directory('network-mailbox-stop'), () => NOW, 1);
+    const entered = testGate<void>(), resume = testGate<void>();
+    const runtime = await start(directory('mailbox-stop'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async fetchOfflineDiscovery(request) {
+          entered.resolve(); await resume.promise; return client.fetchOfflineDiscovery(request);
+        } };
+      },
+    });
+    await runtime.publish(publicationInput(network));
+    const reading = runtime.refreshMailboxes();
+    await entered.promise;
+    const stopping = runtime.stop();
+    resume.resolve();
+    await expect(reading).rejects.toThrow(/fenced|stop/);
+    await stopping;
+  });
+
   it('honors routine maintenance intervals while still flushing pending content', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-routine-intervals'), () => now);

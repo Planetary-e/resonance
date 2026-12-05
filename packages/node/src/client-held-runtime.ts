@@ -167,6 +167,14 @@ interface ContentRecovery {
   errors: string[];
 }
 
+interface MailboxPass {
+  inbox: 'undecided' | 'fetching' | 'skipped';
+  forceInbox: boolean;
+  manual: boolean;
+  completion: Promise<Pick<ClientHeldRunReport, 'errors'>>;
+  next?: Promise<Pick<ClientHeldRunReport, 'errors'>>;
+}
+
 interface ClientHeldRunFlight {
   recovery: ContentRecovery;
   epoch: number;
@@ -264,6 +272,7 @@ export class ClientHeldRuntime {
   private stopped = false;
   private opened = false;
   private runFlight?: ClientHeldRunFlight;
+  private mailboxPass?: MailboxPass;
   private rebindFlight?: Promise<void>;
   private stopFlight?: Promise<void>;
   private scheduled?: unknown;
@@ -777,39 +786,8 @@ export class ClientHeldRuntime {
         }
       });
     }
-    const requestIds = this.offlineStore().listOutbox().map(entry => entry.requestId).sort();
-    for (const requestId of requestIds) {
-      await this.serial(`offline:${requestId}`, epoch, async () => {
-        try { await this.processOfflineRequest(requestId, epoch); }
-        catch (error) {
-          const message = errorMessage(error);
-          errors.push(`${requestId}: ${message}`);
-          this.rememberError(requestId, message);
-        }
-      });
-    }
-    const now = this.now();
-    const offlineInboxDue = !scheduled || now >= this.nextOfflineInboxMaintenanceAt
-      || (manual && now >= this.nextManualOfflineInboxAt);
-    let offlineInboxFailed = false;
-    if (offlineInboxDue) {
-      for (const publicationId of Array.from(this.publications.keys()).sort()) {
-        await this.serial(`offline:inbox:${publicationId}`, epoch, async () => {
-          try { await this.receiveOffline(publicationId, epoch); }
-          catch (error) {
-            offlineInboxFailed = true;
-            const message = errorMessage(error);
-            errors.push(`${publicationId}: ${message}`);
-            this.rememberError(`inbox:${publicationId}`, message);
-          }
-        });
-      }
-      this.nextOfflineInboxMaintenanceAt = this.now()
-        + (offlineInboxFailed ? DEFAULT_RETRY_DELAY_MS : OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS);
-      this.nextManualOfflineInboxAt = this.now()
-        + (offlineInboxFailed ? DEFAULT_RETRY_DELAY_MS : this.contentPollIntervalMs);
-    }
-    await this.submitPendingOfflineAcks(epoch, errors);
+    const mailbox = await this.startMailboxPass(epoch, !scheduled, manual);
+    errors.push(...mailbox.errors);
     for (const operation of this.contentStore().listPendingOperations()) {
       await this.retryPendingContent(operation, epoch, recovery);
     }
@@ -824,6 +802,80 @@ export class ClientHeldRuntime {
       contentGrants: this.contentStore().listGrants(),
       errors: [...errors, ...recovery.errors, ...publicationReports.flatMap(report => report.errors)],
     };
+  }
+
+  // Match and channel reads need fresh mailbox receipts. Content polls and
+  // publication reconciliation retain their own maintenance schedule.
+  refreshMailboxes(): Promise<Pick<ClientHeldRunReport, 'errors'>> {
+    this.assertUsable();
+    return this.startMailboxPass(this.epoch, true, true);
+  }
+
+  private startMailboxPass(epoch: number, forceInbox: boolean, manual: boolean): Promise<Pick<ClientHeldRunReport, 'errors'>> {
+    this.assertActive(epoch);
+    const current = this.mailboxPass;
+    if (current) {
+      current.forceInbox ||= forceInbox;
+      current.manual ||= manual;
+      // A user read can arrive after a maintenance pass skipped inbox polling.
+      // Share a single follow-up after the current ACK writes have settled.
+      if (current.inbox === 'skipped' && (forceInbox || (manual && this.now() >= this.nextManualOfflineInboxAt))) {
+        return current.next ??= current.completion.then(() => this.startMailboxPass(epoch, true, true));
+      }
+      return current.completion;
+    }
+    const pass: MailboxPass = {
+      inbox: 'undecided', forceInbox, manual,
+      completion: this.track(activeEpoch => this.processMailboxes(activeEpoch, pass)),
+    };
+    this.mailboxPass = pass;
+    const finished = () => { if (this.mailboxPass === pass) this.mailboxPass = undefined; };
+    void pass.completion.then(finished, finished);
+    return pass.completion;
+  }
+
+  private async processMailboxes(epoch: number, pass: MailboxPass): Promise<Pick<ClientHeldRunReport, 'errors'>> {
+    const errors: string[] = [];
+    const requestIds = this.offlineStore().listOutbox().map(entry => entry.requestId).sort();
+    for (const requestId of requestIds) {
+      await this.serial(`offline:${requestId}`, epoch, async () => {
+        try { await this.processOfflineRequest(requestId, epoch); }
+        catch (error) {
+          this.assertActive(epoch);
+          const message = errorMessage(error);
+          errors.push(`${requestId}: ${message}`);
+          this.rememberError(requestId, message);
+        }
+      });
+    }
+    const now = this.now();
+    const offlineInboxDue = pass.forceInbox || now >= this.nextOfflineInboxMaintenanceAt
+      || (pass.manual && now >= this.nextManualOfflineInboxAt);
+    pass.inbox = offlineInboxDue ? 'fetching' : 'skipped';
+    let offlineInboxFailed = false;
+    if (offlineInboxDue) {
+      for (const publicationId of Array.from(this.publications.keys()).sort()) {
+        await this.serial(`offline:inbox:${publicationId}`, epoch, async () => {
+          try { await this.receiveOffline(publicationId, epoch); }
+          catch (error) {
+            this.assertActive(epoch);
+            offlineInboxFailed = true;
+            const message = errorMessage(error);
+            errors.push(`${publicationId}: ${message}`);
+            this.rememberError(`inbox:${publicationId}`, message);
+          }
+        });
+      }
+      this.assertActive(epoch);
+      this.nextOfflineInboxMaintenanceAt = this.now()
+        + (offlineInboxFailed ? DEFAULT_RETRY_DELAY_MS : OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS);
+      this.nextManualOfflineInboxAt = this.now()
+        + (offlineInboxFailed ? DEFAULT_RETRY_DELAY_MS : this.contentPollIntervalMs);
+    }
+    this.assertActive(epoch);
+    await this.submitPendingOfflineAcks(epoch, errors);
+    this.assertActive(epoch);
+    return { errors };
   }
 
   private retryPendingContent(operation: ContentPendingOperationSummaryV1, epoch: number, recovery: ContentRecovery): Promise<void> {
