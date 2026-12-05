@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "qualifiedCoverage": false,
+  "defaultActivation": false,
+  "frozenCommit": "6addb82",
+  "baseline": "a7a11f9",
+  "reviewedHandoffCommit": "0d5cd80",
+  "firstRun": {
+    "passed": false,
+    "durationSeconds": 125.1,
+    "failedCheckpoint": "second content request absent from grantable owner inbox at unchanged 15s assertion",
+    "reachedGrantAction": false,
+    "reachedRestart": false,
+    "contentHandoff": {
+      "activation": "Explicit experimental desktop/client/runtime/relay flags required; default off",
+      "attempts": 2,
+      "declaredOutcomes": {
+        "delivered": 0,
+        "refused": 0,
+        "expired": 0,
+        "busy": 0,
+        "cancelled": 0,
+        "attempted": 0,
+        "unsupported": 0,
+        "unconfirmed": 0,
+        "unrecognized": 0,
+        "error": 2
+      },
+      "independentlyAcknowledged": 0,
+      "interpretation": "Transport-returned status only; socket lifecycle completeness and destination registration remain separate"
+    },
+    "completeness": {
+      "complete": true,
+      "overflow": false,
+      "observedRecords": 1749,
+      "maxRecords": 12000,
+      "observerErrors": 0,
+      "missingLifecycle": 0,
+      "duplicateLifecycles": 0,
+      "occurrenceMismatches": 0
+    },
+    "destinationGateRefusals": 0,
+    "contentTimelineRelativeToFirstOwnerP1ReceiptMs": [
+      {
+        "role": "desktop-owner",
+        "sequence": 8,
+        "incarnation": 1,
+        "label": "content-poll",
+        "logicalScopeGroup": 6,
+        "destinationGroup": 1,
+        "parentTaskSequence": 24,
+        "outcome": "other",
+        "startedAtMs": -61310.571,
+        "finishedAtMs": -51307.737
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 11,
+        "incarnation": 1,
+        "label": "content-poll",
+        "logicalScopeGroup": 6,
+        "destinationGroup": 1,
+        "parentTaskSequence": 32,
+        "outcome": "other",
+        "startedAtMs": -49475.968,
+        "finishedAtMs": -39473.532
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 13,
+        "incarnation": 1,
+        "label": "content-poll",
+        "logicalScopeGroup": 6,
+        "destinationGroup": 1,
+        "parentTaskSequence": 40,
+        "outcome": "other",
+        "startedAtMs": -37115.149,
+        "finishedAtMs": -27111.975
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 15,
+        "incarnation": 1,
+        "label": "content-poll",
+        "logicalScopeGroup": 6,
+        "destinationGroup": 1,
+        "parentTaskSequence": 48,
+        "outcome": "other",
+        "startedAtMs": -22901.971,
+        "finishedAtMs": -12897.154
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 17,
+        "incarnation": 1,
+        "label": "content-poll",
+        "logicalScopeGroup": 6,
+        "destinationGroup": 1,
+        "parentTaskSequence": 56,
+        "outcome": "ok",
+        "startedAtMs": -7888.718,
+        "finishedAtMs": 0.0
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 12,
+        "incarnation": 1,
+        "label": "content-request",
+        "logicalScopeGroup": 9,
+        "destinationGroup": 1,
+        "outcome": "ok",
+        "startedAtMs": -480.186,
+        "finishedAtMs": 405.634
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 19,
+        "incarnation": 1,
+        "label": "content-handoff",
+        "logicalScopeGroup": 9,
+        "destinationGroup": 1,
+        "parentTaskSequence": 56,
+        "outcome": "other",
+        "startedAtMs": 8.727,
+        "finishedAtMs": 10012.257
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 16,
+        "incarnation": 1,
+        "label": "content-request",
+        "logicalScopeGroup": 11,
+        "destinationGroup": 1,
+        "outcome": "other",
+        "startedAtMs": 10070.79,
+        "finishedAtMs": 10463.866
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 13,
+        "incarnation": 1,
+        "label": "content-poll",
+        "logicalScopeGroup": 10,
+        "destinationGroup": 1,
+        "parentTaskSequence": 36,
+        "outcome": "other",
+        "startedAtMs": 5417.636,
+        "finishedAtMs": 15423.304
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 20,
+        "incarnation": 1,
+        "label": "content-poll",
+        "logicalScopeGroup": 6,
+        "destinationGroup": 1,
+        "parentTaskSequence": 64,
+        "outcome": "ok",
+        "startedAtMs": 10048.392,
+        "finishedAtMs": 17444.38
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 19,
+        "incarnation": 1,
+        "label": "content-request",
+        "logicalScopeGroup": 11,
+        "destinationGroup": 1,
+        "parentTaskSequence": 52,
+        "outcome": "ok",
+        "startedAtMs": 17119.588,
+        "finishedAtMs": 17874.181
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 17,
+        "incarnation": 1,
+        "label": "content-poll",
+        "logicalScopeGroup": 10,
+        "destinationGroup": 1,
+        "parentTaskSequence": 45,
+        "outcome": "other",
+        "startedAtMs": 16646.427,
+        "finishedAtMs": 25068.69
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 23,
+        "incarnation": 1,
+        "label": "content-handoff",
+        "logicalScopeGroup": 9,
+        "destinationGroup": 1,
+        "parentTaskSequence": 64,
+        "outcome": "other",
+        "startedAtMs": 17452.433,
+        "finishedAtMs": 25086.982
+      }
+    ],
+    "limits": [
+      "Runtime method outcome is not destination successor registration.",
+      "A successful M1 sender outcome corroborates independent M1 completion; thrown handoff returns no independentlyAcknowledged field.",
+      "Poll dispatch timing alone is not registration proof.",
+      "Complete observed evaluator ledger does not qualify whole workload or physical byte coverage."
+    ]
+  },
+  "command": "RESONANCE_TEST_CONTENT_HANDOFF=1 RESONANCE_TEST_PRIVATE_ATTRIBUTION_OUTPUT=/private/tmp/dec026-content-handoff-desktop-first.json RESONANCE_TEST_FORECAST_TRACE=1 NODE_EXTRA_CA_CERTS=packages/relay/src/__tests__/fixtures/tls/test-ca.crt node node_modules/vitest/vitest.mjs run --maxWorkers=1 packages/app/src/server/__tests__/client-held-lifecycle.integration.test.ts -t 'runs the configured client-held desktop vertical'"
+}
