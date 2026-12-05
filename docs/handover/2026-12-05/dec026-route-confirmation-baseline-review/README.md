@@ -69,3 +69,11 @@ python3 scripts/dec026-route-confirmation-review.py > /tmp/<fresh-conditional>.j
 ```
 
 All 16 host WSS controls pass (7.27 seconds), root build passes, both offline modes pass 74 controls with equal byte counts, and deterministic conditional arithmetic assertions pass. Retained JSON contains sanitized counters, causal ordering, exact source/framer hashes and labeled hypothetical probabilities. No raw logs, credentials, identities, keys, nonces, grants or actual transcripts are committed.
+
+## Marginal transport cost over the measured two-hop path
+
+The public two-hop WSS control captured 48 IPv4 workload DATA segments and 36 IPv6 workload DATA segments. Their IP plus TCP headers were 52 and 72 bytes respectively. Its 24 IPv4 and 17 IPv6 plain ACKs used the same respective widths. The archived packet capture excludes artificial proxy back legs from these counts.
+
+If each of the six offline confirmation frames occupies one unpadded TLS 1.3 record and one new TCP segment, four cross the IPv4 leg and two cross the IPv6 leg. With a 16-byte AEAD tag, the resulting extra cost above the 2,135-byte representation is 484 bytes per RPC if ACKs are already carried by other traffic. One extra plain ACK per proof segment raises that to 836 bytes. Either case assumes existing application records and segments absorb the grant carriers and header growth. These are explicit packetization scenarios. Future protocol traffic has yet to establish its actual framing, retransmission, ACK or recovery costs.
+
+At 16,244 RPCs, the latter scenario adds 13,579,984 bytes. The 16-epoch model then has 15,743,680 bytes for remaining work and the 44-epoch model has 6,525,520 bytes. Those amounts fit at most 458 and 190 of the 34,337-byte recovery splices before any additional recovery transport or other unpriced work. The 100-epoch scenario exceeds the budget even without a recovery. [Input hashes, header counts and scenarios](packet-cost.json)
