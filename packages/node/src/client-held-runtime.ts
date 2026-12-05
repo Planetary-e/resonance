@@ -167,6 +167,11 @@ interface ContentRecovery {
   errors: string[];
 }
 
+interface RecipientPollRearm {
+  mode: 'before-ack' | 'after-ack';
+  remaining: number;
+}
+
 interface ClientHeldRunFlight {
   recovery: ContentRecovery;
   epoch: number;
@@ -186,6 +191,8 @@ export interface ClientHeldRuntimeOptions {
   contentPollMs?: number;
   contentPollIntervalMs?: number;
   contentPollLimit?: number;
+  /** Bounded design control only: one successor after a new durable receipt, within the existing per-run poll limit. */
+  experimentalRecipientPollRearm?: 'before-ack' | 'after-ack';
   scheduler?: ClientHeldScheduler;
 }
 
@@ -756,8 +763,11 @@ export class ClientHeldRuntime {
     const start = channels.length === 0 ? 0 : this.channelCursor % channels.length;
     const selected = channels.slice(start, start + this.contentPollLimit);
     if (contentPollDue) this.channelCursor = channels.length === 0 ? 0 : (start + selected.length) % channels.length;
+    const rearm: RecipientPollRearm | undefined = this.options.experimentalRecipientPollRearm
+      ? { mode: this.options.experimentalRecipientPollRearm, remaining: this.contentPollLimit - selected.length }
+      : undefined;
     const polling = Promise.all(selected.map(async channel => {
-      try { await this.pollContentChannel(channel.channelId, epoch); }
+      try { await this.pollContentChannel(channel.channelId, epoch, rearm); }
       catch (error) {
         const message = errorMessage(error);
         errors.push(`${channel.channelId}: ${message}`);
@@ -1243,7 +1253,8 @@ export class ClientHeldRuntime {
     }
   }
 
-  private async pollContentChannel(channelId: string, epoch: number): Promise<void> {
+  private async pollContentChannel(channelId: string, epoch: number, rearm?: RecipientPollRearm): Promise<void> {
+    this.assertContentConsent(channelId);
     const context = this.channelContext(channelId);
     const now = this.now();
     const request = createContentPollRequestV1({
@@ -1254,6 +1265,7 @@ export class ClientHeldRuntime {
     const destination = this.contentDestination(channelId);
     const operationBytes = await this.request(destination, epoch, client => client.pollContent(request), `content-poll:${channelId}`);
     this.assertActive(epoch);
+    this.assertContentConsent(channelId);
     const operation = parseContentChannelOperationV2(operationBytes);
     let receipt;
     try {
@@ -1267,10 +1279,38 @@ export class ClientHeldRuntime {
       createdAt: this.now(),
       expiresAt: Math.min(operation.expiresAt, this.now() + PRIVATE_OPERATION_DEADLINE_MS),
     }, context.localRelationshipKeys);
-    const result = await this.request(destination, epoch, client => client.acknowledgeContentOperation(ack), `content-ack:${ack.ackId}`);
-    this.assertActive(epoch);
-    if (result.status !== 'ok' || result.ref !== ack.ackId) throw new Error(result.message ?? 'Content delivery ACK rejected');
-    void receipt;
+    let successor: Promise<{ failed: boolean; error?: unknown }> | undefined;
+    const arm = () => {
+      if (!rearm || rearm.remaining <= 0 || receipt.status === 'duplicate'
+        || this.now() < this.discoveryCooldownUntil) return;
+      this.assertActive(epoch);
+      this.assertContentConsent(channelId);
+      rearm.remaining--;
+      // This is transport invocation, not proof of remote registration. The
+      // successor has no rearm budget; its timeout/duplicate cannot grow a loop.
+      successor = this.pollContentChannel(channelId, epoch).then(
+        () => ({ failed: false }), error => ({ failed: true, error }),
+      );
+      // The enclosing run can itself be fenced by unrelated maintenance before
+      // it reaches its poll join. Lifecycle cleanup still owns this successor.
+      this.tasks.add(successor);
+      const joined = successor;
+      void joined.then(() => this.tasks.delete(joined));
+    };
+    if (rearm?.mode === 'before-ack') arm();
+    let ackFailed = false;
+    let ackError: unknown;
+    try {
+      const result = await this.request(destination, epoch, client => client.acknowledgeContentOperation(ack), `content-ack:${ack.ackId}`);
+      this.assertActive(epoch);
+      if (result.status !== 'ok' || result.ref !== ack.ackId) throw new Error(result.message ?? 'Content delivery ACK rejected');
+    } catch (error) { ackFailed = true; ackError = error; }
+    if (!ackFailed && rearm?.mode === 'after-ack') arm();
+    // Join every started successor before the owning run can finish or release
+    // its stores. An ACK failure remains the primary error.
+    const completed = successor ? await successor : undefined;
+    if (ackFailed) throw ackError;
+    if (completed?.failed) throw completed.error;
   }
 
   private contentDestinationForRequest(requestId: string): ClientHeldRelayDestination {

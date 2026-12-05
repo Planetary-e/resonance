@@ -1552,3 +1552,270 @@ describe('operation-local diagnostic retry classes', () => {
     expect(events.map(event => event.trafficClass)).toEqual(['cold', 'retry', 'cold', 'cold', 'background', 'cold']);
   });
 });
+
+async function recipientRearmFixture(options: Partial<ClientHeldRuntimeOptions> = {}) {
+  let now = NOW;
+  const network = new MemoryClientHeldNetwork(directory('network-recipient-rearm'), () => now, 1);
+  const events: string[] = [];
+  const hooks: {
+    poll?: (number: number, read: () => Promise<string>) => Promise<string>;
+    ack?: (number: number, commit: () => Promise<import('@resonance/core').AckPayload>) => Promise<import('@resonance/core').AckPayload>;
+  } = {};
+  let polls = 0, acks = 0;
+  const owner = await start(directory('recipient-rearm-owner'), generateIdentity(), network, {
+    ...options,
+    transportFactory(destination, provider) {
+      const client = network.transportFactory(destination, provider);
+      return { ...client,
+        async pollContent(request) {
+          const number = ++polls; events.push(`poll:${number}`);
+          const read = () => client.pollContent(request);
+          return hooks.poll ? hooks.poll(number, read) : read();
+        },
+        async acknowledgeContentOperation(request) {
+          const number = ++acks; events.push(`ack:${number}`);
+          const commit = () => client.acknowledgeContentOperation(request);
+          return hooks.ack ? hooks.ack(number, commit) : commit();
+        },
+      };
+    },
+  });
+  const requester = await start(directory('recipient-rearm-requester'), generateIdentity(), network);
+  const ownerPublication = await owner.publish(publicationInput(network));
+  const requesterPublication = await requester.publish({ ...publicationInput(network), itemType: 'offer' });
+  const ownerRelationship = generateRelationshipKeyMaterial(), requesterRelationship = generateRelationshipKeyMaterial();
+  const channelId = createPairwiseChannelId(`match_${'R'.repeat(43)}`, ownerRelationship.relationshipId, requesterRelationship.relationshipId);
+  await owner.registerContentChannel({ channelId, localPublicationId: ownerPublication.publicationId,
+    partnerPublicationId: requesterPublication.publicationId, localRelationshipKeys: ownerRelationship,
+    partnerRelationshipId: requesterRelationship.relationshipId,
+    partnerRelationshipKey: Buffer.from(requesterRelationship.signingKeyPair.publicKey).toString('base64'),
+    sharedKey: deriveSharedSecret(ownerRelationship.channelKeyPair.secretKey, requesterRelationship.channelKeyPair.publicKey) });
+  await requester.registerContentChannel({ channelId, localPublicationId: requesterPublication.publicationId,
+    partnerPublicationId: ownerPublication.publicationId, localRelationshipKeys: requesterRelationship,
+    partnerRelationshipId: ownerRelationship.relationshipId,
+    partnerRelationshipKey: Buffer.from(ownerRelationship.signingKeyPair.publicKey).toString('base64'),
+    sharedKey: deriveSharedSecret(requesterRelationship.channelKeyPair.secretKey, ownerRelationship.channelKeyPair.publicKey) });
+  const send = () => {
+    const createdAt = now++;
+    return requester.requestContent({ channelId, index: currentIndex(network, ownerPublication.publicationId), createdAt, expiresAt: createdAt + 60_000 });
+  };
+  return { owner, requester, network, channelId, events, hooks, send, counts: () => ({ polls, acks }) };
+}
+
+describe('ClientHeldRuntime recipient poll handoff control', () => {
+  it('baseline acknowledges durable P1 without dispatching a successor in the same run', async () => {
+    const fixture = await recipientRearmFixture();
+    const first = await fixture.send();
+    fixture.hooks.ack = async (_number, commit) => {
+      expect(fixture.owner.listContentRequests().find(request => request.requestId === first)?.state).toBe('held');
+      const result = await commit();
+      fixture.events.push('sender-released');
+      return result;
+    };
+    await fixture.owner.runOnce();
+    expect(fixture.events).toEqual(['poll:1', 'ack:1', 'sender-released']);
+    expect(fixture.counts()).toEqual({ polls: 1, acks: 1 });
+  });
+});
+
+describe('ClientHeldRuntime bounded recipient rearm candidates', () => {
+  it('dispatches one successor after durable P1 and before its ACK releases the sender, then joins it', async () => {
+    const fixture = await recipientRearmFixture({ experimentalRecipientPollRearm: 'before-ack' });
+    const first = await fixture.send();
+    const ackEntered = testGate<void>(), ackRelease = testGate<void>(), successorRelease = testGate<void>();
+    fixture.hooks.poll = async (number, read) => {
+      if (number === 2) {
+        expect(fixture.owner.listContentRequests().find(request => request.requestId === first)?.state).toBe('held');
+        await successorRelease.promise;
+      }
+      return read();
+    };
+    fixture.hooks.ack = async (number, commit) => {
+      if (number === 1) { ackEntered.resolve(); await ackRelease.promise; }
+      const result = await commit(); fixture.events.push('sender-released'); return result;
+    };
+    let completed = false;
+    const running = fixture.owner.runOnce().then(report => { completed = true; return report; });
+    try {
+      await ackEntered.promise;
+      expect(fixture.events).toEqual(['poll:1', 'poll:2', 'ack:1']);
+      expect(fixture.counts()).toEqual({ polls: 2, acks: 1 });
+      ackRelease.resolve();
+      await vi.waitFor(() => expect(fixture.events).toContain('sender-released'));
+      expect(completed).toBe(false);
+    } finally { ackRelease.resolve(); successorRelease.resolve(); await running; }
+    expect(fixture.counts()).toEqual({ polls: 2, acks: 1 });
+  });
+
+  it('pre-ACK dispatch can consume the successor with retained duplicate P1 instead of creating readiness', async () => {
+    const fixture = await recipientRearmFixture({ experimentalRecipientPollRearm: 'before-ack' });
+    const first = await fixture.send();
+    // The memory transport, like the real relay, retains P1 until its ACK.
+    await fixture.owner.runOnce();
+    expect(fixture.events.slice(0, 3)).toEqual(['poll:1', 'poll:2', 'ack:1']);
+    expect(fixture.counts()).toEqual({ polls: 2, acks: 2 });
+    expect(fixture.owner.listContentRequests().filter(request => request.requestId === first)).toHaveLength(1);
+  });
+
+  it('post-ACK dispatch avoids replay but occurs after the sender can be released', async () => {
+    const fixture = await recipientRearmFixture({ experimentalRecipientPollRearm: 'after-ack' });
+    await fixture.send();
+    fixture.hooks.ack = async (_number, commit) => {
+      const result = await commit(); fixture.events.push('sender-released'); return result;
+    };
+    await fixture.owner.runOnce();
+    expect(fixture.events).toEqual(['poll:1', 'ack:1', 'sender-released', 'poll:2']);
+    expect(fixture.counts()).toEqual({ polls: 2, acks: 1 });
+  });
+
+  it.each(['before-ack', 'after-ack'] as const)('does not rearm on an empty/expired P1 (%s)', async mode => {
+    const fixture = await recipientRearmFixture({ experimentalRecipientPollRearm: mode });
+    await fixture.owner.runOnce();
+    expect(fixture.counts()).toEqual({ polls: 1, acks: 0 });
+  });
+
+  it.each(['before-ack', 'after-ack'] as const)('retains the configured total poll limit (%s)', async mode => {
+    const fixture = await recipientRearmFixture({ experimentalRecipientPollRearm: mode, contentPollLimit: 1 });
+    await fixture.send();
+    await fixture.owner.runOnce();
+    expect(fixture.counts()).toEqual({ polls: 1, acks: 1 });
+  });
+
+  it.each(['before-ack', 'after-ack'] as const)('does not rearm or ACK an uncommitted P1 (%s)', async mode => {
+    const fixture = await recipientRearmFixture({ experimentalRecipientPollRearm: mode });
+    await fixture.send();
+    const store = (fixture.owner as any).contentStore();
+    vi.spyOn(store, 'receiveRequest').mockImplementation(() => { throw new Error('injected durable receipt failure'); });
+    const report = await fixture.owner.runOnce();
+    expect(report.errors.some(error => error.includes('injected durable receipt failure'))).toBe(true);
+    expect(fixture.counts()).toEqual({ polls: 1, acks: 0 });
+  });
+
+  it.each(['before-ack', 'after-ack'] as const)('preserves discovery cooldown after receipt (%s)', async mode => {
+    const fixture = await recipientRearmFixture({ experimentalRecipientPollRearm: mode });
+    await fixture.send();
+    fixture.hooks.poll = async (_number, read) => {
+      const bytes = await read();
+      (fixture.owner as any).discoveryCooldownUntil = NOW + 5_000;
+      return bytes;
+    };
+    const report = await fixture.owner.runOnce();
+    expect(report.errors.some(error => error.includes('discovery capacity cooldown'))).toBe(true);
+    expect(fixture.counts()).toEqual({ polls: 1, acks: 0 });
+  });
+
+  it.each(['before-ack', 'after-ack'] as const)('refuses late P1 after consent revocation (%s)', async mode => {
+    const fixture = await recipientRearmFixture({ experimentalRecipientPollRearm: mode });
+    await fixture.send();
+    const entered = testGate<void>(), release = testGate<void>();
+    fixture.hooks.poll = async (_number, read) => {
+      const bytes = await read(); entered.resolve(); await release.promise; return bytes;
+    };
+    const running = fixture.owner.runOnce();
+    try { await entered.promise; await fixture.owner.setContentConsent(fixture.channelId, false); }
+    finally { release.resolve(); await running; }
+    expect(fixture.owner.listContentRequests()).toEqual([]);
+    expect(fixture.counts()).toEqual({ polls: 1, acks: 0 });
+  });
+
+  it.each(['stop', 'rebind'] as const)('fences a late P1 before commit or successor during %s', async action => {
+    const fixture = await recipientRearmFixture({ experimentalRecipientPollRearm: 'before-ack' });
+    await fixture.send();
+    const entered = testGate<void>(), release = testGate<void>();
+    const receive = vi.spyOn((fixture.owner as any).contentStore(), 'receiveRequest');
+    fixture.hooks.poll = async (_number, read) => {
+      const bytes = await read(); entered.resolve(); await release.promise; return bytes;
+    };
+    const running = fixture.owner.runOnce().catch(error => { expect(String(error)).toContain('fenced'); });
+    await entered.promise;
+    const fencing = action === 'stop' ? fixture.owner.stop() : fixture.owner.rebind(fixture.network.destinations);
+    release.resolve();
+    await Promise.all([fencing, running]);
+    expect(receive).not.toHaveBeenCalled();
+    expect(fixture.counts()).toEqual({ polls: 1, acks: 0 });
+  });
+
+  it('refuses a late successor after consent is revoked, without a third poll or ACK', async () => {
+    const fixture = await recipientRearmFixture({ experimentalRecipientPollRearm: 'before-ack' });
+    const first = await fixture.send();
+    const entered = testGate<void>(), release = testGate<void>();
+    fixture.hooks.poll = async (number, read) => {
+      if (number === 2) { entered.resolve(); await release.promise; }
+      return read();
+    };
+    const running = fixture.owner.runOnce();
+    try {
+      await entered.promise;
+      await vi.waitFor(() => expect(fixture.network.contentAcks).toHaveLength(1));
+      await fixture.send();
+      await fixture.owner.setContentConsent(fixture.channelId, false);
+    } finally { release.resolve(); await running; }
+    expect(fixture.owner.listContentRequests().map(request => request.requestId)).toEqual([first]);
+    expect(fixture.counts()).toEqual({ polls: 2, acks: 1 });
+  });
+});
+
+describe('ClientHeldRuntime recipient successor cleanup', () => {
+  it('joins a pending successor after primary ACK failure and preserves that primary error', async () => {
+    const fixture = await recipientRearmFixture({ experimentalRecipientPollRearm: 'before-ack' });
+    await fixture.send();
+    const successorEntered = testGate<void>(), successorRelease = testGate<void>(), ackEntered = testGate<void>();
+    fixture.hooks.poll = async (number, read) => {
+      if (number === 2) { successorEntered.resolve(); await successorRelease.promise; }
+      return read();
+    };
+    fixture.hooks.ack = async number => {
+      ackEntered.resolve(); throw new Error(number === 1 ? 'primary ACK failed' : 'successor ACK failed');
+    };
+    let completed = false;
+    const running = fixture.owner.runOnce().then(report => { completed = true; return report; });
+    await Promise.all([successorEntered.promise, ackEntered.promise]);
+    await new Promise(resolve => setImmediate(resolve));
+    expect(completed).toBe(false);
+    expect((fixture.owner as any).tasks.size).toBeGreaterThanOrEqual(2);
+    successorRelease.resolve();
+    const report = await running;
+    expect(report.errors.some(error => error.includes('primary ACK failed'))).toBe(true);
+    expect(report.errors.some(error => error.includes('successor ACK failed'))).toBe(false);
+    expect(fixture.counts()).toEqual({ polls: 2, acks: 2 });
+  });
+
+  it('waits for a started successor during stop and fences its late valid callback', async () => {
+    const fixture = await recipientRearmFixture({ experimentalRecipientPollRearm: 'before-ack' });
+    await fixture.send();
+    const successorEntered = testGate<void>(), allowRead = testGate<void>(), captured = testGate<void>(), release = testGate<void>();
+    const receive = vi.spyOn((fixture.owner as any).contentStore(), 'receiveRequest');
+    fixture.hooks.poll = async (number, read) => {
+      if (number !== 2) return read();
+      successorEntered.resolve(); await allowRead.promise;
+      const bytes = await read(); captured.resolve(); await release.promise; return bytes;
+    };
+    const running = fixture.owner.runOnce().catch(error => { expect(String(error)).toMatch(/fenced|not open/); });
+    await successorEntered.promise;
+    await vi.waitFor(() => expect(fixture.network.contentAcks).toHaveLength(1));
+    await fixture.send();
+    allowRead.resolve(); await captured.promise;
+    let stopped = false;
+    const stopping = fixture.owner.stop().then(() => { stopped = true; });
+    await new Promise(resolve => setImmediate(resolve));
+    expect(stopped).toBe(false);
+    release.resolve(); await Promise.all([stopping, running]);
+    expect(receive).toHaveBeenCalledTimes(1);
+    expect(fixture.counts()).toEqual({ polls: 2, acks: 1 });
+    expect((fixture.owner as any).tasks.size).toBe(0);
+  });
+});
+
+
+it('checks current consent again before a post-ACK successor dispatch', async () => {
+  const fixture = await recipientRearmFixture({ experimentalRecipientPollRearm: 'after-ack' });
+  await fixture.send();
+  const committed = testGate<void>(), release = testGate<void>();
+  fixture.hooks.ack = async (_number, commit) => {
+    const result = await commit(); committed.resolve(); await release.promise; return result;
+  };
+  const running = fixture.owner.runOnce();
+  try { await committed.promise; await fixture.owner.setContentConsent(fixture.channelId, false); }
+  finally { release.resolve(); await running; }
+  expect(fixture.counts()).toEqual({ polls: 1, acks: 1 });
+});
