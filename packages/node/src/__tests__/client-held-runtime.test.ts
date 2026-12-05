@@ -339,6 +339,72 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect((await runtime.runOnce()).publications[0].state).toBe('ready');
   });
 
+  it('joins a pending sparse publication before a fired timer scans its mailbox', async () => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-sparse-timer'), () => now, 5);
+    const scheduler = new ManualScheduler();
+    let fetches = 0;
+    const runtime = await start(directory('sparse-timer'), generateIdentity(), network, {
+      autoSchedule: true, scheduler, random: () => 0,
+      transportFactory: (destination, provider) => {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async fetchOfflineDiscovery(request) {
+          fetches++;
+          return client.fetchOfflineDiscovery(request);
+        } };
+      },
+    });
+    const pending = await runtime.publish({ ...publicationInput(network), selectedRelays: [] });
+    expect(scheduler.delays.at(-1)).toBe(1_000);
+    await runtime.bindInitialPublication(pending.publicationId, network.destinations);
+    const gate = network.gateNextSubmit();
+    const foreground = runtime.resumePublication(pending.publicationId);
+    await gate.entered;
+    now += 1_000;
+    scheduler.fire();
+    const timer = runtime.runOnce({ scheduled: true }); // joins the real timer's single flight
+    await new Promise(resolve => setImmediate(resolve));
+    expect(fetches).toBe(0);
+    expect(network.lookupCalls).toBe(5);
+    expect(network.submitCalls).toBe(5);
+    gate.release();
+    expect((await foreground).state).toBe('ready');
+    await timer;
+    expect(network.lookupCalls).toBe(10); // initial lookup + actual readback, no duplicate timer lookup
+    expect(network.submitCalls).toBe(5);
+    expect(fetches).toBe(5); // ordinary independent maintenance remains chargeable
+  });
+
+  it('retains independently started mailbox work while a new publication is pending', async () => {
+    const network = new MemoryClientHeldNetwork(directory('network-existing-mailbox'), () => NOW, 5);
+    let entered!: () => void;
+    let release!: () => void;
+    const observed = new Promise<void>(resolve => { entered = resolve; });
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    let fetches = 0;
+    const runtime = await start(directory('existing-mailbox'), generateIdentity(), network, {
+      transportFactory: (destination, provider) => {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async fetchOfflineDiscovery(request) {
+          fetches++; entered(); await gate;
+          return client.fetchOfflineDiscovery(request);
+        } };
+      },
+    });
+    await runtime.publish(publicationInput(network));
+    const maintenance = runtime.refreshMailboxes();
+    await observed;
+    const submit = network.gateNextSubmit();
+    const foreground = runtime.publish({ ...publicationInput(network), derivationId: 'independent-second' });
+    await submit.entered;
+    expect(fetches).toBe(5);
+    release();
+    await maintenance;
+    submit.release();
+    expect((await foreground).state).toBe('ready');
+    expect(network.submitCalls).toBe(10);
+  });
+
   it('keeps runOnce single-flight', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-flight'), () => now);

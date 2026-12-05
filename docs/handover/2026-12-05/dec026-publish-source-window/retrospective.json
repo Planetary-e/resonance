@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "sourceSha256": "32e64a2ac78e643bb211defefc6f6f1ea7f722b6baf7609e18f240ada1927d6f",
+  "sequence": 3,
+  "originalOutcome": "uncertain",
+  "apiDurationMs": 1574.77,
+  "sourceWindows": [
+    {
+      "relaySlot": 0,
+      "acceptedActiveBefore": 16,
+      "acceptedDuring": 9,
+      "refusedDuring": 0,
+      "firstRefusalAfterStartMs": null
+    },
+    {
+      "relaySlot": 1,
+      "acceptedActiveBefore": 14,
+      "acceptedDuring": 8,
+      "refusedDuring": 0,
+      "firstRefusalAfterStartMs": null
+    },
+    {
+      "relaySlot": 2,
+      "acceptedActiveBefore": 14,
+      "acceptedDuring": 10,
+      "refusedDuring": 0,
+      "firstRefusalAfterStartMs": null
+    },
+    {
+      "relaySlot": 3,
+      "acceptedActiveBefore": 14,
+      "acceptedDuring": 10,
+      "refusedDuring": 0,
+      "firstRefusalAfterStartMs": null
+    },
+    {
+      "relaySlot": 4,
+      "acceptedActiveBefore": 14,
+      "acceptedDuring": 9,
+      "refusedDuring": 0,
+      "firstRefusalAfterStartMs": null
+    },
+    {
+      "relaySlot": 5,
+      "acceptedActiveBefore": 27,
+      "acceptedDuring": 33,
+      "refusedDuring": 2,
+      "firstRefusalAfterStartMs": 1553.386
+    },
+    {
+      "relaySlot": 6,
+      "acceptedActiveBefore": 36,
+      "acceptedDuring": 24,
+      "refusedDuring": 7,
+      "firstRefusalAfterStartMs": 1016.386
+    },
+    {
+      "relaySlot": 7,
+      "acceptedActiveBefore": 45,
+      "acceptedDuring": 15,
+      "refusedDuring": 7,
+      "firstRefusalAfterStartMs": 1381.386
+    }
+  ],
+  "destinationApplicationRequestKinds": {
+    "search": 10,
+    "publish": 5,
+    "mailbox": 8
+  },
+  "interpretation": "Temporal overlap only. Inner search includes lease lookups. No allocation of discovery charges to an owner/API, and no retrospective promotion."
+}

@@ -14,7 +14,7 @@ export class IntegratedDiscoveryScheduler {
     knownAttempts: KnownAttempts,
     signal?: AbortSignal,
     diagnostics = false,
-    recheckObservedExpiry = false,
+    private readonly boundedSix = false,
   ) {
     if (!Number.isSafeInteger(entries) || entries < 1 || !Number.isSafeInteger(relays) || relays < entries) {
       throw new Error('Invalid integrated relay count');
@@ -26,13 +26,17 @@ export class IntegratedDiscoveryScheduler {
       releaseReservationsOnComplete: true,
       signal,
       diagnostics,
-      recheckObservedExpiry,
+      recheckObservedExpiry: boundedSix,
     });
   }
 
   schedule(kind: 'publish' | 'search' | 'mailbox' | 'content') {
     const operationCost = kind === 'publish' ? 45 : kind === 'search' ? 15 : 105;
-    const weight = Math.ceil(operationCost / this.entries);
+    // The named six-offer diagnostic reserves the cold maximum against every
+    // possible source. Independent fresh entry draws cannot justify dividing a
+    // single publication's demand by the entry count. Campaign pacing stays unchanged.
+    const weight = kind === 'publish' && this.boundedSix
+      ? operationCost : Math.ceil(operationCost / this.entries);
     return this.scheduler.schedule(this.buckets(), weight);
   }
 
