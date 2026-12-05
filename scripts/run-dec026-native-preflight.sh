@@ -36,7 +36,8 @@ echo "Native preflight output: $control_dir"
 echo "Native image build log: $build_log"
 docker build --network none --pull=false --build-arg "BASE_IMAGE=$base_image" --build-arg "BUNDLED_NATIVE=$bundled_native" -f packages/eval/native/Dockerfile -t "$image" "$build_dir" > "$build_log" 2>&1
 container="dec026-native-${candidate:0:12}-$$"
-trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+container_id=''
+trap 'if [[ -n "$container_id" ]]; then docker rm -f "$container_id" >/dev/null 2>&1 || true; fi' EXIT
 args=(--pull=never --name "$container" --network none --cap-drop ALL --read-only --tmpfs /tmp:rw,exec,size=1g)
 if [[ "$mode" == --execute ]]; then
   args+=(--cap-add NET_RAW --cap-add NET_ADMIN --cap-add SETUID --cap-add SETGID)
@@ -46,9 +47,6 @@ args+=(--mount "type=bind,src=$control_dir,dst=/receipt")
 command=(python3 packages/eval/scripts/run_native_preflight.py --output /receipt)
 if [[ "$mode" == --execute ]]; then command+=(--execute); fi
 if (( ${#design_flags[@]} )); then command+=("${design_flags[@]}"); fi
-docker create "${args[@]}" "$image" "${command[@]}" >/dev/null
-docker start "$container" >/dev/null
-exit_code=$(docker wait "$container")
-docker logs "$container"
+container_id=$(docker create "${args[@]}" "$image" "${command[@]}")
+python3 scripts/dec026-docker-start-once.py "$container_id"
 echo "Native preflight output: $control_dir"
-exit "$exit_code"

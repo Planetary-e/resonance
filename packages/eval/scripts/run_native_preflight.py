@@ -5,6 +5,7 @@ from native_edge_capture import TcpdumpCapture,read_tcp_capture,require_isolated
 from native_tree_memory import TreeMemory
 from preupgrade_capture_bounds import CaptureOwnershipBounds
 from native_namespace_census import capture_namespace_census, closed_preflight_roots
+from native_prerequisite_children import claim_execution, run_prerequisite
 from native_edge_reconciliation import reconcile_connection,late_closed_read
 from native_edge_repaired_audit import NativeBracketLifetimes,late_closed_read as native_shutdown_proof
 
@@ -120,15 +121,17 @@ def main():
     if options.execute and output.exists():
         assert output.is_dir() and not any(output.iterdir()),'--execute requires a fresh empty output directory'
     output.mkdir(parents=True,exist_ok=True)
+    if options.execute: claim_execution(output)
     assert platform.system()=='Linux','Native counters currently require Linux'
     for command in ('node','cc','python3','tcpdump','ip','ethtool','git'):assert shutil.which(command),command
     assert Path('/usr/local/include/node/node_api.h').is_file()
-    subprocess.run(['node','--import','tsx','--input-type=module','-e',"await import('@resonance/core'); console.log('core-dependencies-ready')"],cwd=ROOT,check=True,stdout=subprocess.DEVNULL)
+    prerequisite_children = run_prerequisite(['node','--import','tsx','--input-type=module','-e',"await import('@resonance/core'); console.log('core-dependencies-ready')"],cwd=ROOT)
+    (output/'prerequisite-children.json').write_text(json.dumps(prerequisite_children,indent=2)+'\n')
     module=output/'socket-disposition.node'
     subprocess.run(['cc','-D_GNU_SOURCE','-Wall','-Wextra','-Werror','-fPIC','-shared','-I/usr/local/include/node',
                     str(ROOT/'packages/eval/native/socket-disposition.c'),'-o',str(module)],check=True)
     subprocess.run(['node','-e','if(typeof require(process.argv[1]).snapshot!=="function")process.exit(1)',str(module)],check=True)
-    proof={'platform':platform.platform(),'nativeModuleSha256':hashlib.sha256(module.read_bytes()).hexdigest(),
+    proof={'prerequisiteChildren':prerequisite_children,'platform':platform.platform(),'nativeModuleSha256':hashlib.sha256(module.read_bytes()).hexdigest(),
            'modelBoundary':'existing quantitative fixed-embedding desktop fixture; no real learned-model inference/cache claim',
            'normalTelemetry':'disabled unless this entrypoint is explicitly executed'}
     installed_ws = subprocess.check_output(['node', '-p', "require('ws/package.json').version"], cwd=ROOT, text=True).strip()
