@@ -1339,8 +1339,14 @@ async function waitForApi(
   return waitForIntegratedApi(operation, predicate, deadline);
 }
 
+async function contentWalletCounts(pair: DesktopPair) {
+  const [requester, owner] = await Promise.all([pair.requester, pair.owner].map(desktop =>
+    desktop.request('wallet-counts').catch(() => null)));
+  return { requester, owner };
+}
+
 async function contentMeasurements(pair: DesktopPair | undefined, discoveryScheduler: IntegratedDiscoveryScheduler,
-  trace?: (substage: string) => void) {
+  trace?: (substage: string) => void, observeWallet = false) {
   const latencies: number[] = [];
   const errors: string[] = [];
   const attempts: unknown[] = [];
@@ -1367,6 +1373,7 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
       trace?.(`attempt-${iteration + 1}-capacity`);
       const offered = await discoveryScheduler.schedule('content');
       const started = performance.now();
+      const deadline = Date.now() + INTEGRATED_TARGETS.privateOperationMs;
       let phaseStarted = started;
       const phases: Record<string, number> = {};
       const attempt: any = { iteration, phases, good: false, offeredWaitMs: offered.waitedMs };
@@ -1376,9 +1383,10 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
         phaseStarted = performance.now();
       };
       try {
+        if (observeWallet) attempt.walletBefore = await contentWalletCounts(pair);
         let phase = 'start';
         const exchange = await exchangeIntegratedContent(pair.requester, pair.owner, channelId, pair.text,
-          Date.now() + INTEGRATED_TARGETS.privateOperationMs, next => {
+          deadline, next => {
             mark(phase);
             phase = next;
             trace?.(`attempt-${iteration + 1}-${next}`);
@@ -1400,6 +1408,7 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
         errors.push(errorClass(error));
       } finally {
         offered.complete();
+        if (observeWallet) attempt.walletAfter = await contentWalletCounts(pair);
       }
     }
   } catch (error) {
@@ -1626,6 +1635,7 @@ async function runLoad(profile: string) {
       measurement.pairs.find(pair => pair.active && pair.lastMatchId),
       discoveryScheduler,
       substage => progress?.phase('content', substage),
+      boundedSix,
     );
     phase('content', 'collect-final-relay-evidence');
     await collectEvidence(runtime);

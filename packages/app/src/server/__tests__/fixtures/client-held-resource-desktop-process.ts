@@ -410,10 +410,11 @@ async function handle(message: any): Promise<void> {
       evidenceAckCommits: [...generationAckCommits.entries()].filter(([key]) => key.startsWith(`${message.requestId}:`)).map(([, value]) => ({ ...value })) } : null;
   } else if (message.command === 'replay') result = await replay(message.publicationId);
   else if (message.command === 'invalid-admission') result = await invalidAdmission();
-  else if (message.command === 'content') {
+  else if (message.command === 'wallet-counts') {
     const wallet = current?.admissionWallet.status();
+    result = wallet ? { available: wallet.available, reserved: wallet.reserved, total: wallet.total } : null;
+  } else if (message.command === 'content') {
     result = {
-      walletCounts: wallet ? { available: wallet.available, reserved: wallet.reserved, total: wallet.total } : null,
       requests: current?.clientHeldRuntime.listContentRequests() ?? [],
       grants: current?.clientHeldRuntime.listContentGrants() ?? [],
       pendingOperations: current?.clientHeldRuntime.listContentPendingOperations() ?? [],
