@@ -3807,7 +3807,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           sendOperationAck(ws, request.pollId, 'error', 'expired'); return;
         }
         const retained = Array.from(contentDeliveries.values()).filter(candidate => (
-          !candidate.acknowledged && candidate.operationBytes !== null
+          !candidate.acknowledged && candidate.operationBytes !== null && candidate.expiresAt > Date.now()
           && candidate.channelId === request.channelId && candidate.relationshipId === request.relationshipId
         )).sort((a, b) => a.sequence - b.sequence)[0];
         if (retained?.operationBytes) {
@@ -3984,12 +3984,20 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         if (!delivery && !await authorizeAdmission(
           ws, operation.channelId, frame.admission, 'mailbox-deposit', operation, now,
         )) return;
+        // An awaited admission and a delayed timer callback cannot authorize an
+        // expired send or make an expired receiver registration available again.
+        const dispatchAt = Date.now();
+        if (ws.readyState !== WebSocket.OPEN) return;
+        if (dispatchAt < operation.createdAt || dispatchAt >= operation.expiresAt) {
+          sendOperationAck(ws, operation.channelId, 'error', 'expired'); return;
+        }
         if (delivery?.sender?.socket.readyState === WebSocket.OPEN) {
           sendOperationAck(ws, operation.channelId, 'error', 'operation_inflight'); return;
         }
         const pending = Array.from(pendingContentPolls.values()).find(candidate => (
           candidate.channelId === operation.channelId
           && candidate.relationshipId === operation.recipientRelationshipId
+          && candidate.expiresAt > dispatchAt
         ));
         if (!delivery && !pending) {
           sendOperationAck(ws, operation.channelId, 'error', 'counterparty_offline'); return;
@@ -4023,7 +4031,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
             const sender = created.sender;
             created.sender = undefined;
             if (sender?.socket.readyState === WebSocket.OPEN) sender.finish(created.acknowledged ? 'ok' : 'error', created.acknowledged ? 'delivered_online' : 'delivery_expired');
-          }, operation.expiresAt - now);
+          }, Math.max(0, operation.expiresAt - Date.now()));
         }
         const retained = delivery!;
         retained.sender = {
@@ -4033,7 +4041,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         ws.once('close', () => {
           if (retained.sender?.socket === ws) retained.sender = undefined;
         });
-        if (pending && retained.operationBytes) {
+        if (pending && pending.expiresAt > Date.now() && retained.expiresAt > Date.now() && retained.operationBytes) {
           clearTimeout(pending.timer);
           pendingContentPolls.delete(pending.pollId);
           pending.deliver(retained.operationBytes);

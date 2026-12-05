@@ -26,3 +26,15 @@ The signed maximum receive window falls 20%. Frame count, signature count and ad
 - Existing shared private-operation timeout/cancellation controls plus relay/default helper controls: 10/10. Root build passes.
 
 All controls are host-only. Ordinary handler controls use real loopback WS with a test verifier; private controls use the existing real two-hop fixture with a controlled signed response. They are not native/packet reconciliation or configured-wallet qualification. The full existing private-client integration file additionally exposed seven failures in unrelated WS send-corruption/lost-response fixtures; the poll cases pass. A representative unrelated failure was checked against original source separately; no full-suite green claim is made.
+
+## Separate follow-up: delayed cleanup does not extend dispatch availability
+
+The additional six controls retain the actual pending/delivery records while deliberately withholding their timer cleanup callbacks. Five fail on `fd50ca1`, with one unexpired exact-byte positive already passing. The follow-up makes all eleven ordinary handler controls pass:
+
+- A matching pending poll at its exact expiry or one millisecond later is unavailable, even if its record remains in the map.
+- A sender that arrived while the poll was valid cannot use it when sender admission finishes at its expiry.
+- An operation whose own signed expiry passed during sender admission is refused as expired; it is not delivered and then allowed to time out later.
+- A valid operation just before poll expiry still reaches that receiver unchanged.
+- A fresh poll does not receive an expired retained operation whose cleanup callback was delayed; it genuinely registers instead.
+
+The follow-up checks current signed send expiry after admission, filters pending polls and retained operations by their own expiry, uses remaining time for delivery cleanup, and rechecks expiry at actual pending delivery. It leaves accepted exact-operation/delivery identity, admission spends, signed retries, ACK obligations and outer budgets unchanged. No readiness is inferred from a map entry or timer that has not fired. Root build and the eleven focused controls pass. No VM or integrated smoke was started; these are deterministic handler controls, not evidence that the historical asymmetric sockets drained.
