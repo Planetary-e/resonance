@@ -2,8 +2,9 @@
   "scope": "offline marginal cost scenarios, no protocol implementation or measured proof-wire bytes",
   "inputSha256": {
     "two-hop-wss-control.json.gz": "1ab789effb76d4766fa380940db59a42e522ba552e7972c6c6db4d5c3845c3ae",
-    "result.json": "fca524d1e450691e58fc7ffadb2328180d7db843a723281141aba3f7f986c9c2",
-    "conditional-envelopes.json": "dc26f5c9cee6bce3770e25554038f7f1f157fc1ad81fea901e69cf31a8503b01"
+    "result.json": "f4749cb8b983a81d196878a5d585858e631d6e5eb3fff04b27f347d5bee13c95",
+    "conditional-envelopes.json": "dc26f5c9cee6bce3770e25554038f7f1f157fc1ad81fea901e69cf31a8503b01",
+    "frozen-inputs.json": "e0f073dd14c5b269fd6786a5e27e5f64933a33fbea4a0399a430aa04f77891a2"
   },
   "workloadFrontPackets": [
     {
@@ -128,6 +129,36 @@
       "remainingBytes": -11910800,
       "scopeFitsBeforeRecovery": false,
       "maximumRecoverySplicesBeforeOtherCosts": 0
+    }
+  ],
+  "codedCapacity11Scenarios": [
+    {
+      "workers": 2,
+      "desktopPairLifetimes": 22,
+      "privateRpcs": 16244,
+      "scopeAssumption": "one stable metadata scope per desktop lifetime; all 15 contact pairs charged",
+      "initialPaidContactPairs": 660,
+      "extraProofAndTransportBytes": 48260924,
+      "otherReserveBytes": 104857600,
+      "remainingBytes": 6525520,
+      "maxAdditionalColdBundlesAlone": 297,
+      "maxRecoverySplicesAlone": 190,
+      "atLeastOneEntryUsesAtLeastThisMany60UnitEpochs": 271,
+      "favorableWallTimeLowerBoundSecondsFromInterveningFullWindows": 16140
+    },
+    {
+      "workers": 8,
+      "desktopPairLifetimes": 24,
+      "privateRpcs": 16324,
+      "scopeAssumption": "one stable metadata scope per desktop lifetime; all 15 contact pairs charged",
+      "initialPaidContactPairs": 720,
+      "extraProofAndTransportBytes": 48498604,
+      "otherReserveBytes": 104857600,
+      "remainingBytes": 3114560,
+      "maxAdditionalColdBundlesAlone": 141,
+      "maxRecoverySplicesAlone": 90,
+      "atLeastOneEntryUsesAtLeastThisMany60UnitEpochs": 273,
+      "favorableWallTimeLowerBoundSecondsFromInterveningFullWindows": 16260
     }
   ]
 }
