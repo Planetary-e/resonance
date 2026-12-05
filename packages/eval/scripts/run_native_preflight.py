@@ -166,6 +166,8 @@ def main():
     assert all(f'{key}: off' in settings for key in ('tcp-segmentation-offload','generic-segmentation-offload','generic-receive-offload'))
     assert (ROOT/'.git').exists(),'Candidate image must reconstruct Git identity at build time'
     export=output/'edges.json';pcap=Path('/tmp/dec026-native-preflight.pcap')
+    memory_journal=output/'memory-phases.json'
+    assert not memory_journal.exists(),'Refusing stale memory phase journal'
     assert not export.exists() and not pcap.exists(),'Refusing stale physical evidence' 
     bounds = CaptureOwnershipBounds()
     capture=TcpdumpCapture(pcap)
@@ -186,9 +188,10 @@ def main():
             bounds.mark('ownedStartBefore')
             process=subprocess.Popen(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,start_new_session=True,
                 env={**os.environ,**backend_environment,'NODE_EXTRA_CA_CERTS':str(ROOT/'packages/relay/src/__tests__/fixtures/tls/test-ca.crt'),
-                     'RESONANCE_EVAL_NATIVE_SOCKET_OBSERVER':str(module),'RESONANCE_EVAL_NATIVE_EDGE_EXPORT':str(export)})
+                     'RESONANCE_EVAL_NATIVE_SOCKET_OBSERVER':str(module),'RESONANCE_EVAL_NATIVE_EDGE_EXPORT':str(export),
+                     'RESONANCE_EVAL_NATIVE_MEMORY_JOURNAL':str(memory_journal)})
             bounds.mark('ownedStartAfter')
-            memory = TreeMemory(process)
+            memory = TreeMemory(process, phase_journal=memory_journal)
             memory.start()
             try:
                 result = wait_for_evaluator(process)

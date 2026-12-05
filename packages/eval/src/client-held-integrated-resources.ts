@@ -1,3 +1,4 @@
+import { IntegratedMemoryPhases } from './client-held-memory-phases.js';
 import { IntegratedWorkerLifetime, interrupted, interruptibleDelay, killOwnedProcessGroup } from './client-held-worker-lifetime.js';
 import { fork, type ChildProcess } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
@@ -137,6 +138,10 @@ const nativeEdgeExport = process.env.RESONANCE_EVAL_NATIVE_EDGE_EXPORT;
 const nativeObserverPath = process.env.RESONANCE_EVAL_NATIVE_SOCKET_OBSERVER;
 if ((nativeEdgeExport || nativeObserverPath) && (!sessionPreflight || mode !== 'smoke' || !nativeEdgeExport || !nativeObserverPath)) {
   throw new Error('Native edge capture requires an explicit observer and export in session-preflight smoke only');
+}
+const memoryJournalPath = process.env.RESONANCE_EVAL_NATIVE_MEMORY_JOURNAL;
+if (memoryJournalPath && (!sessionPreflight || mode !== 'smoke' || !nativeEdgeExport || process.platform !== 'linux')) {
+  throw new Error('Memory phase journal requires native Linux session-preflight smoke');
 }
 const diagnosticDigestKey = sessionPreflight ? randomBytes(32).toString('base64url') : undefined;
 let measurementStage = 'initialization';
@@ -808,6 +813,7 @@ interface DesktopPair {
 
 interface ActiveMeasurement {
   lifetime: IntegratedWorkerLifetime<DesktopProcess>;
+  memoryPhases?: IntegratedMemoryPhases;
   pairs: DesktopPair[];
   stoppedPairs: DesktopPair[];
   canonical: Map<string, LeasedIndexV1>;
@@ -915,14 +921,17 @@ async function pairFor(measurement: ActiveMeasurement, runtime: RuntimeContext, 
   measurement.lifetime.signal.throwIfAborted();
   let pair = measurement.pairs[worker];
   if (pair && pair.used < measurement.pairLimit) return pair;
-  if (pair) {
-    await stopPair(pair);
-    measurement.stoppedPairs.push(pair);
-  }
-  pair = await createPair(measurement, runtime, worker, admission);
-  measurement.lifetime.signal.throwIfAborted();
-  measurement.pairs[worker] = pair;
-  return pair;
+  measurement.memoryPhases?.activity(worker, 'startup');
+  try {
+    if (pair) {
+      await stopPair(pair);
+      measurement.stoppedPairs.push(pair);
+    }
+    pair = await createPair(measurement, runtime, worker, admission);
+    measurement.lifetime.signal.throwIfAborted();
+    measurement.pairs[worker] = pair;
+    return pair;
+  } finally { measurement.memoryPhases?.activity(worker, null); }
 }
 
 async function stopPair(pair: DesktopPair): Promise<void> {
@@ -1446,12 +1455,13 @@ async function runLoad(profile: string) {
   const parentRuntime = new RuntimeTelemetry();
   const parentStartedCpu = process.cpuUsage();
   const startupStarted = performance.now();
+  const memoryPhases = memoryJournalPath ? new IntegratedMemoryPhases(memoryJournalPath) : undefined;
   const startup: unknown[] = [];
   const parentSamples: unknown[] = [];
   const interruption = new AbortController();
   const lifetime = new IntegratedWorkerLifetime<DesktopProcess>(interruption, () => progress?.capture({ kind: 'run-failure', signal: null }));
   const measurement: ActiveMeasurement = {
-    lifetime, warmups: [], pairs: [], stoppedPairs: [], canonical: new Map(), nextPair: 0,
+    lifetime, memoryPhases, warmups: [], pairs: [], stoppedPairs: [], canonical: new Map(), nextPair: 0,
     pairLimit: Math.min(INTEGRATED_PAIR_OPERATIONS, Math.max(3, Math.ceil(operationCount / concurrency))),
     runRoot, profile,
   };
@@ -1484,7 +1494,7 @@ async function runLoad(profile: string) {
     () => ({ schedulers: Object.fromEntries(Object.entries(schedulers).map(([purpose, scheduler]) => [purpose, scheduler.diagnosticSnapshot()])),
       edges: runtime?.proxies.map(proxy => proxy.interruptionSnapshot()) ?? [] }),
   ) : undefined;
-  const phase = (stage: string, substage = stage) => { measurementStage = stage; progress?.phase(stage, substage); };
+  const phase = (stage: string, substage = stage) => { measurementStage = stage; progress?.phase(stage, substage); memoryPhases?.phase(stage); };
   const onSigint = () => interruption.abort(new Error('Integrated run interrupted by SIGINT'));
   const onSigterm = () => interruption.abort(new Error('Integrated run interrupted by SIGTERM'));
   let removeSignalHandlers: () => void;
@@ -1565,10 +1575,11 @@ async function runLoad(profile: string) {
       try {
         const record = await executeOperation(
           sequence, worker, measurement, runtime!, records, publishScheduler, searchScheduler, discoveryScheduler,
-          substage => progress?.advance(worker, substage),
+          substage => { progress?.advance(worker, substage); memoryPhases?.activity(worker, 'foreground'); },
         );
         operations.push(record); progress?.finish(worker, record.outcome, record.latencyMs);
       } catch (error) { lifetime.fail(error); progress?.finish(worker); throw error; }
+      finally { memoryPhases?.activity(worker, null); }
     };
     const started = performance.now();
     monitor = setInterval(() => {
@@ -1877,6 +1888,7 @@ async function runLoad(profile: string) {
     lifetime.fail(error);
     throw lifetime.failure ?? error;
   } finally {
+    memoryPhases?.phase('shutdown');
     progress?.beginCleanup();
     if (monitor) clearInterval(monitor);
     await lifetime.close();
@@ -1909,6 +1921,8 @@ async function runLoad(profile: string) {
     parentRuntime.stop();
     disk.restore();
     removeSignalHandlers();
+    memoryPhases?.phase('post-shutdown');
+    memoryPhases?.finish();
   }
 }
 

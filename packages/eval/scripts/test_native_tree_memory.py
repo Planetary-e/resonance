@@ -32,6 +32,14 @@ class TreeMemoryTest(unittest.TestCase):
             self.assertEqual(result['finalLiveMembers'],2)
             self.assertGreaterEqual(result['peakBytes'],64*1024**2)
             self.assertGreaterEqual(result['samples'],2)
+            peak = result['attribution']['aggregateHighWater']
+            self.assertEqual(peak['totalBytes'],result['peakBytes'])
+            self.assertEqual(sum(peak['byRoleBytes'].values()),result['peakBytes'])
+            self.assertGreaterEqual(peak['byRoleBytes']['parent'],32*1024**2)
+            self.assertGreaterEqual(peak['byRoleBytes']['unknown'],32*1024**2)
+            self.assertEqual(peak['phase'],'unknown')
+            self.assertFalse(result['attribution']['parentPidReuseObserved'])
+            self.assertIsNone(result['attribution']['unobservedBetweenSamplesBytes'])
         finally:
             os.killpg(process.pid,signal.SIGKILL)
             process.wait()

@@ -3,6 +3,7 @@ from pathlib import Path
 from threading import Event, Thread
 from time import monotonic_ns
 import os
+from native_memory_attribution import Attribution
 
 
 def proc_table(root):
@@ -32,8 +33,10 @@ def family(table, group, retained):
 
 
 class TreeMemory:
-    def __init__(self, process, interval=.25):
+    def __init__(self, process, interval=.25, phase_journal=None):
         self.process = process
+        self.attribution = Attribution(process)
+        self.phase_journal = phase_journal
         self.interval = interval
         self.stopping = Event()
         self.thread = Thread(target=self._sample_until_exit, name='evaluator-rss', daemon=True)
@@ -59,13 +62,16 @@ class TreeMemory:
             return 0
         total = sum(table[pid][3] for pid in members) * self.page
         self.samples += 1
-        if total > self.peak:
+        new_peak = total > self.peak
+        if new_peak:
             self.peak = total
             self.peak_members = len(members)
             self.peak_us = (started - self.started) // 1000
         if self.last is not None:
             self.max_gap_us = max(self.max_gap_us, (started - self.last) // 1000)
         self.last = started
+        attributed = self.attribution.observe(self.root, table, members, self.page, started // 1000, total, new_peak)
+        attributed['endMicros'] = monotonic_ns() // 1000
         self.max_scan_us = max(self.max_scan_us, (monotonic_ns() - started) // 1000)
 
         return len(members)
@@ -94,4 +100,5 @@ class TreeMemory:
                 'intervalMs':self.interval * 1000, 'samples':self.samples, 'finalLiveMembers':final_members, 'samplingErrors':self.errors,
                 'peakBytes':self.peak, 'membersAtPeak':self.peak_members, 'peakRelativeMicros':self.peak_us,
                 'maximumStartGapMicros':self.max_gap_us, 'maximumScanMicros':self.max_scan_us,
-                'observedExcessOver2GiB':max(0,self.peak - 2*1024**3) if self.samples else None}
+                'observedExcessOver2GiB':max(0,self.peak - 2*1024**3) if self.samples else None,
+                'attribution':self.attribution.finish(self.phase_journal)}
