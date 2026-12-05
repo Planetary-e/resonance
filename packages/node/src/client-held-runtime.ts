@@ -774,18 +774,7 @@ export class ClientHeldRuntime {
       }
     }));
     void polling.then(contentPolled, () => undefined);
-    const publicationReports: ClientHeldPublicationSummary[] = [];
-    for (const publicationId of Array.from(this.publications.keys()).sort()) {
-      await this.serial(`publication:${publicationId}`, epoch, async () => {
-        try { publicationReports.push(await this.processPublication(publicationId, epoch, scheduled)); }
-        catch (error) {
-          const message = errorMessage(error);
-          errors.push(`${publicationId}: ${message}`);
-          this.rememberError(publicationId, message);
-          publicationReports.push(this.publicationSummary(publicationId));
-        }
-      });
-    }
+    const publicationReports = await this.processPublications(epoch, scheduled, errors);
     const mailbox = await this.startMailboxPass(epoch, !scheduled, manual);
     errors.push(...mailbox.errors);
     for (const operation of this.contentStore().listPendingOperations()) {
@@ -804,14 +793,30 @@ export class ClientHeldRuntime {
     };
   }
 
-  // Match and channel reads need fresh mailbox receipts. Content polls and
-  // publication reconciliation retain their own maintenance schedule.
-  refreshMailboxes(): Promise<Pick<ClientHeldRunReport, 'errors'>> {
-    this.assertUsable();
-    return this.startMailboxPass(this.epoch, true, true);
+  private async processPublications(epoch: number, scheduled: boolean, errors: string[]): Promise<ClientHeldPublicationSummary[]> {
+    const publicationReports: ClientHeldPublicationSummary[] = [];
+    for (const publicationId of Array.from(this.publications.keys()).sort()) {
+      await this.serial(`publication:${publicationId}`, epoch, async () => {
+        try { publicationReports.push(await this.processPublication(publicationId, epoch, scheduled)); }
+        catch (error) {
+          const message = errorMessage(error);
+          errors.push(`${publicationId}: ${message}`);
+          this.rememberError(publicationId, message);
+          publicationReports.push(this.publicationSummary(publicationId));
+        }
+      });
+    }
+    return publicationReports;
   }
 
-  private startMailboxPass(epoch: number, forceInbox: boolean, manual: boolean): Promise<Pick<ClientHeldRunReport, 'errors'>> {
+  // Match and channel reads need fresh mailbox receipts and any lease renewal
+  // due now. They do not force healthy lease lookups or start content polls.
+  refreshMailboxes(): Promise<Pick<ClientHeldRunReport, 'errors'>> {
+    this.assertUsable();
+    return this.startMailboxPass(this.epoch, true, true, true);
+  }
+
+  private startMailboxPass(epoch: number, forceInbox: boolean, manual: boolean, checkDuePublications = false): Promise<Pick<ClientHeldRunReport, 'errors'>> {
     this.assertActive(epoch);
     const current = this.mailboxPass;
     if (current) {
@@ -820,13 +825,13 @@ export class ClientHeldRuntime {
       // A user read can arrive after a maintenance pass skipped inbox polling.
       // Share a single follow-up after the current ACK writes have settled.
       if (current.inbox === 'skipped' && (forceInbox || (manual && this.now() >= this.nextManualOfflineInboxAt))) {
-        return current.next ??= current.completion.then(() => this.startMailboxPass(epoch, true, true));
+        return current.next ??= current.completion.then(() => this.startMailboxPass(epoch, true, true, checkDuePublications));
       }
       return current.completion;
     }
     const pass: MailboxPass = {
       inbox: 'undecided', forceInbox, manual,
-      completion: this.track(activeEpoch => this.processMailboxes(activeEpoch, pass)),
+      completion: this.track(activeEpoch => this.processMailboxes(activeEpoch, pass, checkDuePublications)),
     };
     this.mailboxPass = pass;
     const finished = () => { if (this.mailboxPass === pass) this.mailboxPass = undefined; };
@@ -834,8 +839,12 @@ export class ClientHeldRuntime {
     return pass.completion;
   }
 
-  private async processMailboxes(epoch: number, pass: MailboxPass): Promise<Pick<ClientHeldRunReport, 'errors'>> {
+  private async processMailboxes(epoch: number, pass: MailboxPass, checkDuePublications: boolean): Promise<Pick<ClientHeldRunReport, 'errors'>> {
     const errors: string[] = [];
+    if (checkDuePublications) {
+      const publications = await this.processPublications(epoch, true, errors);
+      errors.push(...publications.flatMap(publication => publication.errors));
+    }
     const requestIds = this.offlineStore().listOutbox().map(entry => entry.requestId).sort();
     for (const requestId of requestIds) {
       await this.serial(`offline:${requestId}`, epoch, async () => {

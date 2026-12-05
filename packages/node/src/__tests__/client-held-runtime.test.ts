@@ -1178,6 +1178,20 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     } finally { releaseInbox.resolve(); releasePoll.resolve(); }
   });
 
+  it('renews a due publication during a mailbox read with no extra lookup for a healthy lease', async () => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-mailbox-renew'), () => now, 1);
+    const runtime = await start(directory('mailbox-renew'), generateIdentity(), network);
+    const first = await runtime.publish(publicationInput(network));
+    const lookups = network.lookupCalls;
+    await runtime.refreshMailboxes();
+    expect(network.lookupCalls).toBe(lookups);
+    now += DAY + 1;
+    await runtime.refreshMailboxes();
+    expect(currentIndex(network, first.publicationId).leaseSequence).toBe(1);
+    expect(network.lookupCalls - lookups).toBe(2);
+  });
+
   it('fences a mailbox read when the runtime stops before the reply', async () => {
     const network = new MemoryClientHeldNetwork(directory('network-mailbox-stop'), () => NOW, 1);
     const entered = testGate<void>(), resume = testGate<void>();
