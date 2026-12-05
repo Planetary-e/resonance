@@ -123,6 +123,10 @@ def main():
     locked_ws = json.loads((ROOT / 'package-lock.json').read_text())['packages']['node_modules/ws']['version']
     if installed_ws != locked_ws:
         raise ValueError('Installed ws version differs from the frozen source lock')
+    if os.environ.get('RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF') == '1':
+        raise ValueError('This frozen native-edge diagnostic uses the original WASM identity KDF')
+    proof['identityKdfBackend'] = 'hash-wasm-argon2id-65536-3-1'
+    proof['fixtureLaunch'] = 'independent Node processes with --import tsx'
     proof['wsVersion'] = installed_ws
     proof['candidate'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     proof['designControls'] = {'publicationContacts': options.publication_contacts, 'contentHandoff': options.content_handoff}
