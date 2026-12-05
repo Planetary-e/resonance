@@ -230,18 +230,29 @@ describe('DEC-025 integrated resource fixtures', () => {
         measureIntegratedFrontendDemand([desktop], [{ relayIndex: 5, isEntry: true, events: entry },
           { relayIndex: 0, isEntry: false, events: destination }]);
       const measured = frontend(events, entryFrames);
-      expect(measured).toMatchObject({ observedExchanges: 1, incomplete: 0, inconsistent: 0,
-        unverifiedDestination: 0, rows: [{ desktopSlot: 0, entrySlot: 5, destinationSlot: 0, sentUs: 0, operationKind: 'search' }] });
-      expect(measured.rows[0].receivedUs).toBeGreaterThan(0);
-      expect(measured.rows[0].authenticatedUs).toBeGreaterThanOrEqual(measured.rows[0].receivedUs);
-      expect(frontend(events.filter(event => !event.terminal), entryFrames).rows[0].authenticatedUs).toBeNull();
-      expect(frontend(events, entryFrames, [])).toMatchObject({ unverifiedDestination: 1, rows: [{ destinationSlot: null }] });
+      expect(measured).toMatchObject({ observedExchanges: 2, incomplete: 0, inconsistent: 0, unverifiedDestination: 0 });
+      expect(measured.rows).toHaveLength(2);
+      expect(measured.rows[0].sentUs).toBe(0);
+      for (const row of measured.rows) {
+        expect(row).toMatchObject({ desktopSlot: 0, entrySlot: 5, destinationSlot: 0, operationKind: 'search' });
+        expect(row.receivedUs).toBeGreaterThan(row.sentUs);
+        expect(row.authenticatedUs).toBeGreaterThanOrEqual(row.receivedUs);
+      }
+      expect(frontend(events.filter(event => !event.terminal), entryFrames).rows.map(r => r.authenticatedUs)).toEqual([null, null]);
+      const noDestinations = frontend(events, entryFrames, []);
+      expect(noDestinations.unverifiedDestination).toBe(2);
+      expect(noDestinations.rows.map(r => r.destinationSlot)).toEqual([null, null]);
       const request = entryFrames.find(e => e.frameKind === 'raw' && e.phase === 'private-entry-request'
         && e.observerRole === 'relay-inbound')!;
-      expect(frontend(events, entryFrames.filter(e => e !== request))).toMatchObject({ incomplete: 1, rows: [] });
-      expect(frontend(events, [...entryFrames, request])).toMatchObject({ inconsistent: 1, rows: [] });
-      expect(frontend(events, entryFrames.map(e => e === request ? { ...e, frameDigest: 'altered' } : e)))
-        .toMatchObject({ inconsistent: 1, rows: [] });
+      for (const [result, reason] of [
+        [frontend(events, entryFrames.filter(e => e !== request)), 'incomplete'],
+        [frontend(events, [...entryFrames, request]), 'inconsistent'],
+        [frontend(events, entryFrames.map(e => e === request ? { ...e, frameDigest: 'altered' } : e)), 'inconsistent'],
+      ] as const) {
+        expect(result[reason]).toBe(1);
+        expect(result.rows).toHaveLength(1);
+        expect(result.rows[0].receivedUs).toBe(measured.rows[1].receivedUs - measured.rows[1].sentUs);
+      }
       expect(errors).toEqual([]);
       expect(ledger.failures, JSON.stringify(ledger.failures)).toEqual([]);
       const signed = events.filter(event => event.observerRole === 'desktop-client' && event.frameKind === 'inner' && event.innerLayer === 'signed-application' && event.operationKind === 'search');
