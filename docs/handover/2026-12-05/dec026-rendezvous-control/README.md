@@ -1,27 +1,13 @@
 # DEC-026 frozen real two-hop rendezvous control
 
-Owner-approved bounded control on codex/dec026-rendezvous-control at8953438.
-Parent: the observed recipient polling gap, not full desktop qualification.
-Use one authenticated channel, real private entry/destination relays and actual
-recipient runtime poll/persistence/ACK path. Complete M1, dispatch successor P2,
-hold its client transport invocation250ms before remote registration, and send M2
-once as soon as M1 is acknowledged. Preserve the existing10s sender deadline,
-default1s runtime poll lifetime, current consent/epoch guards and fixed windows.
-No helper retry, deadline extension, production edit or stopped workload.
-
-Frozen controls: delayed P2 gap, registered P2 before M2 (positive), absent
-receiver, owner stopped, consent revoked. Observe actual remote registration via
-a test-only Map.set observer that delegates unchanged, matching the exact pending
-poll structure and authorized channel; a dispatch is not a registration. Preserve
-retained-unacknowledged M1 behavior: a pre-ACK P2 may receive duplicate M1 instead
-of registering. Compare the forward agent candidate by runtime-source identity
-if available. Record ordering, single-send outcomes, durable request counts,
-relay-inbound DATA/TLS-plaintext socket totals and actual fixed-window charge
-checks without recording channel/request IDs, endpoints, keys or digests.
-
-Source admission uses the existing live-test binding verifier/provider; this
-qualifies neither configured issuer issuance nor application integration. TLS
-fixtures are used for both hops. No packet/IP physical-byte claim follows.
+The baseline starts at 8953438. One sender and one recipient use a signed
+channel through separate trusted WSS entry and destination relays. After M1's
+durable receipt and signed ACK, the sender submits M2 while the successor
+recipient poll P2 is held. A test observer records destination registration by
+matching the pending poll ID and channel at insertion. A separate observer
+records the real rate limiter's decision. Receipts omit participant identifiers
+and keys. Byte totals count DATA and TLS plaintext at each relay's inbound
+endpoint. Packet-level overhead is outside this measurement.
 
 ## Baseline result
 
@@ -46,12 +32,19 @@ real inbound hop endpoints once, and cleanup, at their declared boundary. Actual
 rate-limiter checkMany is observed unchanged; charged units are aggregate across
 both relays/actions and all setup, not an attributed limiting bucket.
 
-Setup corrections retained in /tmp logs: initial missing local Vitest dependency
-path, required TLS identity passphrase, and existing entry/destination network-domain
-separation (IPv4 entry and IPv6 destination). One isolated prerequisite case then
-passed before the five-control run. These setup failures are not protocol evidence.
-The ignored node_modules tree reuses existing dependency directories through
-local links, with @resonance workspace targets resolving to this exact checkout.
+## Configured admission and registration control
+
+The [six-case receipt](configured-baseline.json) adds an independent managed
+wallet per participant, signed local policy, and the production spend verifier.
+Held cases use the desktop's 10 s poll lifetime. They release P2 only after both
+a minimum 250 ms and an observed first refusal. This removes a timer race in the
+original five-case fixture. Unheld baseline cases use the runtime default.
+The configured case explicitly calls the sender a second time after observing
+P2 registration. The second call uses the original signed M2 bytes and its own
+operation deadline. The destination accepts two fresh deposits and records one
+exact replay. Both requests survive reopening. The sender comparison under a
+single shared deadline is a separate experiment. This fixture uses local policy
+and wallets without a witness quorum.
 
 Reproduce the baseline against unchanged production source:
 
@@ -62,7 +55,7 @@ RESONANCE_TEST_RENDEZVOUS_OUTPUT=/tmp/dec026-rendezvous.json \
   packages/node/src/__tests__/private-content-rendezvous.integration.test.ts
 ```
 
-This baseline commit has no candidate runtime option or sender comparator hook.
-Future comparisons belong to separate isolated experiment commits. Qualification
-and the historical packet/semantic gaps remain open. No campaign or session code
-is authorized by this fixture. No push.
+Use a fresh output path for each run. The current harness includes the configured
+case. The earlier five-case source and its original receipt are preserved at
+61e229d. See the [handoff decision](../../../evals/v04-dec026-recipient-handoff-2026-12-05.md)
+for the isolated experimental branches and the limits of the result.
