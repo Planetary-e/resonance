@@ -47,6 +47,7 @@ import {
 } from './client-held-retry-capacity.js';
 import { IntegratedInterruptionEvidence, installInterruptionCheckpoint } from './client-held-interruption-evidence.js';
 import { IntegratedEvidenceAttributionError, IntegratedEvidenceJournal, EVIDENCE_CLOCK, evidenceMicros, integratedSearchScope, publicationEvidence, searchEvidence, exactSearchRequestId, mailboxEvidence, type IntegratedEvidenceWindow } from './client-held-integrated-evidence.js';
+import { IntegratedNativeFixtureIssuer } from './client-held-fixture-issuer.js';
 import { IntegratedIssuanceQueue } from './client-held-integrated-issuance.js';
 import { IntegratedDiscoveryScheduler, scheduleIntegratedOffer } from './client-held-integrated-scheduler.js';
 import { IntegratedEdgeProxy, measureIntegratedFrontendDemand, reconcileIntegratedSemanticLedger, summarizeIntegratedNetwork } from './client-held-integrated-network.js';
@@ -348,7 +349,9 @@ class Issuer {
     relayUrls: string[],
   ) {
     this.authority = Buffer.from(authorityKeys.publicKey).toString('base64url');
-    this.issuer = new publicVerif.Issuer(publicVerif.BlindRSAMode.PSS, this.scope.issuer, rsa.privateKey, rsa.publicKey);
+    this.issuer = bundledNative
+      ? new IntegratedNativeFixtureIssuer(this.scope.issuer, rsa)
+      : new publicVerif.Issuer(publicVerif.BlindRSAMode.PSS, this.scope.issuer, rsa.privateKey, rsa.publicKey);
     this.policy = undefined;
     void authorityKeys;
     void relayUrls;

@@ -135,6 +135,7 @@ def main():
     runner = ['node', '--import', 'tsx', 'packages/eval/src/client-held-integrated-resources.ts']
     proof['identityKdfBackend'] = 'hash-wasm-argon2id-65536-3-1'
     proof['localStoreBackend'] = 'sql.js in memory'
+    proof['fixtureBlindSigner'] = 'Privacy Pass SDK'
     proof['fixtureLaunch'] = 'independent Node processes with --import tsx'
     if options.bundled_native:
         bundle_dir = Path('/opt/dec026-compiled')
@@ -147,7 +148,7 @@ def main():
         assert launch['stage']['packageLockSha256'] == hashlib.sha256((ROOT/'package-lock.json').read_bytes()).hexdigest()
         proof.update(identityKdfBackend='node-native-argon2id-65536-3-1', localStoreBackend='node:sqlite in memory',
                      fixtureLaunch='three bundled entries; independent child processes; child old-space 64 MiB, semi-space 1 MiB, optimize-for-size',
-                     stage=launch)
+                     fixtureBlindSigner='OpenSSL blinded RSA with public verification; SDK client and origin', stage=launch)
         runner = ['node', str(bundle_dir/paths[-1])]
         backend_environment = {key: '1' for key in native_vars}
     proof['wsVersion'] = installed_ws
