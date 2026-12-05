@@ -474,3 +474,89 @@ The checkpoint contains incomplete socket observations. It does not supply
 missing packet or workload results for the already stopped desktop run.
 The next diagnostic run requires a separately approved bounded attempt.
 DEC-026 remains NO-GO, with no second smoke or forecast run here.
+
+### Instrumented desktop rerun contract
+
+The owner approved one rerun using the interruption correction at
+`cd8ef59f92e02f5e29652b85616ead5836fecf8c`. Keep the original nominal
+12-publication, six-operation workload and the 600-second observation
+stop. Use verified Linux ARM64 loopback packet accounting, MTU 1,500,
+offloads disabled, the fixture CA, and no applied loss or external
+network. If interrupted, the supervisor signals the evaluator first and
+preserves the checkpoint before group cleanup. Run exactly once. Keep
+the previous failed run as separate evidence. A failed gate supplies
+diagnostic evidence only, without a forecast or a third run.
+
+Source and generated runner hashes are recorded in
+`docs/handover/2026-12-04/dec026-desktop-packet-rerun/`. Each run uses a
+fresh container filesystem and the evaluator's original internal run
+identifier. The rerun record lives in a separate evidence directory.
+
+### Instrumented desktop rerun result — NO-GO
+
+The single authorized rerun reached shutdown before its stop. The
+checkpoint recorded six started and six returned operations, four of
+them good, with no active operation or outstanding scheduler grants.
+These are partial counts, because no final operation, resource, or
+semantic report was produced. The evaluator exited with code 1.
+
+The evaluator passed local HTTP observations to the integrated semantic
+ledger without the lifecycle metadata it dereferences. The shutdown
+report failed on absent `acceptedBytes`. The external packet analyzer
+independently stopped after seeing a different SYN sequence for a
+previously seen address-and-port tuple. It treated that tuple as one
+connection for the entire capture, so it could not account for tuple reuse
+without separating connection lifetimes. The recorder had 90,047 packets
+and zero kernel drops. Neither failure permits a reconciled total or
+forecast. The checkpoint confirms this run did not stall in workload
+scheduling and does not establish the earlier timeout's cause.
+
+The summarized failure, partial checkpoint, and exact evaluator source
+identity are preserved in `docs/handover/2026-12-04/dec026-desktop-packet-rerun/result.json`. The temporary console log hash is
+`3611fa1adb0ca836e525352e1a7fc077af720d4c4f1585416ed3f7048e0d26a8`. The disposable capture container exited. No additional
+smoke was started.
+
+A bounded correction would add actual accept and close byte observations
+to local HTTP records, fail closed on missing lifecycle data instead of
+throwing, and reconcile packet flows by connection lifetime with a
+sequential tuple reuse regression. Both issues can be tested without
+repeating the workload. Keep the four-good partial result as negative
+evidence and preserve all existing forecast gates.
+
+### Finalization correction contract
+
+The owner asked to fix both defects observed in the instrumented rerun.
+The bounded DEC-026 evidence correction uses real local HTTP accept and
+close counters and fails closed on missing lifecycle data. The packet
+analyzer must distinguish sequential TCP connections reusing one tuple,
+retain SYN retransmissions within the correct lifetime, and refuse
+ambiguous or incomplete association. Validate with real HTTP traffic and
+targeted packet regressions, without repeating the desktop workload. The
+existing forecast limits, prior failures and NO-GO status remain in force.
+
+### Finalization corrections verified
+
+Local HTTP records now preserve measured accept and close byte counters.
+There is no backend-connect lifecycle event for a local HTTP socket.
+The ledger returns an invalid result with a missing-lifecycle finding
+instead of throwing. A real keepalive and pipelined HTTP fixture exercises
+both the complete record and the missing-metadata refusal.
+
+The packet reader separates a reused tuple at a new SYN after verified
+closure. Repeated SYNs during the same handshake stay in their lifetime.
+The generated analyzer uses actual accept/connect timestamps and requires
+one directional match per lifetime. Missing or ambiguous lifetimes fail
+closed, including delayed ACKs and RSTs compatible with a previous flow.
+The frozen prior runner and failed rerun record remain intact. Conservative
+refusal of unsupported TCP patterns is still possible.
+
+Independent review accepted the bounded correction. The root TypeScript
+build, 25 affected TypeScript tests, and 11 Python controls passed,
+including binary capture reuse and delayed-control cases. Both isolated
+two-hop WSS controls passed with zero capture drops or unexplained
+differences (290 packets clean, 291 with one drop and 1,448 repeated
+front payload bytes). See `docs/handover/2026-12-04/dec026-desktop-packet-smoke/finalization-candidate.json`
+for hashes and counts.
+
+No desktop run was repeated. The previous checkpoint's four-good result
+is still negative evidence, and DEC-026 remains NO-GO.

@@ -519,3 +519,13 @@
 
 - Added reviewed evaluator interruption evidence and parent-first supervisor. TypeScript build, 36 affected tests, three supervisor subprocess controls and overwrite controls passed.
 - The desktop timeout remains failed. Forecast and private sessions remain NO-GO. A new bounded diagnostic requires separate authorization.
+
+## 2026-12-05T01:10:21Z — DEC-026 instrumented desktop rerun failed at shutdown
+
+- Partial checkpoint: six operations returned, four good, no active operations or scheduler grants.
+- The evaluator encountered missing local HTTP lifecycle data. The packet analyzer stopped at TCP tuple reuse. No reconciled result, forecast or repeat.
+
+## 2026-12-05T06:38:53Z — DEC-026 finalization corrections verified
+
+- Local HTTP lifecycle metadata and TCP tuple lifetime attribution are corrected. Independent review, build, 25 TypeScript tests, 11 Python controls and both isolated WSS controls passed.
+- Prior failed rerun remains intact. No additional desktop workload or forecast ran.

@@ -12,9 +12,29 @@ import {
 } from '@resonance/core';
 import type { IntegratedSemanticEventSink } from './client-held-semantic-event-sink.js';
 
+interface LocalHttpConnection {
+  connectionId: number;
+  observedAtMicros: number;
+  closedAtMicros: number | null;
+  clientBytesRead: number;
+  clientBytesWritten: number;
+  authoritativeBytes: number;
+  backendConnected: boolean;
+  complete: boolean;
+  clientTuple: DiagnosticSocketTuple;
+  relayTuple: null;
+  lifecycle: {
+    acceptedBytes: number;
+    backendConnectedBytes: null;
+    closedBytes: number | null;
+  };
+  eventSequence: number;
+  transportFrames: number;
+}
+
 export class IntegratedLocalHttpTelemetry {
-  private readonly connections: any[] = [];
-  private readonly bySocket = new Map<Socket, any>();
+  private readonly connections: LocalHttpConnection[] = [];
+  private readonly bySocket = new Map<Socket, LocalHttpConnection>();
   private readonly sockets = new Set<Socket>();
   private sequence = 0;
 
@@ -29,7 +49,7 @@ export class IntegratedLocalHttpTelemetry {
 
   async close(): Promise<void> {
     await Promise.all([...this.sockets].map(socket => {
-      if (socket.destroyed) return Promise.resolve();
+      if (socket.closed) return Promise.resolve();
       return new Promise<void>(resolve => {
         socket.once('close', () => resolve());
         socket.destroy();
@@ -39,14 +59,14 @@ export class IntegratedLocalHttpTelemetry {
 
   snapshot() {
     return {
-      localConnections: this.connections.map(connection => ({ ...connection })),
+      localConnections: this.connections.map(connection => ({ ...connection, lifecycle: { ...connection.lifecycle } })),
       physicalBytes: this.connections.reduce((sum, connection) => sum + connection.authoritativeBytes, 0),
       complete: this.connections.every(connection => connection.complete),
     };
   }
 
   private instrumentConnection(socket: Socket): void {
-    const connection: any = {
+    const connection: LocalHttpConnection = {
       connectionId: ++this.sequence,
       observedAtMicros: Math.floor((performance.timeOrigin + performance.now()) * 1000),
       closedAtMicros: null,
@@ -57,6 +77,11 @@ export class IntegratedLocalHttpTelemetry {
       complete: false,
       clientTuple: socketTuple(socket),
       relayTuple: null,
+      lifecycle: {
+        acceptedBytes: socket.bytesRead + socket.bytesWritten,
+        backendConnectedBytes: null,
+        closedBytes: null,
+      },
       eventSequence: 0,
       transportFrames: 0,
     };
@@ -68,6 +93,7 @@ export class IntegratedLocalHttpTelemetry {
       connection.clientBytesRead = socket.bytesRead;
       connection.clientBytesWritten = socket.bytesWritten;
       connection.authoritativeBytes = socket.bytesRead + socket.bytesWritten;
+      connection.lifecycle.closedBytes = connection.authoritativeBytes;
       connection.complete = true;
       this.emitLifecycle(connection);
       this.bySocket.delete(socket);
@@ -115,7 +141,7 @@ export class IntegratedLocalHttpTelemetry {
   }
 
   private emit(
-    connection: any,
+    connection: LocalHttpConnection,
     body: Buffer,
     direction: DiagnosticDirection,
     operationKind: ClientHeldSemanticEvent['operationKind'],
@@ -141,7 +167,7 @@ export class IntegratedLocalHttpTelemetry {
         outcome: terminalOutcome ?? (direction === 'local_request' ? 'received' : 'sent'),
         trafficClass: 'cold',
         direction,
-        socket: connection.clientTuple as DiagnosticSocketTuple,
+        socket: connection.clientTuple,
         frameBytes: terminal ? 0 : body.byteLength,
         costs: semanticCosts({ raw: terminal ? '' : body.toString('utf8'), direction }),
       });
@@ -152,7 +178,7 @@ export class IntegratedLocalHttpTelemetry {
     }
   }
 
-  private emitLifecycle(connection: any): void {
+  private emitLifecycle(connection: LocalHttpConnection): void {
     try {
       const observerId = `desktop-local-${process.pid}-${connection.connectionId}`;
       this.sink.record({
@@ -177,7 +203,7 @@ export class IntegratedLocalHttpTelemetry {
         outcome: 'received',
         trafficClass: 'cold',
         direction: 'local_only',
-        socket: connection.clientTuple as DiagnosticSocketTuple,
+        socket: connection.clientTuple,
         frameBytes: 0,
         costs: semanticCosts({ raw: '', direction: 'local_only' }),
       });

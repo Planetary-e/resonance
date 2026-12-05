@@ -1,0 +1,421 @@
+{
+  "packet_count": 90047,
+  "kernel_drops": 0,
+  "artifacts": [
+    {
+      "artifact": "client-held-session-preflight-failure-smoke-nominal-run-1.json",
+      "evaluation": null,
+      "pass": false,
+      "operation_counts": {},
+      "stage": "shutdown",
+      "failureClass": "run_incomplete",
+      "failure": "Cannot read properties of undefined (reading 'acceptedBytes')",
+      "candidate": {
+        "head": "cd8ef59f92e02f5e29652b85616ead5836fecf8c",
+        "tree": "0c01739eb7c0bab917e2e079a68a0c62276f0d8c",
+        "integratedImplementationBase": "fea6617",
+        "relevantStatus": "M packages/eval/src/client-held-integrated-network.ts\n M packages/eval/src/client-held-integrated-resources.ts",
+        "relevantDiffSha256": "d03cd5eb4407bf938c3409c0c89128b1d59e4b3fbdd8688a15d2b166b94e8061",
+        "source": [
+          {
+            "path": "packages/eval/src/client-held-integrated-resources.ts",
+            "sha256": "89c4ca805774602f5fb922357c1fb3bff9a7f72fb9ac2d912e1eef9a4553b7a1"
+          },
+          {
+            "path": "packages/eval/src/client-held-integrated-fixtures.ts",
+            "sha256": "3280c9e3b8faac4d57b8fc790afaa96e265e12d6e0d1dc80bd91ffbc21742212"
+          },
+          {
+            "path": "packages/eval/src/client-held-integrated-scheduler.ts",
+            "sha256": "19784985129dfa6c0367c3245759196383a198124419bed624e643e0898392cb"
+          },
+          {
+            "path": "packages/eval/src/client-held-interruption-evidence.ts",
+            "sha256": "5daeca760060cb8d9547b5a0967fdf4f541db0e69b2e70ad288d4aacbaf2b420"
+          },
+          {
+            "path": "packages/eval/src/client-held-integrated-network.ts",
+            "sha256": "bdfdd0e17b5c91148752ac2deb3caa3dd0f761432c29771eebf83f4ff4eaf9d7"
+          },
+          {
+            "path": "packages/eval/src/fixtures/client-held-integrated-process-telemetry.ts",
+            "sha256": "f2dc1e96933d049bcc55d4bb8a4e8f90bbc641b3aef380df754893e5e8670f59"
+          },
+          {
+            "path": "packages/eval/src/fixtures/client-held-integrated-relay.ts",
+            "sha256": "c102863fc689df3fc73547ca71505fdf4779697201b0a0cf46e7452edaf9f5f2"
+          },
+          {
+            "path": "packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts",
+            "sha256": "fc2f244c37806153a16b3a9736bd088d99a3243253c9dfced69b6f716be19a14"
+          },
+          {
+            "path": "packages/eval/src/client-held-search-validation.ts",
+            "sha256": "cc779a6cc689e5cb47f0cedc5522399b2ae39b6e8457aa582c0a9c660f49a890"
+          },
+          {
+            "path": "packages/eval/src/client-held-retry-capacity.ts",
+            "sha256": "56374b3e48f8f0ee65943d32cd664097e92c11d8f4e0050f2876333f70fc56fc"
+          },
+          {
+            "path": "packages/eval/src/client-held-disk-accounting.ts",
+            "sha256": "9cf12a11e673d9fd4c6a71d96cc23d63e2425e60a81c687fa0faa254de8d358c"
+          },
+          {
+            "path": "packages/eval/src/client-held-runtime-telemetry.ts",
+            "sha256": "1c7090c53218ffd6ed1e71dbe808535463c2dc61980bb041c055039c214fe662"
+          },
+          {
+            "path": "packages/app/src/server/start.ts",
+            "sha256": "457681d64bed86ab3a1e2fe1ff051d08fee32d7da57eaad6d1a426d85db06d90"
+          },
+          {
+            "path": "packages/app/src/server/server.ts",
+            "sha256": "2f8ce1009c496a1d4eb159a85d36788ebeb77e5b7a3d7c403afb4a6bd99c19d8"
+          },
+          {
+            "path": "packages/app/src/server/api.ts",
+            "sha256": "1e843224dcb4e6cb14e3fa0dd02b36904de97273a7a10cfc1e138b8df0845381"
+          },
+          {
+            "path": "packages/app/src/server/session.ts",
+            "sha256": "5838a801c2b7d13c18817e3fb2262083aa8f9650d76d34904e163484aef65932"
+          },
+          {
+            "path": "packages/app/src/server/client-held-session.ts",
+            "sha256": "b0f6f1d783bf4a8264672fc2bfb92adc562e639c8f84edf887b2e50cbbbb0599"
+          },
+          {
+            "path": "packages/core/src/index.ts",
+            "sha256": "d76bde21e9085f326a117b6bbb1f8844c12fb51dbd4d8691800ec99c95b63a04"
+          },
+          {
+            "path": "packages/core/src/crypto.ts",
+            "sha256": "153e0862b22ee0ca8783e20d6f51dba2911c7aac13583544698ffa1078d85fb7"
+          },
+          {
+            "path": "packages/core/src/client-held-diagnostics.ts",
+            "sha256": "a021cd7bff439817c0f19e7dce199ebf1c2c2c252a164a73f93cc8dcb82948ff"
+          },
+          {
+            "path": "packages/core/src/private-envelope.ts",
+            "sha256": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78"
+          },
+          {
+            "path": "packages/core/src/private-forward.ts",
+            "sha256": "e7566635d291b5abe1dd995ebf19f8199ad8984e46ed940d72d1666b8f7611b5"
+          },
+          {
+            "path": "packages/core/src/private-discovery.ts",
+            "sha256": "38490489a3ab3c060fb0f00749f1ba6626c889d92b1bb06bca22e8bb1a643e4b"
+          },
+          {
+            "path": "packages/core/src/relay-discovery.ts",
+            "sha256": "8d9e558e63e0c33721f7fd3bdb4733e9e57c944582a66aa6f23f2dc90b732b34"
+          },
+          {
+            "path": "packages/core/src/relay-link.ts",
+            "sha256": "8d4fc36889b0cedf75a69736c254063c35b611564bc0f85a673bd7fd75db6d38"
+          },
+          {
+            "path": "packages/core/src/admission-policy-query.ts",
+            "sha256": "c1163c56128ce06c4a33813113b0c8f7592a3afa26faf1e221430590943403a9"
+          },
+          {
+            "path": "packages/core/src/admission-policy-transfer.ts",
+            "sha256": "4b2b5a3018b7c6152c617920c3801cf9e7bcdacbbcb47494a3aa44cea7d5ab3d"
+          },
+          {
+            "path": "packages/core/src/client-held-rpc-v1.ts",
+            "sha256": "2ca2e6036835f35618b24f1e7b47cd5f1f29efe13033f4ea3a4934a3136c45a0"
+          },
+          {
+            "path": "packages/core/src/protocol-v2.ts",
+            "sha256": "719c0c7adb3592e95003d4ea27016ff1c581f0531fc57937001f953c57d00eda"
+          },
+          {
+            "path": "packages/core/src/search-v2.ts",
+            "sha256": "d7c0bbff2b34bbff29167b4cba43502d8d0663f659113cb0142c5f81e87157e6"
+          },
+          {
+            "path": "packages/node/src/client-held-diagnostic-socket.ts",
+            "sha256": "9e3ecb3f27f51d7096119faa6283d537655ac31b744b21330781186f64543eee"
+          },
+          {
+            "path": "packages/node/src/client-held-semantic-event-sink.ts",
+            "sha256": "bdedb3fa626f9c35e3b93d62b3bc7f0fcfd5092bc5fe8f655ba7c953d17a26e4"
+          },
+          {
+            "path": "packages/node/src/client-held-local-http-telemetry.ts",
+            "sha256": "9a7c64a932ad583f8ee4fd8551f61ee228665da8911dd9fde8d9b9f9b21eeb92"
+          },
+          {
+            "path": "packages/node/src/index.ts",
+            "sha256": "62ea2a56893282fe468668c2f5c373708661279443107d33677d6eb0eb562a4b"
+          },
+          {
+            "path": "packages/node/src/relay-discovery-client.ts",
+            "sha256": "3fceb0b321cd60f739f4b1e92ee2f059bb7676ca0f50b71013397d487ccf90a9"
+          },
+          {
+            "path": "packages/node/src/client-held-runtime.ts",
+            "sha256": "8f5770acd0cbfcf440f851b91533938f9795b038b204491ac48c56b18dfce2e0"
+          },
+          {
+            "path": "packages/node/src/relay-client.ts",
+            "sha256": "28cdaafb83a6361d1e983a47ec76b14483e943f46ad35d27884b351b36e2213a"
+          },
+          {
+            "path": "packages/node/src/private-relay-client.ts",
+            "sha256": "021ebf4faef9c75ca16e4681312bc9be335c2788895b33cfead11b77d6f6fa31"
+          },
+          {
+            "path": "packages/node/src/managed-admission-wallet.ts",
+            "sha256": "2108caf78703f8e17221c5f1dd60e80e949335a343202c5302d84d0ab56f803a"
+          },
+          {
+            "path": "packages/node/src/offline-request-store.ts",
+            "sha256": "4dbcfb5a79083b277c21eef45634d702160834cbf9c50e80585c0ce9b58959ad"
+          },
+          {
+            "path": "packages/relay/src/server.ts",
+            "sha256": "72bb26cedb67386870c898604a678f04100ed1b7acc244e1d7506f376bf1dd6a"
+          },
+          {
+            "path": "packages/relay/src/client-held-diagnostic-socket.ts",
+            "sha256": "e748a78ed5a5ffdff5baac9870f9793558e0257b37f9a2caeb8d4410f2ab078c"
+          },
+          {
+            "path": "packages/relay/src/relay-link-client.ts",
+            "sha256": "9b120d48a9b14178ac508af3bc826c2fc1ef4b1b30c2ebe5ef1753abe714b266"
+          },
+          {
+            "path": "packages/relay/src/relay-discovery-client.ts",
+            "sha256": "ede62ebfc96f25d2f84cca120cfffebff8942d5c1615730fda1024d2fd3c9015"
+          },
+          {
+            "path": "packages/relay/src/rate-limiter.ts",
+            "sha256": "cfb1b3f0bcb666515ded0b77f34fc3064d63d5ae540fe782dbc09875841916ea"
+          },
+          {
+            "path": "packages/relay/src/leased-index-store.ts",
+            "sha256": "4f0f584829a91d25dec67d2790d268f057a90a61f79242ece5850750a8e2bac9"
+          },
+          {
+            "path": "packages/relay/src/matching-engine.ts",
+            "sha256": "5974929c29029f04f6e383aeb5e2acd41a8734f46ba14d4d909a0c8a2988129f"
+          },
+          {
+            "path": "packages/relay/src/mailbox-generation-store.ts",
+            "sha256": "db2eea91887301875e56000386bef0cc64e24cdf4bb1bde8382022996993331e"
+          },
+          {
+            "path": "packages/relay/src/configured-admission-verifier.ts",
+            "sha256": "65f51866b799770cc3c07ffb5d5eb0642263ab0c0b39b47c7e5ed00361d8fa89"
+          }
+        ]
+      }
+    },
+    {
+      "artifact": "client-held-session-preflight-interruption-nominal-run-1.json",
+      "interruption": {
+        "schema_version": 1,
+        "authorization_id": "DEC-026",
+        "status": "partial-interrupted",
+        "complete": false,
+        "pass": false,
+        "qualificationEligible": false,
+        "cause": {
+          "kind": "run-failure",
+          "signal": null
+        },
+        "profile": "nominal",
+        "run": 1,
+        "capturedAtMicros": 1796432983002674,
+        "capturedBeforeAbort": true,
+        "capturedBeforeCleanup": false,
+        "stage": "shutdown",
+        "substage": "shutdown",
+        "operations": {
+          "started": 6,
+          "completed": 6,
+          "failed": 0,
+          "good": 4,
+          "current": []
+        },
+        "schedulers": {
+          "publish": {
+            "queuedRequests": 0,
+            "reservingRequests": 0,
+            "quietRequests": 0,
+            "capacityWaiters": 0,
+            "completionWaiters": 0,
+            "grantedPendingOperations": 0,
+            "reservationUnits": 0,
+            "completedRequests": 2,
+            "completionBucketEntries": 10,
+            "cachedKnownAttempts": 25,
+            "cachedKnownBuckets": 5,
+            "cachedKnownUpdatedAt": 1796432765528,
+            "refreshingKnown": 0
+          },
+          "search": {
+            "queuedRequests": 0,
+            "reservingRequests": 0,
+            "quietRequests": 0,
+            "capacityWaiters": 0,
+            "completionWaiters": 0,
+            "grantedPendingOperations": 0,
+            "reservationUnits": 0,
+            "completedRequests": 4,
+            "completionBucketEntries": 20,
+            "cachedKnownAttempts": 20,
+            "cachedKnownBuckets": 5,
+            "cachedKnownUpdatedAt": 1796432835607,
+            "refreshingKnown": 0
+          },
+          "discovery": {
+            "queuedRequests": 0,
+            "reservingRequests": 0,
+            "quietRequests": 0,
+            "capacityWaiters": 0,
+            "completionWaiters": 0,
+            "grantedPendingOperations": 0,
+            "reservationUnits": 0,
+            "completedRequests": 7,
+            "completionBucketEntries": 56,
+            "cachedKnownAttempts": 1175,
+            "cachedKnownBuckets": 8,
+            "cachedKnownUpdatedAt": 1796432966773,
+            "refreshingKnown": 0
+          }
+        },
+        "edges": [
+          {
+            "relayIndex": 0,
+            "status": "partial-unreconciled",
+            "complete": false,
+            "connections": 116,
+            "closedConnections": 116,
+            "openConnections": 0,
+            "socketStreamBytes": {
+              "frontRead": 1005043,
+              "frontWritten": 1107134,
+              "backRead": 1107134,
+              "backWritten": 1005043
+            },
+            "packetCoverage": "not-established"
+          },
+          {
+            "relayIndex": 1,
+            "status": "partial-unreconciled",
+            "complete": false,
+            "connections": 113,
+            "closedConnections": 113,
+            "openConnections": 0,
+            "socketStreamBytes": {
+              "frontRead": 986552,
+              "frontWritten": 1116126,
+              "backRead": 1116126,
+              "backWritten": 986528
+            },
+            "packetCoverage": "not-established"
+          },
+          {
+            "relayIndex": 2,
+            "status": "partial-unreconciled",
+            "complete": false,
+            "connections": 108,
+            "closedConnections": 108,
+            "openConnections": 0,
+            "socketStreamBytes": {
+              "frontRead": 939975,
+              "frontWritten": 1063573,
+              "backRead": 1063573,
+              "backWritten": 939951
+            },
+            "packetCoverage": "not-established"
+          },
+          {
+            "relayIndex": 3,
+            "status": "partial-unreconciled",
+            "complete": false,
+            "connections": 110,
+            "closedConnections": 110,
+            "openConnections": 0,
+            "socketStreamBytes": {
+              "frontRead": 967965,
+              "frontWritten": 1092461,
+              "backRead": 1092461,
+              "backWritten": 967965
+            },
+            "packetCoverage": "not-established"
+          },
+          {
+            "relayIndex": 4,
+            "status": "partial-unreconciled",
+            "complete": false,
+            "connections": 108,
+            "closedConnections": 108,
+            "openConnections": 0,
+            "socketStreamBytes": {
+              "frontRead": 939831,
+              "frontWritten": 1063677,
+              "backRead": 1063677,
+              "backWritten": 939831
+            },
+            "packetCoverage": "not-established"
+          },
+          {
+            "relayIndex": 5,
+            "status": "partial-unreconciled",
+            "complete": false,
+            "connections": 317,
+            "closedConnections": 317,
+            "openConnections": 0,
+            "socketStreamBytes": {
+              "frontRead": 2254534,
+              "frontWritten": 2642688,
+              "backRead": 2643096,
+              "backWritten": 2254510
+            },
+            "packetCoverage": "not-established"
+          },
+          {
+            "relayIndex": 6,
+            "status": "partial-unreconciled",
+            "complete": false,
+            "connections": 332,
+            "closedConnections": 332,
+            "openConnections": 0,
+            "socketStreamBytes": {
+              "frontRead": 2437490,
+              "frontWritten": 2755387,
+              "backRead": 2755795,
+              "backWritten": 2437442
+            },
+            "packetCoverage": "not-established"
+          },
+          {
+            "relayIndex": 7,
+            "status": "partial-unreconciled",
+            "complete": false,
+            "connections": 314,
+            "closedConnections": 314,
+            "openConnections": 0,
+            "socketStreamBytes": {
+              "frontRead": 2291283,
+              "frontWritten": 2699705,
+              "backRead": 2699969,
+              "backWritten": 2291211
+            },
+            "packetCoverage": "not-established"
+          }
+        ],
+        "limitations": "Partial unreconciled socket-stream observations only; no closed-flow, packet-coverage, forecast or qualification result."
+      }
+    }
+  ],
+  "evaluator_exit": 1,
+  "runner_traceback": "Traceback (most recent call last):\n  File \"/control/desktop.py\", line 127, in <module>\n    assert item.setdefault('initial',initial)==initial\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+}

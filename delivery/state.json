@@ -17,7 +17,7 @@
     "session_only_installation": true
   },
   "current_feature_id": "FEAT-001",
-  "next_action": "DEC-026 remains NO-GO. Desktop smoke timed out at 600 s without operation or closed-flow result. Supervisor and evaluator interruption checkpoint corrections are independently reviewed and locally verified. A new bounded instrumented diagnostic run requires separate owner authorization.",
+  "next_action": "DEC-026 stays NO-GO. Both finalization defects are corrected and independently reviewed; build, targeted controls and isolated WSS checks passed. The previous partial 4/6 good result remains negative. No additional desktop run was authorized or performed.",
   "pending_decision_ids": [],
   "approvals": {
     "product_scope": "approved",
@@ -29,6 +29,6 @@
   "session": {
     "id": "kimi-resonance-v04-20261025T190412Z",
     "started_at": "2026-10-25T19:04:12Z",
-    "updated_at": "2026-12-05T00:41:02Z"
+    "updated_at": "2026-12-05T06:38:53Z"
   }
 }

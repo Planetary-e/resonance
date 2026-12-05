@@ -343,6 +343,23 @@ describe('DEC-025 integrated resource fixtures', () => {
       expect(JSON.stringify(events)).not.toContain('do-not-emit');
       expect(JSON.stringify(events)).not.toContain('coalesced-user-text');
       expect(sink.snapshot().evidenceFailed).toBe(false);
+      for (const connection of snapshot.localConnections) {
+        expect(connection.lifecycle.backendConnectedBytes).toBeNull();
+        expect(connection.lifecycle.closedBytes).toBe(connection.authoritativeBytes);
+        expect(connection.lifecycle.acceptedBytes).toBeLessThanOrEqual(connection.authoritativeBytes);
+      }
+      const edge = { relayIndex: 0, complete: snapshot.complete, coverageMismatches: [], connections: snapshot.localConnections };
+      const ledger = reconcileIntegratedSemanticLedger([edge], events);
+      expect(ledger.failures).toEqual([]);
+      expect(ledger.valid).toBe(true);
+      expect(ledger.physicalBytes).toBe(snapshot.physicalBytes);
+
+      const malformed = structuredClone(edge);
+      Reflect.deleteProperty(malformed.connections[0], 'lifecycle');
+      const incomplete = reconcileIntegratedSemanticLedger([malformed], events);
+      expect(incomplete.valid).toBe(false);
+      expect(incomplete.failures).toContainEqual({ reason: 'missing_connection_lifecycle', connection: '0:1' });
+
     } finally {
       agent.destroy();
       await local.close();

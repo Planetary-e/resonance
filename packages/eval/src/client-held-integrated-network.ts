@@ -236,9 +236,12 @@ export function reconcileIntegratedSemanticLedger(
       failures.push({ reason: 'invalid_physical_bytes', connection: key });
     }
     const lifecycle = connection.lifecycle;
-    if (!isNonnegativeSafeInteger(lifecycle.acceptedBytes)
+    if (!lifecycle) {
+      failures.push({ reason: 'missing_connection_lifecycle', connection: key });
+    } else if (!isNonnegativeSafeInteger(lifecycle.acceptedBytes)
       || lifecycle.backendConnectedBytes !== null && !isNonnegativeSafeInteger(lifecycle.backendConnectedBytes)
       || lifecycle.closedBytes !== connection.authoritativeBytes
+      || lifecycle.closedBytes < lifecycle.acceptedBytes
       || lifecycle.backendConnectedBytes !== null && lifecycle.backendConnectedBytes < lifecycle.acceptedBytes
       || lifecycle.closedBytes !== null && lifecycle.backendConnectedBytes !== null
         && lifecycle.closedBytes < lifecycle.backendConnectedBytes) {
