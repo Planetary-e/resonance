@@ -1,3 +1,4 @@
+import { installForecastTasks, PrivateOperationForecast, type ForecastTask } from './private-operation-forecast.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { ClientHeldRuntime } from '@resonance/node';
 import {
@@ -7,20 +8,21 @@ import {
 import type { PrivateDestinationDiagnosticEvent, PrivateForwardDiagnosticEvent } from '@resonance/relay';
 
 export type AttributionRole = 'entry-owner' | 'entry-requester' | 'destination' | 'desktop-owner' | 'desktop-requester';
-type Scope = { sequence: number; incarnation: number; label: string };
+type Scope = { sequence: number; incarnation: number; label: string; parentTaskSequence?: number; logicalScopeGroup?: number; destinationGroup?: number };
 type Semantic = Pick<ClientHeldSemanticEvent, 'observerId' | 'observerRole' | 'sequence' | 'frameKind' | 'innerLayer'
-  | 'phase' | 'direction' | 'trafficClass' | 'outcome' | 'frameBytes' | 'frameDigest' | 'exchangeDigest' | 'costs' | 'transportLifecycle'>;
+  | 'phase' | 'direction' | 'trafficClass' | 'outcome' | 'frameBytes' | 'frameDigest' | 'exchangeDigest' | 'costs' | 'transportLifecycle'>
+  & Partial<Pick<ClientHeldSemanticEvent, 'operationKind' | 'observedAtMicros'>>;
 type ScopeResult = Scope & { startedAtMs: number; finishedAtMs: number; outcome: 'ok' | 'forward-failed' | 'discovery-refused' | 'other' };
 export type AttributionMessage = { kind: 'semantic'; event: Semantic; scope?: Scope }
-  | { kind: 'runtime'; result: ScopeResult } | { kind: 'observer-error' };
+  | { kind: 'forecast-task'; task: ForecastTask } | { kind: 'runtime'; result: ScopeResult } | { kind: 'observer-error' };
 const LABELS = new Set(['publication-submit', 'publication-lookup', 'search', 'offline-deposit', 'offline-ack-fetch',
   'offline-target', 'offline-fetch', 'offline-ack', 'content-request', 'content-response', 'content-poll', 'content-ack']);
 const stamp = () => performance.timeOrigin + performance.now();
 function reduced(event: ClientHeldSemanticEvent): Semantic {
   const { observerId, observerRole, sequence, frameKind, innerLayer, phase, direction, trafficClass, outcome,
-    frameBytes, frameDigest, exchangeDigest, costs, transportLifecycle } = event;
+    frameBytes, frameDigest, exchangeDigest, costs, transportLifecycle, operationKind, observedAtMicros } = event;
   return { observerId, observerRole, sequence, frameKind, innerLayer, phase, direction, trafficClass, outcome,
-    frameBytes, frameDigest, exchangeDigest, costs, transportLifecycle };
+    frameBytes, frameDigest, exchangeDigest, costs, transportLifecycle, operationKind, observedAtMicros };
 }
 
 /** Fixture-only scope binding. No request identities, endpoints or key are sent to the relay protocol. */
@@ -44,10 +46,27 @@ export function installDesktopPrivateAttribution(): void {
     { digestKey: key, onError: () => send({ kind: 'observer-error' }) });
   key.fill(0);
   const prototype = ClientHeldRuntime.prototype as unknown as { request(...args: unknown[]): Promise<unknown> };
+  const forecast = process.env.RESONANCE_TEST_FORECAST_TRACE === '1'
+    ? installForecastTasks(prototype, incarnation, task => send({ kind: 'forecast-task', task }), () => send({ kind: 'observer-error' })) : undefined;
+  const groups = new Map<string, number>();
+  const destinations = new Map<string, number>();
   const request = prototype.request;
   prototype.request = function (...args) {
     const candidate = String(args[3]).split(':')[0];
-    const context: Scope = { sequence: ++sequence, incarnation, label: LABELS.has(candidate) ? candidate : 'other' };
+    const label = LABELS.has(candidate) ? candidate : 'other';
+    const context: Scope = { sequence: ++sequence, incarnation, label };
+    if (forecast) {
+      const existing = String(args[3]);
+      if (!groups.has(existing) && groups.size < 12_000) groups.set(existing, groups.size + 1);
+      context.logicalScopeGroup = groups.get(existing);
+      const target = args[0] as { relayId?: string; relayUrl?: string };
+      if (typeof target?.relayId === 'string' && typeof target.relayUrl === 'string') {
+        const name = JSON.stringify([target.relayId, target.relayUrl]);
+        if (!destinations.has(name) && destinations.size < 12_000) destinations.set(name, destinations.size + 1);
+        context.destinationGroup = destinations.get(name);
+      }
+      context.parentTaskSequence = forecast.current()?.sequence;
+    }
     const startedAtMs = stamp();
     return scope.run(context, async () => {
       try {
@@ -72,6 +91,7 @@ type SocketCounts = { sent: { messages: number; bytes: number; digest: string };
 
 /** Bounded evaluator state. Digests/socket labels are used only for in-memory equality, never exported. */
 export class PrivateForwardAttribution {
+  private forecast = new PrivateOperationForecast();
   private raw: Raw[] = [];
   private failures: Failure[] = [];
   private gates: Gate[] = [];
@@ -91,9 +111,11 @@ export class PrivateForwardAttribution {
   private take(): boolean { if (++this.records <= this.maxRecords) return true; this.overflow = true; return false; }
   message(role: AttributionRole, message: AttributionMessage) {
     if (message.kind === 'semantic') this.semantic(role, message.event, message.scope);
+    else if (message.kind === 'forecast-task') { if (this.take()) this.forecast.task(role, message.task); }
     else if (message.kind === 'runtime') {
       if (!this.take()) return;
       const result = message.result;
+      this.forecast.outcome(role, result);
       const name = this.scopeKey(role, result);
       if (this.scopes.has(name)) this.observerErrors++;
       else this.scopes.set(name, result);
@@ -102,6 +124,7 @@ export class PrivateForwardAttribution {
   private scopeKey(role: string, scope: Scope) { return `${role}:${scope.incarnation}:${scope.sequence}`; }
   semantic(role: AttributionRole, event: Semantic, scope?: Scope) {
     if (!this.take()) return;
+    this.forecast.semantic(role, event, scope);
     const group = [role, event.observerRole, event.frameKind, event.innerLayer ?? 'none', event.phase,
       event.direction, event.trafficClass, event.outcome].join(':');
     let aggregate = this.aggregates.get(group);
@@ -207,6 +230,7 @@ export class PrivateForwardAttribution {
         targetSocketLifecycleCoverage: 'not separately exported', uniqueObserved: rows.filter(row => row.join === 'unique-observed').length,
         ambiguous: rows.filter(row => row.join === 'ambiguous').length, unknown: rows.filter(row => row.join === 'unknown').length, rows },
       runtimeOutcomes: [...this.scopes.entries()].map(([key, result]) => ({ role: key.startsWith('desktop-owner:') ? 'desktop-owner' : 'desktop-requester', ...result })),
+      operationForecast: this.forecast.finish(),
       messageAggregates: [...this.aggregates.values()], socketAggregates: [...this.lifecycles.values()],
       accounting: { hopEndpoint: 'relay-inbound only; other endpoints are duplicate corroboration',
         messageBytes: 'WebSocket DATA message bytes; nested semantic layers remain separate',

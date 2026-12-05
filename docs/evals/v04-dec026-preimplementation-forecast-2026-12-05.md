@@ -180,3 +180,27 @@ failed, cancelled and partial attempts. No full workload is needed to first test
 whether mailbox30 can safely approach25 and whether the 100 MiB/1500-route stress
 budget is credible. Until those inputs and memory/latency budgets close, the
 result is a quantified design target rather than GO or proven global infeasibility.
+
+## Opt-in input capture for the bounded desktop vertical
+
+With the existing lifecycle fixture, set both
+`RESONANCE_TEST_PRIVATE_ATTRIBUTION_OUTPUT` to a fresh output path and
+`RESONANCE_TEST_FORECAST_TRACE=1`. The child desktop inherits this switch. The
+existing output gains `operationForecast`: per-method signed request/response
+size histograms, numeric destination/existing-scope equality groups, parent
+runtime tasks, scheduled/manual trigger classification and phase timing. The
+existing12,000-record and1 MiB output bounds still apply; overflow/incomplete
+records invalidate full coverage. No new runtime or wire behavior is enabled.
+
+Instrumentation lives exclusively in test fixtures. Parent edges represent call
+ancestry, not all causal dependencies or serialized execution. External status/API
+initiators remain unknown unless separately labeled; direct/open and scheduled/
+manual work are distinguished without inferring user intent. Existing-scope
+label equality is not signed-byte equality and grants no dedup permission.
+Signed application sizes include their admission field; they must never be
+added to raw DATA or other nested layers. Semantic inner events use `local_only`;
+request/response size classification follows the actual signed cost fields.
+Every runtime scope retains its success/failure category and missing task/method
+terminals, parent links and invalid size observations are explicitly counted.
+Observer callback failures are reported without changing the wrapped result.
+This capture adds forecast inputs; it does not repair physical ledger coverage.
