@@ -1,0 +1,38 @@
+#!/bin/bash
+# Default checks prerequisites only. --execute starts exactly one development smoke.
+set -euo pipefail
+mode=${1:---check}
+if [[ "$mode" != --check && "$mode" != --execute ]]; then exit 2; fi
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+if [[ -n $(git status --porcelain --untracked-files=no) ]]; then
+  echo 'Native preflight requires a committed candidate checkout' >&2
+  exit 1
+fi
+candidate=$(git rev-parse HEAD)
+base_image=${DEC026_NATIVE_BASE_IMAGE:-dec026-local-capture:desktop-e4a90d4}
+docker image inspect "$base_image" >/dev/null
+build_dir=$(mktemp -d /tmp/dec026-native-candidate.XXXXXX)
+control_dir=$(mktemp -d /tmp/dec026-native-control.XXXXXX)
+build_log=$(mktemp /tmp/dec026-native-build-log.XXXXXX)
+git archive "$candidate" | tar -xf - -C "$build_dir"
+mkdir "$build_dir/.dec026-native-candidate"
+git cat-file commit "$candidate" > "$build_dir/.dec026-native-candidate/commit"
+git ls-tree -r -z --name-only "$candidate" > "$build_dir/.dec026-native-candidate/paths"
+image="dec026-local-capture:native-${candidate:0:12}"
+echo "Native candidate: $candidate"
+echo "Native preflight output: $control_dir"
+echo "Native image build log: $build_log"
+docker build --network none --pull=false --build-arg "BASE_IMAGE=$base_image" -f packages/eval/native/Dockerfile -t "$image" "$build_dir" > "$build_log" 2>&1
+container="dec026-native-${candidate:0:12}-$$"
+trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+args=(--rm --pull=never --name "$container" --network none --cap-drop ALL --read-only --tmpfs /tmp:rw,exec,size=1g)
+if [[ "$mode" == --execute ]]; then
+  args+=(--cap-add NET_RAW --cap-add NET_ADMIN --cap-add SETUID --cap-add SETGID)
+fi
+# Only the explicit output directory is writable; captured traffic stays in this isolated namespace.
+args+=(--mount "type=bind,src=$control_dir,dst=/receipt")
+command=(python3 packages/eval/scripts/run_native_preflight.py --output /receipt)
+if [[ "$mode" == --execute ]]; then command+=(--execute); fi
+docker run "${args[@]}" "$image" "${command[@]}"
+echo "Native preflight output: $control_dir"

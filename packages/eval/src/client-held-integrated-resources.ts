@@ -116,6 +116,11 @@ const designControls = {
 if ((designControls.publicationContacts || designControls.contentHandoff) && (!sessionPreflight || mode !== 'smoke')) {
   throw new Error('Experimental design controls require a DEC-026 development smoke');
 }
+const nativeEdgeExport = process.env.RESONANCE_EVAL_NATIVE_EDGE_EXPORT;
+const nativeObserverPath = process.env.RESONANCE_EVAL_NATIVE_SOCKET_OBSERVER;
+if ((nativeEdgeExport || nativeObserverPath) && (!sessionPreflight || mode !== 'smoke' || !nativeEdgeExport || !nativeObserverPath)) {
+  throw new Error('Native edge capture requires an explicit observer and export in session-preflight smoke only');
+}
 const diagnosticDigestKey = sessionPreflight ? randomBytes(32).toString('base64url') : undefined;
 let measurementStage = 'initialization';
 let candidate: ReturnType<typeof integratedCandidateIdentity> | undefined;
@@ -1405,8 +1410,8 @@ async function runLoad(profile: string) {
       { pair: pair.index, role: 'owner', pid: pair.owner.child.pid, ...pair.owner.stoppedResult },
     ]);
     const stoppedRelays = await Promise.all(runtime.relays.map(relay => relay.stop()));
-    const proxySnapshots = runtime.proxies.map(proxy => proxy.snapshot());
     await Promise.all(runtime.proxies.map(proxy => proxy.stop()));
+    const proxySnapshots = runtime.proxies.map(proxy => proxy.snapshot());
     const finalStats = stoppedRelays.map(value => value.relay);
     const finalRelaySamples = stoppedRelays.map(value => value.sample);
     const relayTrafficDeltas = finalStats.map((stats, index) => (
@@ -1638,6 +1643,17 @@ async function runLoad(profile: string) {
     if (runtime) {
       await Promise.allSettled(runtime.relays.map(relay => relay.stop()));
       await Promise.allSettled(runtime.proxies.map(proxy => proxy.stop()));
+      if (nativeEdgeExport && nativeObserverPath) {
+        const pairs = new Map([...measurement.stoppedPairs, ...measurement.pairs].map(pair => [pair.index, pair]));
+        writeFileSync(nativeEdgeExport, JSON.stringify({
+          schemaVersion: 1, candidate: identity(),
+          nativeModuleSha256: createHash('sha256').update(readFileSync(nativeObserverPath)).digest('hex'),
+          edges: runtime.proxies.map(proxy => proxy.snapshot().connections),
+          locals: [...pairs.values()].flatMap(pair => [pair.requester, pair.owner].map(desktop => ({
+            pid: desktop.child.pid, connections: desktop.stoppedResult?.localConnections ?? [],
+          }))),
+        }));
+      }
     }
     parentRuntime.stop();
     disk.restore();

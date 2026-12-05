@@ -1,3 +1,4 @@
+import { loadNativeSocketSampler, observeSocketDisposition, type NativeSocketSampler, type SocketDisposition } from './native-socket-disposition.js';
 import { createServer, Socket, type Server } from 'node:net';
 import { clientHeldDiagnosticDigestKey, occurrenceDigest, emptyOccurrences, type ClientHeldSemanticEvent, type DiagnosticSocketTuple } from '@resonance/core';
 
@@ -10,6 +11,10 @@ export interface IntegratedEdgeConnection {
   authoritativeBytes: number;
   backendConnected: boolean;
   complete: boolean;
+  nativeDisposition?: { front: SocketDisposition; back: SocketDisposition };
+  backendBytesRead?: number;
+  backendBytesWritten?: number;
+  backendConnectedAtMicros?: number;
   clientTuple: DiagnosticSocketTuple;
   relayTuple: DiagnosticSocketTuple | null;
   lifecycle: {
@@ -418,18 +423,20 @@ export class IntegratedEdgeProxy {
     front: Socket;
     back: Socket;
     record: IntegratedEdgeConnection;
+    native?: { front: () => SocketDisposition; back: () => SocketDisposition };
   }>();
   private nextConnectionId = 0;
   private stopped = false;
+  private stopFlight?: Promise<void>;
 
-  private constructor(readonly relayIndex: number, readonly backendPort: number, host: string) {
+  private constructor(readonly relayIndex: number, readonly backendPort: number, host: string, private readonly sampler = loadNativeSocketSampler()) {
     this.endpoint = '';
     this.server = createServer({ allowHalfOpen: true }, front => this.accept(front));
     this.server.listen(0, host);
   }
 
-  static async start(relayIndex: number, backendPort: number, host: string): Promise<IntegratedEdgeProxy> {
-    const proxy = new IntegratedEdgeProxy(relayIndex, backendPort, host);
+  static async start(relayIndex: number, backendPort: number, host: string, sampler?: NativeSocketSampler): Promise<IntegratedEdgeProxy> {
+    const proxy = new IntegratedEdgeProxy(relayIndex, backendPort, host, sampler);
     await new Promise<void>((accept, reject) => {
       proxy.server.once('error', reject);
       proxy.server.once('listening', accept);
@@ -472,13 +479,22 @@ export class IntegratedEdgeProxy {
   }
 
   async stop(): Promise<void> {
-    if (this.stopped) return;
+    if (this.stopFlight) return this.stopFlight;
     this.stopped = true;
-    for (const { front, back } of this.connections.values()) {
-      front.destroy();
-      back.destroy();
-    }
-    if (this.server.listening) await new Promise<void>(accept => this.server.close(() => accept()));
+    this.stopFlight = (async () => {
+      const closed: Promise<void>[] = [];
+      for (const { front, back } of this.connections.values()) {
+        for (const socket of [front, back]) {
+          if (!socket.closed) closed.push(new Promise<void>(resolve => socket.once('close', () => resolve())));
+          socket.destroy();
+        }
+      }
+      if (this.server.listening) await new Promise<void>(accept => this.server.close(() => accept()));
+      await Promise.all(closed);
+      // Listener closure alone does not wait for independently owned backend handles.
+      for (const connectionId of this.connections.keys()) this.finish(connectionId);
+    })();
+    return this.stopFlight;
   }
 
   private accept(front: Socket): void {
@@ -501,8 +517,10 @@ export class IntegratedEdgeProxy {
       },
     };
     const back = new Socket({ allowHalfOpen: true }).connect({ port: this.backendPort, host: hostFor(this.endpoint) });
-    this.connections.set(connectionId, { front, back, record });
+    const native = this.sampler ? { front: observeSocketDisposition(front, this.sampler), back: observeSocketDisposition(back, this.sampler) } : undefined;
+    this.connections.set(connectionId, { front, back, record, native });
     back.once('connect', () => {
+      if (this.sampler) record.backendConnectedAtMicros = Math.floor((performance.timeOrigin + performance.now()) * 1000);
       record.backendConnected = true;
       record.relayTuple = socketTuple(back);
       record.lifecycle.backendConnectedBytes = front.bytesRead + front.bytesWritten;
@@ -520,6 +538,10 @@ export class IntegratedEdgeProxy {
     if (!connection) return;
     const { front, back, record } = connection;
     if (!front.closed || !back.closed) return;
+    if (connection.native) {
+      record.nativeDisposition = { front: connection.native.front(), back: connection.native.back() };
+      record.backendBytesRead = back.bytesRead; record.backendBytesWritten = back.bytesWritten;
+    }
     record.clientBytesRead = front.bytesRead;
     record.clientBytesWritten = front.bytesWritten;
     record.authoritativeBytes = front.bytesRead + front.bytesWritten;
