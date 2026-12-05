@@ -5,7 +5,7 @@ import { afterEach,expect,it,vi } from 'vitest';
 import { EmbeddingEngine,generateIdentity,generateRelationshipKeyMaterial,parseOfflineDiscoveryDepositV1 } from '@resonance/core';
 import { ClientHeldRuntime,deriveStoreKey } from '@resonance/node';
 import { MemoryClientHeldNetwork,TEST_ADMISSION } from '../../../../node/src/__tests__/fixtures/client-held-runtime-transport.js';
-import { closeSession,getSession,initSession,unlockSession,initiateChannel,refreshClientHeldMailboxes,closeClientHeldChannel,requestClientHeldOffline } from '../session.js';
+import { closeSession,getSession,initSession,unlockSession,initiateChannel,refreshClientHeldMailboxes,closeClientHeldChannel,requestClientHeldOffline,listClientHeldMatches,listClientHeldChannels } from '../session.js';
 import { CLIENT_HELD_DESKTOP_REQUEST_KIND,encodeDesktopOriginal,encodeDesktopRequest,publicRelationship,newDesktopMatchId,openClientHeldSessionState,desktopReplyReplayGuard,desktopReplyIntent,desktopReplyCapability } from '../client-held-session.js';
 const NOW=1_800_000_000_000;
 let root:string|undefined,requester:ClientHeldRuntime|undefined;
@@ -13,7 +13,7 @@ afterEach(async()=>{await closeSession();await requester?.stop();requester=undef
 const wallet=()=>({provider:()=>Object.assign(()=>structuredClone(TEST_ADMISSION),{assertMaintenanceDestination:()=>undefined})});
 
 async function setup(){
- root=mkdtempSync(join(tmpdir(),'reply-replay-'));let now=NOW;const mode:{allowed:number;hold?:Promise<void>;entered?:()=>void}={allowed:5};
+ root=mkdtempSync(join(tmpdir(),'reply-replay-'));let now=NOW;const mode:{allowed:number;fetches:number;hold?:Promise<void>;entered?:()=>void}={allowed:5,fetches:0};
  vi.stubEnv('RESONANCE_DATA_DIR',root);vi.stubEnv('RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS',undefined);vi.stubEnv('RESONANCE_EXPERIMENTAL_PRIVATE_ENTRY_URLS',undefined);
  vi.spyOn(EmbeddingEngine.prototype,'initialize').mockResolvedValue();vi.spyOn(Date,'now').mockImplementation(()=>now);
  await initSession('reply-replay-control');await unlockSession('reply-replay-control','ws://127.0.0.1:1/');
@@ -22,7 +22,7 @@ async function setup(){
  const ownerDirectory=join(root,'actual-owner-runtime');
  const startOwner=(guard=true)=>ClientHeldRuntime.start({directory:ownerDirectory,identity:s.identity,now:()=>now,autoSchedule:false,admissionWallet:wallet(),
   offlineReplayGuard:guard?desktopReplyReplayGuard(s.clientHeldState):undefined,
-  transportFactory:(destination,provider)=>{const client=network.transportFactory(destination,provider);return {...client,depositOfflineDiscoveryReserved:async(bytes,reservation,valid)=>{
+  transportFactory:(destination,provider)=>{const client=network.transportFactory(destination,provider);return {...client,fetchOfflineDiscovery:async request=>{mode.fetches++;return client.fetchOfflineDiscovery(request);},depositOfflineDiscoveryReserved:async(bytes,reservation,valid)=>{
    if(mode.hold){mode.entered?.();await mode.hold;}
    valid?.();
    if(network.destinations.findIndex(x=>x.relayId===destination.relayId)>=mode.allowed)throw new Error('injected unavailable replica');
@@ -175,4 +175,24 @@ it('historical responder successor redeposits are retained but cannot be silentl
  await f.s.clientHeldRuntime.retryOfflineDiscovery(first.requestId);expect(f.replies()[0].generations).toHaveLength(2);
  const before=f.network.deposits.map(x=>x.bytes);await f.reopen();await expect(initiateChannel(f.matchId)).rejects.toThrow('different signed target');
  expect(f.network.deposits.map(x=>x.bytes)).toEqual(before);expect(f.replies()[0].requestId).toBe(first.requestId);expect(f.replies()[0].generations).toHaveLength(2);
+});
+
+
+it('reuses durable owner matches and channel replies without a paid scan, while explicit status refresh still scans all five', async()=>{
+ const f=await setup();const received=f.mode.fetches;expect(received).toBe(5);
+ const run=vi.spyOn(f.s.clientHeldRuntime,'runOnce'),scan=vi.spyOn(f.s.clientHeldRuntime,'refreshMailboxes');
+ expect(listClientHeldMatches().some(row=>row.id===f.matchId)).toBe(true);
+ const channel=await initiateChannel(f.matchId);expect(listClientHeldChannels().some(row=>row.id===channel.channelId)).toBe(true);
+ expect(f.mode.fetches).toBe(received);expect(run).not.toHaveBeenCalled();expect(scan).not.toHaveBeenCalled();
+ const deposits=f.network.deposits.length,lookups=f.network.lookupCalls;
+ await initiateChannel(f.matchId);await initiateChannel(f.matchId);
+ expect(f.mode.fetches).toBe(received);expect(f.network.deposits).toHaveLength(deposits);expect(f.network.lookupCalls).toBe(lookups);
+ // The public refresh wrapper is forceful even at the exact same clock tick.
+ // Do not call these three scans necessary for an already durable channel.
+ for(let i=0;i<3;i++)await refreshClientHeldMailboxes();
+ expect(f.mode.fetches-received).toBe(15);
+ await f.reopen();const reopened=f.mode.fetches;await initiateChannel(f.matchId);
+ expect(f.mode.fetches).toBe(reopened);expect(f.network.deposits).toHaveLength(deposits);
+ await closeClientHeldChannel(channel.channelId);await expect(initiateChannel(f.matchId)).rejects.toThrow('consent');
+ expect(f.mode.fetches).toBe(reopened);expect(f.network.deposits).toHaveLength(deposits);
 });

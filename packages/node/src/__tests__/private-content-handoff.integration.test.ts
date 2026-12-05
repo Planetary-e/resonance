@@ -59,8 +59,8 @@ afterAll(() => {
   }
 });
 
-async function fixture(name: string, { mode = 'immediate', enabled = true, senderCeiling = true, successorTtl = 1000, configured = false }:
-  { mode?: 'immediate' | 'delay' | 'never' | 'reject' | 'late'; enabled?: boolean; senderCeiling?: boolean; successorTtl?: number; configured?: boolean } = {}) {
+async function fixture(name: string, { mode = 'immediate', enabled = true, senderCeiling = true, successorTtl = 1000, configured = false, configuredAllowance = 12 }:
+  { mode?: 'immediate' | 'delay' | 'never' | 'reject' | 'late'; enabled?: boolean; senderCeiling?: boolean; successorTtl?: number; configured?: boolean; configuredAllowance?: number } = {}) {
   const holdP2 = false;
   const admissionEntered = deferred(), lateGrant = deferred(), handoffEntered = deferred();
   let handoffPoll: ContentPollRequestV1 | undefined, handoffAck: ContentDeliveryAckV1 | undefined;
@@ -104,8 +104,10 @@ async function fixture(name: string, { mode = 'immediate', enabled = true, sende
     }
     return result;
   });
+  const discoveryGates = new Map<RateLimiter, string>();
   const nativeCharge = RateLimiter.prototype.checkMany;
   vi.spyOn(RateLimiter.prototype, 'checkMany').mockImplementation(function (this: RateLimiter, key, action, count) {
+    if (configuredAllowance === 64 && action === 'discovery') discoveryGates.set(this, key);
     const allowed = nativeCharge.call(this, key, action, count);
     const row = charges[action] ??= { checks: 0, chargedUnits: 0, refused: 0 };
     row.checks++; if (allowed) row.chargedUnits += count; else row.refused++;
@@ -173,7 +175,7 @@ async function fixture(name: string, { mode = 'immediate', enabled = true, sende
     privateTraffic: { batchWindowMs: 10, jitterMs: 0 }, experimentalContentHandoff: senderCeiling,
     contentHandoffDiagnostic(value: { remainingMs: number; transportMarginMs: number }) { budgets.push({ remainingMs: value.remainingMs, transportMarginMs: value.transportMarginMs }); },
     contentHandoffPreparationDiagnostic(value: { elapsedMs: number; limitMs: number }) { localPreparation.push(value); } };
-  if (configured) credentials = await createHandoffAdmission(join(root, 'admission'), route.relayUrl);
+  if (configured) credentials = await createHandoffAdmission(join(root, 'admission'), route.relayUrl, configuredAllowance);
   const receiverBase = credentials?.receiverProvider ?? provider;
   const receiverProvider: AdmissionCapabilityProviderV2 = Object.assign((context: AdmissionCapabilityRequestContextV2) => {
     if (handoffPoll && context.requestBinding === createAdmissionRequestBindingV2('mailbox-fetch', handoffPoll)) {
@@ -312,6 +314,47 @@ async function fixture(name: string, { mode = 'immediate', enabled = true, sende
     admissionEntered, lateGrant, handoffEntered, controls, handoffStatuses,
     handoff: () => ({ ack: handoffAck!, poll: handoffPoll! }),
     configuredStats: () => credentials?.stats(),
+    ...(configuredAllowance === 64 ? { configuredControl: {
+      inventory: () => credentials!.inventory(),
+      gates: () => structuredClone(charges),
+      appendRequest() {
+        const label = `M${prepared.length + 1}`, now = Date.now();
+        const id = peer!.createRequest({ channelId, index, createdAt: now, expiresAt: now + 60_000 });
+        const raw = peer!.prepareRequest(id).operationBytes;
+        operations.set(raw, label); prepared.push({ id, raw, label }); return prepared.length;
+      },
+      exhaustOwnerLocally() {
+        const before = credentials!.inventory()[0];
+        for (let i = 0; i < before.available; i++) {
+          const request = createContentPollRequestV1({ channelId, createdAt: Date.now(), expiresAt: Date.now() + 1000 }, recipientKeys);
+          receiverProvider({ relayUrl: route.relayUrl, action: 'mailbox-fetch', requestBinding: createAdmissionRequestBindingV2('mailbox-fetch', request) });
+        }
+        return before.available;
+      },
+      saturateObservedGatesLocally() {
+        // Synthetic competing load, unchanged default 60-unit discovery gates.
+        for (const [gate, key] of discoveryGates) {
+          for (let i = 0; i <= 60; i++) if (!nativeCharge.call(gate, key, 'discovery', 1)) break;
+        }
+        return discoveryGates.size;
+      },
+      async receiveGrantedResponse(requestId: string) {
+        const client = createRelayClient({ ...route, admissionCapabilityProvider: senderProvider }); clients.push(client);
+        const now = Date.now();
+        const poll = createContentPollRequestV1({ channelId, createdAt: now, expiresAt: now + 1000 }, senderRelationship);
+        pollLabels.set(poll.pollId, 98);
+        const receiving = client.pollContent(poll); flights.push(receiving); void receiving.catch(() => {});
+        await vi.waitFor(() => expect(events.some(row => row.event === 'P98-registered')).toBe(true));
+        const granting = owner!.grantContent({ requestId, expiresAt: Date.now() + 30_000 });
+        flights.push(granting); void granting.catch(() => {});
+        const raw = await receiving;
+        const received = peer!.receiveResponse(raw, Date.now());
+        const ack = createContentDeliveryAckV1({ operationBytes: raw, createdAt: Date.now(), expiresAt: Date.now() + 1000 }, senderRelationship);
+        expect((await client.acknowledgeContentOperation(ack)).status).toBe('ok');
+        expect((await granting).status).toBe('granted');
+        return received;
+      },
+    } } : {}),
     policyStats: () => ({ reads: policyReads, prepares: policyPrepares, queries: policyQueries }),
     localPreparation,
     async foreignPayload() {
@@ -617,3 +660,48 @@ it('deduplicates an acknowledged exact M2 replay without another delivery or bli
   await f.finish({ M1: 'ok', M2: 'ok', acknowledgedExactReplayCalls: 1, sameOriginalSenderDeadline: false,
     automaticSenderRetries: 0, additionalBlindSpend: 0 }, 2);
 }, 30000);
+
+
+it('separates configured 64-token content scope/denial, offline, cooldown and local inventory exhaustion', async () => {
+  const f = await fixture('configured-64-scope-denial-inventory', { configured: true, configuredAllowance: 64 });
+  const control = f.configuredControl!;
+  // Original role allocation: independent 64-token owner/requester wallets, no refill.
+  expect(control.inventory().map(row => row.total)).toEqual([64, 64]);
+  const reading = f.read(); await f.registrations[0].promise;
+  expect((await f.send(1)).outcome).toBe('ok'); expect((await f.send(2)).outcome).toBe('ok'); await reading;
+  const requests = f.owner!.listContentRequests(); expect(requests).toHaveLength(2);
+  expect(requests.every(row => row.channelId === f.channelId && row.direction === 'inbound')).toBe(true);
+  await f.owner!.denyContent(requests[0].requestId);
+  await expect(f.owner!.grantContent({ requestId: requests[0].requestId, expiresAt: Date.now() + 1000 })).rejects.toThrow('denied');
+  expect(f.peer!.receivedContent(requests[0].requestId)).toBeUndefined();
+  const received = await control.receiveGrantedResponse(requests[1].requestId);
+  expect(received.requestId).toBe(requests[1].requestId);
+  expect(Buffer.from(received.originalBytes!).toString()).toBe('synthetic authorized original');
+  expect(f.peer!.receivedContent(requests[0].requestId)).toBeUndefined();
+  // A fresh send with no pending recipient poll is a verified offline response,
+  // while both wallets still contain available tokens and no rate gate refused.
+  const third = control.appendRequest();
+  expect((await f.send(third)).outcome).toBe('counterparty_offline');
+  expect(control.inventory().every(row => row.available > 0)).toBe(true);
+  expect(Object.values(control.gates()).every(row => row.refused === 0)).toBe(true);
+  // Exhaust only the local wallet with bounded, never-transmitted reservations.
+  // This is a distinct negative, not evidence that historical failures exhausted it.
+  const reservedOffline = control.exhaustOwnerLocally(); expect(reservedOffline).toBeGreaterThan(0);
+  expect(control.inventory()[0]).toEqual({ available: 0, reserved: 64, total: 64 });
+  const beforeEmpty = { admission: f.configuredStats(), gates: control.gates() };
+  await expect(f.read()).rejects.toThrow('no unreserved tokens');
+  expect(f.configuredStats()).toEqual(beforeEmpty.admission);
+  expect(Object.values(control.gates()).every(row => row.refused === 0)).toBe(true);
+  // Contact discovery may precede wallet preparation and remains charged.
+  const emptyDiscoveryUnits = (control.gates().discovery?.chargedUnits ?? 0) - (beforeEmpty.gates.discovery?.chargedUnits ?? 0);
+  expect(control.inventory()[1].available).toBeGreaterThan(0);
+  const beforeCooldown = f.configuredStats();
+  expect(control.saturateObservedGatesLocally()).toBeGreaterThan(0);
+  const fourth = control.appendRequest();
+  expect((await f.send(fourth)).outcome).not.toBe('ok');
+  expect(Object.values(control.gates()).some(row => row.refused > 0)).toBe(true);
+  expect(f.configuredStats()).toEqual(beforeCooldown);
+  await f.finish({ configuredBlindAdmission: true, allowancePerRole: 64, deniedOriginalDisclosed: false,
+    grantExactOriginal: true, offlineWithInventory: true, injectedCooldown: true, localOnlyReservations: reservedOffline,
+    exhaustedBeforeApplicationForwarding: true, emptyDiscoveryUnits, historicalCausation: false }, 2);
+}, 45000);

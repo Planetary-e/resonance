@@ -7,7 +7,8 @@ import { createConfiguredAdmissionVerifier } from '@resonance/relay';
 import { openManagedAdmissionWallet } from '../../managed-admission-wallet.js';
 
 /** Instance-local credential issuer, verifier and two independent durable wallets for the handoff control. */
-export async function createHandoffAdmission(directory: string, destinationUrl: string) {
+export async function createHandoffAdmission(directory: string, destinationUrl: string, allowance = 12) {
+  if (!Number.isSafeInteger(allowance) || allowance < 1 || allowance > 64) throw new Error('Invalid bounded fixture allowance');
   const keys = await publicVerif.Issuer.generateKey(publicVerif.BlindRSAMode.PSS, {
     modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]),
   });
@@ -44,7 +45,7 @@ export async function createHandoffAdmission(directory: string, destinationUrl: 
       wallets.push(wallet);
       await wallet.installPolicy(policy, authority);
       const tokens: string[] = [];
-      for (let index = 0; index < 12; index++) {
+      for (let index = 0; index < allowance; index++) {
         const request = await createBlindAdmissionRequestV2(scope, keys.publicKey);
         tokens.push(await request.finalize(await issueBlindAdmissionRequestV2(issuer, request.request)));
       }
@@ -61,6 +62,10 @@ export async function createHandoffAdmission(directory: string, destinationUrl: 
     return {
       destinationVerifier, receiverProvider: wallets[0].provider(), senderProvider: wallets[1].provider(),
       close, stats: () => ({ ...decisions }),
+      inventory: () => wallets.map(wallet => {
+        const { available, reserved, total } = wallet.status();
+        return { available, reserved, total };
+      }),
     };
   } catch (error) { await close(); throw error; }
 }
