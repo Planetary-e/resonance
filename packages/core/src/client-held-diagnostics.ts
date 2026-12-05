@@ -54,6 +54,8 @@ export type DiagnosticDirection = 'client_to_relay' | 'relay_to_client' | 'local
 export type DiagnosticFrameKind = 'raw' | 'inner' | 'terminal' | 'lifecycle';
 
 export interface DiagnosticTransportLifecycle {
+  termination?: { webSocketCloseCode: number | null; closeFrameSent: boolean | null;
+    closeFrameReceived: boolean | null; transportDestroyed: boolean | null };
   byteBoundary?: 'tls-plaintext-stream' | 'socket-stream';
   upgradeBytes: number | null;
   openBytes: number | null;

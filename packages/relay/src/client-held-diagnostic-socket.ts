@@ -115,12 +115,17 @@ export function observeRelaySocket(
     raw(diagnosticBytes(data), outbound ? 'client_to_relay' : 'relay_to_client');
     return send(data as any, ...args as []);
   };
-  socket.once('close', () => {
+  socket.once('close', code => {
+    const state = socket as unknown as { _closeFrameSent?: boolean; _closeFrameReceived?: boolean };
     const lifecycle = {
       byteBoundary: (activeSocket as Socket & { encrypted?: boolean })?.encrypted ? 'tls-plaintext-stream' as const : 'socket-stream' as const,
       upgradeBytes,
       openBytes,
       closeBytes: activeSocket ? socketBytes(activeSocket) : 0,
+      termination: { webSocketCloseCode: Number.isInteger(code) ? code : null,
+        closeFrameSent: typeof state._closeFrameSent === 'boolean' ? state._closeFrameSent : null,
+        closeFrameReceived: typeof state._closeFrameReceived === 'boolean' ? state._closeFrameReceived : null,
+        transportDestroyed: activeSocket?.destroyed ?? null },
       frames: wire ? wire().sent.messages + wire().received.messages : 0,
       wire: wire?.(),
     };

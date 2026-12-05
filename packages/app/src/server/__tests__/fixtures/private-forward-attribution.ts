@@ -99,6 +99,7 @@ export class PrivateForwardAttribution {
   private aggregates = new Map<string, Record<string, any>>();
   private lifecycles = new Map<string, Record<string, any>>();
   private sockets = new Map<string, SocketCounts>();
+  private socketEvidence = new Map<string, { role: AttributionRole; observerRole: string; phases: Set<string>; directions: Set<string>; terminalOutcomes: Set<string>; scope?: Scope; termination: unknown; lifecycle: boolean; wireMessages: number | null }>();
   private closed = new Set<string>();
   private records = 0;
   private observerErrors = 0;
@@ -137,6 +138,19 @@ export class PrivateForwardAttribution {
     aggregate.events++; aggregate.messageBytes += event.frameBytes;
     for (const [name, value] of Object.entries(event.costs)) aggregate.costs[name] += value;
     const socketKey = `${role}:${event.observerId}`;
+    let evidence = this.socketEvidence.get(socketKey);
+    if (!evidence) {
+      evidence = { role, observerRole: event.observerRole, phases: new Set(), directions: new Set(), terminalOutcomes: new Set(),
+        scope, termination: null, lifecycle: false, wireMessages: null };
+      this.socketEvidence.set(socketKey,evidence);
+    }
+    if (event.frameKind === 'raw') { evidence.phases.add(event.phase); evidence.directions.add(event.direction); }
+    if (event.frameKind === 'terminal') evidence.terminalOutcomes.add(event.outcome);
+    if (event.frameKind === 'lifecycle' && event.transportLifecycle) {
+      evidence.lifecycle = true; evidence.termination = event.transportLifecycle.termination ?? null;
+      const wire = event.transportLifecycle.wire;
+      evidence.wireMessages = wire ? wire.sent.messages + wire.received.messages : null;
+    }
     if (event.frameKind === 'raw') {
       let socket = this.sockets.get(socketKey);
       if (!socket) {
@@ -221,6 +235,24 @@ export class PrivateForwardAttribution {
         entryPeerClose: entries.length === 1 && entryFailures.length === 1 ? entryFailures[0].event.peerClose ?? null : null };
     });
     const missingLifecycle = [...this.sockets.keys()].filter(key => !this.closed.has(key)).length;
+    const dispositionGroups = new Map<string, any>();
+    for (const [key,evidence] of this.socketEvidence) {
+      const raw=this.sockets.get(key);
+      const dataMessages=(raw?.sent.messages ?? 0)+(raw?.received.messages ?? 0);
+      const classification = !evidence.lifecycle ? (dataMessages > 0 ? 'DATA-without-lifecycle' : 'non-DATA-events-without-lifecycle')
+        : dataMessages > 0 ? 'DATA-with-lifecycle'
+        : evidence.wireMessages === 0 ? 'zero-DATA-closed' : 'closed-with-unobserved-or-unknown-DATA';
+      const scopeResult=evidence.scope ? this.scopes.get(this.scopeKey(evidence.role,evidence.scope)) : undefined;
+      const shape={role:evidence.role,observerRole:evidence.observerRole,classification,
+        rawPhases:[...evidence.phases].sort(),rawDirections:[...evidence.directions].sort(),
+        terminalOutcomes:[...evidence.terminalOutcomes].sort(),runtimeMethod:evidence.scope?.label ?? null,
+        runtimeOutcome:scopeResult?.outcome ?? null,termination:evidence.termination};
+      const group=JSON.stringify(shape);
+      const prior=dispositionGroups.get(group) ?? {...shape,sockets:0,observedDataMessages:0,observedDataBytes:0};
+      prior.sockets++;prior.observedDataMessages+=dataMessages;
+      prior.observedDataBytes+=(raw?.sent.bytes ?? 0)+(raw?.received.bytes ?? 0);
+      dispositionGroups.set(group,prior);
+    }
     const complete = !this.overflow && !this.observerErrors && !missingLifecycle && !this.duplicateLifecycles && !this.occurrenceMismatches
       && [...this.lifecycles.values()].every(row => row.wireInvalid === 0);
     const result = { schemaVersion: 2, qualifiedCoverage: false, completeness: { complete, overflow: this.overflow, observedRecords: this.records,
@@ -230,6 +262,9 @@ export class PrivateForwardAttribution {
         targetSocketLifecycleCoverage: 'not separately exported', uniqueObserved: rows.filter(row => row.join === 'unique-observed').length,
         ambiguous: rows.filter(row => row.join === 'ambiguous').length, unknown: rows.filter(row => row.join === 'unknown').length, rows },
       runtimeOutcomes: [...this.scopes.entries()].map(([key, result]) => ({ role: key.startsWith('desktop-owner:') ? 'desktop-owner' : 'desktop-requester', ...result })),
+      socketDisposition: { boundary: 'Observed semantic callbacks and optional actual close event; no inferred closure or zero-DATA exemption',
+        missingLifecycleDefinition: 'At least one raw DATA event with no lifecycle callback; cannot be classified zero-DATA',
+        groups: [...dispositionGroups.values()] },
       operationForecast: this.forecast.finish(),
       messageAggregates: [...this.aggregates.values()], socketAggregates: [...this.lifecycles.values()],
       accounting: { hopEndpoint: 'relay-inbound only; other endpoints are duplicate corroboration',
@@ -237,7 +272,7 @@ export class PrivateForwardAttribution {
         socketBytes: 'Observed API read+write counters at declared boundary; not packet capture or TLS ciphertext',
         unavailable: ['separate HTTP handshake bytes', 'separate WebSocket framing bytes', 'separate control bytes', 'packet retransmission'] } };
     this.key.fill(0); this.raw = []; this.failures = []; this.gates = []; this.scopes.clear();
-    this.sockets.clear(); this.closed.clear(); this.aggregates.clear(); this.lifecycles.clear();
+    this.sockets.clear(); this.socketEvidence.clear(); this.closed.clear(); this.aggregates.clear(); this.lifecycles.clear();
     return result;
   }
 }

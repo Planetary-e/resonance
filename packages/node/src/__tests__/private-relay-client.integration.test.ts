@@ -430,3 +430,18 @@ it('keeps signed request and decrypted reply observers with each real batched ca
     expect(seen).toHaveLength(4);
   }finally{client.disconnect();}
 });
+
+it('retains actual close evidence for a real zero-DATA diagnostic socket', async () => {
+  const { ClientSocketDiagnostics } = await import('../client-held-diagnostic-socket.js');
+  const events: ClientHeldSemanticEvent[]=[];
+  setClientHeldDiagnosticObserver(event=>events.push(event),{digestKey:new Uint8Array(32).fill(94)});
+  const socket=new WebSocket(ENTRY);
+  new ClientSocketDiagnostics(socket,'contact-discovery','discovery');
+  await once(socket,'open');
+  const closed=once(socket,'close');socket.close(1000);await closed;
+  const life=events.find(event=>event.frameKind==='lifecycle')?.transportLifecycle;
+  expect(life?.termination).toMatchObject({webSocketCloseCode:1000,closeFrameSent:true,closeFrameReceived:true,transportDestroyed:true});
+  expect(life?.wire?.sent.messages).toBe(0);expect(life?.wire?.received.messages).toBe(0);
+  expect(events.filter(event=>event.frameKind==='raw')).toHaveLength(0);
+  expect(life?.closeBytes).toBeGreaterThan(0);
+});

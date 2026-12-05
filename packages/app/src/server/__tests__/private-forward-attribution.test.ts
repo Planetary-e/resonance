@@ -79,3 +79,37 @@ it('marks duplicate gate callbacks on the same socket as ambiguous rather than c
   expect(result.attribution.rows.map(row => row.uniqueness.destinationGates)).toEqual([2, 2]);
   expect(result.qualifiedCoverage).toBe(false);
 });
+
+it('separates DATA without close evidence from actual zero-DATA teardown without weakening coverage', () => {
+  const trace=new PrivateForwardAttribution(key);
+  trace.semantic('desktop-owner',frame('lost-data','desktop-client','private-entry-request'));
+  const empty={messages:0,payloadBytes:0,digest:'',controls:1};
+  trace.semantic('destination',{
+    ...frame('zero-data','relay-inbound','destination-forward'),frameKind:'lifecycle',phase:'shutdown',
+    direction:'local_only',frameBytes:0,
+    transportLifecycle:{upgradeBytes:null,openBytes:null,closeBytes:400,frames:0,
+      termination:{webSocketCloseCode:1000,closeFrameSent:true,closeFrameReceived:true,transportDestroyed:true},
+      wire:{valid:true,sent:empty,received:empty}},
+  });
+  const result=trace.finish();
+  expect(result.completeness).toMatchObject({complete:false,missingLifecycle:1,occurrenceMismatches:0});
+  expect(result.socketDisposition.groups).toEqual(expect.arrayContaining([
+    expect.objectContaining({role:'desktop-owner',classification:'DATA-without-lifecycle',observedDataMessages:1,observedDataBytes:11,termination:null}),
+    expect.objectContaining({role:'destination',classification:'zero-DATA-closed',observedDataMessages:0,termination:expect.objectContaining({webSocketCloseCode:1000})}),
+  ]));
+  for(const secret of ['lost-data','zero-data','observerId','frameDigest','exchangeDigest'])expect(JSON.stringify(result)).not.toContain(secret);
+});
+
+it('does not call an absent raw ledger zero-DATA when actual wire reports DATA', () => {
+  const trace=new PrivateForwardAttribution(key);
+  const empty={messages:0,payloadBytes:0,digest:'',controls:0};
+  trace.semantic('destination',{
+    ...frame('missing-raw','relay-inbound','destination-forward'),frameKind:'lifecycle',phase:'shutdown',direction:'local_only',frameBytes:0,
+    transportLifecycle:{upgradeBytes:null,openBytes:null,closeBytes:400,frames:1,
+      wire:{valid:true,sent:empty,received:{messages:1,payloadBytes:10,digest:'retained-only-in-memory',controls:0}}},
+  });
+  const result=trace.finish();
+  expect(result.completeness).toMatchObject({complete:false,occurrenceMismatches:1});
+  expect(result.socketDisposition.groups[0].classification).toBe('closed-with-unobserved-or-unknown-DATA');
+  expect(JSON.stringify(result)).not.toContain('retained-only-in-memory');
+});

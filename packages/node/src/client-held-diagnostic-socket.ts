@@ -56,7 +56,7 @@ export class ClientSocketDiagnostics {
     socket.once('open', () => {
       if (this.socket) this.openBytes = socketBytes(this.socket);
     });
-    socket.once('close', () => { this.emitLifecycle(); });
+    socket.once('close', code => { this.emitLifecycle(code, socket); });
     const existing = (socket as unknown as { _socket?: Socket })._socket;
     if (existing) {
       this.socket = existing;
@@ -104,13 +104,18 @@ export class ClientSocketDiagnostics {
     this.emitSpecial('inner', 'local_only', outcome, costs, false, undefined, layer);
   }
 
-  private emitLifecycle(): void {
+  private emitLifecycle(code: number, socket: WebSocket): void {
+    const state = socket as unknown as { _closeFrameSent?: boolean; _closeFrameReceived?: boolean };
     const closeBytes = this.socket ? socketBytes(this.socket) : 0;
     this.emitSpecial('lifecycle', 'local_only', 'received', zeroCosts(), false, undefined, undefined, {
       byteBoundary: (this.socket as Socket & { encrypted?: boolean })?.encrypted ? 'tls-plaintext-stream' : 'socket-stream',
       upgradeBytes: this.upgradeBytes,
       openBytes: this.openBytes,
       closeBytes,
+      termination: { webSocketCloseCode: Number.isInteger(code) ? code : null,
+        closeFrameSent: typeof state._closeFrameSent === 'boolean' ? state._closeFrameSent : null,
+        closeFrameReceived: typeof state._closeFrameReceived === 'boolean' ? state._closeFrameReceived : null,
+        transportDestroyed: this.socket?.destroyed ?? null },
       frames: this.wire ? this.wire().sent.messages + this.wire().received.messages : 0,
       wire: this.wire?.(),
     });
