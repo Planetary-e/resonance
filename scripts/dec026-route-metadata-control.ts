@@ -118,7 +118,8 @@ console.log(JSON.stringify({ kind: 'offline-route-metadata-authority-falsificati
   sameTransientConnectionAlternate: { implemented: false, freshnessOrRevocationParityProven: false,
     selectedSerialLogicalProofRoundsBeforeApplication: 2, proofFramesAcrossBothHopsPerOperation: 6, proofFramesNominal: 6 * row.privateRPCs,
     removedExtraDiscoveryTCPConnectionsVersusColdRPC: 3, retainedApplicationTCPConnectionsPerOperation: 2,
-    currentEquivalentDiscoveryChargesIfUnchangedGateSemantics: { entry: 2 * row.privateRPCs, destination: row.privateRPCs },
+    additionalDiscoveryChargesForProofIfUnchangedGateSemantics: { entry: 2 * row.privateRPCs, destination: row.privateRPCs },
+    totalDiscoveryChargesIncludingExistingApplication: { entry: 3 * row.privateRPCs, destination: 2 * row.privateRPCs },
     oldMeasuredDiscoveryDataBytesPerOperation: oldDiscoveryData, maximumTotalProofBytesPerOperationWithZeroProofTransportOverhead: available / row.privateRPCs,
     proofSensitivity, condition: 'Sensitivity only. Entry and destination each challenge-bind actual transient connection, identities/current keys/descriptor digest, audience, fresh nonce, expiry and roster; deny/update before application DATA. All policy/admission/permission/deadline/frame gates remain. No wire messages, TLS transcript binding or handler implemented.' },
   hashes }, null, 2));

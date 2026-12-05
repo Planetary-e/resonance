@@ -112,9 +112,13 @@
     "proofFramesNominal": 97464,
     "removedExtraDiscoveryTCPConnectionsVersusColdRPC": 3,
     "retainedApplicationTCPConnectionsPerOperation": 2,
-    "currentEquivalentDiscoveryChargesIfUnchangedGateSemantics": {
+    "additionalDiscoveryChargesForProofIfUnchangedGateSemantics": {
       "entry": 32488,
       "destination": 16244
+    },
+    "totalDiscoveryChargesIncludingExistingApplication": {
+      "entry": 48732,
+      "destination": 32488
     },
     "oldMeasuredDiscoveryDataBytesPerOperation": 6788,
     "maximumTotalProofBytesPerOperationWithZeroProofTransportOverhead": 4264.474513666584,
@@ -150,6 +154,6 @@
     "packages/core/src/private-envelope.ts": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78",
     "packages/relay/src/server.ts": "162d019df9b6ebb59fa9926f8bac644367e062f69dff31efeecafa2606107a73",
     "packages/relay/src/relay-directory.ts": "5d2ea06a831ad588bb5828ecd74bd9fac6f9702986e97853f241ce5bade2d1e1",
-    "scripts/dec026-route-metadata-control.ts": "3266b4e40de1a0aaffbba44b0d86ba22af6d4324eb7c0700defc7c7e2c87931d"
+    "scripts/dec026-route-metadata-control.ts": "e1a4be1eff5be4dce4e93d127711002d0b6996f19af44d6f6e739b4a150953c3"
   }
 }

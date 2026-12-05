@@ -1,6 +1,6 @@
 # DEC-026 bounded public route metadata diagnostic
 
-Base `abd1de8`; prospective experiment only. No product cache scope, session, socket pool, private protocol, authentication, permission or default changes. No workload/campaign was run. The main integrated smoke runs independently and this experiment does not qualify it. Offline source checks complete in under one second. A small host WSS comparison is separately pending; it is not evidence for the conclusions below.
+Base `abd1de8`; prospective experiment only. No product cache scope, session, socket pool, private protocol, authentication, permission or default changes. No workload/campaign was run. The main integrated smoke runs independently and this experiment does not qualify it. Offline source checks complete in under one second. A short separate host WSS comparison measures only the finite metadata counterfactual; remote freshness remains unproven.
 
 ## Blocker and falsification
 
@@ -22,7 +22,7 @@ With five destinations and three entries, each genuinely stable owner/client/age
 
 An offline alternative could authenticate each actual transient entry and destination connection before application DATA: a fresh challenge or transcript-bound proof of the selected relay signing identity, current descriptor/key digest, audience, roster, nonce and bounded expiry. The destination proof must originate on its actual connection through the selected entry. A mismatch updates/denies before application disclosure. A changed endpoint or key cannot be silently accepted merely because its TLS certificate passes. This requires an independently reviewed protocol/handler and disclosure analysis; none is implemented here and no revocation parity is claimed.
 
-For one concrete **serial two-round** design: client↔entry proof costs two frames; client→entry→destination and the reply costs four more. Thus 16,244 RPCs need 97,464 proof frames across both hops and at least two logical proof rounds before application DATA. This is a chosen construction, not a proof that no parallel or conditional construction can use another round count. It removes the three *additional* discovery TCP/TLS sockets compared with a cold RPC, while retaining the two application WSS sockets. Existing discovery-equivalent gates would still charge 32,488 entry and 16,244 destination requests. Reducing socket opens does not authorize removal/merging of per-frame rate/admission/capacity gates. Frame/size ceilings, original operation deadline, cancellation, policy observation and exact operation admission remain.
+For one concrete **serial two-round** design: client↔entry proof costs two frames; client→entry→destination and the reply costs four more. Thus 16,244 RPCs need 97,464 proof frames across both hops and at least two logical proof rounds before application DATA. This is a chosen construction, not a proof that no parallel or conditional construction can use another round count. It removes the three *additional* discovery TCP/TLS sockets compared with a cold RPC, while retaining the two application WSS sockets. Proof alone would add 32,488 entry and 16,244 destination discovery-equivalent requests. The existing private application exchange also charges one per hop: total 48,732 entry and 32,488 destination charges before any additional policy RPCs. Reducing socket opens does not authorize removal/merging of per-frame rate/admission/capacity gates. Frame/size ceilings, original operation deadline, cancellation, policy observation and exact operation admission remain.
 
 The source WSS control measured 6,788 DATA bytes for the six discovery frames over three sockets. Carrying those full DATA contents on existing connections every RPC would consume 110,264,272 bytes: a 40,992,148-byte deficit even before new binding fields, WS/TLS/packet overhead, failures or descriptor updates. It cannot pass that scenario. A compact conditional proof is a different design: the ceiling is 4,264.47 **total additional bytes per RPC across both hops**, with zero cold refresh cost. Hypothetical 1/2/4 KiB total proof DATA leaves 52,638,268/36,004,412/2,736,700 bytes for all proof transport/context/update costs. These are sensitivities, not measured encodings or a pass. No residual is allocated to invent a proof size.
 
@@ -35,3 +35,30 @@ The baseline's fresh discovery has fresh request keys and visible connection/fra
 `node --import tsx scripts/dec026-route-metadata-control.ts > /tmp/<fresh-offline-result>.json`
 
 Thirty actual-signature, directory, key-lifetime and finite-scope assertions pass. `offline.json` retains only sanitized booleans/counts/costs and exact input/source hashes, with no keys, credentials, raw network logs or endpoint identities. Historical physical capture/header/native proof is untouched.
+
+## Focused host WSS follow-up
+
+Fourteen controls passed in 6.95 seconds on the Darwin host with normal certificate verification and the repository CA. Root TypeScript build passes. No Docker or integrated workload was used. The existing control matrix retains stop, age, DNS, binding, transport-key/descriptor expiry, ambiguous response, destination restart, actual entry address change, independent redraw, provisional-contact and failed-sibling negatives.
+
+The new positive comparison injects a **test-only** widened check into the existing experimental scope. Only two specifically authorized publications share the same private client and a maximum 10-second scope. Production checks/defaults are untouched. Two entries are freshly selected in the explicit branch-coverage pattern 0,1,0,0,1,0; this is not a statistical test of uniform randomness or a warm-entry steering algorithm. Each publication performs lookup/write/verification. All six admitted requests and both writes remain real. The verifier is synthetic request-bound admission: six fresh provider calls are proven, but real wallet/policy observation and blind-token spending are not qualified by this fixture.
+
+| Observation across both hops | Per-publication scopes | Test-only owner scope |
+| --- | ---: | ---: |
+| Fresh WSS sockets | 24 | 18 |
+| Relay-inbound socket API bytes | 335,464 | 319,962 |
+| DATA payload bytes | 327,404 | 313,828 |
+| Discovery gate charges | 24 | 18 |
+| Capability calls / writes | 6 / 2 | 6 / 2 |
+
+Every application request/response phase has exactly equal counts and byte totals between arms. Only two cold pairs disappear (six sockets; 13,576 DATA bytes = 2×6,788). Socket API bytes are decrypted relay-inbound totals counted once per hop, including their observed HTTP/WS bytes; they are **not encrypted TCP or packet bytes** and cannot replace the frozen 21,948-byte cold stream splice. Fresh sockets still open for every ordinary exchange. The actual gate observation also shows a warm application RPC continues to incur one discovery charge at each hop; those mandatory charges are retained separately in the proof arithmetic.
+
+The distinguishing new consent control revokes the second publication before its first RPC. It closes the widened scope and refuses before any extra socket, provider call or draw: only the original publication's 12 sockets, three capabilities and one write occur. Arbitrary publication IDs, cross-client owners, restored consent and unlimited unlock age are not authorized by this test. The negative authority worlds in the offline model remain indistinguishable from unchanged cached metadata; this measured socket saving does not overturn that NO-GO.
+
+Reproduce the WSS matrix with:
+
+```sh
+NODE_EXTRA_CA_CERTS=packages/relay/src/__tests__/fixtures/tls/test-ca.crt DEC026_CONTACT_OUTPUT=/tmp/<fresh-owner-wss>.json ./node_modules/.bin/vitest run packages/node/src/__tests__/publication-contact-reuse.integration.test.ts
+npm run build
+```
+
+The initial deferred attempt failed while constructing the second signed index from encoded fields; no comparison passed in that attempt. The corrected input retains raw fingerprint bytes and the complete 14-control result is retained in `owner-wss.json`, with source hashes and no credentials/raw logs. Same-connection compact proof encoding remains a separate offline design task.

@@ -20,7 +20,7 @@ const digest = (s: string) => createHash('sha256').update(s).digest('base64url')
 const receipts: unknown[] = [];
 afterEach(() => { vi.restoreAllMocks(); setClientHeldDiagnosticObserver(undefined); });
 
-async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-invalid' | 'binding' | 'ambiguous' | 'redraw' | 'contact-expired' | 'restart' | 'entry-changed' | 'provisional' | 'sibling') {
+async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-invalid' | 'binding' | 'ambiguous' | 'redraw' | 'contact-expired' | 'restart' | 'entry-changed' | 'provisional' | 'sibling' | 'owner-reuse' | 'per-publication' | 'owner-permission') {
   expect(process.env.NODE_TLS_REJECT_UNAUTHORIZED).not.toBe('0');
   const root = mkdtempSync(join(tmpdir(), 'dec026-contact-'));
   const relays: ReturnType<typeof createRelayServer>[] = [];
@@ -56,7 +56,7 @@ async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-in
   let sibling: ReturnType<typeof createRelayClient> | undefined;
   let releaseHeld = () => {};
   try {
-    for (const [i, role] of (mode === 'redraw' ? ['entry', 'destination', 'entry'] as const : mode === 'sibling' ? ['entry', 'destination', 'destination'] as const : ['entry', 'destination'] as const).entries()) {
+    for (const [i, role] of (['redraw', 'owner-reuse', 'per-publication', 'owner-permission'].includes(mode) ? ['entry', 'destination', 'entry'] as const : mode === 'sibling' ? ['entry', 'destination', 'destination'] as const : ['entry', 'destination'] as const).entries()) {
       const configuration: Parameters<typeof createRelayServer>[0] = { port: 0, host: role === 'destination' ? '::1' : '127.0.0.1', persistDir: join(root, `${role}${i}`),
         identityPassphrase: 'synthetic control fixture', privateEntryMix: false, privateReplyMix: false,
         tls: { cert: readFileSync(join(__dirname, '../../../relay/src/__tests__/fixtures/tls/localhost.crt')),
@@ -74,15 +74,15 @@ async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-in
       relays.push(server); await server.start();
     }
     expect(relays[0].observeRelayDescriptor(relays[1].getRelayDescriptor()!)).toBe('accepted');
-    if (mode === 'redraw') expect(relays[2].observeRelayDescriptor(relays[1].getRelayDescriptor()!)).toBe('accepted');
+    if (['redraw', 'owner-reuse', 'per-publication', 'owner-permission'].includes(mode)) expect(relays[2].observeRelayDescriptor(relays[1].getRelayDescriptor()!)).toBe('accepted');
     if (mode === 'sibling') expect(relays[0].observeRelayDescriptor(relays[2].getRelayDescriptor()!)).toBe('accepted');
     let draws = 0;
-    if (mode === 'redraw') {
+    if (['redraw', 'owner-reuse', 'per-publication', 'owner-permission'].includes(mode)) {
       const original = crypto.randomInt;
-      vi.spyOn(crypto, 'randomInt').mockImplementation(((max: number) => max === 2 && new Error().stack?.includes('discoverRoute') && !new Error().stack?.includes('selectPrivateRouteV1') ? [0, 1, 0][draws++] : original(max)) as typeof crypto.randomInt);
+      vi.spyOn(crypto, 'randomInt').mockImplementation(((max: number) => max === 2 && new Error().stack?.includes('discoverRoute') && !new Error().stack?.includes('selectPrivateRouteV1') ? [0, 1, 0, 0, 1, 0][draws++] : original(max)) as typeof crypto.randomInt);
     }
     client = createRelayClient({ relayUrl: `wss://[::1]:${relays[1].getListeningPort()}/`,
-      privateEntryUrls: [relays[0], ...(mode === 'redraw' ? [relays[2]] : [])].map(relay => `wss://127.0.0.1:${relay.getListeningPort()}/`), admissionCapabilityProvider: provider,
+      privateEntryUrls: [relays[0], ...(['redraw', 'owner-reuse', 'per-publication', 'owner-permission'].includes(mode) ? [relays[2]] : [])].map(relay => `wss://127.0.0.1:${relay.getListeningPort()}/`), admissionCapabilityProvider: provider,
       privateTraffic: { batchWindowMs: 10, jitterMs: 0 } });
     const now = Date.now(), keys = generateLeasedIndexKeyMaterialV1();
     const index = createLeasedIndexV1({ leaseSequence: 0, semanticRevision: 0, groupId: 'public', itemType: 'need',
@@ -158,9 +158,38 @@ async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-in
       expect((await client.submitLeasedIndexOperation(exact, scope)).status).toBe('ok');
       expect(await client.lookupLeasedIndex(lookup(), scope)).toBe(exact);
     }
+    if (mode === 'owner-reuse' || mode === 'per-publication' || mode === 'owner-permission') {
+      const second = createLeasedIndexV1({ leaseSequence: 0, semanticRevision: 0, groupId: 'public', itemType: 'need',
+        derivationId: 'second-contact-control', fingerprintEpoch: 'epoch-1', fingerprint: new Uint8Array(64),
+        originalCommitment: createOriginalCommitmentV1(new Uint8Array(8), generateOriginalCommitmentKeyV1()),
+        createdAt: now, expiresAt: now + 86400000 }, generateLeasedIndexKeyMaterialV1());
+      const secondExact = serializeLeasedIndexOperationV1(second);
+      const allowed = new Set([index.publicationId, second.publicationId]);
+      if (mode === 'per-publication') { scope!.close(); scope = new ExperimentalPublicationContactScope(second.publicationId, () => { if (!active) throw Error('Stopped'); }); }
+      else {
+        // TEST ONLY: widen publication identity to a finite already-authorized set.
+        // No production path accepts this cross-publication scope.
+        const check = scope!.check.bind(scope);
+        scope!.check = (publicationId = index.publicationId) => {
+          if (!allowed.has(publicationId)) { const error = Error('Owner permission mismatch'); scope!.close(error); throw error; }
+          check(index.publicationId);
+        };
+      }
+      const secondLookup = () => createLeasedIndexLookupRequestV1({ publicationId: second.publicationId, createdAt: Date.now(), expiresAt: Date.now() + 10000 }, generateSigningKeyPair());
+      if (mode === 'owner-permission') {
+        allowed.delete(second.publicationId);
+        await expect(client.lookupLeasedIndex(secondLookup(), scope)).rejects.toThrow('Owner permission mismatch');
+        expect(draws).toBe(3); expect(capabilities).toBe(3); expect(scope!.signal.aborted).toBe(true);
+      } else {
+        expect(await client.lookupLeasedIndex(secondLookup(), scope)).toBeNull();
+        expect((await client.submitLeasedIndexOperation(secondExact, scope)).status).toBe('ok');
+        expect(await client.lookupLeasedIndex(secondLookup(), scope)).toBe(secondExact);
+        expect(draws).toBe(6); expect(capabilities).toBe(6);
+      }
+    }
     scope?.close(); client.disconnect(); sibling?.disconnect();
-    await expect.poll(() => data.entry.sockets).toBe(mode === 'baseline' ? 9 : mode === 'reuse' ? 5 : ['provisional', 'sibling'].includes(mode) ? 8 : mode === 'redraw' ? 7 : ['dns-invalid', 'ambiguous', 'restart', 'entry-changed'].includes(mode) ? 4 : 3);
-    await expect.poll(() => data.destination.sockets).toBe(mode === 'baseline' || ['provisional', 'sibling'].includes(mode) ? 6 : mode === 'reuse' ? 4 : mode === 'redraw' ? 5 : ['ambiguous', 'restart'].includes(mode) ? 3 : 2);
+    await expect.poll(() => data.entry.sockets).toBe(mode === 'per-publication' ? 14 : mode === 'owner-reuse' ? 10 : mode === 'baseline' ? 9 : mode === 'reuse' ? 5 : ['provisional', 'sibling'].includes(mode) ? 8 : ['redraw', 'owner-permission'].includes(mode) ? 7 : ['dns-invalid', 'ambiguous', 'restart', 'entry-changed'].includes(mode) ? 4 : 3);
+    await expect.poll(() => data.destination.sockets).toBe(mode === 'per-publication' ? 10 : mode === 'owner-reuse' ? 8 : mode === 'baseline' || ['provisional', 'sibling'].includes(mode) ? 6 : mode === 'reuse' ? 4 : ['redraw', 'owner-permission'].includes(mode) ? 5 : ['ambiguous', 'restart'].includes(mode) ? 3 : 2);
     expect(errors).toEqual([]);
     if (mode === 'redraw') { expect(draws).toBe(3); expect(data.destination.sockets).toBe(5); }
     if (mode === 'ambiguous') expect(capabilities).toBe(2);
@@ -202,3 +231,15 @@ afterAll(() => {
 
 it('keeps new public contacts provisional until the final application response validates', async () => { await control('provisional'); });
 it('preserves a held healthy destination while a separate replica refuses and fences only that replica', async () => { await control('sibling'); });
+
+
+it('bounds a test-only owner metadata counterfactual across two authorized publications without socket or admission reuse', async () => {
+  const before = await control('per-publication'); vi.restoreAllMocks();
+  const after = await control('owner-reuse');
+  for (const [hop, phase] of [['entry', 'private-entry-request'], ['entry', 'application-response'], ['destination', 'destination-forward'], ['destination', 'application-response']] as const) {
+    expect(after.data[hop].phases[phase]).toBe(6);
+    expect(after.data[hop].phaseBytes[phase]).toBe(before.data[hop].phaseBytes[phase]);
+  }
+});
+
+it('removes widened metadata authority before any new socket or capability on later publication consent withdrawal', async () => { await control('owner-permission'); });
