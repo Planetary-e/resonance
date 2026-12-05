@@ -32,6 +32,8 @@ const backends = (process.env.DEC026_KDF_BACKENDS ?? 'native,native,native,nativ
 assert(backends.length === modes.length && backends.every(value => ['wasm', 'native'].includes(value)));
 const initModes = (process.env.DEC026_INIT_MODES ?? 'concurrent,queued,queued,concurrent').split(',');
 assert(initModes.length === modes.length && initModes.every(value => ['concurrent', 'queued'].includes(value)));
+const storeBackends = (process.env.DEC026_STORE_BACKENDS ?? modes.map(() => 'wasm').join(',')).split(',');
+assert(storeBackends.length === modes.length && storeBackends.every(value => ['wasm', 'native'].includes(value)));
 const output = process.env.DEC026_LAUNCH_OUTPUT;
 assert(output); assert(modes.every(mode => ['tsx', 'compiled', 'bundled', 'bundled-size64', 'bundled-size32'].includes(mode)));
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -65,7 +67,7 @@ function start(mode, role, env, workers) {
     env: { ...process.env, ...env, RESONANCE_INTEGRATED_TOKEN: token, NODE_TLS_REJECT_UNAUTHORIZED: undefined,
       NODE_EXTRA_CA_CERTS: join(source, 'packages/relay/src/__tests__/fixtures/tls/test-ca.crt') },
     stdio: ['pipe', 'pipe', 'pipe', 'ipc'] });
-  const worker = { child, role, token, nodeFlags, nativeKdfRequested: env.RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF === '1', apiTimings: [], kdfEvents: [], rootBorn: table().get(child.pid)?.born, rootPidReuseObserved: false, oomObserved: false, next: 0, pending: new Map(), peak: 0, helperPeak: 0, helperCountPeak: 0 };
+  const worker = { child, role, token, nodeFlags, nativeKdfRequested: env.RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF === '1', nativeStoreRequested: env.RESONANCE_EXPERIMENTAL_NATIVE_LOCAL_STORE === '1', apiTimings: [], kdfEvents: [], rootBorn: table().get(child.pid)?.born, rootPidReuseObserved: false, oomObserved: false, next: 0, pending: new Map(), peak: 0, helperPeak: 0, helperCountPeak: 0 };
   workers.push(worker);
   let readyResolve, readyReject;
   worker.ready = new Promise((resolve, reject) => { readyResolve = resolve; readyReject = reject; });
@@ -118,7 +120,7 @@ async function arm(mode, index) {
     const next = authTail.then(execute); authTail = next.catch(() => {}); return next;
   };
   const workers = [], checkpoints = [], ancestry = new Map();
-  const launch = (role, env) => start(mode, role, { ...env, RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF: kdfBackend === 'native' ? '1' : '0' }, workers);
+  const launch = (role, env) => start(mode, role, { ...env, RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF: kdfBackend === 'native' ? '1' : '0', RESONANCE_EXPERIMENTAL_NATIVE_LOCAL_STORE: storeBackends[index] === 'native' ? '1' : '0' }, workers);
   const folder = join(root, `arm-${index}`); mkdirSync(folder);
   let peak = 0, sampled = 0, errors = 0, maxScanMs = 0, last;
   let maxGapMs = 0, receipt, phase = 'startup';
@@ -253,13 +255,13 @@ async function arm(mode, index) {
     }
     observe(); clearInterval(timer);
     if (receipt?.chargedTiming) receipt.chargedTiming.fullLifecycleElapsedMs = performance.now() - armBegan;
-    if (receipt) Object.assign(receipt, { processes: workers.map(worker => ({ role: worker.role, nodeFlags: worker.nodeFlags, nativeKdfRequested: worker.nativeKdfRequested, rootPidReuseObserved: worker.rootPidReuseObserved, kdfEvents: worker.kdfEvents, oomObserved: worker.oomObserved, exitCode: worker.child.exitCode, signal: worker.child.signalCode, apiTimings: worker.apiTimings })), simultaneousObservedPeakBytes: peak, samples: sampled, samplingErrors: errors, maximumSampleGapMs: maxGapMs, maximumScanMs: maxScanMs,
+    if (receipt) Object.assign(receipt, { processes: workers.map(worker => ({ role: worker.role, nodeFlags: worker.nodeFlags, nativeKdfRequested: worker.nativeKdfRequested, nativeStoreRequested: worker.nativeStoreRequested, rootPidReuseObserved: worker.rootPidReuseObserved, kdfEvents: worker.kdfEvents, oomObserved: worker.oomObserved, exitCode: worker.child.exitCode, signal: worker.child.signalCode, apiTimings: worker.apiTimings })), simultaneousObservedPeakBytes: peak, samples: sampled, samplingErrors: errors, maximumSampleGapMs: maxGapMs, maximumScanMs: maxScanMs,
       perRoleObservedHighWaters: workers.map(worker => ({ role: worker.role, rootBytes: worker.peak, helperBytes: worker.helperPeak, helpers: worker.helperCountPeak })) });
   }
 }
 const results = [];
 for (const mode of modes) results.push(await arm(mode, results.length));
-const sourceFiles = ['scripts/dec026-launch-memory.mjs', 'scripts/dec026-stage-compiled.mjs', 'scripts/dec026-stage-bundled.mjs', 'packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts', 'packages/eval/src/fixtures/client-held-integrated-relay.ts', 'packages/app/src/server/start.ts', 'packages/app/scripts/bundle-server.sh', 'packages/core/src/crypto.ts', 'scripts/dec026-kdf-observer.mjs', 'scripts/dec026-memory-maps.mjs'];
+const sourceFiles = ['scripts/dec026-launch-memory.mjs', 'scripts/dec026-stage-compiled.mjs', 'scripts/dec026-stage-bundled.mjs', 'packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts', 'packages/eval/src/fixtures/client-held-integrated-relay.ts', 'packages/app/src/server/start.ts', 'packages/app/scripts/bundle-server.sh', 'packages/core/src/crypto.ts', 'scripts/dec026-kdf-observer.mjs', 'scripts/dec026-memory-maps.mjs', 'packages/node/src/store.ts', 'packages/node/src/local-store-database.ts'];
 writeFileSync(output, JSON.stringify({ kind: 'bounded-independent-launch-memory-control', node: process.version, platform: process.platform, architecture: process.arch,
   candidate: JSON.parse(readFileSync(join(source, 'candidate-source.json'), 'utf8')),
   source: sourceFiles.map(path => ({ path, sha256: createHash('sha256').update(readFileSync(join(source, path))).digest('hex') })),
