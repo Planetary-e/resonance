@@ -1,0 +1,119 @@
+{
+  "qualification": false,
+  "counts": {
+    "entry": 3,
+    "destination": 5,
+    "owner": 8,
+    "requester": 8
+  },
+  "rows": [
+    {
+      "mode": "bundled",
+      "checkpoint": "desktops-ready",
+      "conditional24ProcessBytesExcludingParent": 2038243328,
+      "remaining2GiBMarginExcludingParent": 109240320
+    },
+    {
+      "mode": "bundled",
+      "checkpoint": "owner-unlocked-configured",
+      "conditional24ProcessBytesExcludingParent": 2912198656,
+      "remaining2GiBMarginExcludingParent": -764715008
+    },
+    {
+      "mode": "bundled",
+      "checkpoint": "requester-unlocked-configured",
+      "conditional24ProcessBytesExcludingParent": 3721469952,
+      "remaining2GiBMarginExcludingParent": -1573986304
+    },
+    {
+      "mode": "bundled",
+      "checkpoint": "after-real-private-search",
+      "conditional24ProcessBytesExcludingParent": 3212517376,
+      "remaining2GiBMarginExcludingParent": -1065033728
+    },
+    {
+      "mode": "bundled",
+      "checkpoint": "after-lock-reunlock",
+      "conditional24ProcessBytesExcludingParent": 3751288832,
+      "remaining2GiBMarginExcludingParent": -1603805184
+    },
+    {
+      "mode": "bundled",
+      "checkpoint": "quiesced",
+      "conditional24ProcessBytesExcludingParent": 3751288832,
+      "remaining2GiBMarginExcludingParent": -1603805184
+    },
+    {
+      "mode": "bundled-size64",
+      "checkpoint": "desktops-ready",
+      "conditional24ProcessBytesExcludingParent": 1859846144,
+      "remaining2GiBMarginExcludingParent": 287637504
+    },
+    {
+      "mode": "bundled-size64",
+      "checkpoint": "owner-unlocked-configured",
+      "conditional24ProcessBytesExcludingParent": 2051010560,
+      "remaining2GiBMarginExcludingParent": 96473088
+    },
+    {
+      "mode": "bundled-size64",
+      "checkpoint": "requester-unlocked-configured",
+      "conditional24ProcessBytesExcludingParent": 2305486848,
+      "remaining2GiBMarginExcludingParent": -158003200
+    },
+    {
+      "mode": "bundled-size64",
+      "checkpoint": "after-real-private-search",
+      "conditional24ProcessBytesExcludingParent": 2343137280,
+      "remaining2GiBMarginExcludingParent": -195653632
+    },
+    {
+      "mode": "bundled-size64",
+      "checkpoint": "after-lock-reunlock",
+      "conditional24ProcessBytesExcludingParent": 2895015936,
+      "remaining2GiBMarginExcludingParent": -747532288
+    },
+    {
+      "mode": "bundled-size64",
+      "checkpoint": "quiesced",
+      "conditional24ProcessBytesExcludingParent": 2897113088,
+      "remaining2GiBMarginExcludingParent": -749629440
+    },
+    {
+      "mode": "bundled-size32",
+      "checkpoint": "desktops-ready",
+      "conditional24ProcessBytesExcludingParent": 1866231808,
+      "remaining2GiBMarginExcludingParent": 281251840
+    },
+    {
+      "mode": "bundled-size32",
+      "checkpoint": "owner-unlocked-configured",
+      "conditional24ProcessBytesExcludingParent": 2199867392,
+      "remaining2GiBMarginExcludingParent": -52383744
+    },
+    {
+      "mode": "bundled-size32",
+      "checkpoint": "requester-unlocked-configured",
+      "conditional24ProcessBytesExcludingParent": 2476199936,
+      "remaining2GiBMarginExcludingParent": -328716288
+    },
+    {
+      "mode": "bundled-size32",
+      "checkpoint": "after-real-private-search",
+      "conditional24ProcessBytesExcludingParent": 2498482176,
+      "remaining2GiBMarginExcludingParent": -350998528
+    },
+    {
+      "mode": "bundled-size32",
+      "checkpoint": "after-lock-reunlock",
+      "conditional24ProcessBytesExcludingParent": 3032076288,
+      "remaining2GiBMarginExcludingParent": -884592640
+    },
+    {
+      "mode": "bundled-size32",
+      "checkpoint": "quiesced",
+      "conditional24ProcessBytesExcludingParent": 3033124864,
+      "remaining2GiBMarginExcludingParent": -885641216
+    }
+  ]
+}
