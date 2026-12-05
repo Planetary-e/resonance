@@ -1532,6 +1532,7 @@ async function runLoad(profile: string) {
       () => interrupted(knownRelayAttempts(activeRuntime, 'discovery', index => `integrated-relay-${index}`), lifetime.signal),
       interruption.signal,
       sessionPreflight,
+      boundedSix,
     );
     Object.assign(schedulers, { publish: publishScheduler, search: searchScheduler, discovery: discoveryScheduler });
     if (pairStartupOnly) {

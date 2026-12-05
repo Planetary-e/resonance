@@ -14,6 +14,7 @@ export class IntegratedDiscoveryScheduler {
     knownAttempts: KnownAttempts,
     signal?: AbortSignal,
     diagnostics = false,
+    recheckObservedExpiry = false,
   ) {
     if (!Number.isSafeInteger(entries) || entries < 1 || !Number.isSafeInteger(relays) || relays < entries) {
       throw new Error('Invalid integrated relay count');
@@ -25,6 +26,7 @@ export class IntegratedDiscoveryScheduler {
       releaseReservationsOnComplete: true,
       signal,
       diagnostics,
+      recheckObservedExpiry,
     });
   }
 

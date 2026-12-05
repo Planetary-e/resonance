@@ -186,6 +186,38 @@ describe('client-held exact-retry fixed-window capacity', () => {
     expect(attemptsInFixedWindow(rows, bucket, 21, { windowMs: 10 })).toEqual([]);
   });
 
+  it('rechecks authoritative capacity at the relay boundary and charges newly arrived background work', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(0);
+      const known: FixedWindowAttempt[] = [];
+      const scheduler = new FixedWindowOfferScheduler({
+        limit: 2, windowMs: 100, knownAttempts: () => known, releaseReservationsOnComplete: true, recheckObservedExpiry: true,
+      });
+      const first = await scheduler.schedule([bucket], 2);
+      known.push({ bucket, timestamp: 0, windowExpiresAt: 101 }, { bucket, timestamp: 10, windowExpiresAt: 101 });
+      await vi.advanceTimersByTimeAsync(80);
+      first.complete();
+      let granted = false;
+      const second = scheduler.schedule([bucket], 2).then(offer => { granted = true; return offer; });
+      await vi.advanceTimersByTimeAsync(20);
+      expect(granted).toBe(false);
+      known.push({ bucket, timestamp: 101, windowExpiresAt: 120 });
+      await vi.advanceTimersByTimeAsync(1);
+      expect(granted).toBe(false);
+      await vi.advanceTimersByTimeAsync(19);
+      const offer = await second;
+      expect(offer.scheduledAt).toBe(120);
+      offer.complete();
+      let quiet = false;
+      const replay = scheduler.quiet([bucket]).then(() => { quiet = true; });
+      await vi.advanceTimersByTimeAsync(100);
+      expect(quiet).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await replay;
+    } finally { vi.useRealTimers(); }
+  });
+
   it('holds an unfinished offer across multiple real windows until completion', async () => {
     vi.useFakeTimers();
     try {

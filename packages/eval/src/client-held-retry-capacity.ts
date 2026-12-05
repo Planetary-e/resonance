@@ -108,6 +108,8 @@ export async function waitForQuietWindowRetryCapacity(
 export interface FixedWindowSchedulerOptions extends RetryCapacityOptions {
   knownAttempts?: () => readonly FixedWindowAttempt[] | Promise<readonly FixedWindowAttempt[]>;
   releaseReservationsOnComplete?: boolean;
+  /** Recheck a measured relay epoch at expiry. Requires a fresh relay snapshot on every grant. */
+  recheckObservedExpiry?: boolean;
   signal?: AbortSignal;
   diagnostics?: boolean;
 }
@@ -298,6 +300,10 @@ export class FixedWindowOfferScheduler {
     if (weight > limit) return Infinity;
     const { active, nextExpiry } = currentWindow(attempts, bucket, now, this.options.windowMs ?? 60_000);
     if (active.length + weight <= limit) return 0;
+    if (this.options.recheckObservedExpiry && this.options.knownAttempts && this.options.releaseReservationsOnComplete
+      && active.every(attempt => Number.isSafeInteger(attempt.windowExpiresAt) && attempt.windowExpiresAt! > now)) {
+      return Math.max(1, nextExpiry - now);
+    }
     return Math.max(
       nextExpiry - now,
       quietWindowRetryDelayMs(this.completions, bucket, now, this.options),
