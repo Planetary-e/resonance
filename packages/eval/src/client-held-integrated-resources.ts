@@ -44,6 +44,7 @@ import {
   waitForQuietWindowRetryCapacity,
   type FixedWindowAttempt,
 } from './client-held-retry-capacity.js';
+import { IntegratedInterruptionEvidence, installInterruptionCheckpoint } from './client-held-interruption-evidence.js';
 import { IntegratedDiscoveryScheduler } from './client-held-integrated-scheduler.js';
 import { IntegratedEdgeProxy, reconcileIntegratedSemanticLedger, summarizeIntegratedNetwork } from './client-held-integrated-network.js';
 import { RuntimeTelemetry, memorySample } from './client-held-runtime-telemetry.js';
@@ -1007,15 +1008,18 @@ async function executeOperation(
   publishScheduler: FixedWindowOfferScheduler,
   searchScheduler: FixedWindowOfferScheduler,
   discoveryScheduler: IntegratedDiscoveryScheduler,
+  progress?: (substage: string) => void,
 ): Promise<IntegratedOperationRecord> {
   const pair = await pairFor(measurement, runtime, worker);
   const kind = operationKind(sequence);
+  progress?.('waiting-for-schedulers');
   const scheduler = kind === 'publish' ? publishScheduler : searchScheduler;
   const pacingStarted = performance.now();
   const [scheduled, discovery] = await Promise.all([
     scheduler.schedule(Array.from({ length: INTEGRATED_REPLICAS }, (_, index) => `${SOURCE_BUCKET}:relay-${index}`)),
     discoveryScheduler.schedule(kind),
   ]);
+  progress?.('executing-operation');
   const record: IntegratedOperationRecord = {
     sequence,
     kind,
@@ -1281,12 +1285,23 @@ async function runLoad(profile: string) {
     return { parent, desktopSamples, relaySamples, application, aggregate };
   };
   const interruption = new AbortController();
+  const schedulers: { publish?: FixedWindowOfferScheduler; search?: FixedWindowOfferScheduler; discovery?: IntegratedDiscoveryScheduler } = {};
+  const progress = sessionPreflight ? new IntegratedInterruptionEvidence(
+    join(output, `client-held-session-preflight-interruption-${profile}-run-${runNumber}.json`), profile, runNumber,
+    () => ({ schedulers: Object.fromEntries(Object.entries(schedulers).map(([purpose, scheduler]) => [purpose, scheduler.diagnosticSnapshot()])),
+      edges: runtime?.proxies.map(proxy => proxy.interruptionSnapshot()) ?? [] }),
+  ) : undefined;
+  const phase = (stage: string, substage = stage) => { measurementStage = stage; progress?.phase(stage, substage); };
   const onSigint = () => interruption.abort(new Error('Integrated run interrupted by SIGINT'));
   const onSigterm = () => interruption.abort(new Error('Integrated run interrupted by SIGTERM'));
-  process.once('SIGINT', onSigint);
-  process.once('SIGTERM', onSigterm);
+  let removeSignalHandlers: () => void;
+  if (sessionPreflight) removeSignalHandlers = installInterruptionCheckpoint(interruption, progress);
+  else {
+    process.once('SIGINT', onSigint); process.once('SIGTERM', onSigterm);
+    removeSignalHandlers = () => { process.removeListener('SIGINT', onSigint); process.removeListener('SIGTERM', onSigterm); };
+  }
   try {
-    measurementStage = 'relay-startup';
+    phase('relay-startup');
     runtime = await startRuntime(runRoot);
     startup.push({ stage: 'relays-ready', elapsedMs: performance.now() - startupStarted, samples: await sample('relays-ready') });
     const initialStats = await Promise.all(runtime.relays.map(relay => relay.request('stats')));
@@ -1297,6 +1312,7 @@ async function runLoad(profile: string) {
       releaseReservationsOnComplete: true,
       knownAttempts: () => knownRelayAttempts(activeRuntime, 'publish', index => `${SOURCE_BUCKET}:relay-${index}`),
       signal: interruption.signal,
+      diagnostics: sessionPreflight,
     });
     const searchScheduler = new FixedWindowOfferScheduler({
       limit: 30,
@@ -1304,21 +1320,28 @@ async function runLoad(profile: string) {
       releaseReservationsOnComplete: true,
       knownAttempts: () => knownRelayAttempts(activeRuntime, 'search', index => `${SOURCE_BUCKET}:relay-${index}`),
       signal: interruption.signal,
+      diagnostics: sessionPreflight,
     });
     const discoveryScheduler = new IntegratedDiscoveryScheduler(
       INTEGRATED_ENTRIES,
       runtime.relays.length,
       () => knownRelayAttempts(activeRuntime, 'discovery', index => `integrated-relay-${index}`),
       interruption.signal,
+      sessionPreflight,
     );
+    Object.assign(schedulers, { publish: publishScheduler, search: searchScheduler, discovery: discoveryScheduler });
     const operations: IntegratedOperationRecord[] = [];
     let next = 0;
-    measurementStage = 'load';
+    phase('load');
     const execute = async (sequence: number, worker: number) => {
-      const record = await executeOperation(
-        sequence, worker, measurement, runtime!, records, publishScheduler, searchScheduler, discoveryScheduler,
-      );
-      operations.push(record);
+      progress?.begin(sequence, operationKind(sequence), worker);
+      try {
+        const record = await executeOperation(
+          sequence, worker, measurement, runtime!, records, publishScheduler, searchScheduler, discoveryScheduler,
+          substage => progress?.advance(worker, substage),
+        );
+        operations.push(record); progress?.finish(worker, record.outcome);
+      } catch (error) { progress?.finish(worker); throw error; }
     };
     const started = performance.now();
     monitor = setInterval(() => {
@@ -1344,15 +1367,16 @@ async function runLoad(profile: string) {
     const elapsedMs = performance.now() - started;
     if (monitor) clearInterval(monitor);
     while (monitoring) await new Promise(accept => setTimeout(accept, 10));
-    measurementStage = 'exact-replay';
+    phase(sessionPreflight ? 'discovery-quiet' : 'exact-replay', 'waiting-for-offered-completion-quiet');
     const discoveryQuietMs = await discoveryScheduler.quiet();
+    phase('exact-replay', 'replay-submission');
     const replay = await exactReplay(measurement, runtime, operations, qualification, publishScheduler);
     (replay.evidence as any).discoveryQuietMs = discoveryQuietMs;
-    measurementStage = 'failed-admission-probe';
+    phase('failed-admission-probe');
     const probePair = measurement.pairs.find(pair => pair.active);
     const invalid = probePair ? await probePair.requester.request('invalid-admission') : { rejected: false, error: 'no_active_desktop' };
     await collectEvidence(runtime);
-    measurementStage = 'content';
+    phase('content');
     const content = await contentMeasurements(
       measurement.pairs.find(pair => pair.active && pair.lastMatchId),
       discoveryScheduler,
@@ -1366,7 +1390,8 @@ async function runLoad(profile: string) {
         if (desktop.child.pid) initialHttp.set(desktop.child.pid, desktop.initialHttpBytes);
       }
     }
-    measurementStage = 'shutdown';
+    phase('shutdown');
+    progress?.beginCleanup();
     for (const pair of measurement.pairs) if (pair?.active) {
       await stopPair(pair);
       measurement.stoppedPairs.push(pair);
@@ -1594,12 +1619,15 @@ async function runLoad(profile: string) {
       : qualification
         ? `client-held-integrated-${profile}-run-${runNumber}.json`
         : `client-held-integrated-development-smoke-${profile}-run-${runNumber}.json`;
+    if (sessionPreflight) interruption.signal.throwIfAborted();
     const path = writeIntegratedArtifact(output, name, artifact);
     console.log(JSON.stringify({ path, profile, run: runNumber, operations: operationSummary, evaluation, elapsedMs }, null, 2));
     if (!artifact.pass) process.exitCode = 1;
+  } catch (error) {
+    progress?.capture({ kind: 'run-failure', signal: null });
+    throw error;
   } finally {
-    process.removeListener('SIGINT', onSigint);
-    process.removeListener('SIGTERM', onSigterm);
+    progress?.beginCleanup();
     if (monitor) clearInterval(monitor);
     for (const pair of measurement.pairs) if (pair?.active) await Promise.allSettled([stopPair(pair)]);
     if (runtime) {
@@ -1608,6 +1636,7 @@ async function runLoad(profile: string) {
     }
     parentRuntime.stop();
     disk.restore();
+    removeSignalHandlers();
   }
 }
 

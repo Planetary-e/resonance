@@ -89,6 +89,7 @@ export interface FixedWindowSchedulerOptions extends RetryCapacityOptions {
   knownAttempts?: () => readonly FixedWindowAttempt[] | Promise<readonly FixedWindowAttempt[]>;
   releaseReservationsOnComplete?: boolean;
   signal?: AbortSignal;
+  diagnostics?: boolean;
 }
 
 export class FixedWindowOfferScheduler {
@@ -97,6 +98,14 @@ export class FixedWindowOfferScheduler {
   private readonly pending = new Set<Promise<void>>();
   private known: FixedWindowAttempt[] = [];
   private queue: Promise<void> = Promise.resolve();
+  private queued = 0;
+  private reserving = 0;
+  private quietRequests = 0;
+  private capacityWaiters = 0;
+  private completionWaiters = 0;
+  private refreshingKnown = 0;
+  private completedRequests = 0;
+  private knownUpdatedAt: number | null = null;
 
   constructor(private readonly options: FixedWindowSchedulerOptions = {}) {}
 
@@ -113,7 +122,12 @@ export class FixedWindowOfferScheduler {
     if (!Number.isSafeInteger(weight) || weight < 1 || weight > limit) {
       return Promise.reject(new Error('Offered-load weight exceeds fixed-window capacity'));
     }
-    const result = this.queue.then(() => this.reserve(unique, weight));
+    if (this.options.diagnostics) this.queued++;
+    const result = !this.options.diagnostics ? this.queue.then(() => this.reserve(unique, weight)) : this.queue.then(async () => {
+      if (this.options.diagnostics) { this.queued--; this.reserving++; }
+      try { return await this.reserve(unique, weight); }
+      finally { if (this.options.diagnostics) this.reserving--; }
+    });
     this.queue = result.then(() => undefined, () => undefined);
     return result;
   }
@@ -122,11 +136,23 @@ export class FixedWindowOfferScheduler {
     return [...this.reservations, ...this.known].map(attempt => ({ ...attempt }));
   }
 
+  diagnosticSnapshot() {
+    return {
+      queuedRequests: this.queued, reservingRequests: this.reserving, quietRequests: this.quietRequests,
+      capacityWaiters: this.capacityWaiters, completionWaiters: this.completionWaiters,
+      grantedPendingOperations: this.pending.size, reservationUnits: this.reservations.length,
+      completedRequests: this.completedRequests, completionBucketEntries: this.completions.length,
+      cachedKnownAttempts: this.known.length, cachedKnownBuckets: new Set(this.known.map(value => value.bucket)).size,
+      cachedKnownUpdatedAt: this.knownUpdatedAt, refreshingKnown: this.refreshingKnown,
+    };
+  }
+
   async quiet(buckets: readonly string[]): Promise<number> {
     const started = performance.now();
-    while (true) {
+    if (this.options.diagnostics) this.quietRequests++;
+    try { while (true) {
       this.throwIfAborted();
-      if (this.pending.size > 0) await Promise.all([...this.pending]);
+      if (this.pending.size > 0) await this.waitForCompletions();
       this.throwIfAborted();
       await this.refreshKnown();
       const now = Date.now();
@@ -135,7 +161,13 @@ export class FixedWindowOfferScheduler {
       )));
       if (!delay) return performance.now() - started;
       await this.wait(delay);
-    }
+    } } finally { if (this.options.diagnostics) this.quietRequests--; }
+  }
+
+  private async waitForCompletions(): Promise<void> {
+    if (this.options.diagnostics) this.completionWaiters++;
+    try { await Promise.all([...this.pending]); }
+    finally { if (this.options.diagnostics) this.completionWaiters--; }
   }
 
   private async reserve(buckets: readonly string[], weight: number): Promise<{
@@ -153,10 +185,12 @@ export class FixedWindowOfferScheduler {
       const delay = Math.max(0, ...buckets.map(bucket => this.capacityDelayMs(attempts, bucket, now, weight)));
       if (delay === 0) break;
       if (this.pending.size > 0) {
-        await Promise.all([...this.pending]);
+        await this.waitForCompletions();
         continue;
       }
-      await this.wait(delay);
+      if (this.options.diagnostics) this.capacityWaiters++;
+      try { await this.wait(delay); }
+      finally { if (this.options.diagnostics) this.capacityWaiters--; }
     }
     const scheduledAt = Date.now();
     const reserved: FixedWindowAttempt[] = [];
@@ -178,6 +212,7 @@ export class FixedWindowOfferScheduler {
       complete: () => {
         if (completed) return;
         completed = true;
+        if (this.options.diagnostics) this.completedRequests++;
         const timestamp = Date.now();
         for (const bucket of buckets) this.completions.push({ bucket, timestamp });
         if (this.options.releaseReservationsOnComplete) {
@@ -223,7 +258,11 @@ export class FixedWindowOfferScheduler {
   }
 
   private async refreshKnown(): Promise<void> {
-    this.known = (await this.options.knownAttempts?.() ?? []).map(attempt => ({ ...attempt }));
+    if (this.options.diagnostics) this.refreshingKnown++;
+    try {
+      this.known = (await this.options.knownAttempts?.() ?? []).map(attempt => ({ ...attempt }));
+      if (this.options.diagnostics) this.knownUpdatedAt = Date.now();
+    } finally { if (this.options.diagnostics) this.refreshingKnown--; }
   }
 
   private capacityDelayMs(attempts: readonly FixedWindowAttempt[], bucket: string, now: number, weight: number): number {

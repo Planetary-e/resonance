@@ -37,6 +37,7 @@ export const INTEGRATED_SOURCE_FILES = [
   'packages/eval/src/client-held-integrated-resources.ts',
   'packages/eval/src/client-held-integrated-fixtures.ts',
   'packages/eval/src/client-held-integrated-scheduler.ts',
+  'packages/eval/src/client-held-interruption-evidence.ts',
   'packages/eval/src/client-held-integrated-network.ts',
   'packages/eval/src/fixtures/client-held-integrated-process-telemetry.ts',
   'packages/eval/src/fixtures/client-held-integrated-relay.ts',

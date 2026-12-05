@@ -454,6 +454,20 @@ export class IntegratedEdgeProxy {
     };
   }
 
+  interruptionSnapshot() {
+    let closed = 0, frontRead = 0, frontWritten = 0, backRead = 0, backWritten = 0;
+    for (const { front, back, record } of this.connections.values()) {
+      if (record.complete) closed++;
+      frontRead += front.bytesRead; frontWritten += front.bytesWritten;
+      backRead += back.bytesRead; backWritten += back.bytesWritten;
+    }
+    return { relayIndex: this.relayIndex, status: 'partial-unreconciled', complete: false,
+      connections: this.connections.size, closedConnections: closed, openConnections: this.connections.size - closed,
+      socketStreamBytes: { frontRead, frontWritten, backRead, backWritten },
+      packetCoverage: 'not-established',
+    };
+  }
+
   async stop(): Promise<void> {
     if (this.stopped) return;
     this.stopped = true;

@@ -13,6 +13,7 @@ export class IntegratedDiscoveryScheduler {
     private readonly relays: number,
     knownAttempts: KnownAttempts,
     signal?: AbortSignal,
+    diagnostics = false,
   ) {
     if (!Number.isSafeInteger(entries) || entries < 1 || !Number.isSafeInteger(relays) || relays < entries) {
       throw new Error('Invalid integrated relay count');
@@ -23,6 +24,7 @@ export class IntegratedDiscoveryScheduler {
       knownAttempts,
       releaseReservationsOnComplete: true,
       signal,
+      diagnostics,
     });
   }
 
@@ -35,6 +37,8 @@ export class IntegratedDiscoveryScheduler {
   snapshot(): FixedWindowAttempt[] {
     return this.scheduler.snapshot();
   }
+
+  diagnosticSnapshot() { return this.scheduler.diagnosticSnapshot(); }
 
   quiet(): Promise<number> {
     return this.scheduler.quiet(this.buckets());

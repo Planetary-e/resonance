@@ -419,3 +419,58 @@ bounded run, preserve progress at workload, scheduler and cleanup
 boundaries and verify that interruption retains phase and partial
 coverage evidence. This does not justify extending the time budget,
 tuning a stopped design, or equating capture volume with progress.
+
+### Interruption evidence correction contract
+
+After the owner requested publishing the evidence and continuing, work
+began from `94fd716` on the experimental branch. This bounded correction
+addresses the missing prerequisite for diagnosing the DEC-026 desktop
+timeout under B-RESOURCE-ENVELOPE/K7. It must preserve the stage, outstanding
+operations, cached scheduler progress and partial stream closure counts if
+the evaluator receives an interruption. Preserve the snapshot before
+signaling abortion or starting cleanup, since a child exit can otherwise
+mask the initiating event. Report stream observations and incompleteness
+explicitly and keep private material out of interruption records.
+
+Acceptance requires a distinguishing interruption control: a real process
+signal while work is pending and stream connections have both open and
+closed states, with a record available before abort effects. Run affected
+tests, build and independent review. Preserve existing timeout, workload,
+quota, protocol and privacy requirements. No repeat desktop smoke or
+forecast is authorized by this correction.
+
+The next-run supervisor sends SIGTERM to the evaluator first, allows up
+to ten seconds for checkpoint and teardown, then stops the remaining
+group with bounded escalation. It explicitly reports unverified group
+cleanup. The timeout remains a failed result even when cleanup succeeds.
+The preparer verifies the historical runner hash, refuses to overwrite a
+historical or existing candidate, and emits hashes for the generated
+runner and supervisor. It also retains the evaluator failure stage and
+the separate interruption artifact in the summary.
+
+Independent review accepted the supervisor after cleanup verification and
+overwrite refusal were added. Three real subprocess controls passed:
+checkpoint-before-relay termination, forced stop of a resistant evaluator,
+and cleanup of a resistant relay after its evaluator exits. Both overwrite
+controls and syntax validation passed. The historical smoke runner and
+timeout result retain their original identities.
+
+### Evaluator interruption checkpoint validation
+
+Independent review accepted the bounded interruption checkpoint. The final
+candidate identity is in `docs/handover/2026-12-04/dec026-desktop-packet-smoke/interruption-candidate.json`. The observer-only snapshot captures
+stage and substage, active operations, scheduler counters and aggregate
+open and closed proxy stream observations. It publishes a complete private
+file synchronously before AbortSignal listeners run. A subsequent signal
+or failure cannot overwrite the first record. A preflight interrupted
+during finalization cannot publish a normal run result.
+
+Final root TypeScript build and **36 tests across three affected suites**
+passed. The real SIGTERM control captures pending and queued scheduler
+work and both open and closed TCP proxy streams. The three separate
+supervisor process controls and overwrite refusals also passed.
+
+The checkpoint contains incomplete socket observations. It does not supply
+missing packet or workload results for the already stopped desktop run.
+The next diagnostic run requires a separately approved bounded attempt.
+DEC-026 remains NO-GO, with no second smoke or forecast run here.

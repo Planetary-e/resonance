@@ -514,3 +514,8 @@
 - Independent review accepted the clean and one-drop WSS controls. The revised contract independently captures packets and classifies shutdown tails.
 - One authorized desktop smoke timed out at 600 seconds. The incomplete record has no operation counts or closed-flow ledger. Capture counted 123,578 packets with zero kernel drops. The container stopped.
 - Forecast remains NO-GO. See the updated DEC-026 receipt for source identity, saved limits and the next decision.
+
+## 2026-12-05T00:41:02Z — DEC-026 interruption checkpoints verified
+
+- Added reviewed evaluator interruption evidence and parent-first supervisor. TypeScript build, 36 affected tests, three supervisor subprocess controls and overwrite controls passed.
+- The desktop timeout remains failed. Forecast and private sessions remain NO-GO. A new bounded diagnostic requires separate authorization.
