@@ -52,6 +52,7 @@ import {
   holdSearch, holdMailboxCheck, listHeldRequests, releaseHeldRequest, cancelHeldRequest, removeHeldRequest, setAutomaticMailboxChecks,
   initiateChannel,
   runClientHeldOnce,
+  waitForClientHeldContentPolls,
   requestClientHeldOffline,
   listClientHeldMatches,
   listClientHeldChannels,
@@ -434,7 +435,8 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
 
   if (url === '/api/content-requests' && method === 'GET') {
     if (!requireAuth(req, res)) return true;
-    await runClientHeldOnce({ routine: true });
+    await waitForClientHeldContentPolls();
+    localApiLifetime(req).assertCurrent();
     json(res, listClientHeldContentRequests());
     return true;
   }

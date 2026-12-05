@@ -941,7 +941,31 @@ describe('ClientHeldRuntime offline orchestration', () => {
   });
 });
 
+function testGate<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>(accept => { resolve = accept; });
+  return { promise, resolve };
+}
+
 describe('ClientHeldRuntime content and lifecycle', () => {
+  it('settles content waiters on an early failure and preserves a later full-run failure', async () => {
+    const network = new MemoryClientHeldNetwork(directory('network-content-status-failure'), () => NOW);
+    const runtime = await start(directory('content-status-failure'), generateIdentity(), network);
+    const internal = runtime as unknown as { contentStore(): unknown };
+    vi.spyOn(internal, 'contentStore').mockImplementationOnce(() => { throw new Error('injected content-store read failure'); });
+    const early = runtime.runThroughContentPolls();
+    await Promise.all([
+      expect(early.contentPolled).rejects.toThrow('injected content-store read failure'),
+      expect(early.completion).rejects.toThrow('injected content-store read failure'),
+    ]);
+
+    vi.spyOn(runtime, 'listPublications').mockImplementationOnce(() => { throw new Error('injected report failure'); });
+    const late = runtime.runThroughContentPolls();
+    const completion = expect(late.completion).rejects.toThrow('injected report failure');
+    await expect(late.contentPolled).resolves.toBeUndefined();
+    await completion;
+  });
+
   it('honors routine maintenance intervals while still flushing pending content', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-routine-intervals'), () => now);
@@ -1134,7 +1158,39 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     const owner = await start(directory('owner-content'), generateIdentity(), network);
     const requesterRoot = directory('requester-content');
     const requesterIdentity = generateIdentity();
-    const requester = await start(requesterRoot, requesterIdentity, network);
+    let pauses: {
+      ack: ReturnType<typeof testGate<void>>;
+      inbox: ReturnType<typeof testGate<void>>;
+      ackEntered: ReturnType<typeof testGate<void>>;
+      inboxEntered: ReturnType<typeof testGate<void>>;
+    } | undefined;
+    let controlledPolls = 0;
+    const requester = await start(requesterRoot, requesterIdentity, network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return {
+          ...client,
+          async pollContent(...args) {
+            if (pauses) controlledPolls++;
+            return client.pollContent(...args);
+          },
+          async acknowledgeContentOperation(...args) {
+            if (pauses) {
+              pauses.ackEntered.resolve();
+              await pauses.ack.promise;
+            }
+            return client.acknowledgeContentOperation(...args);
+          },
+          async fetchOfflineDiscovery(...args) {
+            if (pauses) {
+              pauses.inboxEntered.resolve();
+              await pauses.inbox.promise;
+            }
+            return client.fetchOfflineDiscovery(...args);
+          },
+        };
+      },
+    });
     const ownerPublication = await owner.publish(publicationInput(network));
     const requesterPublication = await requester.publish({
       ...publicationInput(network),
@@ -1207,7 +1263,34 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     };
     const grant = await owner.grantContent({ requestId: grantedId, createdAt: now, expiresAt: now + 60_000 });
     expect(grant.status).toBe('granted');
-    await requester.runOnce();
+    now += 5_000;
+    const gates = {
+      ack: testGate<void>(), inbox: testGate<void>(),
+      ackEntered: testGate<void>(), inboxEntered: testGate<void>(),
+    };
+    pauses = gates;
+    const first = requester.runThroughContentPolls();
+    const second = requester.runThroughContentPolls();
+    expect(second.completion).toBe(first.completion);
+    void first.completion.catch(() => undefined);
+    let statusReady = false, fullRunDone = false;
+    const statuses = Promise.all([first.contentPolled, second.contentPolled]).then(() => { statusReady = true; });
+    void statuses.catch(() => undefined);
+    void first.completion.then(() => { fullRunDone = true; }, () => { fullRunDone = true; });
+    try {
+      await Promise.all([gates.ackEntered.promise, gates.inboxEntered.promise]);
+      expect(statusReady).toBe(false);
+      expect(requester.receivedContent(grantedId)).toBeDefined();
+      gates.ack.resolve();
+      await statuses;
+      expect(fullRunDone).toBe(false);
+      expect(controlledPolls).toBe(1);
+    } finally {
+      gates.ack.resolve();
+      gates.inbox.resolve();
+      await first.completion;
+      pauses = undefined;
+    }
     expect(statesAtAck).toEqual(['completed']);
     expect(new TextDecoder().decode(requester.receivedContent(grantedId))).toBe('runtime exact original');
 
@@ -1225,7 +1308,14 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     await requester.runOnce();
     expect(new TextDecoder().decode(requester.receivedContent(renewedId))).toBe('runtime exact original');
 
-    await requester.stop();
+    now += 5_000;
+    const closingPoll = network.gateNextContentPoll();
+    const closingRead = requester.runThroughContentPolls();
+    await closingPoll.entered;
+    const refused = expect(closingRead.contentPolled).rejects.toThrow('fenced');
+    const stopping = requester.stop();
+    closingPoll.release();
+    await Promise.all([stopping, refused, closingRead.completion.catch(() => undefined)]);
     runtimes.splice(runtimes.indexOf(requester), 1);
     const restarted = await start(requesterRoot, requesterIdentity, network);
     expect(restarted.listContentChannels()).toHaveLength(1);

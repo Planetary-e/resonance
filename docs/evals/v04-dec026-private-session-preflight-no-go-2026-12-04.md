@@ -646,3 +646,48 @@ Candidate hashes and the exact call comparison are in `docs/handover/2026-12-04/
 These counts are foreground relay calls, not full-lifecycle sockets or
 packet bytes. Content failure stage and end-to-end effects remain
 unmeasured. No desktop preflight or forecast was run. DEC-026 stays NO-GO.
+
+### Content status latency correction contract
+
+Following the owner request to continue, independent architecture review
+accepted testing one source-demonstrated dependency. The content status
+GET waits for the entire routine maintenance pass even after its parallel
+content polls finish. The proposed milestone belongs to the existing run
+and epoch. It may release a status read once the selected polls settle,
+including durable receive and attempted ACK handling. A pending status
+remains possible. Preserve full run ordering, cadence, sharing, retries,
+consent and expiry. App follow-up stays session-owned, is fenced across
+awaits and is drained during lock or shutdown.
+
+The distinguishing control must hold unrelated relay work while a
+content ACK and durable state complete, then show that only the content
+waiter can proceed. Concurrent content waiters share one poll. A blocked
+ACK must hold them and a stale epoch must refuse. Validate session and
+local API fences. This does not establish the cause of the aggregate
+0/4 content result. No desktop preflight, forecast or new network mode
+is authorized by this correction.
+
+### Content status latency correction verified
+
+Content status now waits for the selected polls from the shared maintenance
+pass. It can return its durable snapshot while unrelated publication or
+mailbox work continues. Selected polls still wait for durable receipt and
+attempted ACK handling. Concurrent reads share the same poll and cadence,
+and lock/rebind or a stale API lifetime fence the read. Full completion,
+destination recovery and pending replies remain session-owned and drain
+before client-held stores close.
+
+Independent architecture and code review accepted the bounded correction.
+The root TypeScript build and **51 tests across four affected suites**
+passed. A controlled test held an unrelated mailbox fetch and a content
+ACK. Both content readers waited for the ACK, then released while the full
+pass still waited on the mailbox. Exactly one content poll ran. The real
+authenticated endpoint test returned status before full completion,
+rejected a stale reader, and verified session drain. Runtime tests also
+exercised early and late failure and lock fencing. Candidate hashes are
+in `docs/handover/2026-12-04/dec026-desktop-finalization/content-status-candidate.json`.
+
+The test establishes removal of an unrelated wait from status reads.
+Cause and rate of the previous aggregate content failures, end-to-end
+latency, and full packet/semantic reconciliation remain unresolved.
+No desktop rerun or forecast was performed. DEC-026 remains NO-GO.

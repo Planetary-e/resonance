@@ -160,6 +160,12 @@ export interface ClientHeldRunReport {
   errors: string[];
 }
 
+interface ClientHeldRunFlight {
+  epoch: number;
+  contentPolled: Promise<void>;
+  completion: Promise<ClientHeldRunReport>;
+}
+
 export interface ClientHeldRuntimeOptions {
   directory: string;
   identity: Identity;
@@ -249,7 +255,7 @@ export class ClientHeldRuntime {
   private accepting = false;
   private stopped = false;
   private opened = false;
-  private runFlight?: Promise<ClientHeldRunReport>;
+  private runFlight?: ClientHeldRunFlight;
   private rebindFlight?: Promise<void>;
   private stopFlight?: Promise<void>;
   private scheduled?: unknown;
@@ -286,20 +292,32 @@ export class ClientHeldRuntime {
   }
 
   runOnce(options: { scheduled?: boolean; manual?: boolean } = {}): Promise<ClientHeldRunReport> {
-    return this.startRun(options.scheduled ?? false, options.manual ?? false);
+    return this.startRun(options.scheduled ?? false, options.manual ?? false).completion;
   }
 
-  private startRun(scheduled: boolean, manual = false): Promise<ClientHeldRunReport> {
+  runThroughContentPolls(): { contentPolled: Promise<void>; completion: Promise<ClientHeldRunReport> } {
+    const run = this.startRun(true, true);
+    return {
+      contentPolled: Promise.race([run.contentPolled, run.completion]).then(() => this.assertActive(run.epoch)),
+      completion: run.completion,
+    };
+  }
+
+  private startRun(scheduled: boolean, manual = false): ClientHeldRunFlight {
     if (this.runFlight) return this.runFlight;
     const trafficClass = scheduled ? 'background' : 'cold';
-    const pending = this.track(epoch => runWithDiagnosticTrafficClass(trafficClass, () => this.run(epoch, scheduled, manual)));
-    this.runFlight = pending;
+    let resolveContentPolls!: () => void;
+    const contentPolled = new Promise<void>(resolve => { resolveContentPolls = resolve; });
+    const completion = this.track(epoch => runWithDiagnosticTrafficClass(trafficClass,
+      () => this.run(epoch, scheduled, manual, resolveContentPolls)));
+    const flight = { epoch: this.epoch, contentPolled, completion };
+    this.runFlight = flight;
     const settled = () => {
-      if (this.runFlight === pending) this.runFlight = undefined;
+      if (this.runFlight === flight) this.runFlight = undefined;
       this.schedule();
     };
-    pending.then(settled, settled);
-    return pending;
+    void completion.then(settled, settled);
+    return flight;
   }
 
   publish(input: ClientHeldPublicationInput): Promise<ClientHeldPublicationSummary> {
@@ -708,7 +726,7 @@ export class ClientHeldRuntime {
     }
   }
 
-  private async run(epoch: number, scheduled: boolean, manual: boolean): Promise<ClientHeldRunReport> {
+  private async run(epoch: number, scheduled: boolean, manual: boolean, contentPolled: () => void): Promise<ClientHeldRunReport> {
     const errors: string[] = [];
     const contentPollDue = !scheduled || this.now() >= this.nextContentPollAt;
     const channels = contentPollDue ? this.contentStore().listChannels().filter(channel => channel.consentActive) : [];
@@ -716,14 +734,15 @@ export class ClientHeldRuntime {
     const start = channels.length === 0 ? 0 : this.channelCursor % channels.length;
     const selected = channels.slice(start, start + this.contentPollLimit);
     if (contentPollDue) this.channelCursor = channels.length === 0 ? 0 : (start + selected.length) % channels.length;
-    const polling = selected.map(channel => (async () => {
+    const polling = Promise.all(selected.map(async channel => {
       try { await this.pollContentChannel(channel.channelId, epoch); }
       catch (error) {
         const message = errorMessage(error);
         errors.push(`${channel.channelId}: ${message}`);
         this.rememberError(channel.channelId, message);
       }
-    })());
+    }));
+    void polling.then(contentPolled, () => undefined);
     const publicationReports: ClientHeldPublicationSummary[] = [];
     for (const publicationId of Array.from(this.publications.keys()).sort()) {
       await this.serial(`publication:${publicationId}`, epoch, async () => {
@@ -782,7 +801,7 @@ export class ClientHeldRuntime {
         }
       });
     }
-    await Promise.all(polling);
+    await polling;
     this.schedule();
     return {
       publications: this.listPublications(),
@@ -1374,7 +1393,7 @@ export class ClientHeldRuntime {
     this.scheduled = this.scheduler.setTimeout(() => {
       this.scheduled = undefined;
       if (!this.accepting || this.stopped) return;
-      void this.startRun(true).catch(() => undefined);
+      void this.startRun(true).completion.catch(() => undefined);
     }, Math.max(0, Math.min(delay, MAX_LEASE_DURATION_MS)));
   }
 

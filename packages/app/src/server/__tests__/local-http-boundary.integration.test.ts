@@ -80,6 +80,57 @@ it('releases the setup model and waits for native cleanup before loading another
   } finally { release(); }
 });
 
+function testGate<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>(accept => { resolve = accept; });
+  return { promise, resolve };
+}
+
+it('serves content after its poll and drains full maintenance on lock', async () => {
+  const f = await fixture();
+  await f.init();
+  const token = await f.unlock();
+  const headers = { authorization: `Bearer ${token}` };
+  const current = sessions.getSession()!;
+  const polls = testGate<void>();
+  const full = testGate<Awaited<ReturnType<typeof current.clientHeldRuntime.runOnce>>>();
+  const flight = vi.spyOn(current.clientHeldRuntime, 'runThroughContentPolls').mockReturnValue({
+    contentPolled: polls.promise, completion: full.promise,
+  });
+  const list = vi.spyOn(current.clientHeldRuntime, 'listContentRequests');
+  const first = f.request('/api/content-requests', undefined, headers);
+  const second = f.request('/api/content-requests', undefined, headers);
+  const drainResult = { errors: [], contentGrants: [], contentRequests: [], offlineRequests: [], publications: [] };
+  try {
+    await vi.waitFor(() => expect(flight).toHaveBeenCalledTimes(2));
+    expect(list).not.toHaveBeenCalled();
+    polls.resolve();
+    expect((await first).status).toBe(200);
+    expect((await second).status).toBe(200);
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(current.clientHeldMaintenance.pending.size).toBe(1);
+
+    const blocked = testGate<void>();
+    flight.mockReturnValueOnce({ contentPolled: blocked.promise, completion: full.promise });
+    const stale = f.request('/api/content-requests', undefined, headers);
+    await vi.waitFor(() => expect(flight).toHaveBeenCalledTimes(3));
+    const drain = sessions.closeSession();
+    await vi.waitFor(() => expect(current.clientHeldMaintenance.controller.signal.aborted).toBe(true));
+    let drained = false;
+    void drain.then(() => { drained = true; });
+    blocked.resolve();
+    expect((await stale).status).toBe(401);
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(drained).toBe(false);
+    full.resolve(drainResult);
+    await drain;
+    expect(current.clientHeldMaintenance.pending.size).toBe(0);
+  } finally {
+    polls.resolve();
+    full.resolve(drainResult);
+  }
+});
+
 it('returns a valid service result after the old ten-second socket cutoff', async () => {
   const f = await fixture(); await f.init(); const token = await f.unlock();
   vi.spyOn(sessions, 'startRelayMode').mockImplementationOnce(async () => {

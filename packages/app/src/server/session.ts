@@ -50,6 +50,7 @@ import {
   type ClientHeldRelayClient,
   type ClientHeldRelayDestination,
   type ClientHeldRuntimeOptions,
+  type ClientHeldRunReport,
   type ManagedAdmissionWallet,
   type AdmissionWalletRetirementPlan,
   guardRelayClient,
@@ -140,6 +141,11 @@ export interface Session {
   mailboxSync?: { controller: AbortController; client: RelayClient; pending: Promise<number> };
   privatePublicationRoute?: PrivatePublicationRoute;
   clientHeldRuntime: ClientHeldRuntime;
+  clientHeldMaintenance: {
+    controller: AbortController;
+    pending: Set<Promise<void>>;
+    byRun: WeakMap<Promise<ClientHeldRunReport>, Promise<void>>;
+  };
   clientHeldState: ClientHeldSessionState;
   clientHeldSearchIndexes: Map<string, LeasedIndexV1>;
   clientHeldDiscovery: { refreshRequired: boolean; failures: number; nextAttemptAt: number };
@@ -242,6 +248,7 @@ async function refreshClientHeldDestinations(
   if (saved.length && !force && !s.clientHeldDiscovery.refreshRequired) return saved;
   if (!configured.length || Date.now() < s.clientHeldDiscovery.nextAttemptAt) return saved;
   const discovered = await discoverClientHeldDestinations(configured, signal);
+  signal?.throwIfAborted();
   if (discovered.length) {
     s.clientHeldState.setDestinations(discovered);
     s.clientHeldDiscovery = { refreshRequired: false, failures: 0, nextAttemptAt: 0 };
@@ -1169,6 +1176,7 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
     identityMgr: mgr, remoteRelayUrls: uniqueRemoteUrls, publicationOutbox, requestOutbox, privatePublicationRoute, admissionWallet, walletProofStorage,
     clientHeldRuntime: clientHeldRuntime!, clientHeldState: clientHeldState!, clientHeldSearchIndexes: new Map(),
     clientHeldDiscovery: { refreshRequired: false, failures: 0, nextAttemptAt: 0 },
+    clientHeldMaintenance: { controller: new AbortController(), pending: new Set(), byRun: new WeakMap() },
   };
   try {
     reconcileDeliveredPublications(session);
@@ -1211,6 +1219,7 @@ export function lockSession(): void {
   void releaseEmbeddingEngine(current.engine);
   stopAutomaticMailboxSync(current);
   current.policyUpdate?.abort();
+  current.clientHeldMaintenance.controller.abort();
   current.requestOutbox.close();
   current.publicationOutbox.close();
   current.identity.secretKey.fill(0);
@@ -1219,6 +1228,7 @@ export function lockSession(): void {
   const draining = (async () => {
     try {
       await stopping;
+      await Promise.allSettled(current.clientHeldMaintenance.pending);
       await current.mailboxSync?.pending;
       current.clientHeldState.close();
       try { current.admissionWallet.close(); } finally { current.walletProofStorage?.close(); }
@@ -1734,7 +1744,8 @@ async function sendDesktopPayloadOnce(s: Session, input: {
   payload: string;
   matchId: string;
   expiresAt?: number;
-}): Promise<string> {
+}, signal?: AbortSignal): Promise<string> {
+  signal?.throwIfAborted();
   const existing = s.clientHeldRuntime.listOfflineRequests().find(entry => {
     try { return parseDesktopPayload(entry.payload).matchId === input.matchId; }
     catch { return false; }
@@ -1742,10 +1753,12 @@ async function sendDesktopPayloadOnce(s: Session, input: {
   if (existing) {
     if (existing.payload !== input.payload) throw new Error('A different desktop request already uses this match ID');
     await s.clientHeldRuntime.runOnce();
+    signal?.throwIfAborted();
     await processClientHeldInbox(s);
     return existing.requestId;
   }
-  const destinations = await refreshClientHeldDestinations(s, s.remoteRelayUrls);
+  const destinations = await refreshClientHeldDestinations(s, s.remoteRelayUrls, signal);
+  signal?.throwIfAborted();
   if (!destinations.length) throw new Error('No verified client-held relay destinations are available');
   const createdAt = Date.now();
   const result = await s.clientHeldRuntime.requestOfflineDiscovery({
@@ -1764,25 +1777,49 @@ async function sendDesktopPayloadOnce(s: Session, input: {
   return result.requestId;
 }
 
-export async function runClientHeldOnce(options: { routine?: boolean } = {}): Promise<void> {
-  const s = session!;
-  const report = await s.clientHeldRuntime.runOnce({
-    scheduled: options.routine ?? false,
-    manual: options.routine ?? false,
+function finishClientHeldRun(s: Session, run: Promise<ClientHeldRunReport>): Promise<void> {
+  const { controller, pending, byRun } = s.clientHeldMaintenance;
+  const existing = byRun.get(run);
+  if (existing) return existing;
+  const { signal } = controller;
+  const completion = run.then(async report => {
+    signal.throwIfAborted();
+    if (session !== s) return;
+    await recoverClientHeldDestinations(s, report.errors, signal);
+    signal.throwIfAborted();
+    if (session !== s) return;
+    await processClientHeldInbox(s);
+    for (const channel of s.clientHeldState.listChannels().filter(candidate => candidate.replyPayload && !candidate.replySent)) {
+      signal.throwIfAborted();
+      if (!channel.replyPayload || !channel.replyIndex) continue;
+      await sendDesktopPayloadOnce(s, {
+        index: channel.replyIndex, payload: channel.replyPayload, matchId: channel.matchId,
+        expiresAt: channel.replyIndex.expiresAt,
+      }, signal);
+      if (session === s) s.clientHeldState.markReplySent(channel.matchId);
+    }
   });
-  await recoverClientHeldDestinations(s, report.errors);
-  if (session !== s) return;
-  await processClientHeldInbox(s);
-  for (const channel of s.clientHeldState.listChannels().filter(candidate => candidate.replyPayload && !candidate.replySent)) {
-    if (!channel.replyPayload || !channel.replyIndex) continue;
-    await sendDesktopPayloadOnce(s, {
-      index: channel.replyIndex,
-      payload: channel.replyPayload,
-      matchId: channel.matchId,
-      expiresAt: channel.replyIndex.expiresAt,
-    });
-    if (session === s) s.clientHeldState.markReplySent(channel.matchId);
-  }
+  byRun.set(run, completion);
+  pending.add(completion);
+  void completion.then(() => pending.delete(completion), () => {
+    pending.delete(completion);
+    if (!signal.aborted) console.warn('Client-held maintenance could not complete');
+  });
+  return completion;
+}
+
+export async function runClientHeldOnce(): Promise<void> {
+  const s = session!;
+  await finishClientHeldRun(s, s.clientHeldRuntime.runOnce());
+}
+
+export async function waitForClientHeldContentPolls(): Promise<void> {
+  const s = session!;
+  const run = s.clientHeldRuntime.runThroughContentPolls();
+  // Completion is observed and drained by the owning session.
+  finishClientHeldRun(s, run.completion);
+  await run.contentPolled;
+  if (session !== s) throw new Error('Session locked during content status refresh');
 }
 
 async function processClientHeldInbox(s: Session): Promise<void> {

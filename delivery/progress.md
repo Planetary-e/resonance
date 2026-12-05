@@ -539,3 +539,8 @@
 
 - First deposit now returns a durable receipt-backed state without synchronous sender-ACK probes or target reconciliation. The three-relay fixture went from 12 foreground calls to three.
 - Independent review, root build and 43 focused tests passed. No content or end-to-end qualification, forecast, or desktop repeat followed.
+
+## 2026-12-05T07:11:38Z — DEC-026 content status wait reduced
+
+- Content status can return after its existing shared polls while unrelated maintenance continues. Poll cadence, state fencing, and session drain are preserved.
+- Independent review, root build and 51 affected tests passed. No desktop rerun, content qualification or forecast.
