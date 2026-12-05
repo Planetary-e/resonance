@@ -44,6 +44,7 @@ export function createPrivateOperation() {
   return {
     signal: controller.signal,
     check,
+    remainingMs(): number { check(); return Math.max(0, expiresAt - performance.now()); },
     cancel,
     markSent(): void { check(); transmitted = true; },
     transportError(cause: Error): Error {

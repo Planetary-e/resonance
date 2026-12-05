@@ -8,7 +8,7 @@ import WebSocket from 'ws';
 import { createHash } from 'node:crypto';
 import { normalizeAdmissionRelay } from '@resonance/core/admission-policy';
 import { mailboxAcknowledgementBatches } from './mailbox-ack-batches.js';
-import { parseRelayAcknowledgement, parseRelayMailbox, relayAcknowledgementError } from './relay-response.js';
+import { RelayOperationError, parseRelayAcknowledgement, parseRelayMailbox, relayAcknowledgementError } from './relay-response.js';
 import { createPrivateRelayClient } from './private-relay-client.js';
 import type { OfflineRequestAdmissionReservationV1 } from './offline-request-store.js';
 import type { PrivateTrafficScheduleOptions } from './private-traffic-scheduler.js';
@@ -77,6 +77,7 @@ import {
 import {
   CLIENT_HELD_REPAIR_FRAME_TYPE,
   CONTENT_ACK_FRAME_TYPE,
+  CONTENT_HANDOFF_FRAME_TYPE, createContentHandoffRequestV1, CONTENT_HANDOFF_TRANSPORT_MARGIN_MS, CONTENT_HANDOFF_LOCAL_PREPARATION_MS,
   CONTENT_POLL_FRAME_TYPE,
   CONTENT_SEND_FRAME_TYPE,
   LEASED_INDEX_LOOKUP_FRAME_TYPE,
@@ -99,6 +100,7 @@ import {
   type OfflineFetchRequestV1,
   type OfflineSyncRequestV1,
   type ContentDeliveryAckV1,
+  type ContentHandoffResultV1,
   type ContentPollRequestV1,
   type OfflineDiscoveryReplicaReceiptV1,
   type OfflineDiscoverySyncEventV1,
@@ -114,6 +116,11 @@ export interface RelayClientConfig {
   privateEntryUrls?: string[];
   /** Bounded batch release and timing jitter for experimental private mode. */
   privateTraffic?: PrivateTrafficScheduleOptions;
+  /** Opt-in non-session handoff sender ceiling; old peers should leave this disabled. */
+  experimentalContentHandoff?: boolean;
+  /** Local numeric budget evidence; never receives keys or message identifiers. */
+  contentHandoffDiagnostic?: (event: { remainingMs: number; releaseBy: number; transportMarginMs: number }) => void;
+  contentHandoffPreparationDiagnostic?: (event: { elapsedMs: number; limitMs: number }) => void;
   /** Deprecated compatibility input; v2 uses a short connection per operation. */
   autoReconnect?: boolean;
   /** Supplies capabilities for admitted requests and an optional local destination guard for prepaid ACKs. */
@@ -250,6 +257,7 @@ export interface ClientHeldRelayClient extends RelayClient {
   sendContentOperation(operationBytes: string): Promise<AckPayload>;
   pollContent(request: ContentPollRequestV1): Promise<string>;
   acknowledgeContentOperation(request: ContentDeliveryAckV1): Promise<AckPayload>;
+  handoffContentOperation?(ack: ContentDeliveryAckV1, poll: ContentPollRequestV1, signal?: AbortSignal): Promise<ContentHandoffResultV1>;
 }
 
 export interface MailboxFetchResult {
@@ -290,8 +298,9 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
     return error;
   }
   function directDeadline() { return performance.now() + 10_000; }
-  function exchange<T>(url: string, raw: () => string, select: (message: Message) => T, deadline: number, valid = () => {}): Promise<T> {
+  function exchange<T>(url: string, raw: () => string, select: (message: Message) => T, deadline: number, valid = () => {}, signal?: AbortSignal): Promise<T> {
     return new Promise((resolve, reject) => {
+      signal?.throwIfAborted();
       if (closed) throw new DisconnectedOperation('Direct relay client disconnected');
       if (exchanges.size >= 64) throw new Error('Direct relay client operation capacity exhausted');
       if (performance.now() >= deadline) throw new OperationTimeout();
@@ -302,11 +311,15 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
       if (performance.now() >= deadline) throw new OperationTimeout();
       const socket = openRelaySocket(url);
       let settled = false;
+      const abort = () => finish(signal?.reason instanceof Error ? signal.reason : new Error('Content handoff cancelled'));
       const timeout = setTimeout(() => finish(new OperationTimeout()), Math.max(1, deadline - performance.now()));
       const cancel = (error: Error) => finish(error); exchanges.add(cancel);
+      signal?.addEventListener('abort', abort, { once: true });
+      if (signal?.aborted) abort();
       function finish(error?: Error, result?: T) {
         if (settled) return; settled = true;
         clearTimeout(timeout); exchanges.delete(cancel);
+        signal?.removeEventListener('abort', abort);
         // This socket carries exactly one request/reply. Do not leave either
         // a connecting dial or an uncooperative closing peer alive afterwards.
         if (socket.readyState !== WebSocket.CLOSED) socket.terminate();
@@ -690,11 +703,22 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
     },
     async sendContentOperation(operationBytes: string): Promise<AckPayload> {
       const operation = parseContentChannelOperationV2(operationBytes);
-      return clientHeldAck(url => ({
-        type: CONTENT_SEND_FRAME_TYPE,
-        operationBytes,
+      if (!config.experimentalContentHandoff) return clientHeldAck(url => ({
+        type: CONTENT_SEND_FRAME_TYPE, operationBytes,
         admission: admissionFor(url, 'mailbox-deposit', operation),
       }), operation.channelId);
+      const deadline = directDeadline();
+      const remainingMs = Math.max(0, deadline - performance.now());
+      const releaseBy = Date.now() + Math.floor(remainingMs);
+      try { config.contentHandoffDiagnostic?.({ remainingMs, releaseBy, transportMarginMs: CONTENT_HANDOFF_TRANSPORT_MARGIN_MS }); } catch {}
+      const frame = { type: CONTENT_SEND_FRAME_TYPE, operationBytes,
+        admission: admissionFor(config.relayUrl, 'mailbox-deposit', operation) };
+      try { return await exchange(config.relayUrl, () => JSON.stringify({ ...frame, releaseBy }),
+        message => expectedAck(message, operation.channelId, true), deadline); }
+      catch (error) {
+        if (!(error instanceof RelayOperationError) || error.message !== 'content_handoff_unsupported') throw error;
+        return exchange(config.relayUrl, () => JSON.stringify(frame), message => expectedAck(message, operation.channelId, true), deadline);
+      }
     },
     async pollContent(request: ContentPollRequestV1): Promise<string> {
       const payload = await clientHeldAll(url => ({
@@ -707,6 +731,37 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
     },
     async acknowledgeContentOperation(request: ContentDeliveryAckV1): Promise<AckPayload> {
       return clientHeldAck(() => ({ type: CONTENT_ACK_FRAME_TYPE, request }), request.ackId);
+    },
+    async handoffContentOperation(ack: ContentDeliveryAckV1, poll: ContentPollRequestV1, signal?: AbortSignal): Promise<ContentHandoffResultV1> {
+      const deadline = directDeadline();
+      config.admissionCapabilityProvider?.assertMaintenanceDestination?.(config.relayUrl);
+      try {
+        if (config.admissionCapabilityProvider?.policyObservers?.()) throw new RelayOperationError('content_handoff_local_preparation_unsupported');
+        const started = performance.now();
+        const request = createContentHandoffRequestV1(ack, poll);
+        const frame = { type: CONTENT_HANDOFF_FRAME_TYPE, request, admission: admissionFor(config.relayUrl, 'mailbox-fetch', poll) };
+        const elapsedMs = performance.now() - started;
+        try { config.contentHandoffPreparationDiagnostic?.({ elapsedMs, limitMs: CONTENT_HANDOFF_LOCAL_PREPARATION_MS }); } catch {}
+        if (elapsedMs > CONTENT_HANDOFF_LOCAL_PREPARATION_MS) throw new RelayOperationError('content_handoff_local_preparation_unsupported');
+        return await exchange(config.relayUrl, () => JSON.stringify(frame), message => {
+          if (message.type === MessageTypes.ACK) { expectedAck(message, ack.ackId, true); throw new Error('Unsupported content handoff'); }
+          const payload = parseClientHeldResponsePayloadV1(message.payload, poll.pollId, 'content-handoff');
+          if (payload.kind !== 'content-handoff' || payload.ackId !== ack.ackId) throw new Error('Content handoff ACK binding mismatch');
+          if (payload.operationBytes) {
+            const delivered = parseContentChannelOperationV2(payload.operationBytes);
+            if (delivered.channelId !== poll.channelId || delivered.recipientRelationshipId !== poll.relationshipId) throw new Error('Content handoff successor binding mismatch');
+          }
+          return payload;
+        }, deadline, undefined, signal);
+      } catch (error) {
+        signal?.throwIfAborted();
+        // Only the independently signed old ACK is safely deduplicated after an
+        // uncertain response. Never replay or downgrade successor readiness.
+        await exchange(config.relayUrl, () => JSON.stringify({ type: CONTENT_ACK_FRAME_TYPE, request: ack }),
+          message => expectedAck(message, ack.ackId, true), deadline, undefined, signal);
+        return { requestId: poll.pollId, ackId: ack.ackId, acknowledged: true,
+          status: error instanceof RelayOperationError && ['content_handoff_unsupported', 'content_handoff_local_preparation_unsupported'].includes(error.message) ? 'unsupported' : 'unconfirmed' };
+      }
     },
 
     search(): Promise<SearchResultsPayload> { return Promise.reject(new Error('Legacy search is unavailable; use searchV2')); },

@@ -23,6 +23,7 @@ import {
   CONTENT_SEND_FRAME_TYPE,
   CONTENT_POLL_FRAME_TYPE,
   CONTENT_ACK_FRAME_TYPE,
+  CONTENT_HANDOFF_FRAME_TYPE,
 } from './client-held-rpc-v1.js';
 import { PUBLICATION_OPERATION_FRAME_TYPE } from './protocol-v2.js';
 import { SEARCH_REQUEST_FRAME_TYPE, SEARCH_RESPONSE_MESSAGE_TYPE } from './search-v2.js';
@@ -286,6 +287,7 @@ function classifyFrame(raw: string): {
     case CONTENT_SEND_FRAME_TYPE:
     case CONTENT_POLL_FRAME_TYPE:
       return { operationKind: 'content', phase: 'application-request', destinationId };
+    case CONTENT_HANDOFF_FRAME_TYPE:
     case CONTENT_ACK_FRAME_TYPE:
       return { operationKind: 'content', phase: 'ack', destinationId };
     case RELAY_LINK_CHALLENGE_REQUEST_FRAME_TYPE:
@@ -308,7 +310,8 @@ function clientHeldResponseKind(kind: unknown): DiagnosticOperationKind {
     case 'content':
     case 'content-send':
     case 'content-poll':
-    case 'content-ack': return 'content';
+    case 'content-ack':
+    case 'content-handoff': return 'content';
     case 'lookup': return 'search';
     case 'operation': return 'publish';
     default: return 'unknown';

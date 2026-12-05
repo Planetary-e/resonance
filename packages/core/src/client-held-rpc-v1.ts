@@ -40,6 +40,13 @@ export const OFFLINE_SYNC_FRAME_TYPE = 'offline_discovery_sync' as const;
 export const CONTENT_SEND_FRAME_TYPE = 'content_operation_send' as const;
 export const CONTENT_POLL_FRAME_TYPE = 'content_operation_poll' as const;
 export const CONTENT_ACK_FRAME_TYPE = 'content_operation_ack' as const;
+export const CONTENT_HANDOFF_FRAME_TYPE = 'content_operation_handoff' as const;
+export const CONTENT_HANDOFF_MAX_SENDER_BUDGET_MS = 10_000;
+export const CONTENT_HANDOFF_CLOCK_SKEW_MS = 1_000;
+export const CONTENT_HANDOFF_TRANSPORT_MARGIN_MS = 100;
+export const CONTENT_HANDOFF_ADMISSION_WAIT_MS = 500;
+export const CONTENT_HANDOFF_LOCAL_PREPARATION_MS = 100;
+export const MAX_CONTENT_HANDOFF_ADMISSIONS = 8;
 
 export interface LeasedIndexOperationFrameV1 {
   type: typeof LEASED_INDEX_OPERATION_FRAME_TYPE;
@@ -126,6 +133,22 @@ export interface ContentDeliveryAckV1 {
   signature: string;
 }
 
+export interface ContentHandoffRequestV1 {
+  requestId: string;
+  ack: ContentDeliveryAckV1;
+  /** Deliberately checked after committing the independently valid ACK. */
+  poll: unknown;
+}
+
+export type ContentHandoffStatusV1 = 'delivered' | 'refused' | 'expired' | 'busy' | 'cancelled' | 'attempted';
+export interface ContentHandoffResultV1 {
+  requestId: string;
+  ackId: string;
+  acknowledged: true;
+  status: ContentHandoffStatusV1 | 'unsupported' | 'unconfirmed';
+  operationBytes?: string;
+}
+
 interface RelayRepairCommon {
   version: 1;
   requestId: string;
@@ -161,9 +184,10 @@ export type ClientHeldFrameV1 =
   | { type: typeof OFFLINE_ACK_FETCH_FRAME_TYPE; request: OfflineAckFetchRequestV1; admission?: AdmissionCapabilityV2 }
   | { type: typeof CLIENT_HELD_REPAIR_FRAME_TYPE; request: ClientHeldRepairRequestV1 }
   | { type: typeof OFFLINE_SYNC_FRAME_TYPE; request: OfflineSyncRequestV1 }
-  | { type: typeof CONTENT_SEND_FRAME_TYPE; operationBytes: string; admission?: AdmissionCapabilityV2 }
+  | { type: typeof CONTENT_SEND_FRAME_TYPE; operationBytes: string; admission?: AdmissionCapabilityV2; releaseBy?: number }
   | { type: typeof CONTENT_POLL_FRAME_TYPE; request: ContentPollRequestV1; admission?: AdmissionCapabilityV2 }
-  | { type: typeof CONTENT_ACK_FRAME_TYPE; request: ContentDeliveryAckV1 };
+  | { type: typeof CONTENT_ACK_FRAME_TYPE; request: ContentDeliveryAckV1 }
+  | { type: typeof CONTENT_HANDOFF_FRAME_TYPE; request: ContentHandoffRequestV1; admission?: unknown };
 
 export type ClientHeldResponsePayloadV1 =
   | { requestId: string; kind: 'lookup'; operationBytes: string | null }
@@ -172,7 +196,8 @@ export type ClientHeldResponsePayloadV1 =
   | { requestId: string; kind: 'offline-deposit'; status: string; receipt?: unknown }
   | { requestId: string; kind: 'offline-ack-fetch'; status: 'acknowledged' | 'pending' | 'not_found'; ackBytes?: string }
   | { requestId: string; kind: 'sync'; events: OfflineDiscoverySyncEventV1[]; nextCursor: number }
-  | { requestId: string; kind: 'content'; operationBytes: string };
+  | { requestId: string; kind: 'content'; operationBytes: string }
+  | (ContentHandoffResultV1 & { kind: 'content-handoff' });
 
 export function createLeasedIndexOperationFrameV1(
   operationBytes: string,
@@ -408,6 +433,15 @@ export function verifyContentDeliveryAckV1(value: unknown): value is ContentDeli
     && verifySignedBody(body, signature, body.relationshipKey);
 }
 
+export function createContentHandoffRequestV1(
+  ack: ContentDeliveryAckV1, poll: ContentPollRequestV1,
+): ContentHandoffRequestV1 {
+  if (!verifyContentDeliveryAckV1(ack) || !verifyContentPollRequestV1(poll)
+    || ack.channelId !== poll.channelId || ack.relationshipId !== poll.relationshipId
+    || ack.relationshipKey !== poll.relationshipKey) throw new Error('Content handoff binding mismatch');
+  return { requestId: poll.pollId, ack, poll };
+}
+
 export function createClientHeldRepairRequestV1(input: {
   targetRelayId: string;
   operationBytes: string;
@@ -552,17 +586,27 @@ export function parseClientHeldFrameV1(raw: string): ClientHeldFrameV1 {
       if (!hasOnlyKeys(value, ['request', 'type']) || !verifyOfflineSyncRequestV1(value.request)) throw new Error('Invalid sync frame');
       return { type: value.type, request: value.request };
     case CONTENT_SEND_FRAME_TYPE:
-      if (!hasOnlyKeys(value, ['operationBytes', 'type', ...('admission' in value ? ['admission'] : [])])
+      if (!hasOnlyKeys(value, ['operationBytes', 'type', ...('admission' in value ? ['admission'] : []), ...('releaseBy' in value ? ['releaseBy'] : [])])
         || typeof value.operationBytes !== 'string') throw new Error('Invalid content send frame');
       parseContentChannelOperationV2(value.operationBytes);
       if (value.admission && !verifyAdmissionCapabilityV2(value.admission)) throw new Error('Invalid admission');
-      return { type: value.type, operationBytes: value.operationBytes, ...(value.admission ? { admission: value.admission as AdmissionCapabilityV2 } : {}) };
+      if ('releaseBy' in value && (!Number.isSafeInteger(value.releaseBy) || (value.releaseBy as number) < 0)) throw new Error('Invalid sender release ceiling');
+      return { type: value.type, operationBytes: value.operationBytes, ...(value.admission ? { admission: value.admission as AdmissionCapabilityV2 } : {}),
+        ...('releaseBy' in value ? { releaseBy: value.releaseBy as number } : {}) };
     case CONTENT_POLL_FRAME_TYPE:
       if (!hasOnlyKeys(value, ['request', 'type', ...('admission' in value ? ['admission'] : [])])
         || !verifyContentPollRequestV1(value.request)
         || (value.admission && !verifyAdmissionCapabilityV2(value.admission))) throw new Error('Invalid content poll');
       return { type: value.type, request: value.request,
         ...(value.admission ? { admission: value.admission as AdmissionCapabilityV2 } : {}) };
+    case CONTENT_HANDOFF_FRAME_TYPE:
+      if (!hasOnlyKeys(value, ['request', 'type', ...('admission' in value ? ['admission'] : [])])
+        || !isObject(value.request) || !hasOnlyKeys(value.request, ['ack', 'poll', 'requestId'])
+        || !isOpaque(value.request.requestId, 'rpc') || !verifyContentDeliveryAckV1(value.request.ack)) {
+        throw new Error('Invalid content handoff ACK');
+      }
+      return { type: value.type, request: value.request as unknown as ContentHandoffRequestV1,
+        ...('admission' in value ? { admission: value.admission } : {}) };
     case CONTENT_ACK_FRAME_TYPE:
       if (!hasOnlyKeys(value, ['request', 'type']) || !verifyContentDeliveryAckV1(value.request)) {
         throw new Error('Invalid content delivery ACK');
@@ -609,6 +653,12 @@ export function parseClientHeldResponsePayloadV1(
       throw new Error('Invalid content response');
     }
     parseContentChannelOperationV2(value.operationBytes);
+  } else if (kind === 'content-handoff') {
+    const delivered = value.status === 'delivered';
+    if (!hasOnlyKeys(value, ['ackId', 'acknowledged', 'kind', 'requestId', 'status', ...(delivered ? ['operationBytes'] : [])])
+      || !isOpaque(value.ackId, 'rpc') || value.acknowledged !== true
+      || !['delivered', 'refused', 'expired', 'busy', 'cancelled', 'attempted'].includes(String(value.status))) throw new Error('Invalid content handoff response');
+    if (delivered) { if (typeof value.operationBytes !== 'string') throw new Error('Missing successor operation'); parseContentChannelOperationV2(value.operationBytes); }
   } else if (kind === 'offline-deposit') {
     if (!hasOnlyKeys(value, ['kind', 'requestId', 'status', ...('receipt' in value ? ['receipt'] : [])])
       || typeof value.status !== 'string') throw new Error('Invalid offline deposit response');

@@ -188,6 +188,11 @@ import {
   CLIENT_HELD_RESPONSE_MESSAGE_TYPE,
   CLIENT_HELD_REPAIR_FRAME_TYPE,
   CONTENT_ACK_FRAME_TYPE,
+  CONTENT_HANDOFF_FRAME_TYPE,
+  CONTENT_HANDOFF_MAX_SENDER_BUDGET_MS, CONTENT_HANDOFF_CLOCK_SKEW_MS,
+  CONTENT_HANDOFF_TRANSPORT_MARGIN_MS, CONTENT_HANDOFF_ADMISSION_WAIT_MS,
+  MAX_CONTENT_HANDOFF_ADMISSIONS, verifyContentPollRequestV1, verifyAdmissionCapabilityV2,
+  type ContentHandoffStatusV1,
   CONTENT_POLL_FRAME_TYPE,
   CONTENT_SEND_FRAME_TYPE,
   LEASED_INDEX_LOOKUP_FRAME_TYPE,
@@ -373,6 +378,8 @@ export interface RelayConfig {
   policyTransfer?: (value: unknown, signal: AbortSignal) => Promise<AdmissionPolicyChunkReply | AdmissionPolicyEvidenceReply>;
   /** Shared queue for experimental private forwards; false is an explicit unmixed mode. */
   privateEntryMix?: PrivateEntryMixOptions | false;
+  /** One-shot ACK/poll experiment; disabled by default. */
+  experimentalContentHandoff?: boolean;
   /** Independent shared queue for encrypted private replies; enabled by default. */
   privateReplyMix?: PrivateEntryMixOptions | false;
   /** Decline discretionary first admissions while retaining existing obligations. */
@@ -681,6 +688,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     indexForGeneration: generationId => leasedIndexes.byGeneration(generationId),
     verifyAdmission: () => true,
   });
+  const handoffAdmissions = new Set<Promise<boolean>>();
   const pendingContentPolls = new Map<string, {
     pollId: string;
     channelId: string;
@@ -697,6 +705,8 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     operationBytes: string | null;
     expiresAt: number;
     acknowledged: boolean;
+    releaseBy?: number;
+    handoffAttempt?: { requestId: string; state: 'admitting' | 'registered' | ContentHandoffStatusV1 };
     timer?: ReturnType<typeof setTimeout>;
     sender?: {
       socket: WebSocket;
@@ -3819,6 +3829,100 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         });
         return;
       }
+      if (frame.type === CONTENT_HANDOFF_FRAME_TYPE) {
+        const { ack, requestId } = frame.request;
+        if (!cfg.experimentalContentHandoff) {
+          sendOperationAck(ws, ack.ackId, 'error', 'content_handoff_unsupported'); return;
+        }
+        const delivery = contentDeliveries.get(ack.operationId);
+        if (now < ack.createdAt || now >= ack.expiresAt || !delivery
+          || delivery.channelId !== ack.channelId || delivery.relationshipId !== ack.relationshipId) {
+          sendOperationAck(ws, ack.ackId, 'error', 'unknown_operation'); return;
+        }
+        const reply = (status: ContentHandoffStatusV1, operationBytes?: string) => {
+          if (ws.readyState === WebSocket.OPEN) respondClientHeld(requestId, {
+            kind: 'content-handoff', ackId: ack.ackId, acknowledged: true, status,
+            ...(operationBytes === undefined ? {} : { operationBytes }),
+          });
+        };
+        if (delivery.acknowledged) { reply(delivery.handoffAttempt?.state === 'admitting' ? 'busy' : 'attempted'); return; }
+        // Independent receipt commit precedes successor validation/admission.
+        delivery.acknowledged = true;
+        delivery.operationBytes = null;
+        const attempt = { requestId, state: 'admitting' as 'admitting' | 'registered' | ContentHandoffStatusV1 };
+        delivery.handoffAttempt = attempt;
+        const release = () => {
+          const sender = delivery.sender; delivery.sender = undefined;
+          if (sender?.socket.readyState === WebSocket.OPEN) sender.finish('ok', 'delivered_online');
+        };
+        const refuse = (status: ContentHandoffStatusV1) => { attempt.state = status; release(); reply(status); };
+        const poll = frame.request.poll;
+        if (!verifyContentPollRequestV1(poll) || poll.pollId !== requestId
+          || poll.channelId !== ack.channelId || poll.relationshipId !== ack.relationshipId
+          || poll.relationshipKey !== ack.relationshipKey || now < poll.createdAt || now >= poll.expiresAt) {
+          refuse('refused'); return;
+        }
+        if (delivery.releaseBy === undefined) { refuse('refused'); return; }
+        const remaining = delivery.releaseBy - Date.now()
+          - CONTENT_HANDOFF_CLOCK_SKEW_MS - CONTENT_HANDOFF_TRANSPORT_MARGIN_MS;
+        const admissionWait = Math.min(CONTENT_HANDOFF_ADMISSION_WAIT_MS, remaining,
+          poll.expiresAt - Date.now(), delivery.expiresAt - Date.now());
+        const busy = () => pendingContentPolls.has(poll.pollId) || pendingContentPolls.size >= 256 || Array.from(pendingContentPolls.values()).some(
+          candidate => candidate.channelId === poll.channelId && candidate.relationshipId === poll.relationshipId,
+        ) || Array.from(contentDeliveries.values()).some(candidate => !candidate.acknowledged
+          && candidate.channelId === poll.channelId && candidate.relationshipId === poll.relationshipId);
+        if (admissionWait <= 0) { refuse('expired'); return; }
+        if (busy() || handoffAdmissions.size >= MAX_CONTENT_HANDOFF_ADMISSIONS) { refuse('busy'); return; }
+        let cancel!: (allowed: boolean) => void;
+        const cancelled = new Promise<boolean>(resolve => { cancel = resolve; });
+        const disconnected = () => {
+          if (attempt.state === 'admitting' || attempt.state === 'registered') {
+            attempt.state = 'cancelled';
+            const pending = pendingContentPolls.get(poll.pollId);
+            if (pending) { clearTimeout(pending.timer); pendingContentPolls.delete(poll.pollId); }
+            release();
+          }
+          cancel(false);
+        };
+        ws.once('close', disconnected);
+        const admissionDeadline = performance.now() + admissionWait;
+        const timer = setTimeout(() => cancel(false), admissionWait);
+        const verifier = cfg.admissionVerifier;
+        const admission = frame.admission;
+        const job = Promise.resolve().then(async () => {
+          if (!verifier) return true;
+          if (verifier.isReady?.() === false || !verifyAdmissionCapabilityV2(admission)) return false;
+          const result = await verifier.verifyAndSpend(admission, {
+            action: 'mailbox-fetch', requestBinding: createAdmissionRequestBindingV2('mailbox-fetch', poll), now,
+          });
+          return result.status === 'accepted' || result.status === 'replay';
+        }).catch(() => false);
+        handoffAdmissions.add(job);
+        void job.then(() => handoffAdmissions.delete(job));
+        const allowed = await Promise.race([job, cancelled]);
+        clearTimeout(timer);
+        if (attempt.state !== 'admitting') return;
+        if (!allowed || performance.now() >= admissionDeadline || stopping || ws.readyState !== WebSocket.OPEN || contentDeliveries.get(ack.operationId) !== delivery) {
+          refuse(ws.readyState !== WebSocket.OPEN ? 'cancelled' : Date.now() >= poll.expiresAt ? 'expired' : 'refused'); return;
+        }
+        if (Date.now() >= poll.expiresAt || Date.now() >= delivery.expiresAt
+          || Date.now() >= (delivery.releaseBy ?? 0) - CONTENT_HANDOFF_CLOCK_SKEW_MS - CONTENT_HANDOFF_TRANSPORT_MARGIN_MS) {
+          refuse('expired'); return;
+        }
+        if (busy()) { refuse('busy'); return; }
+        const expiry = setTimeout(() => {
+          pendingContentPolls.delete(poll.pollId); attempt.state = 'expired'; reply('expired');
+        }, poll.expiresAt - Date.now());
+        pendingContentPolls.set(poll.pollId, {
+          pollId: poll.pollId, channelId: poll.channelId, relationshipId: poll.relationshipId,
+          expiresAt: poll.expiresAt, timer: expiry,
+          deliver(raw) { attempt.state = 'delivered'; reply('delivered', raw); },
+        });
+        attempt.state = 'registered';
+        // No await or timer stands between actual registration and M1 release.
+        release();
+        return;
+      }
       if (frame.type === CONTENT_ACK_FRAME_TYPE) {
         const request = frame.request;
         if (now < request.createdAt || now >= request.expiresAt) {
@@ -3842,6 +3946,13 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       }
       if (frame.type === CONTENT_SEND_FRAME_TYPE) {
         const operation = parseContentChannelOperationV2(frame.operationBytes);
+        if (frame.releaseBy !== undefined && !cfg.experimentalContentHandoff) {
+          sendOperationAck(ws, operation.channelId, 'error', 'content_handoff_unsupported'); return;
+        }
+        if (frame.releaseBy !== undefined && (frame.releaseBy < now - CONTENT_HANDOFF_CLOCK_SKEW_MS
+          || frame.releaseBy > now + CONTENT_HANDOFF_MAX_SENDER_BUDGET_MS + CONTENT_HANDOFF_CLOCK_SKEW_MS)) {
+          sendOperationAck(ws, operation.channelId, 'error', 'release_budget_invalid'); return;
+        }
         if (now < operation.createdAt || now >= operation.expiresAt) {
           sendOperationAck(ws, operation.channelId, 'error', 'expired'); return;
         }
@@ -3849,6 +3960,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         let delivery = contentDeliveries.get(operation.messageId);
         if (delivery?.acknowledged) {
           if (delivery.digest !== digest) sendOperationAck(ws, operation.channelId, 'error', 'conflicting_operation');
+          else if (delivery.handoffAttempt?.state === 'admitting') sendOperationAck(ws, operation.channelId, 'error', 'handoff_pending');
           else sendOperationAck(ws, operation.channelId, 'ok', 'delivered_online');
           return;
         }
@@ -3891,6 +4003,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
             operationBytes: frame.operationBytes,
             expiresAt: operation.expiresAt,
             acknowledged: false,
+            ...(frame.releaseBy === undefined ? {} : { releaseBy: frame.releaseBy }),
           });
           delivery = contentDeliveries.get(operation.messageId)!;
           const created = delivery;
@@ -3898,7 +4011,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
             contentDeliveries.delete(operation.messageId);
             const sender = created.sender;
             created.sender = undefined;
-            if (sender?.socket.readyState === WebSocket.OPEN) sender.finish('error', 'delivery_expired');
+            if (sender?.socket.readyState === WebSocket.OPEN) sender.finish(created.acknowledged ? 'ok' : 'error', created.acknowledged ? 'delivered_online' : 'delivery_expired');
           }, operation.expiresAt - now);
         }
         const retained = delivery!;
@@ -3944,7 +4057,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         LEASED_INDEX_OPERATION_FRAME_TYPE, LEASED_INDEX_LOOKUP_FRAME_TYPE, LEASED_INDEX_SEARCH_FRAME_TYPE,
         OFFLINE_DEPOSIT_FRAME_TYPE, OFFLINE_FETCH_FRAME_TYPE, OFFLINE_ACK_FRAME_TYPE, OFFLINE_ACK_FETCH_FRAME_TYPE,
         CLIENT_HELD_REPAIR_FRAME_TYPE, OFFLINE_SYNC_FRAME_TYPE, CONTENT_SEND_FRAME_TYPE, CONTENT_POLL_FRAME_TYPE,
-        CONTENT_ACK_FRAME_TYPE,
+        CONTENT_ACK_FRAME_TYPE, CONTENT_HANDOFF_FRAME_TYPE,
       ]).has(String(frameCandidate.type))) {
         clearTimeout(authTimeout);
         try { await handleClientHeld(parseClientHeldFrameV1(raw)); }
@@ -4055,7 +4168,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
               OFFLINE_ACK_FETCH_FRAME_TYPE,
               CONTENT_SEND_FRAME_TYPE,
               CONTENT_POLL_FRAME_TYPE,
-              CONTENT_ACK_FRAME_TYPE,
+              CONTENT_ACK_FRAME_TYPE, CONTENT_HANDOFF_FRAME_TYPE,
             ]).has(operation.type as string)) throw new Error('Unsupported private operation');
             privateReply = {
               responseKey: opened.responseKey,

@@ -1,5 +1,6 @@
 import type { ExperimentalPublicationContactScope } from './experimental-publication-contact-scope.js';
 import type { Socket } from 'node:net';
+import { RelayOperationError } from './relay-response.js';
 /** Short-lived personal-client transport through two authenticated relay hops. */
 
 import { createHash, randomInt } from 'node:crypto';
@@ -81,6 +82,7 @@ import {
 } from '@resonance/core';
 import {
   CONTENT_ACK_FRAME_TYPE,
+  CONTENT_HANDOFF_FRAME_TYPE, createContentHandoffRequestV1, CONTENT_HANDOFF_TRANSPORT_MARGIN_MS, CONTENT_HANDOFF_LOCAL_PREPARATION_MS,
   CONTENT_POLL_FRAME_TYPE,
   CONTENT_SEND_FRAME_TYPE,
   LEASED_INDEX_LOOKUP_FRAME_TYPE,
@@ -96,6 +98,7 @@ import {
   parseOfflineDiscoveryAckV1,
   parseOfflineDiscoveryDepositV1,
   type ContentDeliveryAckV1,
+  type ContentHandoffResultV1,
   type ContentPollRequestV1,
   type LeasedIndexLookupRequestV1,
   type LeasedIndexSearchRequestV1,
@@ -176,7 +179,11 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
   }
   let closed = false;
 
-  async function runOperation<T>(work: (operation: PrivateOperation) => Promise<T>, contactScope?: ExperimentalPublicationContactScope): Promise<T> {
+  async function runOperation<T>(
+    work: (operation: PrivateOperation) => Promise<T>,
+    { contactScope, signal }: { contactScope?: ExperimentalPublicationContactScope; signal?: AbortSignal } = {},
+  ): Promise<T> {
+    signal?.throwIfAborted();
     if (closed) throw new PrivateOperationError('PRIVATE_OPERATION_CANCELLED', 'not-sent', new Error('Private client disconnected'));
     contactScope?.check();
     if (contactScope && destinations.length !== 1) throw new Error('Publication contacts require one exact destination per client');
@@ -186,6 +193,8 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     const cancelDestination = () => operation.cancel(destinationSignal!.reason);
     destinationSignal?.addEventListener('abort', cancelDestination, { once: true });
     if (contactScope) { contactScopes.set(operation, contactScope); contactScope.signal.addEventListener('abort', cancelScope, { once: true }); }
+    const cancelled = () => operation.cancel(signal?.reason instanceof Error ? signal.reason : new Error('Content handoff cancelled'));
+    signal?.addEventListener('abort', cancelled, { once: true });
     operations.add(operation);
     operationRoutes.set(operation, new Map());
     const diagnostics = new Set<ClientSocketDiagnostics>();
@@ -205,14 +214,26 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       for (const diagnostic of diagnostics) diagnostic.terminal(outcome);
       throw failure;
     }
-    finally { destinationSignal?.removeEventListener('abort', cancelDestination); contactScope?.signal.removeEventListener('abort', cancelScope); contactScopes.delete(operation); operation.dispose(); operations.delete(operation); operationRoutes.delete(operation); operationDiagnostics.delete(operation); proofReservations.delete(operation); }
+    finally {
+      signal?.removeEventListener('abort', cancelled);
+      destinationSignal?.removeEventListener('abort', cancelDestination);
+      contactScope?.signal.removeEventListener('abort', cancelScope);
+      contactScopes.delete(operation);
+      operation.dispose();
+      operations.delete(operation);
+      operationRoutes.delete(operation);
+      operationDiagnostics.delete(operation);
+      proofReservations.delete(operation);
+    }
   }
 
   async function admittedRequest(url: string, action: RelayAdmissionActionV2, request: unknown,
     serialize: (capability: AdmissionCapabilityV2 | undefined) => string, operation: PrivateOperation, signal: AbortSignal, requestValid = () => {},
-    retained?: AdmissionCapabilityV2): Promise<PreparedPrivateRequest> {
+    retained?: AdmissionCapabilityV2, requireLocalPreparation = false): Promise<PreparedPrivateRequest> {
+    const started = requireLocalPreparation ? performance.now() : 0;
     const provider = config.admissionCapabilityProvider;
     const context = provider?.policyObservers?.();
+    if (requireLocalPreparation && context) throw new RelayOperationError('content_handoff_local_preparation_unsupported');
     let policyObservation: WalletPolicyObservation | undefined;
     let observationDeadline = Infinity;
     if (context) {
@@ -240,7 +261,13 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     valid();
     const capability = retained ?? provider?.(capabilityContext);
     valid();
-    return { raw: serialize(capability), valid };
+    const raw = serialize(capability);
+    if (requireLocalPreparation) {
+      const elapsedMs = performance.now() - started;
+      try { config.contentHandoffPreparationDiagnostic?.({ elapsedMs, limitMs: CONTENT_HANDOFF_LOCAL_PREPARATION_MS }); } catch {}
+      if (elapsedMs > CONTENT_HANDOFF_LOCAL_PREPARATION_MS) throw new RelayOperationError('content_handoff_local_preparation_unsupported');
+    }
+    return { raw, valid };
   }
 
   function maintenanceRequest(url: string, raw: string): PreparedPrivateRequest {
@@ -785,7 +812,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         ));
         operation.check();
         return expectedAck(reply, leased.publicationId);
-      }, contactScope);
+      }, { contactScope });
     },
     async lookupLeasedIndex(request: LeasedIndexLookupRequestV1, contactScope?: ExperimentalPublicationContactScope): Promise<string | null> {
       return runOperation(async operation => {
@@ -796,7 +823,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
           }), operation, signal));
         operation.check();
         return payload.kind === 'lookup' ? payload.operationBytes : null;
-      }, contactScope);
+      }, { contactScope });
     },
     async searchLeasedIndexes(request: LeasedIndexSearchRequestV1): Promise<string[]> {
       return runOperation(async operation => {
@@ -870,12 +897,34 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     async sendContentOperation(operationBytes: string): Promise<AckPayload> {
       return runOperation(async operation => {
         const content = parseContentChannelOperationV2(operationBytes);
-        const reply = await firstReply(operation, (url, signal) => admittedRequest(
-          url, 'mailbox-deposit', content,
-          admission => JSON.stringify({
-            type: CONTENT_SEND_FRAME_TYPE, operationBytes, admission,
-          }), operation, signal,
-        ));
+        if (!config.experimentalContentHandoff) {
+          const reply = await firstReply(operation, (url, signal) => admittedRequest(url, 'mailbox-deposit', content,
+            admission => JSON.stringify({ type: CONTENT_SEND_FRAME_TYPE, operationBytes, admission }), operation, signal));
+          operation.check(); return expectedAck(reply, content.channelId);
+        }
+        const remainingMs = operation.remainingMs();
+        const releaseBy = Date.now() + Math.floor(remainingMs);
+        if (config.experimentalContentHandoff) {
+          try { config.contentHandoffDiagnostic?.({ remainingMs, releaseBy, transportMarginMs: CONTENT_HANDOFF_TRANSPORT_MARGIN_MS }); } catch {}
+        }
+        let retained: AdmissionCapabilityV2 | undefined;
+        const make = (ceiling: boolean) => (url: string, signal: AbortSignal) => admittedRequest(
+          url, 'mailbox-deposit', content, admission => {
+            retained = admission;
+            return JSON.stringify({ type: CONTENT_SEND_FRAME_TYPE, operationBytes, admission, ...(ceiling ? { releaseBy } : {}) });
+          }, operation, signal, undefined, retained,
+        );
+        let reply: Message;
+        {
+          try {
+            reply = await singleReply(operation, config.relayUrl, make(true));
+            expectedAck(reply, content.channelId);
+          } catch (error) {
+            if (!(error instanceof RelayOperationError) || error.message !== 'content_handoff_unsupported') throw error;
+            operation.check();
+            reply = await singleReply(operation, config.relayUrl, make(false));
+          }
+        }
         operation.check();
         return expectedAck(reply, content.channelId);
       });
@@ -899,6 +948,35 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         operation.check();
         return expectedAck(reply, request.ackId);
       });
+    },
+    async handoffContentOperation(ack: ContentDeliveryAckV1, poll: ContentPollRequestV1, signal?: AbortSignal): Promise<ContentHandoffResultV1> {
+      return runOperation(async operation => {
+        config.admissionCapabilityProvider?.assertMaintenanceDestination?.(config.relayUrl);
+        try {
+          if (config.admissionCapabilityProvider?.policyObservers?.()) throw new RelayOperationError('content_handoff_local_preparation_unsupported');
+          const request = createContentHandoffRequestV1(ack, poll);
+          const reply = await singleReply(operation, config.relayUrl, (url, active) => admittedRequest(url, 'mailbox-fetch', poll,
+            admission => JSON.stringify({ type: CONTENT_HANDOFF_FRAME_TYPE, request, admission }), operation, active, undefined, undefined, true));
+          if (reply.type === MessageTypes.ACK) { expectedAck(reply, ack.ackId); throw new Error('Unsupported content handoff'); }
+          return validated(reply, () => {
+            const payload = parseClientHeldResponsePayloadV1(reply.payload, poll.pollId, 'content-handoff');
+            if (payload.kind !== 'content-handoff' || payload.ackId !== ack.ackId) throw new Error('Content handoff ACK binding mismatch');
+            if (payload.operationBytes) {
+              const delivered = parseContentChannelOperationV2(payload.operationBytes);
+              if (delivered.channelId !== poll.channelId || delivered.recipientRelationshipId !== poll.relationshipId) throw new Error('Content handoff successor binding mismatch');
+            }
+            operation.check(); return payload;
+          });
+        } catch (error) {
+          operation.check(signal);
+          const confirmation = await singleReply(operation, config.relayUrl, url => maintenanceRequest(url,
+            JSON.stringify({ type: CONTENT_ACK_FRAME_TYPE, request: ack })));
+          expectedAck(confirmation, ack.ackId);
+          operation.check(signal);
+          return { requestId: poll.pollId, ackId: ack.ackId, acknowledged: true,
+            status: error instanceof RelayOperationError && ['content_handoff_unsupported', 'content_handoff_local_preparation_unsupported'].includes(error.message) ? 'unsupported' : 'unconfirmed' };
+        }
+      }, { signal });
     },
     async fetchMailbox(record: PublicationRecord, keys: PublicationKeyMaterial): Promise<MailboxFetchResult> {
       return runOperation(async operation => {

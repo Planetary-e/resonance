@@ -199,6 +199,8 @@ export interface ClientHeldRuntimeOptions {
   contentPollMs?: number;
   contentPollIntervalMs?: number;
   contentPollLimit?: number;
+  /** Opt-in one-shot ACK/successor-poll experiment; no persistent session. */
+  experimentalContentHandoff?: boolean;
   scheduler?: ClientHeldScheduler;
 }
 
@@ -269,6 +271,7 @@ export class ClientHeldRuntime {
   private readonly lookupOutages = new Set<string>();
   private channelCursor = 0;
   private nextContentPollAt = 0;
+  private readonly contentHandoffs = new Map<string, AbortController>();
   private nextManualOfflineInboxAt = 0;
   private nextOfflineInboxMaintenanceAt = 0;
   private discoveryCooldownUntil = 0;
@@ -600,6 +603,7 @@ export class ClientHeldRuntime {
   setContentConsent(channelId: string, active: boolean): Promise<void> {
     return this.track(epoch => this.serial(`content:channel:${channelId}`, epoch, async () => {
       this.contentStore().setConsent(channelId, active);
+      if (!active) this.contentHandoffs.get(channelId)?.abort(new Error('Content consent withdrawn'));
     }));
   }
 
@@ -770,8 +774,10 @@ export class ClientHeldRuntime {
     const start = channels.length === 0 ? 0 : this.channelCursor % channels.length;
     const selected = channels.slice(start, start + this.contentPollLimit);
     if (contentPollDue) this.channelCursor = channels.length === 0 ? 0 : (start + selected.length) % channels.length;
+    const handoff = this.options.experimentalContentHandoff
+      ? { remaining: this.contentPollLimit - selected.length } : undefined;
     const polling = Promise.all(selected.map(async channel => {
-      try { await this.pollContentChannel(channel.channelId, epoch); }
+      try { await this.pollContentChannel(channel.channelId, epoch, handoff); }
       catch (error) {
         const message = errorMessage(error);
         errors.push(`${channel.channelId}: ${message}`);
@@ -1354,7 +1360,8 @@ export class ClientHeldRuntime {
     }
   }
 
-  private async pollContentChannel(channelId: string, epoch: number): Promise<void> {
+  private async pollContentChannel(channelId: string, epoch: number, handoff?: { remaining: number }): Promise<void> {
+    this.assertContentConsent(channelId);
     const context = this.channelContext(channelId);
     const now = this.now();
     const request = createContentPollRequestV1({
@@ -1364,24 +1371,54 @@ export class ClientHeldRuntime {
     }, context.localRelationshipKeys);
     const destination = this.contentDestination(channelId);
     const operationBytes = await this.request(destination, epoch, client => client.pollContent(request), `content-poll:${channelId}`);
+    await this.receiveContentOperation(channelId, epoch, operationBytes, handoff);
+  }
+
+  private async receiveContentOperation(
+    channelId: string, epoch: number, operationBytes: string, handoff?: { remaining: number },
+  ): Promise<void> {
     this.assertActive(epoch);
+    this.assertContentConsent(channelId);
+    const context = this.channelContext(channelId);
+    const destination = this.contentDestination(channelId);
     const operation = parseContentChannelOperationV2(operationBytes);
+    if (operation.channelId !== channelId || operation.recipientRelationshipId !== context.localRelationshipKeys.relationshipId) throw new Error('Content poll operation binding mismatch');
     let receipt;
-    try {
-      receipt = this.contentStore().receiveRequest(operationBytes, this.now());
-    } catch (error) {
+    try { receipt = this.contentStore().receiveRequest(operationBytes, this.now()); }
+    catch (error) {
       if (errorMessage(error) !== 'Expected content request') throw error;
       receipt = this.contentStore().receiveResponse(operationBytes, this.now());
     }
-    const ack = createContentDeliveryAckV1({
-      operationBytes,
-      createdAt: this.now(),
+    const ack = createContentDeliveryAckV1({ operationBytes, createdAt: this.now(),
       expiresAt: Math.min(operation.expiresAt, this.now() + PRIVATE_OPERATION_DEADLINE_MS),
     }, context.localRelationshipKeys);
+    if (handoff && handoff.remaining > 0 && receipt.status !== 'duplicate'
+      && !this.contentHandoffs.has(channelId) && this.transport(destination, epoch).handoffContentOperation) {
+      this.assertActive(epoch); this.assertContentConsent(channelId);
+      handoff.remaining--;
+      const poll = createContentPollRequestV1({ channelId, createdAt: this.now(), expiresAt: this.now() + this.contentPollMs }, context.localRelationshipKeys);
+      const controller = new AbortController(); this.contentHandoffs.set(channelId, controller);
+      const pending = this.request(destination, epoch, client => client.handoffContentOperation!(ack, poll, controller.signal), `content-handoff:${channelId}`);
+      this.tasks.add(pending);
+      const remove = () => { this.tasks.delete(pending); };
+      void pending.then(remove, remove);
+      try {
+        const result = await pending;
+        this.assertActive(epoch); this.assertContentConsent(channelId);
+        if (!result.acknowledged || result.ackId !== ack.ackId || result.requestId !== poll.pollId) throw new Error('Content handoff ACK binding mismatch');
+        if (result.status === 'delivered') {
+          if (!result.operationBytes) throw new Error('Missing successor content');
+          // No third poll: P2 is committed and acknowledged using the old path.
+          await this.receiveContentOperation(channelId, epoch, result.operationBytes);
+        }
+        return;
+      } finally {
+        if (this.contentHandoffs.get(channelId) === controller) this.contentHandoffs.delete(channelId);
+      }
+    }
     const result = await this.request(destination, epoch, client => client.acknowledgeContentOperation(ack), `content-ack:${ack.ackId}`);
     this.assertActive(epoch);
     if (result.status !== 'ok' || result.ref !== ack.ackId) throw new Error(result.message ?? 'Content delivery ACK rejected');
-    void receipt;
   }
 
   private contentDestinationForRequest(requestId: string): ClientHeldRelayDestination {
@@ -1525,6 +1562,7 @@ export class ClientHeldRuntime {
   }
 
   private disconnectClients(): void {
+    for (const controller of this.contentHandoffs.values()) controller.abort(new Error('Client-held runtime attempt was fenced'));
     for (const client of this.clients.values()) client.disconnect();
     this.clients.clear();
   }
