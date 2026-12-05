@@ -529,3 +529,13 @@
 
 - Local HTTP lifecycle metadata and TCP tuple lifetime attribution are corrected. Independent review, build, 25 TypeScript tests, 11 Python controls and both isolated WSS controls passed.
 - Prior failed rerun remains intact. No additional desktop workload or forecast ran.
+
+## 2026-12-05T06:56:49Z — DEC-026 corrected-finalization preflight failed
+
+- Evaluator completed. Four of six operations good, both mailboxes outside ten seconds, zero of four content attempts good.
+- Socket stream 25,611,628 B total. Semantic and independent packet reconciliation failed; 90,048 captured packets and zero kernel drops. No forecast or repeat.
+
+## 2026-12-05T07:05:45Z — DEC-026 foreground mailbox deposit optimized
+
+- First deposit now returns a durable receipt-backed state without synchronous sender-ACK probes or target reconciliation. The three-relay fixture went from 12 foreground calls to three.
+- Independent review, root build and 43 focused tests passed. No content or end-to-end qualification, forecast, or desktop repeat followed.

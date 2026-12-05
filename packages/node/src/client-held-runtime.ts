@@ -473,7 +473,9 @@ export class ClientHeldRuntime {
         }),
       });
       return await this.serial(`offline:${created.requestId}`, epoch, async () => {
-        await this.processOfflineRequest(created.requestId, epoch);
+        // A newly prepared request cannot have a sender ACK. Initial delivery
+        // ends at the durable deposit; maintenance handles ACKs and refresh.
+        await this.sendOfflineGeneration(created.requestId, created.generationId, epoch);
         return this.offlineSummary(created.requestId);
       });
     }).finally(() => this.schedule());

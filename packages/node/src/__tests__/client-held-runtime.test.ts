@@ -425,7 +425,27 @@ describe('ClientHeldRuntime offline orchestration', () => {
     const published = await owner.publish(publicationInput(network));
     const senderRoot = directory('sender-offline');
     const senderIdentity = generateIdentity();
-    const sender = await start(senderRoot, senderIdentity, network);
+    const senderCalls = { deposits: 0, ackFetches: 0, lookups: 0 };
+    const sender = await start(senderRoot, senderIdentity, network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return {
+          ...client,
+          depositOfflineDiscoveryReserved(...args) {
+            senderCalls.deposits++;
+            return client.depositOfflineDiscoveryReserved(...args);
+          },
+          fetchOfflineDiscoveryAck(...args) {
+            senderCalls.ackFetches++;
+            return client.fetchOfflineDiscoveryAck(...args);
+          },
+          lookupLeasedIndex(...args) {
+            senderCalls.lookups++;
+            return client.lookupLeasedIndex(...args);
+          },
+        };
+      },
+    });
     const request = await sender.requestOfflineDiscovery({
       index: currentIndex(network, published.publicationId),
       destinations: network.destinations,
@@ -436,6 +456,7 @@ describe('ClientHeldRuntime offline orchestration', () => {
     });
     expect(request.state).toBe('queued');
     expect(request.generations[0].receiptCount).toBe(3);
+    expect(senderCalls).toEqual({ deposits: 3, ackFetches: 0, lookups: 0 });
 
     await owner.runOnce();
     expect(owner.listOfflineInbox().map(item => item.requestId)).toEqual([request.requestId]);
@@ -443,6 +464,7 @@ describe('ClientHeldRuntime offline orchestration', () => {
     const drained = await sender.runOnce();
     expect(drained.offlineRequests[0].state).toBe('acknowledged');
     expect(drained.offlineRequests[0].generations[0].acknowledged).toBe(true);
+    expect(senderCalls).toEqual({ deposits: 3, ackFetches: 3, lookups: 3 });
 
     await sender.stop();
     runtimes.splice(runtimes.indexOf(sender), 1);
@@ -458,14 +480,17 @@ describe('ClientHeldRuntime offline orchestration', () => {
     const owner = await start(directory('owner-retry'), generateIdentity(), network);
     const published = await owner.publish(publicationInput(network));
     let reservations = 0;
-    const sender = await start(directory('sender-retry'), generateIdentity(), network, {
+    const senderRoot = directory('sender-retry');
+    const senderIdentity = generateIdentity();
+    const senderOptions: Partial<ClientHeldRuntimeOptions> = {
       admissionWallet: {
         provider: () => (context: AdmissionCapabilityRequestContextV2) => {
           if (context.action === 'mailbox-deposit') reservations++;
           return structuredClone(TEST_ADMISSION);
         },
       },
-    });
+    };
+    const sender = await start(senderRoot, senderIdentity, network, senderOptions);
     network.failNextDepositAfterCommit = true;
     const attempting = sender.requestOfflineDiscovery({
       index: currentIndex(network, published.publicationId),
@@ -477,12 +502,155 @@ describe('ClientHeldRuntime offline orchestration', () => {
     });
     await expect(attempting).rejects.toThrow('outcome-unknown');
     expect(sender.listOfflineRequests()[0].state).toBe('outcome-unknown');
-    await sender.runOnce();
+    await sender.stop();
+    const restarted = await start(senderRoot, senderIdentity, network, senderOptions);
     expect(network.deposits).toHaveLength(2);
     expect(network.deposits[1].bytes).toBe(network.deposits[0].bytes);
     expect(network.deposits[1].reservation).toEqual(network.deposits[0].reservation);
     expect(reservations).toBe(1);
+    expect(restarted.listOfflineRequests()[0].state).toBe('stored');
+  });
+
+  it('does not let maintenance overtake initial deposit and keeps the original reservation across rebind', async () => {
+    const network = new MemoryClientHeldNetwork(directory('network-initial-deposit-rebind'), () => NOW, 1);
+    const replacement = new MemoryClientHeldNetwork(directory('network-initial-deposit-other'), () => NOW, 1);
+    replacement.destinations[0].relayUrl = 'ws://127.0.0.1:20001/';
+    const owner = await start(directory('owner-initial-deposit-rebind'), generateIdentity(), network);
+    const published = await owner.publish(publicationInput(network));
+    let blocked = true;
+    let ackProbes = 0;
+    let entered!: () => void;
+    let release!: () => void;
+    const committed = new Promise<void>(resolve => { entered = resolve; });
+    const pause = new Promise<void>(resolve => { release = resolve; });
+    const sender = await start(directory('sender-initial-deposit-rebind'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const fixture = destination.relayId === network.destinations[0].relayId ? network : replacement;
+        const client = fixture.transportFactory(destination, provider);
+        return {
+          ...client,
+          async depositOfflineDiscoveryReserved(...args) {
+            const result = await client.depositOfflineDiscoveryReserved(...args);
+            if (blocked) {
+              blocked = false;
+              entered();
+              await pause;
+            }
+            return result;
+          },
+          fetchOfflineDiscoveryAck(...args) {
+            ackProbes++;
+            return client.fetchOfflineDiscoveryAck(...args);
+          },
+        };
+      },
+    });
+    const sending = sender.requestOfflineDiscovery({
+      index: currentIndex(network, published.publicationId),
+      destinations: network.destinations,
+      payload: 'deposit fenced at rebind',
+      replyCapability: 'reply-capability',
+      expiresAt: NOW + DAY,
+    });
+    await committed;
+    const maintenance = sender.runOnce();
+    void maintenance.catch(() => undefined);
+    const sendingRejected = expect(sending).rejects.toThrow();
+    try {
+      await new Promise(resolve => setImmediate(resolve));
+      expect(ackProbes).toBe(0);
+      expect(network.deposits).toHaveLength(1);
+    } finally {
+      const rebinding = sender.rebind(replacement.destinations);
+      release();
+      await Promise.allSettled([maintenance, sending]);
+      await rebinding;
+    }
+    await sendingRejected;
+    await sender.runOnce();
+    expect(replacement.deposits).toEqual([]);
+    expect(network.deposits).toHaveLength(2);
+    expect(network.deposits[1]).toEqual(network.deposits[0]);
     expect(sender.listOfflineRequests()[0].state).toBe('stored');
+  });
+
+  it('redeposits an initially accepted request after the target refreshes before scheduled maintenance', async () => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-deposit-delayed-refresh'), () => now);
+    const owner = await start(directory('owner-deposit-delayed-refresh'), generateIdentity(), network);
+    const publication = await owner.publish(publicationInput(network));
+    const scheduler = new ManualScheduler();
+    const sender = await start(directory('sender-deposit-delayed-refresh'), generateIdentity(), network, {
+      scheduler, autoSchedule: true,
+    });
+    const original = currentIndex(network, publication.publicationId);
+    const request = await sender.requestOfflineDiscovery({
+      index: original,
+      destinations: network.destinations,
+      payload: 'refresh during maintenance',
+      replyCapability: 'reply-capability',
+      expiresAt: NOW + 6 * DAY,
+    });
+    expect(request.state).toBe('queued');
+    expect(request.generations).toHaveLength(1);
+    expect(scheduler.delays.at(-1)).toBe(1_000);
+
+    now += DAY;
+    await owner.runOnce();
+    scheduler.fire();
+    expect((await sender.runOnce()).offlineRequests[0].generations).toHaveLength(2);
+    expect(network.deposits).toHaveLength(6);
+
+    await expect(sender.requestOfflineDiscovery({
+      index: original,
+      destinations: network.destinations,
+      payload: 'already stale before first deposit',
+      replyCapability: 'reply-capability',
+      expiresAt: NOW + 6 * DAY,
+    })).rejects.toThrow('Selected relay did not return its exact deposit receipt');
+    expect(sender.listOfflineRequests().find(entry => entry.requestId !== request.requestId)?.state).toBe('outcome-unknown');
+  });
+
+  it('recovers partial reservations after restart without sending or reallocating before recovery', async () => {
+    const network = new MemoryClientHeldNetwork(directory('network-initial-partial-reservation'), () => NOW);
+    const owner = await start(directory('owner-initial-partial-reservation'), generateIdentity(), network);
+    const published = await owner.publish(publicationInput(network));
+    const identity = generateIdentity();
+    const root = directory('sender-initial-partial-reservation');
+    const attempts: AdmissionCapabilityRequestContextV2[] = [];
+    let interrupt = true;
+    const options: Partial<ClientHeldRuntimeOptions> = {
+      admissionWallet: {
+        provider: () => (context: AdmissionCapabilityRequestContextV2) => {
+          if (context.action === 'mailbox-deposit') {
+            attempts.push(context);
+            if (interrupt && attempts.length === 2) throw new Error('injected partial reservation');
+          }
+          return structuredClone(TEST_ADMISSION);
+        },
+      },
+    };
+    const sender = await start(root, identity, network, options);
+    await expect(sender.requestOfflineDiscovery({
+      index: currentIndex(network, published.publicationId),
+      destinations: network.destinations,
+      payload: 'must have every exact reservation',
+      replyCapability: 'reply-capability',
+      expiresAt: NOW + DAY,
+    })).rejects.toThrow('injected partial reservation');
+    expect(network.deposits).toEqual([]);
+
+    await sender.stop();
+    interrupt = false;
+    const recovered = await start(root, identity, network, options);
+    expect(recovered.listOfflineRequests()[0].state).toBe('queued');
+    expect(network.deposits).toHaveLength(3);
+    const first = network.deposits.find(deposit => deposit.reservation.relayUrl === attempts[0].relayUrl);
+    expect(first?.reservation.requestBinding).toBe(attempts[0].requestBinding);
+    expect(attempts.map(attempt => attempt.relayUrl)).toEqual([
+      network.destinations[0].relayUrl, network.destinations[1].relayUrl,
+      network.destinations[1].relayUrl, network.destinations[2].relayUrl,
+    ]);
   });
 
   it('fetches and records old-generation ACKs before redeposit and enforces drain backpressure', async () => {

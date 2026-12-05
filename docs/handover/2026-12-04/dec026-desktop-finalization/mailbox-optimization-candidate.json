@@ -1,0 +1,20 @@
+{
+  "base": "3abe03f",
+  "source": {
+    "packages/node/src/client-held-runtime.ts": "381a00626fee8099a72c33a2cf692dfade8c63f70622f7668588e085d8524ada",
+    "packages/node/src/__tests__/client-held-runtime.test.ts": "a6b023e0b8cd2f8ed051e030f34a83770dadf4d19861e3b92c40d76cf495d2bb"
+  },
+  "foregroundThreeRelays": {
+    "baseline": {
+      "deposits": 3,
+      "ackFetches": 6,
+      "lookups": 3
+    },
+    "corrected": {
+      "deposits": 3,
+      "ackFetches": 0,
+      "lookups": 0
+    }
+  },
+  "affectedTestsPassed": 43
+}

@@ -560,3 +560,89 @@ for hashes and counts.
 
 No desktop run was repeated. The previous checkpoint's four-good result
 is still negative evidence, and DEC-026 remains NO-GO.
+
+### Desktop preflight with corrected finalization
+
+The owner authorized proceeding toward the DEC-026 gate after the two
+reviewed finalization corrections. Run the existing 12-publication,
+six-operation nominal diagnostic once on `3abe03f`, unchanged 600-second
+observation stop and same isolated Linux ARM64 container settings. Keep
+the fixture CA, loopback MTU and offload controls, no applied loss or
+external network, and unchanged application and packet coverage checks.
+Record exact build and generated runner hashes under
+`docs/handover/2026-12-04/dec026-desktop-finalization/`.
+
+Independent packet coverage must reconcile before using the result in
+the forecast. The evaluator's existing gates apply regardless of coverage.
+If required evidence is missing or a gate fails, retain the result and
+stop this run with NO-GO. No result from earlier failed runs is replaced.
+
+### Corrected-finalization desktop result — NO-GO
+
+The evaluator completed its report before the 600-second stop and exited
+with code 1. Four of six submitted operations were good. Both publishes
+and both searches were good. Both mailbox attempts exceeded the ten-second
+deadline (10.007 and 10.132 seconds, excluding their separately recorded
+offered waits). The exact replay was excluded from the denominator.
+Content was 0/4. The disk, admission, exact replay, protected-decision
+and RSS checks passed in this development fixture.
+
+Socket accounting reported 25,611,628 B, or 6,402,907 B per good operation.
+This is the observed socket-stream result, not a packet total or a
+future-session forecast. Relay semantic reconciliation flagged 20
+connections with missing semantic events. The independent capture counted
+90,048 packets with zero kernel drops, but packet reconciliation stopped
+because a proxy leg did not resolve to exactly one captured TCP lifetime.
+The retained analyzer output does not distinguish an absent lifetime from
+a timestamp/closure mismatch. Do not waive that ambiguity.
+
+Aggregate evaluator evidence, both boundaries, and source identity are
+preserved in `docs/handover/2026-12-04/dec026-desktop-finalization/result.json`. Temporary console log SHA-256:
+`9d94fd8754f8300ca6e05f8a59c431476840eadda1bf6efe84ac197d0eafadd8`. The disposable container exited. No forecast, private
+session implementation, or further smoke followed. Closing the remaining
+measurement gap alone could not remove this run's mailbox and content
+failures. A further attempt needs a materially different approach to
+those failures, with a predeclared test and review, before another
+whole-workload observation.
+
+### Foreground mailbox deposit optimization contract
+
+The owner authorized a focused optimization after the corrected preflight.
+The proposed change separates initial durable deposit from sender ACK
+discovery and generation reconciliation. Only the creation call for a
+provably new outbox entry may use the shorter path. Require the existing
+durable exact-byte reservation and send barrier, complete ordered recovery
+for attempted or uncertain sends, and unchanged scheduled maintenance,
+freshness, ACK verification, generation handling and recipient consent.
+The foreground response may report queued only on the existing durable
+receipt condition. It makes no promise of recipient acknowledgement.
+
+A distinguishing three-destination fixture must see three deposits and
+zero ACK-fetch or target-lookup RPCs before the initial call returns.
+Maintenance must subsequently observe the recipient ACK. Preserve exact
+retry, conflict and generation controls. A focused configured-admission
+path should still work. Quantify foreground calls separately from deferred
+maintenance. This tests a necessary mailbox improvement and its potential
+to free shared capacity. It does not assert a content improvement or
+authorize another desktop preflight, private sessions, or changed limits.
+
+### Foreground mailbox deposit optimization verified
+
+The distinguishing three-relay test failed as expected before the change:
+three deposits, six ACK probes and three target lookups on the foreground
+call. The accepted change sends the fresh durable generation under the
+existing lock. The test now observes three deposits and no additional
+foreground RPCs, a 75 percent reduction in that fixture. Scheduled
+maintenance still collects ACKs and reconciles a later renewal.
+
+Independent architecture and implementation reviews accepted the bounded
+change. The root TypeScript build and **43 tests across three suites**
+passed. Tests cover configured live admission, exact replay after restart,
+concurrent maintenance, partial reservation recovery, rebind fencing,
+ACK conflicts, generation drain, scheduled refresh, and refusal of a
+generation that was already stale before first deposit.
+
+Candidate hashes and the exact call comparison are in `docs/handover/2026-12-04/dec026-desktop-finalization/mailbox-optimization-candidate.json`.
+These counts are foreground relay calls, not full-lifecycle sockets or
+packet bytes. Content failure stage and end-to-end effects remain
+unmeasured. No desktop preflight or forecast was run. DEC-026 stays NO-GO.

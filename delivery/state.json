@@ -17,7 +17,7 @@
     "session_only_installation": true
   },
   "current_feature_id": "FEAT-001",
-  "next_action": "DEC-026 stays NO-GO. Both finalization defects are corrected and independently reviewed; build, targeted controls and isolated WSS checks passed. The previous partial 4/6 good result remains negative. No additional desktop run was authorized or performed.",
+  "next_action": "DEC-026 remains NO-GO. Independently accepted first-deposit optimization reduces foreground calls from 12 to 3 in a three-relay control. Further content-stage evidence, end-to-end mailbox latency, and complete packet coverage remain necessary. No desktop repeat authorized.",
   "pending_decision_ids": [],
   "approvals": {
     "product_scope": "approved",
@@ -29,6 +29,6 @@
   "session": {
     "id": "kimi-resonance-v04-20261025T190412Z",
     "started_at": "2026-10-25T19:04:12Z",
-    "updated_at": "2026-12-05T06:38:53Z"
+    "updated_at": "2026-12-05T07:05:45Z"
   }
 }

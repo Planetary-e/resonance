@@ -1,0 +1,547 @@
+{
+  "packet_count": 90048,
+  "kernel_drops": 0,
+  "artifacts": [
+    {
+      "artifact": "client-held-session-preflight-development-smoke-nominal-run-1.json",
+      "evaluation": {
+        "operationShapePass": true,
+        "exactReplayPass": true,
+        "failedAdmissionPass": true,
+        "contentPass": false,
+        "protectedDecisionPass": true,
+        "privateOperationPass": true,
+        "networkCoveragePass": true,
+        "semanticReconciliationPass": false,
+        "diskReconciliationPass": true,
+        "applicationRssPass": true,
+        "aggregateRssPass": true,
+        "startupRssPass": true,
+        "relayRssPass": true
+      },
+      "pass": false,
+      "operation_counts": {
+        "submitted": 6,
+        "good": 4,
+        "inconclusive": 0
+      },
+      "stage": null,
+      "failureClass": null,
+      "failure": null,
+      "candidate": {
+        "head": "3abe03f3e7fcca71684ef5c1a763d6cd7cd8046e",
+        "tree": "24a9b8d34fa5b3a34ee7538eaf0c4a9a197c5343",
+        "integratedImplementationBase": "fea6617",
+        "relevantStatus": "M packages/eval/src/client-held-integrated-network.ts\n M packages/eval/src/client-held-integrated-resources.ts",
+        "relevantDiffSha256": "6881da53f71e23cbfd1358edaf4bf603aee0886ecf717833a9e2bf043b6ad404",
+        "source": [
+          {
+            "path": "packages/eval/src/client-held-integrated-resources.ts",
+            "sha256": "89c4ca805774602f5fb922357c1fb3bff9a7f72fb9ac2d912e1eef9a4553b7a1"
+          },
+          {
+            "path": "packages/eval/src/client-held-integrated-fixtures.ts",
+            "sha256": "3280c9e3b8faac4d57b8fc790afaa96e265e12d6e0d1dc80bd91ffbc21742212"
+          },
+          {
+            "path": "packages/eval/src/client-held-integrated-scheduler.ts",
+            "sha256": "19784985129dfa6c0367c3245759196383a198124419bed624e643e0898392cb"
+          },
+          {
+            "path": "packages/eval/src/client-held-interruption-evidence.ts",
+            "sha256": "5daeca760060cb8d9547b5a0967fdf4f541db0e69b2e70ad288d4aacbaf2b420"
+          },
+          {
+            "path": "packages/eval/src/client-held-integrated-network.ts",
+            "sha256": "83a49192a43ab030643b81d0b5ebfdadb8bebdcb6e0fed4aa88c9075cc492011"
+          },
+          {
+            "path": "packages/eval/src/fixtures/client-held-integrated-process-telemetry.ts",
+            "sha256": "f2dc1e96933d049bcc55d4bb8a4e8f90bbc641b3aef380df754893e5e8670f59"
+          },
+          {
+            "path": "packages/eval/src/fixtures/client-held-integrated-relay.ts",
+            "sha256": "c102863fc689df3fc73547ca71505fdf4779697201b0a0cf46e7452edaf9f5f2"
+          },
+          {
+            "path": "packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts",
+            "sha256": "fc2f244c37806153a16b3a9736bd088d99a3243253c9dfced69b6f716be19a14"
+          },
+          {
+            "path": "packages/eval/src/client-held-search-validation.ts",
+            "sha256": "cc779a6cc689e5cb47f0cedc5522399b2ae39b6e8457aa582c0a9c660f49a890"
+          },
+          {
+            "path": "packages/eval/src/client-held-retry-capacity.ts",
+            "sha256": "56374b3e48f8f0ee65943d32cd664097e92c11d8f4e0050f2876333f70fc56fc"
+          },
+          {
+            "path": "packages/eval/src/client-held-disk-accounting.ts",
+            "sha256": "9cf12a11e673d9fd4c6a71d96cc23d63e2425e60a81c687fa0faa254de8d358c"
+          },
+          {
+            "path": "packages/eval/src/client-held-runtime-telemetry.ts",
+            "sha256": "1c7090c53218ffd6ed1e71dbe808535463c2dc61980bb041c055039c214fe662"
+          },
+          {
+            "path": "packages/app/src/server/start.ts",
+            "sha256": "457681d64bed86ab3a1e2fe1ff051d08fee32d7da57eaad6d1a426d85db06d90"
+          },
+          {
+            "path": "packages/app/src/server/server.ts",
+            "sha256": "2f8ce1009c496a1d4eb159a85d36788ebeb77e5b7a3d7c403afb4a6bd99c19d8"
+          },
+          {
+            "path": "packages/app/src/server/api.ts",
+            "sha256": "1e843224dcb4e6cb14e3fa0dd02b36904de97273a7a10cfc1e138b8df0845381"
+          },
+          {
+            "path": "packages/app/src/server/session.ts",
+            "sha256": "5838a801c2b7d13c18817e3fb2262083aa8f9650d76d34904e163484aef65932"
+          },
+          {
+            "path": "packages/app/src/server/client-held-session.ts",
+            "sha256": "b0f6f1d783bf4a8264672fc2bfb92adc562e639c8f84edf887b2e50cbbbb0599"
+          },
+          {
+            "path": "packages/core/src/index.ts",
+            "sha256": "d76bde21e9085f326a117b6bbb1f8844c12fb51dbd4d8691800ec99c95b63a04"
+          },
+          {
+            "path": "packages/core/src/crypto.ts",
+            "sha256": "153e0862b22ee0ca8783e20d6f51dba2911c7aac13583544698ffa1078d85fb7"
+          },
+          {
+            "path": "packages/core/src/client-held-diagnostics.ts",
+            "sha256": "a021cd7bff439817c0f19e7dce199ebf1c2c2c252a164a73f93cc8dcb82948ff"
+          },
+          {
+            "path": "packages/core/src/private-envelope.ts",
+            "sha256": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78"
+          },
+          {
+            "path": "packages/core/src/private-forward.ts",
+            "sha256": "e7566635d291b5abe1dd995ebf19f8199ad8984e46ed940d72d1666b8f7611b5"
+          },
+          {
+            "path": "packages/core/src/private-discovery.ts",
+            "sha256": "38490489a3ab3c060fb0f00749f1ba6626c889d92b1bb06bca22e8bb1a643e4b"
+          },
+          {
+            "path": "packages/core/src/relay-discovery.ts",
+            "sha256": "8d9e558e63e0c33721f7fd3bdb4733e9e57c944582a66aa6f23f2dc90b732b34"
+          },
+          {
+            "path": "packages/core/src/relay-link.ts",
+            "sha256": "8d4fc36889b0cedf75a69736c254063c35b611564bc0f85a673bd7fd75db6d38"
+          },
+          {
+            "path": "packages/core/src/admission-policy-query.ts",
+            "sha256": "c1163c56128ce06c4a33813113b0c8f7592a3afa26faf1e221430590943403a9"
+          },
+          {
+            "path": "packages/core/src/admission-policy-transfer.ts",
+            "sha256": "4b2b5a3018b7c6152c617920c3801cf9e7bcdacbbcb47494a3aa44cea7d5ab3d"
+          },
+          {
+            "path": "packages/core/src/client-held-rpc-v1.ts",
+            "sha256": "2ca2e6036835f35618b24f1e7b47cd5f1f29efe13033f4ea3a4934a3136c45a0"
+          },
+          {
+            "path": "packages/core/src/protocol-v2.ts",
+            "sha256": "719c0c7adb3592e95003d4ea27016ff1c581f0531fc57937001f953c57d00eda"
+          },
+          {
+            "path": "packages/core/src/search-v2.ts",
+            "sha256": "d7c0bbff2b34bbff29167b4cba43502d8d0663f659113cb0142c5f81e87157e6"
+          },
+          {
+            "path": "packages/node/src/client-held-diagnostic-socket.ts",
+            "sha256": "9e3ecb3f27f51d7096119faa6283d537655ac31b744b21330781186f64543eee"
+          },
+          {
+            "path": "packages/node/src/client-held-semantic-event-sink.ts",
+            "sha256": "bdedb3fa626f9c35e3b93d62b3bc7f0fcfd5092bc5fe8f655ba7c953d17a26e4"
+          },
+          {
+            "path": "packages/node/src/client-held-local-http-telemetry.ts",
+            "sha256": "8ded1b2f8a5bfa06a0afa6d56bbcdceeb80eb02a3b1a70518dd91c45be33145c"
+          },
+          {
+            "path": "packages/node/src/index.ts",
+            "sha256": "62ea2a56893282fe468668c2f5c373708661279443107d33677d6eb0eb562a4b"
+          },
+          {
+            "path": "packages/node/src/relay-discovery-client.ts",
+            "sha256": "3fceb0b321cd60f739f4b1e92ee2f059bb7676ca0f50b71013397d487ccf90a9"
+          },
+          {
+            "path": "packages/node/src/client-held-runtime.ts",
+            "sha256": "8f5770acd0cbfcf440f851b91533938f9795b038b204491ac48c56b18dfce2e0"
+          },
+          {
+            "path": "packages/node/src/relay-client.ts",
+            "sha256": "28cdaafb83a6361d1e983a47ec76b14483e943f46ad35d27884b351b36e2213a"
+          },
+          {
+            "path": "packages/node/src/private-relay-client.ts",
+            "sha256": "021ebf4faef9c75ca16e4681312bc9be335c2788895b33cfead11b77d6f6fa31"
+          },
+          {
+            "path": "packages/node/src/managed-admission-wallet.ts",
+            "sha256": "2108caf78703f8e17221c5f1dd60e80e949335a343202c5302d84d0ab56f803a"
+          },
+          {
+            "path": "packages/node/src/offline-request-store.ts",
+            "sha256": "4dbcfb5a79083b277c21eef45634d702160834cbf9c50e80585c0ce9b58959ad"
+          },
+          {
+            "path": "packages/relay/src/server.ts",
+            "sha256": "72bb26cedb67386870c898604a678f04100ed1b7acc244e1d7506f376bf1dd6a"
+          },
+          {
+            "path": "packages/relay/src/client-held-diagnostic-socket.ts",
+            "sha256": "e748a78ed5a5ffdff5baac9870f9793558e0257b37f9a2caeb8d4410f2ab078c"
+          },
+          {
+            "path": "packages/relay/src/relay-link-client.ts",
+            "sha256": "9b120d48a9b14178ac508af3bc826c2fc1ef4b1b30c2ebe5ef1753abe714b266"
+          },
+          {
+            "path": "packages/relay/src/relay-discovery-client.ts",
+            "sha256": "ede62ebfc96f25d2f84cca120cfffebff8942d5c1615730fda1024d2fd3c9015"
+          },
+          {
+            "path": "packages/relay/src/rate-limiter.ts",
+            "sha256": "cfb1b3f0bcb666515ded0b77f34fc3064d63d5ae540fe782dbc09875841916ea"
+          },
+          {
+            "path": "packages/relay/src/leased-index-store.ts",
+            "sha256": "4f0f584829a91d25dec67d2790d268f057a90a61f79242ece5850750a8e2bac9"
+          },
+          {
+            "path": "packages/relay/src/matching-engine.ts",
+            "sha256": "5974929c29029f04f6e383aeb5e2acd41a8734f46ba14d4d909a0c8a2988129f"
+          },
+          {
+            "path": "packages/relay/src/mailbox-generation-store.ts",
+            "sha256": "db2eea91887301875e56000386bef0cc64e24cdf4bb1bde8382022996993331e"
+          },
+          {
+            "path": "packages/relay/src/configured-admission-verifier.ts",
+            "sha256": "65f51866b799770cc3c07ffb5d5eb0642263ab0c0b39b47c7e5ed00361d8fa89"
+          }
+        ]
+      }
+    }
+  ],
+  "evaluator_exit": 1,
+  "forecast_evidence": {
+    "operations": [
+      {
+        "sequence": 1,
+        "kind": "search",
+        "outcome": "good",
+        "latencyMs": 504.40995900001144,
+        "offeredWaitMs": 7.254958999983501,
+        "errorClass": null
+      },
+      {
+        "sequence": 0,
+        "kind": "publish",
+        "outcome": "good",
+        "latencyMs": 1573.0026670000225,
+        "offeredWaitMs": 8.814541999978246,
+        "errorClass": null
+      },
+      {
+        "sequence": 3,
+        "kind": "publish",
+        "outcome": "good",
+        "latencyMs": 1594.9615009999834,
+        "offeredWaitMs": 60009.56477800003,
+        "errorClass": null
+      },
+      {
+        "sequence": 2,
+        "kind": "mailbox",
+        "outcome": "deadline_exceeded",
+        "latencyMs": 10006.967088999983,
+        "offeredWaitMs": 61068.34507000001,
+        "errorClass": "timeout"
+      },
+      {
+        "sequence": 4,
+        "kind": "search",
+        "outcome": "good",
+        "latencyMs": 568.7672500000335,
+        "offeredWaitMs": 68428.212406,
+        "errorClass": null
+      },
+      {
+        "sequence": 5,
+        "kind": "mailbox",
+        "outcome": "deadline_exceeded",
+        "latencyMs": 10132.457504999998,
+        "offeredWaitMs": 60017.164485000016,
+        "errorClass": "queued"
+      },
+      {
+        "sequence": 6,
+        "kind": "publish",
+        "outcome": "retry",
+        "latencyMs": 537.4576660000021,
+        "offeredWaitMs": 0.28341600007843226,
+        "errorClass": null
+      }
+    ],
+    "semantic_failure_counts": {
+      "missing_semantic_events": 20
+    },
+    "semantic_valid": false,
+    "semantic_totals": {
+      "byPhase": {
+        "contact-discovery": 1996379,
+        "destination-forward": 3620286,
+        "application-response": 3155098,
+        "indirect-discovery": 651213,
+        "private-entry-request": 8009563,
+        "application-request": 0
+      },
+      "costsByPhase": {
+        "contact-discovery": {
+          "signedApplicationRequestBytes": 0,
+          "signedApplicationResponseBytes": 0,
+          "admissionCapabilityBytes": 0,
+          "policyRequestBytes": 0,
+          "policyCertificateBytes": 0,
+          "policyProofBytes": 0,
+          "issuanceBytes": 0,
+          "ackBytes": 0,
+          "jsonSyntaxBytes": 298726,
+          "base64ExpansionBytes": 225976,
+          "hpkeFramingBytes": 0,
+          "paddingExpansionBytes": 0
+        },
+        "destination-forward": {
+          "signedApplicationRequestBytes": 0,
+          "signedApplicationResponseBytes": 0,
+          "admissionCapabilityBytes": 0,
+          "policyRequestBytes": 0,
+          "policyCertificateBytes": 0,
+          "policyProofBytes": 0,
+          "issuanceBytes": 0,
+          "ackBytes": 0,
+          "jsonSyntaxBytes": 46182,
+          "base64ExpansionBytes": 860502,
+          "hpkeFramingBytes": 0,
+          "paddingExpansionBytes": 0
+        },
+        "application-response": {
+          "signedApplicationRequestBytes": 0,
+          "signedApplicationResponseBytes": 389151,
+          "admissionCapabilityBytes": 0,
+          "policyRequestBytes": 0,
+          "policyCertificateBytes": 0,
+          "policyProofBytes": 0,
+          "issuanceBytes": 0,
+          "ackBytes": 0,
+          "jsonSyntaxBytes": 30443,
+          "base64ExpansionBytes": 792080,
+          "hpkeFramingBytes": 20898,
+          "paddingExpansionBytes": 1920993
+        },
+        "indirect-discovery": {
+          "signedApplicationRequestBytes": 0,
+          "signedApplicationResponseBytes": 0,
+          "admissionCapabilityBytes": 0,
+          "policyRequestBytes": 0,
+          "policyCertificateBytes": 0,
+          "policyProofBytes": 0,
+          "issuanceBytes": 0,
+          "ackBytes": 0,
+          "jsonSyntaxBytes": 91063,
+          "base64ExpansionBytes": 75125,
+          "hpkeFramingBytes": 0,
+          "paddingExpansionBytes": 0
+        },
+        "private-entry-request": {
+          "signedApplicationRequestBytes": 0,
+          "signedApplicationResponseBytes": 0,
+          "admissionCapabilityBytes": 0,
+          "policyRequestBytes": 0,
+          "policyCertificateBytes": 0,
+          "policyProofBytes": 0,
+          "issuanceBytes": 0,
+          "ackBytes": 0,
+          "jsonSyntaxBytes": 21225,
+          "base64ExpansionBytes": 1982752,
+          "hpkeFramingBytes": 43902,
+          "paddingExpansionBytes": 1820000
+        },
+        "application-request": {
+          "signedApplicationRequestBytes": 532430,
+          "signedApplicationResponseBytes": 0,
+          "admissionCapabilityBytes": 137005,
+          "policyRequestBytes": 0,
+          "policyCertificateBytes": 0,
+          "policyProofBytes": 0,
+          "issuanceBytes": 0,
+          "ackBytes": 4554,
+          "jsonSyntaxBytes": 28785,
+          "base64ExpansionBytes": 56889,
+          "hpkeFramingBytes": 0,
+          "paddingExpansionBytes": 0
+        }
+      },
+      "costsByOperationKind": {
+        "discovery": {
+          "signedApplicationRequestBytes": 0,
+          "signedApplicationResponseBytes": 0,
+          "admissionCapabilityBytes": 0,
+          "policyRequestBytes": 0,
+          "policyCertificateBytes": 0,
+          "policyProofBytes": 0,
+          "issuanceBytes": 0,
+          "ackBytes": 0,
+          "jsonSyntaxBytes": 389789,
+          "base64ExpansionBytes": 301101,
+          "hpkeFramingBytes": 0,
+          "paddingExpansionBytes": 0
+        },
+        "private-operation": {
+          "signedApplicationRequestBytes": 0,
+          "signedApplicationResponseBytes": 0,
+          "admissionCapabilityBytes": 0,
+          "policyRequestBytes": 0,
+          "policyCertificateBytes": 0,
+          "policyProofBytes": 0,
+          "issuanceBytes": 0,
+          "ackBytes": 0,
+          "jsonSyntaxBytes": 55212,
+          "base64ExpansionBytes": 1640440,
+          "hpkeFramingBytes": 0,
+          "paddingExpansionBytes": 0
+        },
+        "search": {
+          "signedApplicationRequestBytes": 146631,
+          "signedApplicationResponseBytes": 128798,
+          "admissionCapabilityBytes": 65142,
+          "policyRequestBytes": 0,
+          "policyCertificateBytes": 0,
+          "policyProofBytes": 0,
+          "issuanceBytes": 0,
+          "ackBytes": 0,
+          "jsonSyntaxBytes": 33895,
+          "base64ExpansionBytes": 839605,
+          "hpkeFramingBytes": 29889,
+          "paddingExpansionBytes": 1638986
+        },
+        "publish": {
+          "signedApplicationRequestBytes": 63500,
+          "signedApplicationResponseBytes": 10925,
+          "admissionCapabilityBytes": 18095,
+          "policyRequestBytes": 0,
+          "policyCertificateBytes": 0,
+          "policyProofBytes": 0,
+          "issuanceBytes": 0,
+          "ackBytes": 0,
+          "jsonSyntaxBytes": 8960,
+          "base64ExpansionBytes": 237850,
+          "hpkeFramingBytes": 8505,
+          "paddingExpansionBytes": 470255
+        },
+        "mailbox": {
+          "signedApplicationRequestBytes": 322299,
+          "signedApplicationResponseBytes": 249428,
+          "admissionCapabilityBytes": 53768,
+          "policyRequestBytes": 0,
+          "policyCertificateBytes": 0,
+          "policyProofBytes": 0,
+          "issuanceBytes": 0,
+          "ackBytes": 4554,
+          "jsonSyntaxBytes": 28568,
+          "base64ExpansionBytes": 974328,
+          "hpkeFramingBytes": 26406,
+          "paddingExpansionBytes": 1631752
+        }
+      },
+      "costsByTrafficClass": {
+        "cold": {
+          "signedApplicationRequestBytes": 431995,
+          "signedApplicationResponseBytes": 218474,
+          "admissionCapabilityBytes": 97713,
+          "policyRequestBytes": 0,
+          "policyCertificateBytes": 0,
+          "policyProofBytes": 0,
+          "issuanceBytes": 0,
+          "ackBytes": 4554,
+          "jsonSyntaxBytes": 404268,
+          "base64ExpansionBytes": 3365724,
+          "hpkeFramingBytes": 46494,
+          "paddingExpansionBytes": 2710350
+        },
+        "background": {
+          "signedApplicationRequestBytes": 61293,
+          "signedApplicationResponseBytes": 32466,
+          "admissionCapabilityBytes": 24816,
+          "policyRequestBytes": 0,
+          "policyCertificateBytes": 0,
+          "policyProofBytes": 0,
+          "issuanceBytes": 0,
+          "ackBytes": 0,
+          "jsonSyntaxBytes": 71427,
+          "base64ExpansionBytes": 372489,
+          "hpkeFramingBytes": 11583,
+          "paddingExpansionBytes": 653662
+        },
+        "retry": {
+          "signedApplicationRequestBytes": 39142,
+          "signedApplicationResponseBytes": 138211,
+          "admissionCapabilityBytes": 14476,
+          "policyRequestBytes": 0,
+          "policyCertificateBytes": 0,
+          "policyProofBytes": 0,
+          "issuanceBytes": 0,
+          "ackBytes": 0,
+          "jsonSyntaxBytes": 40729,
+          "base64ExpansionBytes": 255111,
+          "hpkeFramingBytes": 6723,
+          "paddingExpansionBytes": 376981
+        }
+      }
+    },
+    "admission": {
+      "configured": true,
+      "scheme": "real blind RSA configured policy; no witness quorum enrolled in this resource path",
+      "decisions": 246,
+      "latency": {
+        "count": 246,
+        "p50Ms": 0.9193749999976717,
+        "p95Ms": 2.5825829999812413,
+        "p99Ms": 5.616834000014933,
+        "maximumMs": 11.474665999994613
+      },
+      "maximumMs": 11.474665999994613,
+      "rejectedProbeIncluded": true
+    },
+    "elapsedMs": 354363.966578,
+    "memory": {
+      "peakApplicationRssBytes": 1073844224,
+      "peakAggregateRssBytes": 2088685568,
+      "startupPeakRssBytes": 2088685568
+    },
+    "network": {
+      "relayEdgeBytes": 25187147,
+      "desktopLocalApiBytes": 424481,
+      "totalPhysicalBytes": 25611628,
+      "bytesPerGoodOperation": 6402907
+    },
+    "content": {
+      "good": 0,
+      "submitted": 4,
+      "failures": 4
+    }
+  },
+  "runner_traceback": "Traceback (most recent call last):\n  File \"/control/desktop.py\", line 175, in <module>\n    directions = take_connection(packets, lifetimes, consumed, forward, observed_at, row['closedAtMicros'])\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/control/tcp_packet_capture.py\", line 77, in take_connection\n    lifetime = lifetimes.match(direction, observed_at, closed_at)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/control/tcp_lifetimes.py\", line 122, in match\n    raise CaptureAmbiguity('Socket does not map to exactly one TCP lifetime')\ntcp_lifetimes.CaptureAmbiguity: Socket does not map to exactly one TCP lifetime"
+}
