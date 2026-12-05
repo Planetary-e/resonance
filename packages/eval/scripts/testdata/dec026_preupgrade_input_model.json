@@ -1,0 +1,1920 @@
+{
+  "scope": "synthetic closed four-socket input model derived from retained header/native and zero-DATA protocol fields; added ownership bounds and asymmetric server state in tests are fabricated controls, never historical attestations",
+  "sourcePrivateEdgesSha256": "7104bd5048816b7414b9feec7e6822399618579f9001fc7866d24ce4021e6712",
+  "sourceMetadataSha256": "dc6d73ffd0f0549e110892ab93919aedd3be70b6e01b775863667c55b5a39259",
+  "export": {
+    "schemaVersion": 1,
+    "candidate": {
+      "head": "offline-derived-test-fixture"
+    },
+    "edges": [
+      [],
+      [],
+      [],
+      [],
+      [],
+      [
+        {
+          "connectionId": 12,
+          "observedAtMicros": 1796489746833729,
+          "closedAtMicros": 1796489746840349,
+          "clientBytesRead": 1568,
+          "clientBytesWritten": 2377,
+          "authoritativeBytes": 3945,
+          "backendConnected": true,
+          "complete": true,
+          "clientTuple": {
+            "localAddress": "127.0.0.1",
+            "localPort": 35753,
+            "remoteAddress": "127.0.0.1",
+            "remotePort": 49994
+          },
+          "relayTuple": {
+            "localAddress": "127.0.0.1",
+            "localPort": 44786,
+            "remoteAddress": "127.0.0.1",
+            "remotePort": 41771
+          },
+          "lifecycle": {
+            "acceptedBytes": 0,
+            "backendConnectedBytes": 1568,
+            "closedBytes": 3945
+          },
+          "backendConnectedAtMicros": 1796489746837219,
+          "nativeDisposition": {
+            "front": {
+              "schemaVersion": 1,
+              "boundary": "linux-tcp-info-before-handle-close",
+              "valid": true,
+              "failure": null,
+              "initial": {
+                "state": 8,
+                "outstanding": 0,
+                "unsent": 0,
+                "unread": 1568,
+                "sentBytes": 0,
+                "repeatedBytes": 0,
+                "receivedSequenceBytes": 1569,
+                "ackedSequenceBytes": 0,
+                "beforeMicros": 1796489746833788,
+                "afterMicros": 1796489746833792
+              },
+              "terminal": {
+                "state": 7,
+                "outstanding": 2377,
+                "unsent": 0,
+                "unread": 0,
+                "sentBytes": 2377,
+                "repeatedBytes": 0,
+                "receivedSequenceBytes": 1569,
+                "ackedSequenceBytes": 0,
+                "beforeMicros": 1796489746840336,
+                "afterMicros": 1796489746840337
+              },
+              "apiReadAtDestroy": 1568,
+              "apiWrittenAtDestroy": 2377,
+              "readableEndedAtDestroy": true,
+              "writableFinishedAtDestroy": true,
+              "observationCalls": 2,
+              "observationMicros": 32.708000000639004
+            },
+            "back": {
+              "schemaVersion": 1,
+              "boundary": "linux-tcp-info-before-handle-close",
+              "valid": true,
+              "failure": null,
+              "initial": {
+                "state": 1,
+                "outstanding": 0,
+                "unsent": 0,
+                "unread": 0,
+                "sentBytes": 0,
+                "repeatedBytes": 0,
+                "receivedSequenceBytes": 0,
+                "ackedSequenceBytes": 1,
+                "beforeMicros": 1796489746837208,
+                "afterMicros": 1796489746837210
+              },
+              "terminal": {
+                "state": 7,
+                "outstanding": 0,
+                "unsent": 0,
+                "unread": 0,
+                "sentBytes": 1568,
+                "repeatedBytes": 0,
+                "receivedSequenceBytes": 2378,
+                "ackedSequenceBytes": 1570,
+                "beforeMicros": 1796489746840294,
+                "afterMicros": 1796489746840295
+              },
+              "apiReadAtDestroy": 2377,
+              "apiWrittenAtDestroy": 1568,
+              "readableEndedAtDestroy": true,
+              "writableFinishedAtDestroy": true,
+              "observationCalls": 2,
+              "observationMicros": 15.541000000666827
+            }
+          },
+          "backendBytesRead": 2377,
+          "backendBytesWritten": 1568
+        },
+        {
+          "connectionId": 11,
+          "observedAtMicros": 1796489744892442,
+          "closedAtMicros": 1796489746840095,
+          "clientBytesRead": 1824,
+          "clientBytesWritten": 3126,
+          "authoritativeBytes": 4950,
+          "backendConnected": true,
+          "complete": true,
+          "clientTuple": {
+            "localAddress": "127.0.0.1",
+            "localPort": 35753,
+            "remoteAddress": "127.0.0.1",
+            "remotePort": 49988
+          },
+          "relayTuple": {
+            "localAddress": "127.0.0.1",
+            "localPort": 44774,
+            "remoteAddress": "127.0.0.1",
+            "remotePort": 41771
+          },
+          "lifecycle": {
+            "acceptedBytes": 0,
+            "backendConnectedBytes": 1568,
+            "closedBytes": 4950
+          },
+          "backendConnectedAtMicros": 1796489744892723,
+          "nativeDisposition": {
+            "front": {
+              "schemaVersion": 1,
+              "boundary": "linux-tcp-info-before-handle-close",
+              "valid": true,
+              "failure": null,
+              "initial": {
+                "state": 1,
+                "outstanding": 0,
+                "unsent": 0,
+                "unread": 1568,
+                "sentBytes": 0,
+                "repeatedBytes": 0,
+                "receivedSequenceBytes": 1568,
+                "ackedSequenceBytes": 0,
+                "beforeMicros": 1796489744892484,
+                "afterMicros": 1796489744892488
+              },
+              "terminal": {
+                "state": 7,
+                "outstanding": 725,
+                "unsent": 0,
+                "unread": 0,
+                "sentBytes": 3102,
+                "repeatedBytes": 0,
+                "receivedSequenceBytes": 1825,
+                "ackedSequenceBytes": 2377,
+                "beforeMicros": 1796489746839998,
+                "afterMicros": 1796489746840002
+              },
+              "apiReadAtDestroy": 1824,
+              "apiWrittenAtDestroy": 3126,
+              "readableEndedAtDestroy": true,
+              "writableFinishedAtDestroy": false,
+              "observationCalls": 2,
+              "observationMicros": 33.33399999974063
+            },
+            "back": {
+              "schemaVersion": 1,
+              "boundary": "linux-tcp-info-before-handle-close",
+              "valid": true,
+              "failure": null,
+              "initial": {
+                "state": 1,
+                "outstanding": 0,
+                "unsent": 0,
+                "unread": 0,
+                "sentBytes": 0,
+                "repeatedBytes": 0,
+                "receivedSequenceBytes": 0,
+                "ackedSequenceBytes": 1,
+                "beforeMicros": 1796489744892706,
+                "afterMicros": 1796489744892708
+              },
+              "terminal": {
+                "state": 7,
+                "outstanding": 0,
+                "unsent": 0,
+                "unread": 0,
+                "sentBytes": 1824,
+                "repeatedBytes": 0,
+                "receivedSequenceBytes": 3127,
+                "ackedSequenceBytes": 1826,
+                "beforeMicros": 1796489746840061,
+                "afterMicros": 1796489746840063
+              },
+              "apiReadAtDestroy": 3126,
+              "apiWrittenAtDestroy": 1824,
+              "readableEndedAtDestroy": false,
+              "writableFinishedAtDestroy": true,
+              "observationCalls": 2,
+              "observationMicros": 26.24999999989086
+            }
+          },
+          "backendBytesRead": 3126,
+          "backendBytesWritten": 1824
+        },
+        {
+          "connectionId": 13,
+          "observedAtMicros": 1796489748760946,
+          "closedAtMicros": 1796489748770134,
+          "clientBytesRead": 1568,
+          "clientBytesWritten": 2377,
+          "authoritativeBytes": 3945,
+          "backendConnected": true,
+          "complete": true,
+          "clientTuple": {
+            "localAddress": "127.0.0.1",
+            "localPort": 35753,
+            "remoteAddress": "127.0.0.1",
+            "remotePort": 49996
+          },
+          "relayTuple": {
+            "localAddress": "127.0.0.1",
+            "localPort": 44800,
+            "remoteAddress": "127.0.0.1",
+            "remotePort": 41771
+          },
+          "lifecycle": {
+            "acceptedBytes": 0,
+            "backendConnectedBytes": 1568,
+            "closedBytes": 3945
+          },
+          "backendConnectedAtMicros": 1796489748764331,
+          "nativeDisposition": {
+            "front": {
+              "schemaVersion": 1,
+              "boundary": "linux-tcp-info-before-handle-close",
+              "valid": true,
+              "failure": null,
+              "initial": {
+                "state": 8,
+                "outstanding": 0,
+                "unsent": 0,
+                "unread": 1568,
+                "sentBytes": 0,
+                "repeatedBytes": 0,
+                "receivedSequenceBytes": 1569,
+                "ackedSequenceBytes": 0,
+                "beforeMicros": 1796489748761044,
+                "afterMicros": 1796489748761051
+              },
+              "terminal": {
+                "state": 7,
+                "outstanding": 2377,
+                "unsent": 0,
+                "unread": 0,
+                "sentBytes": 2377,
+                "repeatedBytes": 0,
+                "receivedSequenceBytes": 1569,
+                "ackedSequenceBytes": 0,
+                "beforeMicros": 1796489748770111,
+                "afterMicros": 1796489748770112
+              },
+              "apiReadAtDestroy": 1568,
+              "apiWrittenAtDestroy": 2377,
+              "readableEndedAtDestroy": true,
+              "writableFinishedAtDestroy": true,
+              "observationCalls": 2,
+              "observationMicros": 32.58300000015879
+            },
+            "back": {
+              "schemaVersion": 1,
+              "boundary": "linux-tcp-info-before-handle-close",
+              "valid": true,
+              "failure": null,
+              "initial": {
+                "state": 1,
+                "outstanding": 0,
+                "unsent": 0,
+                "unread": 0,
+                "sentBytes": 0,
+                "repeatedBytes": 0,
+                "receivedSequenceBytes": 0,
+                "ackedSequenceBytes": 1,
+                "beforeMicros": 1796489748764311,
+                "afterMicros": 1796489748764315
+              },
+              "terminal": {
+                "state": 7,
+                "outstanding": 0,
+                "unsent": 0,
+                "unread": 0,
+                "sentBytes": 1568,
+                "repeatedBytes": 0,
+                "receivedSequenceBytes": 2378,
+                "ackedSequenceBytes": 1570,
+                "beforeMicros": 1796489748770059,
+                "afterMicros": 1796489748770064
+              },
+              "apiReadAtDestroy": 2377,
+              "apiWrittenAtDestroy": 1568,
+              "readableEndedAtDestroy": true,
+              "writableFinishedAtDestroy": true,
+              "observationCalls": 2,
+              "observationMicros": 38.95799999736482
+            }
+          },
+          "backendBytesRead": 2377,
+          "backendBytesWritten": 1568
+        }
+      ],
+      [
+        {
+          "connectionId": 9,
+          "observedAtMicros": 1796489746832462,
+          "closedAtMicros": 1796489746840353,
+          "clientBytesRead": 1568,
+          "clientBytesWritten": 2375,
+          "authoritativeBytes": 3943,
+          "backendConnected": true,
+          "complete": true,
+          "clientTuple": {
+            "localAddress": "127.0.0.1",
+            "localPort": 33199,
+            "remoteAddress": "127.0.0.1",
+            "remotePort": 48816
+          },
+          "relayTuple": {
+            "localAddress": "127.0.0.1",
+            "localPort": 36430,
+            "remoteAddress": "127.0.0.1",
+            "remotePort": 36543
+          },
+          "lifecycle": {
+            "acceptedBytes": 0,
+            "backendConnectedBytes": 1568,
+            "closedBytes": 3943
+          },
+          "backendConnectedAtMicros": 1796489746835603,
+          "nativeDisposition": {
+            "front": {
+              "schemaVersion": 1,
+              "boundary": "linux-tcp-info-before-handle-close",
+              "valid": true,
+              "failure": null,
+              "initial": {
+                "state": 8,
+                "outstanding": 0,
+                "unsent": 0,
+                "unread": 1568,
+                "sentBytes": 0,
+                "repeatedBytes": 0,
+                "receivedSequenceBytes": 1569,
+                "ackedSequenceBytes": 0,
+                "beforeMicros": 1796489746832538,
+                "afterMicros": 1796489746832544
+              },
+              "terminal": {
+                "state": 7,
+                "outstanding": 2375,
+                "unsent": 0,
+                "unread": 0,
+                "sentBytes": 2375,
+                "repeatedBytes": 0,
+                "receivedSequenceBytes": 1569,
+                "ackedSequenceBytes": 0,
+                "beforeMicros": 1796489746840318,
+                "afterMicros": 1796489746840320
+              },
+              "apiReadAtDestroy": 1568,
+              "apiWrittenAtDestroy": 2375,
+              "readableEndedAtDestroy": true,
+              "writableFinishedAtDestroy": true,
+              "observationCalls": 2,
+              "observationMicros": 31.167000001005363
+            },
+            "back": {
+              "schemaVersion": 1,
+              "boundary": "linux-tcp-info-before-handle-close",
+              "valid": true,
+              "failure": null,
+              "initial": {
+                "state": 1,
+                "outstanding": 0,
+                "unsent": 0,
+                "unread": 0,
+                "sentBytes": 0,
+                "repeatedBytes": 0,
+                "receivedSequenceBytes": 0,
+                "ackedSequenceBytes": 1,
+                "beforeMicros": 1796489746835588,
+                "afterMicros": 1796489746835590
+              },
+              "terminal": {
+                "state": 7,
+                "outstanding": 0,
+                "unsent": 0,
+                "unread": 0,
+                "sentBytes": 1568,
+                "repeatedBytes": 0,
+                "receivedSequenceBytes": 2376,
+                "ackedSequenceBytes": 1570,
+                "beforeMicros": 1796489746840268,
+                "afterMicros": 1796489746840270
+              },
+              "apiReadAtDestroy": 2375,
+              "apiWrittenAtDestroy": 1568,
+              "readableEndedAtDestroy": true,
+              "writableFinishedAtDestroy": true,
+              "observationCalls": 2,
+              "observationMicros": 23.58300000014424
+            }
+          },
+          "backendBytesRead": 2375,
+          "backendBytesWritten": 1568
+        }
+      ],
+      []
+    ],
+    "locals": [
+      {
+        "connections": [],
+        "registeredAtCreation": true,
+        "stopped": true,
+        "evidenceAvailable": true,
+        "evidenceFailed": false,
+        "semanticEvidence": {
+          "events": [
+            {
+              "frameKind": "terminal",
+              "observerRole": "desktop-client",
+              "sequence": 1,
+              "observedAtMicros": 1796489746643549,
+              "socket": {
+                "localAddress": "127.0.0.1",
+                "localPort": 49994,
+                "remoteAddress": "127.0.0.1",
+                "remotePort": 35753
+              },
+              "frameBytes": 0,
+              "costs": {
+                "signedApplicationRequestBytes": 0,
+                "signedApplicationResponseBytes": 0,
+                "admissionCapabilityBytes": 0,
+                "policyRequestBytes": 0,
+                "policyCertificateBytes": 0,
+                "policyProofBytes": 0,
+                "issuanceBytes": 0,
+                "ackBytes": 0,
+                "jsonSyntaxBytes": 0,
+                "base64ExpansionBytes": 0,
+                "hpkeFramingBytes": 0,
+                "paddingExpansionBytes": 0
+              },
+              "outcome": "cancelled",
+              "observerId": "control-client-0"
+            },
+            {
+              "frameKind": "lifecycle",
+              "observerRole": "desktop-client",
+              "sequence": 2,
+              "observedAtMicros": 1796489746645180,
+              "socket": {
+                "localAddress": "127.0.0.1",
+                "localPort": 49994,
+                "remoteAddress": "127.0.0.1",
+                "remotePort": 35753
+              },
+              "frameBytes": 0,
+              "costs": {
+                "signedApplicationRequestBytes": 0,
+                "signedApplicationResponseBytes": 0,
+                "admissionCapabilityBytes": 0,
+                "policyRequestBytes": 0,
+                "policyCertificateBytes": 0,
+                "policyProofBytes": 0,
+                "issuanceBytes": 0,
+                "ackBytes": 0,
+                "jsonSyntaxBytes": 0,
+                "base64ExpansionBytes": 0,
+                "hpkeFramingBytes": 0,
+                "paddingExpansionBytes": 0
+              },
+              "outcome": "received",
+              "observerId": "control-client-0",
+              "transportLifecycle": {
+                "protocol": {
+                  "source": "client-http-request",
+                  "monotonicClock": "node-hrtime-same-host",
+                  "monotonicStartedMicros": 7977757092,
+                  "monotonicConnectedMicros": 7977757903,
+                  "monotonicClosedMicros": 7979348128,
+                  "transport": "tls",
+                  "startedAtMicros": 1796489745054062,
+                  "closedAtMicros": 1796489746645093,
+                  "tcpConnected": true,
+                  "tlsEstablished": false,
+                  "tlsAuthorized": null,
+                  "httpObserved": false,
+                  "upgradeObserved": false,
+                  "webSocketEstablished": false,
+                  "valid": true
+                },
+                "byteBoundary": "tls-plaintext-stream",
+                "upgradeBytes": null,
+                "openBytes": null,
+                "closeBytes": 154,
+                "frames": 0,
+                "wire": {
+                  "valid": false,
+                  "sent": {
+                    "messages": 0,
+                    "payloadBytes": 0,
+                    "digest": "",
+                    "controls": 0
+                  },
+                  "received": {
+                    "messages": 0,
+                    "payloadBytes": 0,
+                    "digest": "",
+                    "controls": 0
+                  }
+                }
+              }
+            }
+          ],
+          "observerErrors": [],
+          "observerOverflow": false
+        },
+        "pid": 10
+      },
+      {
+        "connections": [],
+        "registeredAtCreation": true,
+        "stopped": true,
+        "evidenceAvailable": true,
+        "evidenceFailed": false,
+        "semanticEvidence": {
+          "events": [],
+          "observerErrors": [],
+          "observerOverflow": false
+        },
+        "pid": 11
+      },
+      {
+        "connections": [],
+        "registeredAtCreation": true,
+        "stopped": true,
+        "evidenceAvailable": true,
+        "evidenceFailed": false,
+        "semanticEvidence": {
+          "events": [
+            {
+              "frameKind": "terminal",
+              "observerRole": "desktop-client",
+              "sequence": 1,
+              "observedAtMicros": 1796489746610409,
+              "socket": {
+                "localAddress": "127.0.0.1",
+                "localPort": 49988,
+                "remoteAddress": "127.0.0.1",
+                "remotePort": 35753
+              },
+              "frameBytes": 0,
+              "costs": {
+                "signedApplicationRequestBytes": 0,
+                "signedApplicationResponseBytes": 0,
+                "admissionCapabilityBytes": 0,
+                "policyRequestBytes": 0,
+                "policyCertificateBytes": 0,
+                "policyProofBytes": 0,
+                "issuanceBytes": 0,
+                "ackBytes": 0,
+                "jsonSyntaxBytes": 0,
+                "base64ExpansionBytes": 0,
+                "hpkeFramingBytes": 0,
+                "paddingExpansionBytes": 0
+              },
+              "outcome": "cancelled",
+              "observerId": "control-client-1"
+            },
+            {
+              "frameKind": "lifecycle",
+              "observerRole": "desktop-client",
+              "sequence": 2,
+              "observedAtMicros": 1796489746610936,
+              "socket": {
+                "localAddress": "127.0.0.1",
+                "localPort": 49988,
+                "remoteAddress": "127.0.0.1",
+                "remotePort": 35753
+              },
+              "frameBytes": 0,
+              "costs": {
+                "signedApplicationRequestBytes": 0,
+                "signedApplicationResponseBytes": 0,
+                "admissionCapabilityBytes": 0,
+                "policyRequestBytes": 0,
+                "policyCertificateBytes": 0,
+                "policyProofBytes": 0,
+                "issuanceBytes": 0,
+                "ackBytes": 0,
+                "jsonSyntaxBytes": 0,
+                "base64ExpansionBytes": 0,
+                "hpkeFramingBytes": 0,
+                "paddingExpansionBytes": 0
+              },
+              "outcome": "received",
+              "observerId": "control-client-1",
+              "transportLifecycle": {
+                "protocol": {
+                  "source": "client-http-request",
+                  "monotonicClock": "node-hrtime-same-host",
+                  "monotonicStartedMicros": 7977595199,
+                  "monotonicConnectedMicros": 7977595513,
+                  "monotonicClosedMicros": 7979313863,
+                  "transport": "tls",
+                  "startedAtMicros": 1796489744892169,
+                  "closedAtMicros": 1796489746610828,
+                  "tcpConnected": true,
+                  "tlsEstablished": true,
+                  "tlsAuthorized": true,
+                  "httpObserved": false,
+                  "upgradeObserved": false,
+                  "webSocketEstablished": false,
+                  "valid": true
+                },
+                "byteBoundary": "tls-plaintext-stream",
+                "upgradeBytes": null,
+                "openBytes": null,
+                "closeBytes": 154,
+                "frames": 0,
+                "wire": {
+                  "valid": false,
+                  "sent": {
+                    "messages": 0,
+                    "payloadBytes": 0,
+                    "digest": "",
+                    "controls": 0
+                  },
+                  "received": {
+                    "messages": 0,
+                    "payloadBytes": 0,
+                    "digest": "",
+                    "controls": 0
+                  }
+                }
+              }
+            },
+            {
+              "frameKind": "terminal",
+              "observerRole": "desktop-client",
+              "sequence": 1,
+              "observedAtMicros": 1796489748613494,
+              "socket": {
+                "localAddress": "127.0.0.1",
+                "localPort": 49996,
+                "remoteAddress": "127.0.0.1",
+                "remotePort": 35753
+              },
+              "frameBytes": 0,
+              "costs": {
+                "signedApplicationRequestBytes": 0,
+                "signedApplicationResponseBytes": 0,
+                "admissionCapabilityBytes": 0,
+                "policyRequestBytes": 0,
+                "policyCertificateBytes": 0,
+                "policyProofBytes": 0,
+                "issuanceBytes": 0,
+                "ackBytes": 0,
+                "jsonSyntaxBytes": 0,
+                "base64ExpansionBytes": 0,
+                "hpkeFramingBytes": 0,
+                "paddingExpansionBytes": 0
+              },
+              "outcome": "cancelled",
+              "observerId": "control-client-2"
+            },
+            {
+              "frameKind": "lifecycle",
+              "observerRole": "desktop-client",
+              "sequence": 2,
+              "observedAtMicros": 1796489748615562,
+              "socket": {
+                "localAddress": "127.0.0.1",
+                "localPort": 49996,
+                "remoteAddress": "127.0.0.1",
+                "remotePort": 35753
+              },
+              "frameBytes": 0,
+              "costs": {
+                "signedApplicationRequestBytes": 0,
+                "signedApplicationResponseBytes": 0,
+                "admissionCapabilityBytes": 0,
+                "policyRequestBytes": 0,
+                "policyCertificateBytes": 0,
+                "policyProofBytes": 0,
+                "issuanceBytes": 0,
+                "ackBytes": 0,
+                "jsonSyntaxBytes": 0,
+                "base64ExpansionBytes": 0,
+                "hpkeFramingBytes": 0,
+                "paddingExpansionBytes": 0
+              },
+              "outcome": "received",
+              "observerId": "control-client-2",
+              "transportLifecycle": {
+                "protocol": {
+                  "source": "client-http-request",
+                  "monotonicClock": "node-hrtime-same-host",
+                  "monotonicStartedMicros": 7979778605,
+                  "monotonicConnectedMicros": 7979778933,
+                  "monotonicClosedMicros": 7981318530,
+                  "transport": "tls",
+                  "startedAtMicros": 1796489747075575,
+                  "closedAtMicros": 1796489748615495,
+                  "tcpConnected": true,
+                  "tlsEstablished": false,
+                  "tlsAuthorized": null,
+                  "httpObserved": false,
+                  "upgradeObserved": false,
+                  "webSocketEstablished": false,
+                  "valid": true
+                },
+                "byteBoundary": "tls-plaintext-stream",
+                "upgradeBytes": null,
+                "openBytes": null,
+                "closeBytes": 154,
+                "frames": 0,
+                "wire": {
+                  "valid": false,
+                  "sent": {
+                    "messages": 0,
+                    "payloadBytes": 0,
+                    "digest": "",
+                    "controls": 0
+                  },
+                  "received": {
+                    "messages": 0,
+                    "payloadBytes": 0,
+                    "digest": "",
+                    "controls": 0
+                  }
+                }
+              }
+            }
+          ],
+          "observerErrors": [],
+          "observerOverflow": false
+        },
+        "pid": 12
+      },
+      {
+        "connections": [],
+        "registeredAtCreation": true,
+        "stopped": true,
+        "evidenceAvailable": true,
+        "evidenceFailed": false,
+        "semanticEvidence": {
+          "events": [
+            {
+              "frameKind": "terminal",
+              "observerRole": "desktop-client",
+              "sequence": 1,
+              "observedAtMicros": 1796489746480371,
+              "socket": {
+                "localAddress": "127.0.0.1",
+                "localPort": 48816,
+                "remoteAddress": "127.0.0.1",
+                "remotePort": 33199
+              },
+              "frameBytes": 0,
+              "costs": {
+                "signedApplicationRequestBytes": 0,
+                "signedApplicationResponseBytes": 0,
+                "admissionCapabilityBytes": 0,
+                "policyRequestBytes": 0,
+                "policyCertificateBytes": 0,
+                "policyProofBytes": 0,
+                "issuanceBytes": 0,
+                "ackBytes": 0,
+                "jsonSyntaxBytes": 0,
+                "base64ExpansionBytes": 0,
+                "hpkeFramingBytes": 0,
+                "paddingExpansionBytes": 0
+              },
+              "outcome": "cancelled",
+              "observerId": "control-client-3"
+            },
+            {
+              "frameKind": "lifecycle",
+              "observerRole": "desktop-client",
+              "sequence": 2,
+              "observedAtMicros": 1796489746482202,
+              "socket": {
+                "localAddress": "127.0.0.1",
+                "localPort": 48816,
+                "remoteAddress": "127.0.0.1",
+                "remotePort": 33199
+              },
+              "frameBytes": 0,
+              "costs": {
+                "signedApplicationRequestBytes": 0,
+                "signedApplicationResponseBytes": 0,
+                "admissionCapabilityBytes": 0,
+                "policyRequestBytes": 0,
+                "policyCertificateBytes": 0,
+                "policyProofBytes": 0,
+                "issuanceBytes": 0,
+                "ackBytes": 0,
+                "jsonSyntaxBytes": 0,
+                "base64ExpansionBytes": 0,
+                "hpkeFramingBytes": 0,
+                "paddingExpansionBytes": 0
+              },
+              "outcome": "received",
+              "observerId": "control-client-3",
+              "transportLifecycle": {
+                "protocol": {
+                  "source": "client-http-request",
+                  "monotonicClock": "node-hrtime-same-host",
+                  "monotonicStartedMicros": 7977662693,
+                  "monotonicConnectedMicros": 7977663821,
+                  "monotonicClosedMicros": 7979185143,
+                  "transport": "tls",
+                  "startedAtMicros": 1796489744959663,
+                  "closedAtMicros": 1796489746482108,
+                  "tcpConnected": true,
+                  "tlsEstablished": false,
+                  "tlsAuthorized": null,
+                  "httpObserved": false,
+                  "upgradeObserved": false,
+                  "webSocketEstablished": false,
+                  "valid": true
+                },
+                "byteBoundary": "tls-plaintext-stream",
+                "upgradeBytes": null,
+                "openBytes": null,
+                "closeBytes": 154,
+                "frames": 0,
+                "wire": {
+                  "valid": false,
+                  "sent": {
+                    "messages": 0,
+                    "payloadBytes": 0,
+                    "digest": "",
+                    "controls": 0
+                  },
+                  "received": {
+                    "messages": 0,
+                    "payloadBytes": 0,
+                    "digest": "",
+                    "controls": 0
+                  }
+                }
+              }
+            }
+          ],
+          "observerErrors": [],
+          "observerOverflow": false
+        },
+        "pid": 13
+      }
+    ],
+    "relays": [
+      {
+        "relayIndex": 0,
+        "stopped": true,
+        "evidenceAvailable": true,
+        "semanticEvidence": {
+          "events": [],
+          "observerErrors": [],
+          "overflow": false,
+          "evidenceFailed": false
+        },
+        "pid": 20
+      },
+      {
+        "relayIndex": 1,
+        "stopped": true,
+        "evidenceAvailable": true,
+        "semanticEvidence": {
+          "events": [],
+          "observerErrors": [],
+          "overflow": false,
+          "evidenceFailed": false
+        },
+        "pid": 21
+      },
+      {
+        "relayIndex": 2,
+        "stopped": true,
+        "evidenceAvailable": true,
+        "semanticEvidence": {
+          "events": [],
+          "observerErrors": [],
+          "overflow": false,
+          "evidenceFailed": false
+        },
+        "pid": 22
+      },
+      {
+        "relayIndex": 3,
+        "stopped": true,
+        "evidenceAvailable": true,
+        "semanticEvidence": {
+          "events": [],
+          "observerErrors": [],
+          "overflow": false,
+          "evidenceFailed": false
+        },
+        "pid": 23
+      },
+      {
+        "relayIndex": 4,
+        "stopped": true,
+        "evidenceAvailable": true,
+        "semanticEvidence": {
+          "events": [],
+          "observerErrors": [],
+          "overflow": false,
+          "evidenceFailed": false
+        },
+        "pid": 24
+      },
+      {
+        "relayIndex": 5,
+        "stopped": true,
+        "evidenceAvailable": true,
+        "semanticEvidence": {
+          "events": [
+            {
+              "frameKind": "lifecycle",
+              "observerRole": "relay-inbound",
+              "sequence": 1,
+              "observedAtMicros": 1796489746838139,
+              "socket": {
+                "localAddress": "127.0.0.1",
+                "localPort": 41771,
+                "remoteAddress": "127.0.0.1",
+                "remotePort": 44786
+              },
+              "frameBytes": 0,
+              "costs": {
+                "signedApplicationRequestBytes": 0,
+                "signedApplicationResponseBytes": 0,
+                "admissionCapabilityBytes": 0,
+                "policyRequestBytes": 0,
+                "policyCertificateBytes": 0,
+                "policyProofBytes": 0,
+                "issuanceBytes": 0,
+                "ackBytes": 0,
+                "jsonSyntaxBytes": 0,
+                "base64ExpansionBytes": 0,
+                "hpkeFramingBytes": 0,
+                "paddingExpansionBytes": 0
+              },
+              "outcome": "received",
+              "observerId": "control-server-0",
+              "transportLifecycle": {
+                "protocol": {
+                  "source": "relay-http-server",
+                  "monotonicClock": "node-hrtime-same-host",
+                  "monotonicStartedMicros": 7979537468,
+                  "monotonicConnectedMicros": 7979537488,
+                  "monotonicClosedMicros": 7979541173,
+                  "transport": "tls",
+                  "startedAtMicros": 1796489746834442,
+                  "closedAtMicros": 1796489746838139,
+                  "tcpConnected": true,
+                  "tlsEstablished": false,
+                  "tlsAuthorized": null,
+                  "httpObserved": false,
+                  "upgradeObserved": false,
+                  "webSocketEstablished": false,
+                  "valid": true
+                },
+                "byteBoundary": "socket-stream",
+                "upgradeBytes": null,
+                "openBytes": null,
+                "closeBytes": 3945,
+                "frames": 0
+              }
+            },
+            {
+              "frameKind": "lifecycle",
+              "observerRole": "relay-inbound",
+              "sequence": 1,
+              "observedAtMicros": 1796489746837880,
+              "socket": {
+                "localAddress": "127.0.0.1",
+                "localPort": 41771,
+                "remoteAddress": "127.0.0.1",
+                "remotePort": 44774
+              },
+              "frameBytes": 0,
+              "costs": {
+                "signedApplicationRequestBytes": 0,
+                "signedApplicationResponseBytes": 0,
+                "admissionCapabilityBytes": 0,
+                "policyRequestBytes": 0,
+                "policyCertificateBytes": 0,
+                "policyProofBytes": 0,
+                "issuanceBytes": 0,
+                "ackBytes": 0,
+                "jsonSyntaxBytes": 0,
+                "base64ExpansionBytes": 0,
+                "hpkeFramingBytes": 0,
+                "paddingExpansionBytes": 0
+              },
+              "outcome": "received",
+              "observerId": "control-server-1",
+              "transportLifecycle": {
+                "byteBoundary": "tls-plaintext-stream",
+                "upgradeBytes": null,
+                "openBytes": null,
+                "closeBytes": 283,
+                "frames": 0,
+                "wire": {
+                  "valid": true,
+                  "sent": {
+                    "messages": 0,
+                    "payloadBytes": 0,
+                    "digest": "",
+                    "controls": 0
+                  },
+                  "received": {
+                    "messages": 0,
+                    "payloadBytes": 0,
+                    "digest": "",
+                    "controls": 0
+                  }
+                }
+              }
+            },
+            {
+              "frameKind": "lifecycle",
+              "observerRole": "relay-inbound",
+              "sequence": 1,
+              "observedAtMicros": 1796489748768114,
+              "socket": {
+                "localAddress": "127.0.0.1",
+                "localPort": 41771,
+                "remoteAddress": "127.0.0.1",
+                "remotePort": 44800
+              },
+              "frameBytes": 0,
+              "costs": {
+                "signedApplicationRequestBytes": 0,
+                "signedApplicationResponseBytes": 0,
+                "admissionCapabilityBytes": 0,
+                "policyRequestBytes": 0,
+                "policyCertificateBytes": 0,
+                "policyProofBytes": 0,
+                "issuanceBytes": 0,
+                "ackBytes": 0,
+                "jsonSyntaxBytes": 0,
+                "base64ExpansionBytes": 0,
+                "hpkeFramingBytes": 0,
+                "paddingExpansionBytes": 0
+              },
+              "outcome": "received",
+              "observerId": "control-server-2",
+              "transportLifecycle": {
+                "protocol": {
+                  "source": "relay-http-server",
+                  "monotonicClock": "node-hrtime-same-host",
+                  "monotonicStartedMicros": 7981464469,
+                  "monotonicConnectedMicros": 7981464501,
+                  "monotonicClosedMicros": 7981471149,
+                  "transport": "tls",
+                  "startedAtMicros": 1796489748761450,
+                  "closedAtMicros": 1796489748768114,
+                  "tcpConnected": true,
+                  "tlsEstablished": false,
+                  "tlsAuthorized": null,
+                  "httpObserved": false,
+                  "upgradeObserved": false,
+                  "webSocketEstablished": false,
+                  "valid": true
+                },
+                "byteBoundary": "socket-stream",
+                "upgradeBytes": null,
+                "openBytes": null,
+                "closeBytes": 3945,
+                "frames": 0
+              }
+            }
+          ],
+          "observerErrors": [],
+          "overflow": false,
+          "evidenceFailed": false
+        },
+        "pid": 25
+      },
+      {
+        "relayIndex": 6,
+        "stopped": true,
+        "evidenceAvailable": true,
+        "semanticEvidence": {
+          "events": [
+            {
+              "frameKind": "lifecycle",
+              "observerRole": "relay-inbound",
+              "sequence": 1,
+              "observedAtMicros": 1796489746838306,
+              "socket": {
+                "localAddress": "127.0.0.1",
+                "localPort": 36543,
+                "remoteAddress": "127.0.0.1",
+                "remotePort": 36430
+              },
+              "frameBytes": 0,
+              "costs": {
+                "signedApplicationRequestBytes": 0,
+                "signedApplicationResponseBytes": 0,
+                "admissionCapabilityBytes": 0,
+                "policyRequestBytes": 0,
+                "policyCertificateBytes": 0,
+                "policyProofBytes": 0,
+                "issuanceBytes": 0,
+                "ackBytes": 0,
+                "jsonSyntaxBytes": 0,
+                "base64ExpansionBytes": 0,
+                "hpkeFramingBytes": 0,
+                "paddingExpansionBytes": 0
+              },
+              "outcome": "received",
+              "observerId": "control-server-3",
+              "transportLifecycle": {
+                "protocol": {
+                  "source": "relay-http-server",
+                  "monotonicClock": "node-hrtime-same-host",
+                  "monotonicStartedMicros": 7979535976,
+                  "monotonicConnectedMicros": 7979535998,
+                  "monotonicClosedMicros": 7979541342,
+                  "transport": "tls",
+                  "startedAtMicros": 1796489746832947,
+                  "closedAtMicros": 1796489746838306,
+                  "tcpConnected": true,
+                  "tlsEstablished": false,
+                  "tlsAuthorized": null,
+                  "httpObserved": false,
+                  "upgradeObserved": false,
+                  "webSocketEstablished": false,
+                  "valid": true
+                },
+                "byteBoundary": "socket-stream",
+                "upgradeBytes": null,
+                "openBytes": null,
+                "closeBytes": 3943,
+                "frames": 0
+              }
+            }
+          ],
+          "observerErrors": [],
+          "overflow": false,
+          "evidenceFailed": false
+        },
+        "pid": 26
+      },
+      {
+        "relayIndex": 7,
+        "stopped": true,
+        "evidenceAvailable": true,
+        "semanticEvidence": {
+          "events": [],
+          "observerErrors": [],
+          "overflow": false,
+          "evidenceFailed": false
+        },
+        "pid": 27
+      }
+    ],
+    "cleanup": {
+      "joinedBeforeExport": true,
+      "registeredDesktops": 4
+    }
+  },
+  "metadata": {
+    "schemaVersion": 1,
+    "pcapHeaderHex": "d4c3b2a1020004000000000000000000a000000001000000",
+    "records": [
+      {
+        "seconds": 1796489744,
+        "micros": 892239,
+        "originalBytes": 74,
+        "headersHex": "00000000000000000000000008004500003ccfa8400040066d117f0000017f000001c3448ba9e61cbb4c00000000a002faf0fe300000020405b40402080a6a735c7c0000000001030307"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 892245,
+        "originalBytes": 74,
+        "headersHex": "00000000000000000000000008004500003c0000400040063cba7f0000017f0000018ba9c34402ef4d5ae61cbb4da012fe88fe300000020405b40402080a6a735c7c6a735c7c01030307"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 892249,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034cfa9400040066d187f0000017f000001c3448ba9e61cbb4d02ef4d5b801001f6fe2800000101080a6a735c7c6a735c7c"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 892466,
+        "originalBytes": 1514,
+        "headersHex": "0000000000000000000000000800450005dccfaa40004006676f7f0000017f000001c3448ba9e61cbb4d02ef4d5b801001f603d100000101080a6a735c7c6a735c7c"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 892468,
+        "originalBytes": 186,
+        "headersHex": "0000000000000000000000000800450000accfab400040066c9e7f0000017f000001c3448ba9e61cc0f502ef4d5b801801f6fea000000101080a6a735c7c6a735c7c"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 892470,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034a4b240004006980f7f0000017f0000018ba9c34402ef4d5be61cc0f580100214fe2800000101080a6a735c7c6a735c7c"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 892470,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034a4b340004006980e7f0000017f0000018ba9c34402ef4d5be61cc16d80100214fe2800000101080a6a735c7c6a735c7c"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 892541,
+        "originalBytes": 74,
+        "headersHex": "00000000000000000000000008004500003c1efb400040061dbf7f0000017f000001aee6a32b3bcf11cb00000000a002faf0fe300000020405b40402080a6a735c7c0000000001030307"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 892545,
+        "originalBytes": 74,
+        "headersHex": "00000000000000000000000008004500003c0000400040063cba7f0000017f000001a32baee6eefa6a113bcf11cca012fe88fe300000020405b40402080a6a735c7c6a735c7c01030307"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 892548,
+        "originalBytes": 66,
+        "headersHex": "0000000000000000000000000800450000341efc400040061dc67f0000017f000001aee6a32b3bcf11cceefa6a12801001f6fe2800000101080a6a735c7c6a735c7c"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 892748,
+        "originalBytes": 1514,
+        "headersHex": "0000000000000000000000000800450005dc1efd40004006181d7f0000017f000001aee6a32b3bcf11cceefa6a12801001f603d100000101080a6a735c7c6a735c7c"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 892749,
+        "originalBytes": 186,
+        "headersHex": "0000000000000000000000000800450000ac1efe400040061d4c7f0000017f000001aee6a32b3bcf1774eefa6a12801801f6fea000000101080a6a735c7c6a735c7c"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 892750,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034dc044000400660bd7f0000017f000001a32baee6eefa6a123bcf177480100214fe2800000101080a6a735c7c6a735c7c"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 892750,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034dc054000400660bc7f0000017f000001a32baee6eefa6a123bcf17ec80100214fe2800000101080a6a735c7c6a735c7c"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 893151,
+        "originalBytes": 1514,
+        "headersHex": "0000000000000000000000000800450005dcdc06400040065b137f0000017f000001a32baee6eefa6a123bcf17ec8010021403d100000101080a6a735c7d6a735c7c"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 893153,
+        "originalBytes": 995,
+        "headersHex": "0000000000000000000000000800450003d5dc07400040065d197f0000017f000001a32baee6eefa6fba3bcf17ec8018021401ca00000101080a6a735c7d6a735c7c"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 893154,
+        "originalBytes": 66,
+        "headersHex": "0000000000000000000000000800450000341eff400040061dc37f0000017f000001aee6a32b3bcf17eceefa6fba8010020dfe2800000101080a6a735c7d6a735c7d"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 893154,
+        "originalBytes": 66,
+        "headersHex": "0000000000000000000000000800450000341f00400040061dc27f0000017f000001aee6a32b3bcf17eceefa735b80100224fe2800000101080a6a735c7d6a735c7d"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 959758,
+        "originalBytes": 74,
+        "headersHex": "00000000000000000000000008004500003c0aa040004006321a7f0000017f000001beb081aff20ac15300000000a002faf0fe300000020405b40402080a6a735cbf0000000001030307"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 959767,
+        "originalBytes": 74,
+        "headersHex": "00000000000000000000000008004500003c0000400040063cba7f0000017f00000181afbeb03b6bb88cf20ac154a012fe88fe300000020405b40402080a6a735cbf6a735cbf01030307"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 959777,
+        "originalBytes": 66,
+        "headersHex": "0000000000000000000000000800450000340aa14000400632217f0000017f000001beb081aff20ac1543b6bb88d801001f6fe2800000101080a6a735cbf6a735cbf"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 960748,
+        "originalBytes": 1514,
+        "headersHex": "0000000000000000000000000800450005dc0aa2400040062c787f0000017f000001beb081aff20ac1543b6bb88d801001f603d100000101080a6a735cc06a735cbf"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 960753,
+        "originalBytes": 186,
+        "headersHex": "0000000000000000000000000800450000ac0aa34000400631a77f0000017f000001beb081aff20ac6fc3b6bb88d801801f6fea000000101080a6a735cc06a735cbf"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 960755,
+        "originalBytes": 66,
+        "headersHex": "00000000000000000000000008004500003450af40004006ec127f0000017f00000181afbeb03b6bb88df20ac6fc80100214fe2800000101080a6a735cc06a735cc0"
+      },
+      {
+        "seconds": 1796489744,
+        "micros": 960755,
+        "originalBytes": 66,
+        "headersHex": "00000000000000000000000008004500003450b040004006ec117f0000017f00000181afbeb03b6bb88df20ac77480100214fe2800000101080a6a735cc06a735cc0"
+      },
+      {
+        "seconds": 1796489745,
+        "micros": 42439,
+        "originalBytes": 1514,
+        "headersHex": "0000000000000000000000000800450005dca4b44000400692657f0000017f0000018ba9c34402ef4d5be61cc16d8010021403d100000101080a6a735d126a735c7c"
+      },
+      {
+        "seconds": 1796489745,
+        "micros": 42450,
+        "originalBytes": 995,
+        "headersHex": "0000000000000000000000000800450003d5a4b540004006946b7f0000017f0000018ba9c34402ef5303e61cc16d8018021401ca00000101080a6a735d126a735c7c"
+      },
+      {
+        "seconds": 1796489745,
+        "micros": 42451,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034cfac400040066d157f0000017f000001c3448ba9e61cc16d02ef53038010020dfe2800000101080a6a735d126a735d12"
+      },
+      {
+        "seconds": 1796489745,
+        "micros": 42451,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034cfad400040066d147f0000017f000001c3448ba9e61cc16d02ef56a480100224fe2800000101080a6a735d126a735d12"
+      },
+      {
+        "seconds": 1796489745,
+        "micros": 43238,
+        "originalBytes": 322,
+        "headersHex": "000000000000000000000000080045000134cfae400040066c137f0000017f000001c3448ba9e61cc16d02ef56a480180224ff2800000101080a6a735d136a735d12"
+      },
+      {
+        "seconds": 1796489745,
+        "micros": 43243,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034a4b640004006980b7f0000017f0000018ba9c34402ef56a4e61cc26d8010022bfe2800000101080a6a735d136a735d13"
+      },
+      {
+        "seconds": 1796489745,
+        "micros": 54143,
+        "originalBytes": 74,
+        "headersHex": "00000000000000000000000008004500003c6d4e40004006cf6b7f0000017f000001c34a8ba937dc050100000000a002faf0fe300000020405b40402080a6a735d1e0000000001030307"
+      },
+      {
+        "seconds": 1796489745,
+        "micros": 54148,
+        "originalBytes": 74,
+        "headersHex": "00000000000000000000000008004500003c0000400040063cba7f0000017f0000018ba9c34adb02429337dc0502a012fe88fe300000020405b40402080a6a735d1e6a735d1e01030307"
+      },
+      {
+        "seconds": 1796489745,
+        "micros": 54151,
+        "originalBytes": 66,
+        "headersHex": "0000000000000000000000000800450000346d4f40004006cf727f0000017f000001c34a8ba937dc0502db024294801001f6fe2800000101080a6a735d1e6a735d1e"
+      },
+      {
+        "seconds": 1796489745,
+        "micros": 54851,
+        "originalBytes": 1514,
+        "headersHex": "0000000000000000000000000800450005dc6d5040004006c9c97f0000017f000001c34a8ba937dc0502db024294801001f603d100000101080a6a735d1e6a735d1e"
+      },
+      {
+        "seconds": 1796489745,
+        "micros": 54854,
+        "originalBytes": 186,
+        "headersHex": "0000000000000000000000000800450000ac6d5140004006cef87f0000017f000001c34a8ba937dc0aaadb024294801801f6fea000000101080a6a735d1e6a735d1e"
+      },
+      {
+        "seconds": 1796489745,
+        "micros": 54855,
+        "originalBytes": 66,
+        "headersHex": "00000000000000000000000008004500003488b540004006b40c7f0000017f0000018ba9c34adb02429437dc0aaa80100214fe2800000101080a6a735d1e6a735d1e"
+      },
+      {
+        "seconds": 1796489745,
+        "micros": 54855,
+        "originalBytes": 66,
+        "headersHex": "00000000000000000000000008004500003488b640004006b40b7f0000017f0000018ba9c34adb02429437dc0b2280100214fe2800000101080a6a735d1e6a735d1e"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 480175,
+        "originalBytes": 66,
+        "headersHex": "0000000000000000000000000800450000340aa440004006321e7f0000017f000001beb081aff20ac7743b6bb88d801101f6fe2800000101080a6a7362b06a735cc0"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 520982,
+        "originalBytes": 66,
+        "headersHex": "00000000000000000000000008004500003450b140004006ec107f0000017f00000181afbeb03b6bb88df20ac77580100214fe2800000101080a6a7362d96a7362b0"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 610266,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034cfaf400040066d127f0000017f000001c3448ba9e61cc26d02ef56a480110224fe2800000101080a6a7363326a735d13"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 643430,
+        "originalBytes": 66,
+        "headersHex": "0000000000000000000000000800450000346d5240004006cf6f7f0000017f000001c34a8ba937dc0b22db024294801101f6fe2800000101080a6a7363536a735d1e"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 650978,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034a4b740004006980a7f0000017f0000018ba9c34402ef56a4e61cc26e8010022bfe2800000101080a6a73635b6a736332"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 683975,
+        "originalBytes": 66,
+        "headersHex": "00000000000000000000000008004500003488b740004006b40a7f0000017f0000018ba9c34adb02429437dc0b2380100214fe2800000101080a6a73637c6a736353"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 832622,
+        "originalBytes": 74,
+        "headersHex": "00000000000000000000000008004500003cb34a40004006896f7f0000017f0000018e4e8ebf251c6f8700000000a002faf0fe300000020405b40402080a6a7364100000000001030307"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 832630,
+        "originalBytes": 74,
+        "headersHex": "00000000000000000000000008004500003c0000400040063cba7f0000017f0000018ebf8e4e9f9eba97251c6f88a012fe88fe300000020405b40402080a6a7364106a73641001030307"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 832637,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034b34b4000400689767f0000017f0000018e4e8ebf251c6f889f9eba98801001f6fe2800000101080a6a7364106a736410"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 833661,
+        "originalBytes": 322,
+        "headersHex": "0000000000000000000000000800450001341f01400040061cc17f0000017f000001aee6a32b3bcf17eceefa735b80180224ff2800000101080a6a7364116a735c7d"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 833865,
+        "originalBytes": 74,
+        "headersHex": "00000000000000000000000008004500003cbd98400040067f217f0000017f000001aef2a32b1a6174eb00000000a002faf0fe300000020405b40402080a6a7364110000000001030307"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 833874,
+        "originalBytes": 74,
+        "headersHex": "00000000000000000000000008004500003c0000400040063cba7f0000017f000001a32baef2bdaf8a4c1a6174eca012fe88fe300000020405b40402080a6a7364116a73641101030307"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 833878,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034bd99400040067f287f0000017f000001aef2a32b1a6174ecbdaf8a4d801001f6fe2800000101080a6a7364116a736411"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 834223,
+        "originalBytes": 791,
+        "headersHex": "000000000000000000000000080045000309dc08400040065de47f0000017f000001a32baee6eefa735b3bcf18ec8018022b00fe00000101080a6a7364126a736411"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 834229,
+        "originalBytes": 66,
+        "headersHex": "0000000000000000000000000800450000341f02400040061dc07f0000017f000001aee6a32b3bcf18eceefa76308010023afe2800000101080a6a7364126a736412"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 835629,
+        "originalBytes": 1514,
+        "headersHex": "0000000000000000000000000800450005dcb34c4000400683cd7f0000017f0000018e4e8ebf251c6f889f9eba98801001f603d100000101080a6a7364136a736410"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 835635,
+        "originalBytes": 186,
+        "headersHex": "0000000000000000000000000800450000acb34d4000400688fc7f0000017f0000018e4e8ebf251c75309f9eba98801801f6fea000000101080a6a7364136a736410"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 835637,
+        "originalBytes": 66,
+        "headersHex": "00000000000000000000000008004500003475e240004006c6df7f0000017f0000018ebf8e4e9f9eba98251c753080100214fe2800000101080a6a7364136a736413"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 835637,
+        "originalBytes": 66,
+        "headersHex": "00000000000000000000000008004500003475e340004006c6de7f0000017f0000018ebf8e4e9f9eba98251c75a880100214fe2800000101080a6a7364136a736413"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 836041,
+        "originalBytes": 1514,
+        "headersHex": "0000000000000000000000000800450005dc75e440004006c1357f0000017f0000018ebf8e4e9f9eba98251c75a88010021403d100000101080a6a7364146a736413"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 836044,
+        "originalBytes": 993,
+        "headersHex": "0000000000000000000000000800450003d375e540004006c33d7f0000017f0000018ebf8e4e9f9ec040251c75a88018021401c800000101080a6a7364146a736413"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 836045,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034b34e4000400689737f0000017f0000018e4e8ebf251c75a89f9ec0408010020dfe2800000101080a6a7364146a736414"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 836045,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034b34f4000400689727f0000017f0000018e4e8ebf251c75a89f9ec3df80100224fe2800000101080a6a7364146a736414"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837177,
+        "originalBytes": 791,
+        "headersHex": "000000000000000000000000080045000309a4b84000400695347f0000017f0000018ba9c34402ef56a4e61cc26e8018022b00fe00000101080a6a7364156a736332"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837183,
+        "originalBytes": 54,
+        "headersHex": "0000000000000000000000000800450000280000400040063cce7f0000017f000001c3448ba9e61cc26e0000000050040000ba640000"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837236,
+        "originalBytes": 1514,
+        "headersHex": "0000000000000000000000000800450005dcbd9a40004006797f7f0000017f000001aef2a32b1a6174ecbdaf8a4d801001f603d100000101080a6a7364156a736411"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837242,
+        "originalBytes": 186,
+        "headersHex": "0000000000000000000000000800450000acbd9b400040067eae7f0000017f000001aef2a32b1a617a94bdaf8a4d801801f6fea000000101080a6a7364156a736411"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837243,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034f6ed4000400645d47f0000017f000001a32baef2bdaf8a4d1a617a9480100214fe2800000101080a6a7364156a736415"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837243,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034f6ee4000400645d37f0000017f000001a32baef2bdaf8a4d1a617b0c80100214fe2800000101080a6a7364156a736415"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837561,
+        "originalBytes": 1514,
+        "headersHex": "0000000000000000000000000800450005dcf6ef40004006402a7f0000017f000001a32baef2bdaf8a4d1a617b0c8010021403d100000101080a6a7364156a736415"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837564,
+        "originalBytes": 995,
+        "headersHex": "0000000000000000000000000800450003d5f6f04000400642307f0000017f000001a32baef2bdaf8ff51a617b0c8018021401ca00000101080a6a7364156a736415"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837566,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034bd9c400040067f257f0000017f000001aef2a32b1a617b0cbdaf8ff58010020dfe2800000101080a6a7364156a736415"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837567,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034bd9d400040067f247f0000017f000001aef2a32b1a617b0cbdaf939680100224fe2800000101080a6a7364156a736415"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837585,
+        "originalBytes": 66,
+        "headersHex": "0000000000000000000000000800450000341f03400040061dbf7f0000017f000001aee6a32b3bcf18eceefa76308011023afe2800000101080a6a7364156a736412"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837619,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034b3504000400689717f0000017f0000018e4e8ebf251c75a89f9ec3df80110224fe2800000101080a6a7364156a736414"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837662,
+        "originalBytes": 90,
+        "headersHex": "00000000000000000000000008004500004cdc094000400660a07f0000017f000001a32baee6eefa76303bcf18ed8018022bfe4000000101080a6a7364156a736415"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837664,
+        "originalBytes": 66,
+        "headersHex": "0000000000000000000000000800450000341f04400040061dbe7f0000017f000001aee6a32b3bcf18edeefa76488010023afe2800000101080a6a7364156a736415"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837692,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034dc0a4000400660b77f0000017f000001a32baee6eefa76483bcf18ed8011022bfe2800000101080a6a7364156a736415"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837703,
+        "originalBytes": 66,
+        "headersHex": "0000000000000000000000000800450000341f05400040061dbd7f0000017f000001aee6a32b3bcf18edeefa76498010023afe2800000101080a6a7364156a736415"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837899,
+        "originalBytes": 1514,
+        "headersHex": "0000000000000000000000000800450005dc88b840004006ae617f0000017f0000018ba9c34adb02429437dc0b238010021403d100000101080a6a7364156a736353"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837902,
+        "originalBytes": 995,
+        "headersHex": "0000000000000000000000000800450003d588b940004006b0677f0000017f0000018ba9c34adb02483c37dc0b238018021401ca00000101080a6a7364156a736353"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837903,
+        "originalBytes": 54,
+        "headersHex": "0000000000000000000000000800450000280000400040063cce7f0000017f000001c34a8ba937dc0b2300000000500400001feb0000"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837904,
+        "originalBytes": 54,
+        "headersHex": "0000000000000000000000000800450000280000400040063cce7f0000017f000001c34a8ba937dc0b2300000000500400001feb0000"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837918,
+        "originalBytes": 1514,
+        "headersHex": "0000000000000000000000000800450005dc50b240004006e6677f0000017f00000181afbeb03b6bb88df20ac7758010021403d100000101080a6a7364156a7362b0"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837920,
+        "originalBytes": 993,
+        "headersHex": "0000000000000000000000000800450003d350b340004006e86f7f0000017f00000181afbeb03b6bbe35f20ac7758018021401c800000101080a6a7364156a7362b0"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837921,
+        "originalBytes": 54,
+        "headersHex": "0000000000000000000000000800450000280000400040063cce7f0000017f000001beb081aff20ac7750000000050040000b7fd0000"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837922,
+        "originalBytes": 54,
+        "headersHex": "0000000000000000000000000800450000280000400040063cce7f0000017f000001beb081aff20ac7750000000050040000b7fd0000"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 837928,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034bd9e400040067f237f0000017f000001aef2a32b1a617b0cbdaf939680110224fe2800000101080a6a7364156a736415"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 838024,
+        "originalBytes": 66,
+        "headersHex": "00000000000000000000000008004500003475e640004006c6db7f0000017f0000018ebf8e4e9f9ec3df251c75a980110214fe2800000101080a6a7364166a736415"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 838035,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034b3514000400689707f0000017f0000018e4e8ebf251c75a99f9ec3e080100224fe2800000101080a6a7364166a736416"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 838070,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034f6f14000400645d07f0000017f000001a32baef2bdaf93961a617b0d80110214fe2800000101080a6a7364166a736415"
+      },
+      {
+        "seconds": 1796489746,
+        "micros": 838073,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034bd9f400040067f227f0000017f000001aef2a32b1a617b0dbdaf939780100224fe2800000101080a6a7364166a736416"
+      },
+      {
+        "seconds": 1796489747,
+        "micros": 75658,
+        "originalBytes": 74,
+        "headersHex": "00000000000000000000000008004500003cc290400040067a297f0000017f000001c34c8ba97c4e568b00000000a002faf0fe300000020405b40402080a6a7365030000000001030307"
+      },
+      {
+        "seconds": 1796489747,
+        "micros": 75668,
+        "originalBytes": 74,
+        "headersHex": "00000000000000000000000008004500003c0000400040063cba7f0000017f0000018ba9c34c05d809197c4e568ca012fe88fe300000020405b40402080a6a7365036a73650301030307"
+      },
+      {
+        "seconds": 1796489747,
+        "micros": 75673,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034c291400040067a307f0000017f000001c34c8ba97c4e568c05d8091a801001f6fe2800000101080a6a7365036a736503"
+      },
+      {
+        "seconds": 1796489747,
+        "micros": 75884,
+        "originalBytes": 1514,
+        "headersHex": "0000000000000000000000000800450005dcc2924000400674877f0000017f000001c34c8ba97c4e568c05d8091a801001f603d100000101080a6a7365036a736503"
+      },
+      {
+        "seconds": 1796489747,
+        "micros": 75887,
+        "originalBytes": 186,
+        "headersHex": "0000000000000000000000000800450000acc2934000400679b67f0000017f000001c34c8ba97c4e5c3405d8091a801801f6fea000000101080a6a7365036a736503"
+      },
+      {
+        "seconds": 1796489747,
+        "micros": 75888,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034418640004006fb3b7f0000017f0000018ba9c34c05d8091a7c4e5c3480100214fe2800000101080a6a7365036a736503"
+      },
+      {
+        "seconds": 1796489747,
+        "micros": 75889,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034418740004006fb3a7f0000017f0000018ba9c34c05d8091a7c4e5cac80100214fe2800000101080a6a7365036a736503"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 613337,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034c294400040067a2d7f0000017f000001c34c8ba97c4e5cac05d8091a801101f6fe2800000101080a6a736b056a736503"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 653986,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034418840004006fb397f0000017f0000018ba9c34c05d8091a7c4e5cad80100214fe2800000101080a6a736b2e6a736b05"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 761132,
+        "originalBytes": 74,
+        "headersHex": "00000000000000000000000008004500003cc27c400040067a3d7f0000017f000001af00a32b21703f6700000000a002faf0fe300000020405b40402080a6a736b990000000001030307"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 761144,
+        "originalBytes": 74,
+        "headersHex": "00000000000000000000000008004500003c0000400040063cba7f0000017f000001a32baf00c31ee20e21703f68a012fe88fe300000020405b40402080a6a736b996a736b9901030307"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 761151,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034c27d400040067a447f0000017f000001af00a32b21703f68c31ee20f801001f6fe2800000101080a6a736b996a736b99"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 764361,
+        "originalBytes": 1514,
+        "headersHex": "0000000000000000000000000800450005dcc27e40004006749b7f0000017f000001af00a32b21703f68c31ee20f801001f603d100000101080a6a736b9c6a736b99"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 764380,
+        "originalBytes": 186,
+        "headersHex": "0000000000000000000000000800450000acc27f4000400679ca7f0000017f000001af00a32b21704510c31ee20f801801f6fea000000101080a6a736b9c6a736b99"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 764385,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034ba884000400682397f0000017f000001a32baf00c31ee20f2170451080100214fe2800000101080a6a736b9c6a736b9c"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 764389,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034ba894000400682387f0000017f000001a32baf00c31ee20f2170458880100214fe2800000101080a6a736b9c6a736b9c"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 764735,
+        "originalBytes": 1514,
+        "headersHex": "0000000000000000000000000800450005dcba8a400040067c8f7f0000017f000001a32baf00c31ee20f217045888010021403d100000101080a6a736b9c6a736b9c"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 764737,
+        "originalBytes": 995,
+        "headersHex": "0000000000000000000000000800450003d5ba8b400040067e957f0000017f000001a32baf00c31ee7b7217045888018021401ca00000101080a6a736b9c6a736b9c"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 764738,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034c280400040067a417f0000017f000001af00a32b21704588c31ee7b78010020dfe2800000101080a6a736b9c6a736b9c"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 764738,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034c281400040067a407f0000017f000001af00a32b21704588c31eeb5880100224fe2800000101080a6a736b9c6a736b9c"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 767643,
+        "originalBytes": 1514,
+        "headersHex": "0000000000000000000000000800450005dc418940004006f5907f0000017f0000018ba9c34c05d8091a7c4e5cad8010021403d100000101080a6a736b9f6a736b05"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 767649,
+        "originalBytes": 995,
+        "headersHex": "0000000000000000000000000800450003d5418a40004006f7967f0000017f0000018ba9c34c05d80ec27c4e5cad8018021401ca00000101080a6a736b9f6a736b05"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 767650,
+        "originalBytes": 54,
+        "headersHex": "0000000000000000000000000800450000280000400040063cce7f0000017f000001c34c8ba97c4e5cad000000005004000089ec0000"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 767651,
+        "originalBytes": 54,
+        "headersHex": "0000000000000000000000000800450000280000400040063cce7f0000017f000001c34c8ba97c4e5cad000000005004000089ec0000"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 767846,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034c282400040067a3f7f0000017f000001af00a32b21704588c31eeb5880110224fe2800000101080a6a736b9f6a736b9c"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 768029,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034ba8c4000400682357f0000017f000001a32baf00c31eeb582170458980110214fe2800000101080a6a736ba06a736b9f"
+      },
+      {
+        "seconds": 1796489748,
+        "micros": 768039,
+        "originalBytes": 66,
+        "headersHex": "000000000000000000000000080045000034c283400040067a3e7f0000017f000001af00a32b21704589c31eeb5980100224fe2800000101080a6a736ba06a736ba0"
+      }
+    ],
+    "boundary": "Ethernet/IP/TCP headers only; no TCP payload bytes"
+  },
+  "result": {
+    "capture": {
+      "records": 117,
+      "kernelDrops": 0,
+      "timestamps": "libpcap-kernel",
+      "bufferKiB": 4096,
+      "stats": "25865 packets captured\n51730 packets received by filter\n0 packets dropped by kernel\n"
+    },
+    "processTreeMemory": {
+      "finalLiveMembers": 0,
+      "samplingErrors": 0
+    }
+  }
+}

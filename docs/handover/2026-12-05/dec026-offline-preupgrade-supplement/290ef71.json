@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "scope": "offline-preupgrade-supplement-only",
+  "fullSemanticPass": false,
+  "qualificationEligible": false,
+  "historicalSemanticResultUnchanged": true,
+  "status": "partial-component-evidence",
+  "supportedSockets": 0,
+  "unknownSockets": null,
+  "rawInputSha256": {
+    "edges": "7d8ae6d404cc2501f0cd7321494592a392e6906d73b4b9a7819f8563b571c863",
+    "metadata": "c2fba729c869739ff5724b23990a630a77e529b9bd21cb8b53b7a37dd70e9f56"
+  },
+  "sockets": [],
+  "physical": {
+    "valid": false,
+    "reason": "physical_prerequisite_failed"
+  }
+}
