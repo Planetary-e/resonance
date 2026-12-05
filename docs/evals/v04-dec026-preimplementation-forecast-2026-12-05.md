@@ -204,3 +204,11 @@ Every runtime scope retains its success/failure category and missing task/method
 terminals, parent links and invalid size observations are explicitly counted.
 Observer callback failures are reported without changing the wrapped result.
 This capture adds forecast inputs; it does not repair physical ledger coverage.
+
+The mailbox-specific continuation also labels `refreshMailboxes` as status work
+and observes `startMailboxPass`/`processMailboxes`. Shared original promises retain
+identity: a status caller joining an existing full run records an
+`awaitsTaskSequence` edge to the original task instead of relabeling its network
+work as new status traffic. Recovery desktop roles are now explicit constructor
+arguments, including `death-owner`; filenames no longer choose attribution role
+or private entry route. Historical receipts are unchanged.

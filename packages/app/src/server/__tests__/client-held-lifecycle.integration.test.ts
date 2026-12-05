@@ -54,7 +54,7 @@ class Desktop {
   private incarnation = 0;
   private readonly pending = new Map<number, (value: any) => void>();
 
-  constructor(readonly name: string) { desktops.push(this); }
+  constructor(readonly name: string, readonly role: 'owner' | 'requester') { desktops.push(this); }
 
   async start(route = true): Promise<void> {
     const env: NodeJS.ProcessEnv = {
@@ -68,7 +68,7 @@ class Desktop {
       RESONANCE_TEST_CLOCK_OFFSET: String(relayClockOffset),
       NODE_EXTRA_CA_CERTS: 'packages/relay/src/__tests__/fixtures/tls/test-ca.crt',
       RESONANCE_EXPERIMENTAL_PRIVATE_ENTRY_URLS: entryUrls.join(','),
-      ...(route ? { RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS: this.name === 'owner' ? privateRoute : requesterPrivateRoute } : {}),
+      ...(route ? { RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS: this.role === 'owner' ? privateRoute : requesterPrivateRoute } : {}),
     };
     delete env.RESONANCE_CLIENT_HELD;
     if (!route) delete env.RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS;
@@ -80,7 +80,7 @@ class Desktop {
     });
     this.child.on('message', (message: any) => {
       if (message?.type === 'private-attribution' && attribution) {
-        attribution.message(this.name === 'owner' ? 'desktop-owner' : 'desktop-requester', message.payload as AttributionMessage);
+        attribution.message(this.role === 'owner' ? 'desktop-owner' : 'desktop-requester', message.payload as AttributionMessage);
         return;
       }
       if (message?.type === 'clock-advanced' || message?.type === 'snapshot') {
@@ -275,8 +275,8 @@ afterEach(async () => {
 }, 60_000);
 
 it('runs the configured client-held desktop vertical with restart and explicit authorization', async () => {
-  const owner = new Desktop('owner');
-  const requester = new Desktop('requester');
+  const owner = new Desktop('owner', 'owner');
+  const requester = new Desktop('requester', 'requester');
   await Promise.all([owner.start(), requester.start()]);
   await Promise.all([owner.initialize(), requester.initialize()]);
 
@@ -433,8 +433,8 @@ it('runs the configured client-held desktop vertical with restart and explicit a
 }, 240_000);
 
 it('recovers a killed sender after durable deposit without duplicating the logical request', async () => {
-  const owner = new Desktop('death-owner');
-  const sender = new Desktop('death-sender');
+  const owner = new Desktop('death-owner', 'owner');
+  const sender = new Desktop('death-sender', 'requester');
   await Promise.all([owner.start(), sender.start()]);
   await Promise.all([owner.initialize(), sender.initialize()]);
   const [ownerPublication, senderPublication] = await Promise.all([
@@ -476,7 +476,7 @@ it('recovers a killed sender after durable deposit without duplicating the logic
 }, 90_000);
 
 it('shuts down exactly once when the parent closes stdin', async () => {
-  const desktop = new Desktop('stdin-eof');
+  const desktop = new Desktop('stdin-eof', 'requester');
   await desktop.start();
   const child = desktop.child!;
   let shutdownMessages = 0;
@@ -492,7 +492,7 @@ it('shuts down exactly once when the parent closes stdin', async () => {
 }, 30_000);
 
 it('preserves the original without double-spending after admission exhaustion', async () => {
-  const desktop = new Desktop('exhausted');
+  const desktop = new Desktop('exhausted', 'requester');
   await desktop.start();
   await desktop.initialize(1);
   const published = await desktop.request('/api/items', {

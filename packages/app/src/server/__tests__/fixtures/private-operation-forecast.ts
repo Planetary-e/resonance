@@ -2,11 +2,11 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { ClientHeldSemanticEvent } from '@resonance/core';
 
 export type ForecastTask = { sequence: number; incarnation: number; parentSequence: number | null;
-  method: string; trigger: 'scheduled' | 'manual' | 'direct-or-open'; startedAtMs: number;
+  method: string; trigger: 'scheduled' | 'manual' | 'status' | 'direct-or-open'; awaitsTaskSequence?: number; startedAtMs: number;
   finishedAtMs?: number; outcome?: 'fulfilled' | 'rejected' };
 export type ForecastScope = { sequence: number; incarnation: number; label: string;
   parentTaskSequence?: number; logicalScopeGroup?: number; destinationGroup?: number };
-const METHODS = ['run', 'processPublication', 'reconcilePublication', 'reconcileFromRelays',
+const METHODS = ['run', 'refreshMailboxes', 'startMailboxPass', 'processMailboxes', 'processPublication', 'reconcilePublication', 'reconcileFromRelays',
   'submitAndVerifyPublication', 'processOfflineRequest', 'sendOfflineGeneration', 'fetchSenderAcks',
   'receiveOffline', 'submitPendingOfflineAcks', 'pollContentChannel', 'retryPendingContent'];
 const stamp = () => performance.timeOrigin + performance.now();
@@ -18,6 +18,7 @@ export function installForecastTasks(prototype: Record<string, any>, incarnation
   emit: (task: ForecastTask) => void, onError: () => void = () => {}): { current: () => ForecastTask | undefined; restore: () => void } {
   const context = new AsyncLocalStorage<ForecastTask>();
   const originals = new Map<string, (...args: any[]) => Promise<unknown>>();
+  const promiseOwners = new WeakMap<object, number>();
   let sequence = 0;
   const observe = (task: ForecastTask) => { try { emit(task); } catch { try { onError(); } catch { /* diagnostic failure cannot change runtime completion */ } } };
   for (const method of METHODS) {
@@ -27,13 +28,19 @@ export function installForecastTasks(prototype: Record<string, any>, incarnation
     prototype[method] = function(this: unknown, ...args: unknown[]) {
       const parent = context.getStore();
       const task: ForecastTask = { sequence: ++sequence, incarnation, parentSequence: parent?.sequence ?? null,
-        method, trigger: method === 'run' ? (args[2] ? 'manual' : args[1] ? 'scheduled' : 'direct-or-open')
+        method, trigger: method === 'refreshMailboxes' ? 'status' : method === 'run' ? (args[2] ? 'manual' : args[1] ? 'scheduled' : 'direct-or-open')
           : parent?.trigger ?? 'direct-or-open', startedAtMs: stamp() };
       observe(task);
-      return context.run(task, async () => {
+      return context.run(task, () => {
         try {
-          const result = await original.apply(this, args);
-          observe({ ...task, finishedAtMs: stamp(), outcome: 'fulfilled' });
+          const result = original.apply(this, args);
+          const owner=promiseOwners.get(result);
+          if (owner !== undefined) task.awaitsTaskSequence=owner;
+          else promiseOwners.set(result,task.sequence);
+          // Observe the exact original promise; do not alter coalescing identity,
+          // completion value, rejection or when caller continuations are attached.
+          void result.then(() => observe({ ...task, finishedAtMs: stamp(), outcome: 'fulfilled' }),
+            () => observe({ ...task, finishedAtMs: stamp(), outcome: 'rejected' }));
           return result;
         } catch (error) {
           observe({ ...task, finishedAtMs: stamp(), outcome: 'rejected' });
@@ -116,7 +123,7 @@ export class PrivateOperationForecast {
     return { enabled: tasks.length > 0 || methods.length > 0, qualifiedCoverage: false,
       boundary: 'Call ancestry and numeric desktop semantic sizes, not a physical ledger. Signed request includes admission; do not add nested sizes to raw DATA.',
       equality: 'logicalScopeGroup is equality of existing runtime request scope labels within one desktop incarnation; NOT signed-byte equality or dedup permission',
-      unknown: ['unwrapped external status/API initiator', 'wall-time scheduling dependencies beyond call ancestry', 'per-method packet/ciphertext closure'],
+      unknown: ['unwrapped external status/API initiator', 'wall-time scheduling dependencies beyond call ancestry and observed shared promise ownership', 'per-method packet/ciphertext closure'],
       completeness: { missingTaskTerminals, missingMethodTerminals, missingParents, duplicateTaskStarts:this.duplicateTaskStarts,
         missingTaskStarts:this.missingTaskStarts, duplicateTaskTerminals:this.duplicateTaskTerminals,
         invalidMeasurements:this.invalidMeasurements, unscopedDesktopEvents:this.unscopedDesktopEvents }, tasks, methods };

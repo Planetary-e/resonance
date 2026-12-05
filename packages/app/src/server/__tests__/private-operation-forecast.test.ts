@@ -58,3 +58,26 @@ it('flags missing ancestry, duplicate task terminals and invalid byte measuremen
     costs:semanticCosts({raw:'{}',direction:'client_to_relay'})},{sequence:1,incarnation:1,label:'other'});
   expect(forecast.finish().completeness).toMatchObject({missingParents:1,missingTaskStarts:1,duplicateTaskTerminals:1,invalidMeasurements:1});
 });
+
+it('records a status caller joining existing full-run work without changing shared promise identity', async () => {
+  const rows: ForecastTask[]=[];
+  let release!:()=>void;
+  const pending=new Promise<void>(resolve=>{release=resolve;});
+  const target={
+    completion:undefined as Promise<void>|undefined,
+    run(){return this.startMailboxPass();},
+    processMailboxes(){return pending;},
+    startMailboxPass(){return this.completion ??= this.processMailboxes();},
+    refreshMailboxes(){return this.startMailboxPass();},
+  };
+  const installed=installForecastTasks(target,1,row=>rows.push({...row}));
+  const full=target.run();const status=target.refreshMailboxes();
+  expect(full).toBe(pending);expect(status).toBe(full);
+  release();await full;await Promise.resolve();
+  const tasks=rows.filter(row=>row.finishedAtMs!==undefined);
+  const process=tasks.find(row=>row.method==='processMailboxes')!;
+  const refresh=tasks.find(row=>row.method==='refreshMailboxes')!;
+  expect(refresh.trigger).toBe('status');expect(refresh.awaitsTaskSequence).toBe(process.sequence);
+  expect(process.trigger).toBe('direct-or-open');expect(process.parentSequence).not.toBe(refresh.sequence);
+  installed.restore();
+});
