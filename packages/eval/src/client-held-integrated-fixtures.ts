@@ -40,6 +40,7 @@ export const INTEGRATED_SOURCE_FILES = [
   'packages/eval/src/client-held-integrated-fixtures.ts',
   'packages/eval/src/client-held-integrated-scheduler.ts',
   'packages/eval/src/client-held-integrated-issuance.ts',
+  'packages/eval/src/client-held-fixture-issuer.ts',
   'scripts/dec026-stage-native-fixtures.mjs',
   'scripts/dec026-stage-compiled.mjs',
   'scripts/dec026-stage-bundled.mjs',

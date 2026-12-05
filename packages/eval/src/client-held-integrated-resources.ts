@@ -49,7 +49,7 @@ import { IntegratedInterruptionEvidence, installInterruptionCheckpoint } from '.
 import { IntegratedEvidenceAttributionError, IntegratedEvidenceJournal, EVIDENCE_CLOCK, evidenceMicros, integratedSearchScope, publicationEvidence, searchEvidence, exactSearchRequestId, mailboxEvidence, type IntegratedEvidenceWindow } from './client-held-integrated-evidence.js';
 import { IntegratedNativeFixtureIssuer } from './client-held-fixture-issuer.js';
 import { IntegratedIssuanceQueue } from './client-held-integrated-issuance.js';
-import { IntegratedDiscoveryScheduler, scheduleIntegratedOffer } from './client-held-integrated-scheduler.js';
+import { IntegratedDiscoveryScheduler, runBoundedPreflightWorker, scheduleIntegratedOffer } from './client-held-integrated-scheduler.js';
 import { IntegratedEdgeProxy, measureIntegratedFrontendDemand, reconcileIntegratedSemanticLedger, summarizeIntegratedNetwork } from './client-held-integrated-network.js';
 import { RuntimeTelemetry, memorySample } from './client-held-runtime-telemetry.js';
 import {
@@ -1436,6 +1436,7 @@ function partialSemanticSummary(runtime: RuntimeContext, workers: readonly Deskt
 async function runLoad(profile: string) {
   if (profile !== 'nominal' && profile !== 'burst8') throw new Error('Integrated profile must be nominal or burst8');
   const concurrency = profile === 'nominal' ? 2 : 8;
+  const boundedSix = bundledNative && !pairStartupOnly && profile === 'nominal' && operationCount === 6 && publicationCount === 12;
   const qualification = isIntegratedQualificationShape(publicationCount, operationCount);
   const { manifest, records } = loadSeed();
   if (manifest.expiresAt <= Date.now()) throw new Error('Integrated seed has expired');
@@ -1576,7 +1577,9 @@ async function runLoad(profile: string) {
       void sample('load').catch(() => {}).finally(() => { monitoring = false; });
     }, 1000);
     monitor.unref();
-    if (profile === 'nominal') {
+    if (boundedSix) {
+      await lifetime.group([0, 1].map(worker => () => runBoundedPreflightWorker(worker, lifetime.signal, execute)));
+    } else if (profile === 'nominal') {
       await lifetime.group(Array.from({ length: concurrency }, (_, worker) => async () => {
         while (!lifetime.signal.aborted && next < operationCount) {
           const sequence = next++;
@@ -1705,6 +1708,13 @@ async function runLoad(profile: string) {
       && !observerEvidenceFailed
     );
     const evaluation = {
+      ...(boundedSix ? {
+        fixedPairsPass: measurement.nextPair === 2 && lifetime.workers.length === 4
+          && measurement.warmups.length === 4 && measurement.warmups.every(row => row.ready),
+        sixGoodOffersPass: operations.length === 6 && new Set(operations.map(row => row.sequence)).size === 6
+          && operations.every(row => row.sequence >= 0 && row.sequence < 6 && row.worker === row.sequence % 2
+            && row.kind === operationKind(row.sequence) && row.outcome === 'good'),
+      } : {}),
       operationShapePass: operationSummary.submitted === operationCount
         && (!qualification || isIntegratedQualificationShape(publicationCount, operationCount)),
       exactReplayPass: replay.intentionalExactRetries === 1 && replay.exactRetryFailures === 0,
@@ -1855,7 +1865,7 @@ async function runLoad(profile: string) {
       ],
     };
     const name = sessionPreflight
-      ? `client-held-session-preflight-development-smoke-${profile}-run-${runNumber}.json`
+      ? `client-held-session-preflight-${boundedSix ? 'bundled-six' : 'development-smoke'}-${profile}-run-${runNumber}.json`
       : qualification
         ? `client-held-integrated-${profile}-run-${runNumber}.json`
         : `client-held-integrated-development-smoke-${profile}-run-${runNumber}.json`;

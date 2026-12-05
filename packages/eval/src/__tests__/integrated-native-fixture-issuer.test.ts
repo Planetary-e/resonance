@@ -3,7 +3,7 @@ import { createBlindAdmissionRequestV2, issueBlindAdmissionRequestV2, presentBli
 import { expect, it } from 'vitest';
 import { IntegratedNativeFixtureIssuer } from '../client-held-fixture-issuer.js';
 
-it('matches SDK issuance byte for byte and spends through the configured verifier', async () => {
+it('matches SDK issuance byte for byte and verifies the finalized scoped token', async () => {
   const scope = { issuer: 'native-fixture', community: 'public', epoch: 'fixture' };
   const makeKey = () => publicVerif.Issuer.generateKey(publicVerif.BlindRSAMode.PSS, {
     modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]),

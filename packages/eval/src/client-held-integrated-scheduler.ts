@@ -74,3 +74,13 @@ export async function scheduleIntegratedOffer(
     throw error;
   }
 }
+
+/** Each of the two funded pairs owns one publish, search and mailbox operation in the six-offer control. */
+export async function runBoundedPreflightWorker(worker: number, signal: AbortSignal,
+  execute: (sequence: number, worker: number) => Promise<void>): Promise<void> {
+  if (worker !== 0 && worker !== 1) throw new Error('Invalid bounded preflight worker');
+  for (let sequence = worker; sequence < 6; sequence += 2) {
+    signal.throwIfAborted();
+    await execute(sequence, worker);
+  }
+}
