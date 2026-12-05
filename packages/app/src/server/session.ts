@@ -172,6 +172,7 @@ function createSessionRelayClient(urls: string[], identity: Identity,
   return createRelayClient({
     ...(route ?? { relayUrl: urls[0] ?? '', fallbackUrls: urls.slice(1) }),
     identity, autoReconnect: true,
+    experimentalContentHandoff: process.env.RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF === '1',
     admissionCapabilityProvider: provider ? Object.assign((context: Parameters<typeof provider>[0]) => {
       if (!route && wallet!.configured()) throw new Error('Access tokens require a private route; direct delivery is disabled');
       return provider(context);
@@ -1164,6 +1165,7 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
         transportFactory: createClientHeldTransportFactory(identity, privatePublicationRoute, admissionWallet),
         contentPollMs: 10_000,
         contentPollIntervalMs: 5_000,
+        experimentalContentHandoff: process.env.RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF === '1',
       });
     } catch (error) {
       requestOutbox.close();

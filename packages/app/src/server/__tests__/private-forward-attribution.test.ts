@@ -113,3 +113,15 @@ it('does not call an absent raw ledger zero-DATA when actual wire reports DATA',
   expect(result.socketDisposition.groups[0].classification).toBe('closed-with-unobserved-or-unknown-DATA');
   expect(JSON.stringify(result)).not.toContain('retained-only-in-memory');
 });
+
+it('retains explicit handoff attempt/outcome counts without external identifiers', () => {
+  const trace = new PrivateForwardAttribution(key);
+  trace.message('desktop-owner', { kind: 'runtime', result: { sequence: 1, incarnation: 1, label: 'content-handoff',
+    startedAtMs: 1, finishedAtMs: 2, outcome: 'ok', handoffStatus: 'refused', handoffAcknowledged: true } });
+  trace.message('desktop-requester', { kind: 'runtime', result: { sequence: 1, incarnation: 1, label: 'content-handoff',
+    startedAtMs: 1, finishedAtMs: 2, outcome: 'other' } });
+  const result = trace.finish();
+  expect(result.contentHandoff).toMatchObject({ attempts: 2, independentlyAcknowledged: 1,
+    declaredOutcomes: { refused: 1, error: 1 } });
+  expect(result.qualifiedCoverage).toBe(false);
+});

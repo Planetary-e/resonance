@@ -12,7 +12,10 @@ type Scope = { sequence: number; incarnation: number; label: string; parentTaskS
 type Semantic = Pick<ClientHeldSemanticEvent, 'observerId' | 'observerRole' | 'sequence' | 'frameKind' | 'innerLayer'
   | 'phase' | 'direction' | 'trafficClass' | 'outcome' | 'frameBytes' | 'frameDigest' | 'exchangeDigest' | 'costs' | 'transportLifecycle'>
   & Partial<Pick<ClientHeldSemanticEvent, 'operationKind' | 'observedAtMicros'>>;
-type ScopeResult = Scope & { startedAtMs: number; finishedAtMs: number; outcome: 'ok' | 'forward-failed' | 'discovery-refused' | 'other' };
+type ScopeResult = Scope & { startedAtMs: number; finishedAtMs: number; outcome: 'ok' | 'forward-failed' | 'discovery-refused' | 'other';
+  handoffStatus?: 'delivered' | 'refused' | 'expired' | 'busy' | 'cancelled' | 'attempted' | 'unsupported' | 'unconfirmed' | 'unrecognized';
+  handoffAcknowledged?: boolean };
+const HANDOFF_STATUSES = new Set(['delivered', 'refused', 'expired', 'busy', 'cancelled', 'attempted', 'unsupported', 'unconfirmed']);
 type DiagnosticFailure = 'socket-before-upgrade' | 'observer' | 'forecast' | 'collector-limit' | 'duplicate-scope' | 'drain';
 export function classifyDiagnosticError(error: unknown): DiagnosticFailure {
   return error instanceof Error && error.message === 'Diagnostic socket tuple unavailable before upgrade'
@@ -21,7 +24,7 @@ export function classifyDiagnosticError(error: unknown): DiagnosticFailure {
 export type AttributionMessage = { kind: 'semantic'; event: Semantic; scope?: Scope }
   | { kind: 'forecast-task'; task: ForecastTask } | { kind: 'runtime'; result: ScopeResult } | { kind: 'observer-error'; category?: DiagnosticFailure };
 const LABELS = new Set(['publication-submit', 'publication-lookup', 'search', 'offline-deposit', 'offline-ack-fetch',
-  'offline-target', 'offline-fetch', 'offline-ack', 'content-request', 'content-response', 'content-poll', 'content-ack']);
+  'offline-target', 'offline-fetch', 'offline-ack', 'content-request', 'content-response', 'content-poll', 'content-ack', 'content-handoff']);
 const stamp = () => performance.timeOrigin + performance.now();
 function reduced(event: ClientHeldSemanticEvent): Semantic {
   const { observerId, observerRole, sequence, frameKind, innerLayer, phase, direction, trafficClass, outcome,
@@ -76,7 +79,10 @@ export function installDesktopPrivateAttribution(): void {
     return scope.run(context, async () => {
       try {
         const result = await request.apply(this, args);
-        send({ kind: 'runtime', result: { ...context, startedAtMs, finishedAtMs: stamp(), outcome: 'ok' } });
+        const detail = label === 'content-handoff' ? result as { status?: unknown; acknowledged?: unknown } : undefined;
+        send({ kind: 'runtime', result: { ...context, startedAtMs, finishedAtMs: stamp(), outcome: 'ok',
+          ...(detail ? { handoffStatus: HANDOFF_STATUSES.has(String(detail.status)) ? detail.status as ScopeResult['handoffStatus'] : 'unrecognized',
+            handoffAcknowledged: detail.acknowledged === true } : {}) } });
         return result;
       } catch (error) {
         const text = error instanceof Error ? error.message : '';
@@ -280,6 +286,15 @@ export class PrivateForwardAttribution {
         ambiguous: rows.filter(row => row.join === 'ambiguous').length, unknown: rows.filter(row => row.join === 'unknown').length, rows },
       runtimeOutcomes: [...this.scopes.entries()].map(([key, result]) => ({ role: key.startsWith('desktop-owner:') ? 'desktop-owner' : 'desktop-requester', ...result })),
       observerErrorCounts: Object.fromEntries(this.errorGroups),
+      contentHandoff: {
+        activation: 'Explicit experimental desktop/client/runtime/relay flags required; default off',
+        attempts: [...this.scopes.values()].filter(row => row.label === 'content-handoff').length,
+        declaredOutcomes: Object.fromEntries([...HANDOFF_STATUSES, 'unrecognized', 'error'].map(status => [status,
+          [...this.scopes.values()].filter(row => row.label === 'content-handoff'
+            && (row.handoffStatus ?? 'error') === status).length])),
+        independentlyAcknowledged: [...this.scopes.values()].filter(row => row.label === 'content-handoff' && row.handoffAcknowledged).length,
+        interpretation: 'Transport-returned status only; socket lifecycle completeness and destination registration remain separate',
+      },
       socketDrain: this.drains, socketDisposition: { boundary: 'Observed semantic callbacks and optional actual close event; no inferred closure or zero-DATA exemption',
         missingLifecycleDefinition: 'At least one raw DATA event with no lifecycle callback; cannot be classified zero-DATA',
         groups: [...dispositionGroups.values()] },
