@@ -986,6 +986,46 @@ describe('ClientHeldRuntime offline orchestration', () => {
     expect(first.mailboxes[0].fetch(currentIndex(first, published.publicationId).mailbox.id, now)).toHaveLength(1);
   });
 
+  it('replays one exact recipient ACK across five independent replica deliveries and a restart', async () => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('repeated-inbox'), () => now, 5);
+    const acknowledgements: string[] = [];
+    const factory: NonNullable<ClientHeldRuntimeOptions['transportFactory']> = (destination, provider) => {
+      const client = network.transportFactory(destination, provider);
+      return {
+        ...client,
+        async acknowledgeOfflineDiscovery(bytes) {
+          acknowledgements.push(bytes);
+          return client.acknowledgeOfflineDiscovery(bytes);
+        },
+      };
+    };
+    const ownerRoot = directory('repeat-receiver');
+    const ownerIdentity = generateIdentity();
+    let owner = await start(ownerRoot, ownerIdentity, network, { transportFactory: factory });
+    const publication = await owner.publish(publicationInput(network));
+    const index = currentIndex(network, publication.publicationId);
+    const sender = await start(directory('delayed-sender-status'), generateIdentity(), network);
+    await sender.requestOfflineDiscovery({
+      index, destinations: network.destinations, payload: 'repeat delivery',
+      replyCapability: 'reply', createdAt: now, expiresAt: now + DAY,
+    });
+    await owner.refreshMailboxes();
+    await owner.stop();
+    now += 1_000;
+    owner = await start(ownerRoot, ownerIdentity, network, { transportFactory: factory });
+    for (let pass = 0; pass < 3; pass++) {
+      now += 1_000;
+      await owner.refreshMailboxes();
+    }
+    await sender.refreshMailboxes();
+    expect(sender.listOfflineRequests()[0].state).toBe('acknowledged');
+    expect(owner.listOfflineInbox()).toHaveLength(1);
+    expect(new Set(acknowledgements).size).toBe(1);
+    expect(acknowledgements).toHaveLength(5);
+    for (const mailbox of network.mailboxes) expect(mailbox.fetch(index.mailbox.id, now)).toEqual([]);
+  });
+
   it('fetches five independent sender ACK routes concurrently and persists their identical generation ACK', async () => {
     const now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-ack-parallel'), () => now, 5);

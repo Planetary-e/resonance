@@ -98,6 +98,8 @@ export interface OfflineInboxStateV1 {
   requestBytes: string;
   committedAt: number;
   sourceRelays?: OfflineRequestDestinationV1[];
+  /** Exact recipient signatures already delivered during this request lifetime. */
+  deliveredAcks?: string[];
 }
 
 export interface OfflineMailboxGenerationStateV1 {
@@ -558,8 +560,10 @@ export class OfflineRequestStore {
     }
     if (existingAck) return { status: duplicate ? 'duplicate' : 'committed', request, ackBytes: existingAck };
     const afterInbox = this.snapshot.read();
-    const ack = createOfflineDiscoveryAckV1(request, index, keysFromGeneration(retained), now);
-    const ackBytes = serializeOfflineDiscoveryAckV1(ack);
+    const delivered = existing?.deliveredAcks?.find(bytes => parseOfflineDiscoveryAckV1(bytes).ackId === ackId);
+    const ackBytes = delivered ?? serializeOfflineDiscoveryAckV1(
+      createOfflineDiscoveryAckV1(request, index, keysFromGeneration(retained), now),
+    );
     this.snapshot.write({ ...afterInbox, pendingAcks: [...afterInbox.pendingAcks, ackBytes] });
     return { status: duplicate ? 'duplicate' : 'committed', request, ackBytes };
   }
@@ -609,6 +613,11 @@ export class OfflineRequestStore {
     if (!state.pendingAcks.includes(ackBytes)) throw new Error('Unknown pending ACK');
     this.snapshot.write({
       ...state,
+      inbox: state.inbox.map(item => {
+        if (item.requestId !== ack.requestId || item.clientLeaseId !== ack.clientLeaseId) return item;
+        const delivered = item.deliveredAcks ?? [];
+        return delivered.includes(ackBytes) ? item : { ...item, deliveredAcks: [...delivered, ackBytes] };
+      }),
       pendingAcks: state.pendingAcks.filter(item => item !== ackBytes),
       outbox: state.outbox.map(entry => entry.requestId === ack.requestId ? {
         ...entry,
@@ -635,7 +644,11 @@ export class OfflineRequestStore {
     this.ensureOpen();
     const state = this.snapshot.read();
     if (!state.withdrawnLeases.includes(clientLeaseId)) {
-      this.snapshot.write({ ...state, withdrawnLeases: [...state.withdrawnLeases, clientLeaseId] });
+      this.snapshot.write({
+        ...state, withdrawnLeases: [...state.withdrawnLeases, clientLeaseId],
+        inbox: state.inbox.map(item => item.clientLeaseId === clientLeaseId && item.deliveredAcks
+          ? { ...item, deliveredAcks: [] } : item),
+      });
     }
   }
 
@@ -655,6 +668,9 @@ export class OfflineRequestStore {
     const state = this.snapshot.read();
     this.snapshot.write({
       ...state,
+      inbox: state.inbox.map(item => item.deliveredAcks
+        ? { ...item, deliveredAcks: item.deliveredAcks.filter(bytes => parseOfflineDiscoveryAckV1(bytes).requestExpiresAt > now) }
+        : item),
       outbox: state.outbox.map(entry => {
         const latest = entry.generations.at(-1)!;
         const deposit = parseOfflineDiscoveryDepositV1(latest.depositBytes);
@@ -880,6 +896,17 @@ function isLocalState(value: unknown): value is OfflineRequestLocalStateV1 {
         || new Set(sources.map(source => `${source.relayId}\n${source.relayUrl}`)).size !== sources.length
         || !sources.every(source => didToPublicKey(source.relayId).length === 32
           && normalizeAdmissionRelay(source.relayUrl) === source.relayUrl)) return false;
+      if (item.deliveredAcks !== undefined) {
+        if (!Array.isArray(item.deliveredAcks)) return false;
+        const ids = new Set<string>();
+        for (const bytes of item.deliveredAcks) {
+          const ack = parseOfflineDiscoveryAckV1(bytes);
+          if (!verifyOfflineDiscoveryAckV1(ack) || ids.has(ack.ackId) || ack.requestId !== item.requestId
+            || ack.clientLeaseId !== item.clientLeaseId || !state.generations.some(generation =>
+              generation.generationId === ack.generationId && encodeBase64(decodeBytes(generation.signingPublicKey)) === ack.publicationKey)) return false;
+          ids.add(ack.ackId);
+        }
+      }
       inboxKeys.add(key);
     }
     for (const generation of state.generations) {

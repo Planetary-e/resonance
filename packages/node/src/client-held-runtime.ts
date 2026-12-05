@@ -869,11 +869,12 @@ export class ClientHeldRuntime {
     const offlineInboxDue = pass.forceInbox || now >= this.nextOfflineInboxMaintenanceAt
       || (pass.manual && now >= this.nextManualOfflineInboxAt);
     pass.inbox = offlineInboxDue ? 'fetching' : 'skipped';
+    const observedAckSources = new Map<string, ClientHeldRelayDestination[]>();
     let offlineInboxFailed = false;
     if (offlineInboxDue) {
       for (const publicationId of Array.from(this.publications.keys()).sort()) {
         await this.serial(`offline:inbox:${publicationId}`, epoch, async () => {
-          try { await this.receiveOffline(publicationId, epoch); }
+          try { await this.receiveOffline(publicationId, epoch, observedAckSources); }
           catch (error) {
             this.assertActive(epoch);
             offlineInboxFailed = true;
@@ -890,7 +891,7 @@ export class ClientHeldRuntime {
         + (offlineInboxFailed ? DEFAULT_RETRY_DELAY_MS : this.contentPollIntervalMs);
     }
     this.assertActive(epoch);
-    await this.submitPendingOfflineAcks(epoch, errors);
+    await this.submitPendingOfflineAcks(epoch, errors, observedAckSources);
     this.assertActive(epoch);
     return { errors };
   }
@@ -1224,7 +1225,7 @@ export class ClientHeldRuntime {
     return highest[0];
   }
 
-  private async receiveOffline(publicationId: string, epoch: number): Promise<void> {
+  private async receiveOffline(publicationId: string, epoch: number, observedAckSources: Map<string, ClientHeldRelayDestination[]>): Promise<void> {
     const opened = this.publication(publicationId);
     if (opened.store.read().withdrawn) return;
     const now = this.now();
@@ -1264,12 +1265,16 @@ export class ClientHeldRuntime {
           }
         }
       }
-      this.offlineStore().receiveMany([...deposits.keys()], now, Object.fromEntries(deposits));
+      for (const bytes of [...deposits.keys()].sort()) {
+        const sources = deposits.get(bytes)!;
+        const [received] = this.offlineStore().receiveMany([bytes], now, { [bytes]: sources });
+        observedAckSources.set(received.ackBytes, sources);
+      }
       deposits.clear();
     }
   }
 
-  private async submitPendingOfflineAcks(epoch: number, errors: string[]): Promise<void> {
+  private async submitPendingOfflineAcks(epoch: number, errors: string[], observed: ReadonlyMap<string, ClientHeldRelayDestination[]>): Promise<void> {
     for (const ackBytes of this.offlineStore().pendingAcks()) {
       const ack = parseOfflineDiscoveryAckV1(ackBytes);
       const opened = Array.from(this.publications.values()).find(candidate => candidate.record.clientLeaseId === ack.clientLeaseId);
@@ -1279,7 +1284,13 @@ export class ClientHeldRuntime {
       }
       const source = this.offlineStore().listInbox().find(item => item.clientLeaseId === ack.clientLeaseId
         && item.requestId === ack.requestId);
-      const destinations = source?.sourceRelays?.length ? source.sourceRelays : opened.record.selectedRelays;
+      const historical = source?.sourceRelays?.length ? source.sourceRelays : opened.record.selectedRelays;
+      // First drain a replica that returned this deposit during this pass. A
+      // previous source may already hold the same ACK. Preserve restart failover.
+      const current = observed.get(ackBytes) ?? [];
+      const destinations = [...current, ...historical.filter(candidate => !current.some(
+        destination => destination.relayId === candidate.relayId && destination.relayUrl === candidate.relayUrl,
+      ))];
       let acknowledged = false;
       for (const destination of destinations.slice(0, 5)) {
         let result;
