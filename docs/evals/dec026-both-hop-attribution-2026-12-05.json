@@ -34,12 +34,18 @@
         "contactDiscovery": 2418909,
         "response": 3826726
       },
-      "entryDataLowerBound": 10389916,
-      "destinationDataLowerBound": 4311525,
+      "retainedMatchedEntryDataBytes": 10389916,
+      "retainedMatchedDestinationDataBytes": 4311525,
       "hopPhysicalDenominators": null,
-      "recurringPrivateDataBytes": 17733647,
-      "optimisticAmortizableUpperBoundIncludingAllDiscoveryAndUnattributedBytes": 12323509,
+      "retainedMatchedNonDiscoveryDataBytes": 17733647,
+      "counterfactualBytesAssignedZeroCostDiscoveryAndUnattributed": 12323509,
       "demonstratedOneTimeSetupBytes": null,
+      "unchangedCounterfactualAssumptions": [
+        "Retain matched non-discovery DATA counts and bodies, including setup, maintenance, retries and failures.",
+        "Retain local API bytes unchanged.",
+        "Assign zero cost to discovery and all unmatched stream bytes.",
+        "Treat partial matched attribution as given; do not certify its physical completeness."
+      ],
       "fullLifecycleContains": [
         "initialization",
         "offered operations",
@@ -54,20 +60,20 @@
           "budget": 4194304,
           "necessaryTotalReductionBytes": 26236209,
           "necessaryTotalReductionFraction": 0.8621678182027361,
-          "conditionalZeroSetupZeroDiscoveryRemainingBytes": 18107004,
-          "conditionalZeroSetupZeroDiscoveryMiBPerGood": 4.317046165466309,
-          "conditionalRecurringDataReductionFractionWithLocalFixed": 0.7845368750150491,
-          "connectionReuseOnlyCanMeetBudgetUnderRetainedAttribution": false
+          "conditionalZeroDiscoveryAndUnallocatedRelayRemainingBytes": 18107004,
+          "conditionalZeroDiscoveryAndUnallocatedRelayMiBPerGood": 4.317046165466309,
+          "conditionalRetainedNonDiscoveryDataReductionFractionWithCountsBodiesLocalFixed": 0.7845368750150491,
+          "unchangedCountsBodiesLocalCounterfactualCanMeetBudget": false
         },
         {
           "good": 6,
           "budget": 6291456,
           "necessaryTotalReductionBytes": 24139057,
           "necessaryTotalReductionFraction": 0.7932517273041042,
-          "conditionalZeroSetupZeroDiscoveryRemainingBytes": 18107004,
-          "conditionalZeroSetupZeroDiscoveryMiBPerGood": 2.878030776977539,
-          "conditionalRecurringDataReductionFractionWithLocalFixed": 0.6662785156375335,
-          "connectionReuseOnlyCanMeetBudgetUnderRetainedAttribution": false
+          "conditionalZeroDiscoveryAndUnallocatedRelayRemainingBytes": 18107004,
+          "conditionalZeroDiscoveryAndUnallocatedRelayMiBPerGood": 2.878030776977539,
+          "conditionalRetainedNonDiscoveryDataReductionFractionWithCountsBodiesLocalFixed": 0.6662785156375335,
+          "unchangedCountsBodiesLocalCounterfactualCanMeetBudget": false
         }
       ]
     },
@@ -92,12 +98,18 @@
         "contactDiscovery": 1996379,
         "response": 3155098
       },
-      "entryDataLowerBound": 8660776,
-      "destinationDataLowerBound": 3620286,
+      "retainedMatchedEntryDataBytes": 8660776,
+      "retainedMatchedDestinationDataBytes": 3620286,
       "hopPhysicalDenominators": null,
-      "recurringPrivateDataBytes": 14784947,
-      "optimisticAmortizableUpperBoundIncludingAllDiscoveryAndUnattributedBytes": 10402200,
+      "retainedMatchedNonDiscoveryDataBytes": 14784947,
+      "counterfactualBytesAssignedZeroCostDiscoveryAndUnattributed": 10402200,
       "demonstratedOneTimeSetupBytes": null,
+      "unchangedCounterfactualAssumptions": [
+        "Retain matched non-discovery DATA counts and bodies, including setup, maintenance, retries and failures.",
+        "Retain local API bytes unchanged.",
+        "Assign zero cost to discovery and all unmatched stream bytes.",
+        "Treat partial matched attribution as given; do not certify its physical completeness."
+      ],
       "fullLifecycleContains": [
         "initialization",
         "offered operations",
@@ -112,20 +124,20 @@
           "budget": 4194304,
           "necessaryTotalReductionBytes": 21417324,
           "necessaryTotalReductionFraction": 0.8362343854127507,
-          "conditionalZeroSetupZeroDiscoveryRemainingBytes": 15209428,
-          "conditionalZeroSetupZeroDiscoveryMiBPerGood": 3.6262102127075195,
-          "conditionalRecurringDataReductionFractionWithLocalFixed": 0.7450228938933633,
-          "connectionReuseOnlyCanMeetBudgetUnderRetainedAttribution": false
+          "conditionalZeroDiscoveryAndUnallocatedRelayRemainingBytes": 15209428,
+          "conditionalZeroDiscoveryAndUnallocatedRelayMiBPerGood": 3.6262102127075195,
+          "conditionalRetainedNonDiscoveryDataReductionFractionWithCountsBodiesLocalFixed": 0.7450228938933633,
+          "unchangedCountsBodiesLocalCounterfactualCanMeetBudget": false
         },
         {
           "good": 6,
           "budget": 6291456,
           "necessaryTotalReductionBytes": 19320172,
           "necessaryTotalReductionFraction": 0.7543515781191262,
-          "conditionalZeroSetupZeroDiscoveryRemainingBytes": 15209428,
-          "conditionalZeroSetupZeroDiscoveryMiBPerGood": 2.417473475138346,
-          "conditionalRecurringDataReductionFractionWithLocalFixed": 0.6031791659449304,
-          "connectionReuseOnlyCanMeetBudgetUnderRetainedAttribution": false
+          "conditionalZeroDiscoveryAndUnallocatedRelayRemainingBytes": 15209428,
+          "conditionalZeroDiscoveryAndUnallocatedRelayMiBPerGood": 2.417473475138346,
+          "conditionalRetainedNonDiscoveryDataReductionFractionWithCountsBodiesLocalFixed": 0.6031791659449304,
+          "unchangedCountsBodiesLocalCounterfactualCanMeetBudget": false
         }
       ]
     }
@@ -135,7 +147,7 @@
     "Unknown stream bytes are not asserted to be connection setup.",
     "Inner cost fields are nested and are not added to raw DATA.",
     "No per-hop physical denominators or per-outcome DATA partitions survive in these summaries.",
-    "Infinite reuse bound is counterfactual and preserves observed message bodies/counts.",
+    "This unchanged-count/body/local counterfactual does not establish a recurring or inevitable workload cost.",
     "Source-format control is a separate measurement, not a rescaling of these historical runs."
   ]
 }

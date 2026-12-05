@@ -1,6 +1,6 @@
 # DEC-026 bounded both-hop attribution — December 5, 2026
 
-Experiment contract: discriminate connection setup from recurring private DATA
+Experiment contract: distinguish connection setup from retained matched non-discovery DATA
 using retained actual desktop receipts and current-source envelope construction.
 No workload rerun, session prototype, rate/threshold change or production edit.
 Parent: DEC-026/K1/K7. Preserve per-message privacy padding, signatures, independent
@@ -13,21 +13,23 @@ measurements and this representation control must never be summed or conflated.
 
 ## Finding
 
-The retained real desktop DATA already exceeds the budget even after assigning
-**zero cost to every discovery exchange and every unallocated transport byte**.
-Connection reuse alone, preserving those observed message bodies and counts,
-cannot rescue either retained run under that optimistic attribution. This is a
-conditional diagnostic rejection of that narrow alternative, not a fully
-reconciled forecast: both semantic ledgers failed, and the historical format must
-not be silently substituted for current source.
+The retained matched non-discovery DATA plus local API bytes exceeds the budget
+under a specific **unchanged message count, body and local-traffic counterfactual**:
+assign zero cost to every discovery exchange and every unallocated relay byte,
+but preserve the observed private-entry, destination-forward and response DATA.
+That calculation fails the byte budget in both historical profiles. It does not
+establish inevitable or steady-state traffic: these DATA include setup,
+maintenance, retries and failed work, and one profile lacks a terminal lifecycle.
+The ledgers remain invalid, so this is not a certified physical lower bound.
 
-The current-source representation control independently verifies that substantial
-DATA remains on both hops after connection and relay-key setup are removed from
-the measurement. Fewer sockets does not remove per-message destination padding,
-response padding, base64, inner encryption or signed forwarding. Evidence supports
-requiring reduction of recurring traffic as well as connection churn. It does
-not yet select fewer semantic operations versus a reviewed change in per-message
-representation; they have different correctness/privacy obligations.
+The current-source representation control separately verifies per-message costs
+on both hops. Keeping the same message format while reusing relay keys retains
+padding, encoding and cryptographic envelopes. That result does not determine
+how many such messages an alternative would need. Evidence does not select
+connection reuse, fewer semantic operations, or a representation change as a
+feasible design, and the historical format must not be substituted for current
+source. It only rules out budget passage under the stated unchanged-count/body/
+local counterfactual, taking the partial attribution as given.
 
 ## Retained actual traffic attribution
 
@@ -53,8 +55,7 @@ Python only. No raw application material or keys are copied.
 ordered occurrence and digest; each matched raw frame adds once. Inner cost
 records add zero raw bytes. The table therefore never adds nested semantic costs
 to physical frames. Source phases identify entry requests and destination forwards;
-contact discovery and response aggregates span hops. The known per-hop DATA lower
-bounds are **10,389,916 entry / 4,311,525 destination** for peer, and **8,660,776 /
+contact discovery and response aggregates span hops. The retained matched per-hop DATA sums are **10,389,916 entry / 4,311,525 destination** for peer, and **8,660,776 /
 3,620,286** for finalization. Same-run per-hop physical denominators were not
 retained in these summaries; per-hop coverage percentages cannot be computed.
 The 69% figures are aggregate paired DATA/relay-stream fractions, not complete
@@ -67,22 +68,25 @@ observations, not a certified lower bound against every possible instrumentation
 error. Prior paired-omission/duplicate counterexamples and later packet failures
 are not reset by this calculation.
 
-## Infinite-reuse discriminating bound
+## Unchanged-count/body/local counterfactual
 
-For the peer run let R=17,733,647 B be private-entry request + destination-forward
-request + response DATA. Let L=373,357 B be local API. Assign every other byte
-(including all discovery, not just TLS setup) to a hypothetical amortizable A.
-Then A is at most 12,323,509 B. An optimistic reuse model is `R + L + A/n`.
-Even `n → infinity` leaves **18,107,004 B**:
+For the peer run let R=17,733,647 B be retained matched private-entry request +
+destination-forward request + response DATA, including setup/maintenance/retry/
+failed work. Let L=373,357 B be unchanged local API. Assign every other byte
+(including all discovery, not just TLS setup) to A=12,323,509 B. This is a
+counterfactual assignment, not measured amortizable overhead. The algebraic
+model `R + L + A/n` leaves **18,107,004 B** even at `n → infinity`, provided all
+retained DATA counts/bodies and local bytes remain unchanged:
 
-| Peer-run denominator scenario | Allowed total | Infinite-reuse floor | Further recurring DATA reduction with local fixed |
+| Peer-run denominator scenario | Allowed total | Counterfactual remaining bytes/good | Retained DATA reduction needed with local fixed |
 | --- | ---: | ---: | ---: |
 | Four good, counterfactual | 4,194,304 B | 4.317 MiB/good | 78.45% |
 | Six good, observed | 6,291,456 B | 2.878 MiB/good | 66.63% |
 
-No finite reuse factor can meet either budget while retaining that DATA. The
+No finite n in this model can meet either budget while retaining those counts,
+bodies and local bytes. The
 maximum removed fraction under this intentionally generous assumption is 40.50%
-of the peer total. Finalization corroborates the shape: its recurring DATA plus
+of the peer total. Finalization corroborates the shape: its retained matched non-discovery DATA plus
 local API is 15,209,428 B, **3.626 MiB/good at observed four**, or **2.417 at ideal
 six**. Its optimistic removable fraction is 40.62%. These are separate runs,
 not samples to combine into one forecast.
@@ -123,7 +127,8 @@ Current `sealLayer` already leaves the outer entry plaintext unpadded; it is
 16-byte AEAD expansion; response plaintext also pads to 8,192 B. The historical
 aggregate cannot be rescaled to this source format without retained per-exchange
 inputs/counts. Removing padding is not proposed: its privacy purpose remains an
-invariant. This control identifies recurring cost, not permission to change it.
+invariant. This control measures per-message format cost, not required message counts or
+permission to change privacy protections.
 
 ## Known versus unknown and stopping conclusion
 
@@ -137,18 +142,20 @@ invariant. This control identifies recurring cost, not permission to change it.
   in the historical full-lifecycle totals. The retained cost-by-traffic-class
   fields contain nested measurements; they cannot supply an additive physical
   byte split. This report does not remove failures/background from the budget.
-- A fresh bounded lifecycle role/phase capture may corroborate recurring demand,
+- A fresh bounded lifecycle role/phase capture may classify its own retained demand,
   but plaintext TLS lifecycle counters do not measure encrypted handshake bytes.
   Its measurements belong to its own workload and source identity.
 
-Choose the supported conclusion: **connection reuse with unchanged recurring
-traffic is insufficient for the retained diagnostic profiles**; a viable design
-must address recurring traffic too. This does not prove a semantic-message
-reduction design is feasible, nor exclude a both-hop architecture that changes
-representation while preserving privacy and safety. Exact one-time connection
-cost remains unmeasured; the infinite-reuse test makes it unnecessary for this
-narrow rejection, but required before a positive transport forecast. DEC-026
-remains NO-GO. No workload, session implementation or gate change follows.
+Supported conclusion: **the unchanged-count/body/local counterfactual does not
+fit either retained profile's byte budget**, even assigning all discovery and
+unallocated relay bytes zero cost. This does not establish that the retained
+message counts are inevitable or must recur in a corrected design. Session reuse
+may also alter discovery, setup, polling, retries and failed work; the calculation
+does not model those effects. A positive design decision requires a validated
+message-count/body model and independent physical closure. Exact connection setup
+cost remains unmeasured, and neither a complete forecast nor a preferred feasible
+architecture is established. DEC-026 remains NO-GO; no workload, protocol or gate
+change follows.
 
 Checks: source construction/decryption assertions passed; retained arithmetic
 assertions passed; no network connections from these new controls. No quota or

@@ -27,7 +27,7 @@ for name in ['dec026-peer-run', 'dec026-desktop-finalization']:
     destination_request = phases['destination-forward']
     discovery_unsplit = phases['contact-discovery']
     responses_unsplit = phases['application-response']
-    recurring = entry_request + destination_request + responses_unsplit
+    retained_non_discovery = entry_request + destination_request + responses_unsplit
     unattributed = relay - matched
     assert unattributed >= 0
     assert entry_request + entry_discovery + destination_request + discovery_unsplit + responses_unsplit == matched
@@ -37,10 +37,10 @@ for name in ['dec026-peer-run', 'dec026-desktop-finalization']:
         denominators.append({'good': good, 'budget': budget,
             'necessaryTotalReductionBytes': network['totalPhysicalBytes'] - budget,
             'necessaryTotalReductionFraction': 1 - budget / network['totalPhysicalBytes'],
-            'conditionalZeroSetupZeroDiscoveryRemainingBytes': recurring + local,
-            'conditionalZeroSetupZeroDiscoveryMiBPerGood': (recurring + local) / budget,
-            'conditionalRecurringDataReductionFractionWithLocalFixed': 1 - (budget - local) / recurring,
-            'connectionReuseOnlyCanMeetBudgetUnderRetainedAttribution': recurring + local <= budget})
+            'conditionalZeroDiscoveryAndUnallocatedRelayRemainingBytes': retained_non_discovery + local,
+            'conditionalZeroDiscoveryAndUnallocatedRelayMiBPerGood': (retained_non_discovery + local) / budget,
+            'conditionalRetainedNonDiscoveryDataReductionFractionWithCountsBodiesLocalFixed': 1 - (budget - local) / retained_non_discovery,
+            'unchangedCountsBodiesLocalCounterfactualCanMeetBudget': retained_non_discovery + local <= budget})
     reports.append({'run': name, 'semanticValid': evidence['semantic_valid'],
         'semanticFailureCounts': evidence['semantic_failure_counts'],
         'actualGood': sum(op['outcome'] == 'good' for op in evidence['operations']),
@@ -50,22 +50,23 @@ for name in ['dec026-peer-run', 'dec026-desktop-finalization']:
         'knownHopData': {'entryPrivateRequest': entry_request, 'entryIndirectDiscovery': entry_discovery,
                         'destinationForwardRequest': destination_request},
         'matchedButHopUnsplitData': {'contactDiscovery': discovery_unsplit, 'response': responses_unsplit},
-        'entryDataLowerBound': entry_request + entry_discovery,
-        'destinationDataLowerBound': destination_request,
+        'retainedMatchedEntryDataBytes': entry_request + entry_discovery,
+        'retainedMatchedDestinationDataBytes': destination_request,
         'hopPhysicalDenominators': None,
-        'recurringPrivateDataBytes': recurring,
-        'optimisticAmortizableUpperBoundIncludingAllDiscoveryAndUnattributedBytes': relay - recurring,
+        'retainedMatchedNonDiscoveryDataBytes': retained_non_discovery,
+        'counterfactualBytesAssignedZeroCostDiscoveryAndUnattributed': relay - retained_non_discovery,
         'demonstratedOneTimeSetupBytes': None,
+        'unchangedCounterfactualAssumptions': ['Retain matched non-discovery DATA counts and bodies, including setup, maintenance, retries and failures.', 'Retain local API bytes unchanged.', 'Assign zero cost to discovery and all unmatched stream bytes.', 'Treat partial matched attribution as given; do not certify its physical completeness.'],
         'fullLifecycleContains': ['initialization', 'offered operations', 'retries', 'failed work', 'background maintenance'],
         'physicalOutcomeAndTrafficClassPartitions': None,
         'denominators': denominators})
 assert all(not row['semanticValid'] for row in reports)
-assert all(not d['connectionReuseOnlyCanMeetBudgetUnderRetainedAttribution'] for row in reports for d in row['denominators'])
+assert all(not d['unchangedCountsBodiesLocalCounterfactualCanMeetBudget'] for row in reports for d in row['denominators'])
 print(json.dumps({'sources': sources, 'boundary': 'Historical proxy TCP stream and matched DATA, not packet/IP totals.',
   'status': 'partial diagnostic attribution, not an accepted forecast', 'runs': reports,
   'limits': ['Matched DATA totals are not full independent coverage; failed gates remain failed.',
              'Unknown stream bytes are not asserted to be connection setup.',
              'Inner cost fields are nested and are not added to raw DATA.',
              'No per-hop physical denominators or per-outcome DATA partitions survive in these summaries.',
-             'Infinite reuse bound is counterfactual and preserves observed message bodies/counts.',
+             'This unchanged-count/body/local counterfactual does not establish a recurring or inevitable workload cost.',
              'Source-format control is a separate measurement, not a rescaling of these historical runs.']}, indent=2))
