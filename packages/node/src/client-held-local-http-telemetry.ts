@@ -2,7 +2,6 @@ import type http from 'node:http';
 import type { Socket } from 'node:net';
 import {
   diagnosticDigest,
-  diagnosticExchangeDigest,
   recordDiagnosticObserverOverhead,
   semanticCosts,
   type ClientHeldSemanticEvent,
@@ -29,6 +28,7 @@ interface LocalHttpConnection {
     closedBytes: number | null;
   };
   eventSequence: number;
+  requestSequence: number;
   transportFrames: number;
 }
 
@@ -83,6 +83,7 @@ export class IntegratedLocalHttpTelemetry {
         closedBytes: null,
       },
       eventSequence: 0,
+      requestSequence: 0,
       transportFrames: 0,
     };
     this.connections.push(connection);
@@ -109,13 +110,22 @@ export class IntegratedLocalHttpTelemetry {
     }
     const operationKind = localOperationKind(request.method, request.url);
     let exchangeDigest: string | undefined;
+    const started = performance.now();
+    try {
+      const occurrence = ++connection.requestSequence;
+      if (!Number.isSafeInteger(occurrence)) throw new Error('Local HTTP request sequence exhausted');
+      // Logical application IDs and equal bodies may recur on separate HTTP
+      // requests, including keepalive. Only this actual request owns its terminal.
+      // The process-local label is keyed per run and never sent on the wire.
+      exchangeDigest = diagnosticDigest(`resonance:local-http-occurrence:v1:${process.pid}:${connection.connectionId}:${occurrence}`);
+    } catch (error) { this.sink.recordError(error); }
+    finally { recordDiagnosticObserverOverhead((performance.now() - started) * 1000); }
     const requestChunks: Buffer[] = [];
     request.on('data', chunk => { requestChunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk))); });
     request.once('end', () => {
       connection.transportFrames++; // Node HTTP parser completed a request body.
       try {
         const body = Buffer.concat(requestChunks);
-        exchangeDigest = diagnosticExchangeDigest(body.toString('utf8')) ?? diagnosticDigest(body);
         this.emit(connection, body, 'local_request', operationKind, exchangeDigest);
       } catch (error) {
         this.sink.recordError(error);
