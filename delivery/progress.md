@@ -544,3 +544,7 @@
 
 - Content status can return after its existing shared polls while unrelated maintenance continues. Poll cadence, state fencing, and session drain are preserved.
 - Independent review, root build and 51 affected tests passed. No desktop rerun, content qualification or forecast.
+
+## 2026-12-05T13:16:57Z — DEC-026 bounded attribution and pacing experiments
+
+The integrated evaluator now uses the relay's actual caller window and retains incomplete offers through completion. At source 0f3ed11 the root build and 75 affected tests passed. In one desktop lifecycle, a directly observed destination refusal matched an owner poll. A later content send fell wholly within a 2.058 s gap between owner polls and the retry encountered discovery refusal. The desktop missed its inbox deadline. Separate trusted WSS and native Node controls measured both-hop setup/DATA and distinguished queued from emitted bytes. The historical 380 B gap and full forecast remain open. DEC-026 stays NO-GO. [Evidence, limits and next control](../docs/evals/v04-dec026-private-session-preflight-no-go-2026-12-04.md#both-hop-cost-destination-failure-and-native-socket-controls-on-december-5)

@@ -12,12 +12,12 @@
   "worktree": {
     "path": "/Users/marcos/Documents/Codex/2026-09-15/i-x20/resonance-v04",
     "branch": "feature/client-held-resource-qualification",
-    "head": "b6fd96c",
+    "head": "0f3ed11",
     "dirty_tree_preserved": true,
     "session_only_installation": true
   },
   "current_feature_id": "FEAT-001",
-  "next_action": "DEC-026 stays NO-GO. Independently accepted mailbox first-deposit and content-status wait reductions are verified in focused controls. The desktop mailbox/content outcomes and complete packet/semantic attribution remain unresolved. No additional smoke authorized.",
+  "next_action": "DEC-026 remains NO-GO. The next distinguishing design control is two consecutive sends across a consumed recipient poll, including rearming, consent loss, and the original deadline. Preserve durable ACK and measure both-hop message counts and costs. Historical transport reconciliation and the full session forecast are open. See the December 5 controls in the DEC-026 preflight receipt.",
   "pending_decision_ids": [],
   "approvals": {
     "product_scope": "approved",
@@ -29,6 +29,6 @@
   "session": {
     "id": "kimi-resonance-v04-20261025T190412Z",
     "started_at": "2026-10-25T19:04:12Z",
-    "updated_at": "2026-12-05T07:11:38Z"
+    "updated_at": "2026-12-05T13:16:57Z"
   }
 }
