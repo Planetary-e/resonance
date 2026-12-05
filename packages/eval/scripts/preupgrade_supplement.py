@@ -10,6 +10,7 @@ sys.dont_write_bytecode=True
 from native_edge_capture import read_packet_metadata,endpoints
 from native_edge_repaired_audit import reconcile_repaired
 from preupgrade_capture_bounds import MARKERS
+from native_namespace_census import valid_namespace_census, namespace_process_identities
 MAX_INPUT_BYTES=64*1024*1024
 COST_FIELDS={'signedApplicationRequestBytes','signedApplicationResponseBytes','admissionCapabilityBytes','policyRequestBytes','policyCertificateBytes','policyProofBytes','issuanceBytes','ackBytes','jsonSyntaxBytes','base64ExpansionBytes','hpkeFramingBytes','paddingExpansionBytes'}
 class Reject(ValueError):pass
@@ -48,17 +49,18 @@ def check_bounds(bounds, export, metadata, edges_bytes, metadata_bytes):
     collector=None
     for key in ('beforeEvaluator','afterEvaluator'):
         census=namespace.get(key,{})
-        require(isinstance(census,dict) and census.get('complete') is True and census.get('supervisorPid')==1
-            and type(census.get('supervisorPid'))is int and integer(census.get('capturePid')) and census['capturePid']>1
-            and census.get('livePids')==[1,census['capturePid']] and 'error' not in census
-            and census.get('dedicatedV2Root') is True and type(census.get('kernelTasks'))is int and census['kernelTasks']==2
-            and census.get('collectorStateAfterCounter') in ('R','S','D','T','t','I','P','W','K'),'incomplete_namespace_census')
-        require(all(type(pid)is int for pid in census['livePids']),'invalid_namespace_pid')
-        require(collector is None or collector==census['capturePid'],'capture_collector_changed')
-        collector=census['capturePid']
+        require(valid_namespace_census(census),'incomplete_namespace_census')
+        thread_census=census['threadCensus']
+        low=markers['captureReady' if key=='beforeEvaluator' else 'ownedStartAfter']['monotonicMicros']
+        high=markers['ownedStartBefore' if key=='beforeEvaluator' else 'ownedEnd']['monotonicMicros']
+        require(low<=thread_census['before']['beforeMicros']<=thread_census['after']['afterMicros']<=high,'namespace_census_outside_capture_bracket')
+        identities=namespace_process_identities(census)
+        require(collector is None or collector==identities,'capture_collector_changed')
+        collector=identities
+
     root_pids=[own.get('evaluatorPid')]+[row.get('pid') for row in export['locals']+export['relays']]
     require(all(integer(pid) and pid>1 for pid in root_pids) and len(set(root_pids))==len(root_pids)
-        and not {1,collector}.intersection(root_pids),'missing_or_duplicate_owned_root_identity')
+        and not {pid for pid,_ in collector}.intersection(root_pids),'missing_or_duplicate_owned_root_identity')
     roots=1+len(export['edges'])+len(export['locals'])
     require(own.get('kind')=='registered-roots-and-owned-groups-v1' and own.get('complete') is True
         and all(integer(own.get(k)) for k in ('registeredRoots','closedRoots','liveMembers','errors'))

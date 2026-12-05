@@ -1,3 +1,4 @@
+from test_native_namespace_census import model_census
 """Offline synthetic input-model controls; never retrospectively attest the real run."""
 import collections,copy,hashlib,json,sys,unittest,subprocess,tempfile
 from pathlib import Path
@@ -34,7 +35,14 @@ def bounds(value):
     eraw=json.dumps(value['export']).encode();mraw=json.dumps(value['metadata']).encode()
     result=recorder.finish(export_bytes=eraw,metadata_bytes=mraw,candidate=value['export']['candidate']['head'])
     result['ownership']['evaluatorPid']=9
-    result['namespace']={key:{'supervisorPid':1,'capturePid':8,'livePids':[1,8],'complete':True,'dedicatedV2Root':True,'kernelTasks':2,'collectorStateAfterCounter':'S'} for key in ('beforeEvaluator','afterEvaluator')}
+    result['namespace']={key:model_census() for key in ('beforeEvaluator','afterEvaluator')}
+    for key,census in result['namespace'].items():
+        low=result['markers']['captureReady' if key=='beforeEvaluator' else 'ownedStartAfter']['monotonicMicros']
+        high=result['markers']['ownedStartBefore' if key=='beforeEvaluator' else 'ownedEnd']['monotonicMicros']
+        proof=census['threadCensus']
+        proof['before'].update(beforeMicros=low,afterMicros=low)
+        proof['counter'].update(beforeMicros=low,afterMicros=high)
+        proof['after'].update(beforeMicros=high,afterMicros=high)
     return result
 def run(value,proof=True):
     return analyze(value['export'],value['metadata'],value['result'],bounds(value) if proof else None)
@@ -77,7 +85,7 @@ class SupplementTests(unittest.TestCase):
                 if mode=='endpoint-outside':self.assertEqual(target(report)['status'],'unknown')
                 else:self.assertEqual(report['supportedSockets'],0)
     def test_namespace_missing_extra_process_and_collector_reuse_are_unknown(self):
-        for mode in ('missing','extra-process','not-pid-one','changed-collector','duplicate-pid','error','incomplete','sample-error','task-three','not-root','collector-zombie','collector-unknown','missing-evaluator','duplicate-root'):
+        for mode in ('missing','extra-process','not-pid-one','changed-collector','duplicate-pid','error','incomplete','sample-error','task-three','not-root','collector-zombie','collector-unknown','missing-evaluator','duplicate-root','misplaced-census','reused-collector-birth'):
             with self.subTest(mode=mode):
                 value=data();proof=bounds(value)
                 if mode=='missing':proof.pop('namespace')
@@ -86,7 +94,14 @@ class SupplementTests(unittest.TestCase):
                 elif mode=='duplicate-root':proof['ownership']['evaluatorPid']=value['export']['locals'][0]['pid']
                 else:
                     n=proof['namespace']['afterEvaluator']
-                    if mode=='extra-process':n['livePids'].append(17)
+                    if mode=='misplaced-census':
+                        for side in ('before','counter','after'):
+                            n['threadCensus'][side]['beforeMicros']=1;n['threadCensus'][side]['afterMicros']=1
+                    elif mode=='reused-collector-birth':
+                        for side in ('before','after'):
+                            n['threadCensus'][side]['processes'][1]['birthTicks']+=1
+                            n['threadCensus'][side]['processes'][1]['threads'][0]['birthTicks']+=1
+                    elif mode=='extra-process':n['livePids'].append(17)
                     elif mode=='not-pid-one':n['supervisorPid']=2
                     elif mode=='changed-collector':n.update(capturePid=9,livePids=[1,9])
                     elif mode=='duplicate-pid':n['livePids']=[1,8,8]
