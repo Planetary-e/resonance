@@ -222,6 +222,7 @@ def main():
         try:
             bracket = bounds.finish(export_bytes=export.read_bytes(), metadata_bytes=(output/'packet-metadata.json').read_bytes(),
                                     candidate=proof['candidate'])
+            bracket['ownership']['evaluatorPid'] = process.pid
             bracket['namespace'] = {'beforeEvaluator': initial_census, 'afterEvaluator': final_census}
             (output/'capture-ownership-bounds.json').write_text(json.dumps(bracket, indent=2)+'\n')
             bracket_status = 'complete' if bracket['ownership']['complete'] else 'incomplete'
