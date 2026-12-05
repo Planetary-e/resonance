@@ -217,12 +217,18 @@ def main():
     metadata=packet_metadata(pcap)
     (output/'packet-metadata.json').write_text(json.dumps(metadata))
     pcap.unlink()
+    bracket_status = 'unavailable'
     if export.is_file():
-        bracket = bounds.finish(export_bytes=export.read_bytes(), metadata_bytes=(output/'packet-metadata.json').read_bytes(),
-                                candidate=proof['candidate'])
-        bracket['namespace'] = {'beforeEvaluator': initial_census, 'afterEvaluator': final_census}
-        (output/'capture-ownership-bounds.json').write_text(json.dumps(bracket, indent=2)+'\n')
+        try:
+            bracket = bounds.finish(export_bytes=export.read_bytes(), metadata_bytes=(output/'packet-metadata.json').read_bytes(),
+                                    candidate=proof['candidate'])
+            bracket['namespace'] = {'beforeEvaluator': initial_census, 'afterEvaluator': final_census}
+            (output/'capture-ownership-bounds.json').write_text(json.dumps(bracket, indent=2)+'\n')
+            bracket_status = 'complete' if bracket['ownership']['complete'] else 'incomplete'
+        except (OSError, ValueError, AssertionError, KeyError) as error:
+            bracket_status = 'unavailable:' + type(error).__name__
     report={'prerequisites':proof,'command':command,'evaluatorExit':result,'processTreeMemory':process_memory,'capture':stats,'nativeReconciled':False,'scope':'physical-input-diagnostic-only','qualification':'NO-GO until every independent gate and forecast review passes'}
+    report['captureOwnershipBounds'] = bracket_status
     try:report.update(reconcile_capture(json.loads(export.read_text()),metadata,stats,expected_edges=8))
     except (OSError,ValueError,KeyError,AssertionError) as error:report['reconciliationFailure']=type(error).__name__+': '+str(error)
     if options.pair_startup_only:

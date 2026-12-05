@@ -2,7 +2,7 @@
 from pathlib import Path
 
 
-def capture_namespace_census(supervisor_pid, capture_pid, proc=Path('/proc')):
+def capture_namespace_census(supervisor_pid, capture_pid, proc=Path('/proc'), cgroup=Path('/sys/fs/cgroup')):
     expected = {supervisor_pid, capture_pid}
     row = {'supervisorPid': supervisor_pid, 'capturePid': capture_pid, 'livePids': [], 'complete': False}
     if supervisor_pid != 1 or type(capture_pid) is not int or capture_pid <= 1:
@@ -17,10 +17,16 @@ def capture_namespace_census(supervisor_pid, capture_pid, proc=Path('/proc')):
             state = raw[raw.rindex(b')') + 2:].split()[0]
             if state not in (b'Z', b'X'):
                 live.append(int(entry.name))
+        # The kernel task counter includes threads and all descendant cgroups. At exactly two,
+        # the known live supervisor and collector occupy every slot, even if procfs iteration raced.
+        row['dedicatedV2Root'] = all((proc/str(pid)/'cgroup').read_text().strip() == '0::/' for pid in expected)
+        row['kernelTasks'] = int((cgroup/'pids.current').read_text())
+        row['collectorStateAfterCounter'] = (proc/str(capture_pid)/'stat').read_bytes().rsplit(b') ', 1)[1].split()[0].decode('ascii')
     except (OSError, ValueError, IndexError) as error:
         row['error'] = type(error).__name__
         return row
-    row.update(livePids=sorted(live), complete=set(live) == expected)
+    row.update(livePids=sorted(live), complete=(set(live) == expected and row['dedicatedV2Root']
+               and row['kernelTasks'] == 2 and row['collectorStateAfterCounter'] not in ('Z', 'X')))
     return row
 
 
