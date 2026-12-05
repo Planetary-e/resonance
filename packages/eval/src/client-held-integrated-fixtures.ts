@@ -337,13 +337,16 @@ export async function createIntegratedClientHeldChannel(
   owner: { api(path: string, body?: unknown): Promise<{ status: number; body: any }> },
   matchId: string,
   deadline: number,
+  trace?: (substage: string) => void,
 ) {
+  trace?.('owner-match-visible');
   await waitForIntegratedApi(
     () => owner.api('/api/matches'),
     response => response.status === 200 && Array.isArray(response.body)
       && response.body.some((value: any) => value.id === matchId && value.clientHeld === true),
     deadline,
   );
+  trace?.('owner-channel-post');
   const channel = await owner.api('/api/channels', { matchId });
   if (channel.status !== 200 || typeof channel.body.channelId !== 'string') {
     throw new Error(`Channel setup failed: ${JSON.stringify(channel)}`);

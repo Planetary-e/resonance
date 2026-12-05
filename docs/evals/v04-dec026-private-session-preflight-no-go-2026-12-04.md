@@ -730,3 +730,28 @@ independently of a userspace timestamp falling inside the packet lifetime.
 A reconciliation control must retain both proxy counters and independently
 captured ranges when bytes read on one side differ from bytes written on
 the other. No forecast or session prototype follows from this workload.
+
+### Interruption trace contract
+
+For the DEC-026 content timeout, retain the active wait and attempt number and the last eight finished operations, including outcome and latency. Exercise a checkpoint during a pending wait. Preserve the existing deadlines, bounded artifact size and privacy checks. Use only evaluator-owned labels and numeric measurements. No full workload rerun in this trace change.
+
+The checkpoint now retains elapsed time in the active wait and the last
+64 phase durations. The eight most recent completed operations retain
+their sequence, kind, worker, substage, outcome category and latency.
+Content labels distinguish scheduler capacity, owner match visibility,
+channel creation and visibility, outbound persistence, owner receipt and
+grant, requester response, failure snapshots, final evidence collection
+and sampling. Independent review caught a stale wait label during final
+sampling and accepted the correction.
+
+The disposable runner changes are preserved in
+`docs/handover/2026-12-04/dec026-desktop-coverage/next-trace.patch`.
+Apply the patch to an isolated copy of the archived runner for future
+diagnostics. It retains scheduler counters, both proxy byte directions
+and captured unique byte counts for each independently matched leg.
+A synthetic control preserved a 24-byte front/backend gap when front
+mapping failed and the backend leg matched. Six controlled pending waits
+exercised the content evaluator through its request POST. The project
+build and 26 interruption/integration tests passed with the fixture CA.
+These controls establish diagnostic behavior. The workload cause and
+DEC-026 forecast remain unresolved.

@@ -1148,7 +1148,8 @@ async function waitForApi(
   return waitForIntegratedApi(operation, predicate, deadline);
 }
 
-async function contentMeasurements(pair: DesktopPair | undefined, discoveryScheduler: IntegratedDiscoveryScheduler) {
+async function contentMeasurements(pair: DesktopPair | undefined, discoveryScheduler: IntegratedDiscoveryScheduler,
+  trace?: (substage: string) => void) {
   const latencies: number[] = [];
   const errors: string[] = [];
   const attempts: unknown[] = [];
@@ -1157,11 +1158,13 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
   if (!pair?.lastMatchId) return { submitted: 4, good: 0, failures: 4, errors: ['no_good_mailbox_match'], latency: latencySummary([]), setup, attempts };
   let channelId = '';
   try {
+    trace?.('setup-capacity');
     const offered = await discoveryScheduler.schedule('content');
     setupOfferedWaitMs = offered.waitedMs;
     try {
-      const channel = await createIntegratedClientHeldChannel(pair.owner, pair.lastMatchId, Date.now() + 10_000);
+      const channel = await createIntegratedClientHeldChannel(pair.owner, pair.lastMatchId, Date.now() + 10_000, trace);
       channelId = channel.body.channelId as string;
+      trace?.('requester-channel-visible');
       await waitForApi(() => pair.requester.api('/api/channels'), response => response.status === 200
         && response.body.some((value: any) => value.id === channelId && value.clientHeld), Date.now() + 10_000);
       setup = { status: 'ready', channelId, offeredWaitMs: setupOfferedWaitMs };
@@ -1169,6 +1172,7 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
       offered.complete();
     }
     for (let iteration = 0; iteration < 4; iteration++) {
+      trace?.(`attempt-${iteration + 1}-capacity`);
       const offered = await discoveryScheduler.schedule('content');
       const started = performance.now();
       let phaseStarted = started;
@@ -1182,11 +1186,13 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
       let requestId: string | undefined;
       try {
         const deadline = Date.now() + INTEGRATED_TARGETS.privateOperationMs;
+        trace?.(`attempt-${iteration + 1}-request-post`);
         const requested = await pair.requester.api('/api/content-requests', { channelId });
         attempt.requested = requested;
         requestId = requested.body?.requestId;
         mark('requestPostMs');
         if (![200, 503].includes(requested.status)) throw new Error(`Content request refused: ${JSON.stringify(requested)}`);
+        trace?.(`attempt-${iteration + 1}-outbound-visible`);
         const outbound = contentRequestNeedsDrive(requested)
           ? { body: (await waitForApi(() => pair.requester.api('/api/content-requests'), response => response.status === 200
             && response.body.some((value: any) => value.direction === 'outbound' && value.channelId === channelId
@@ -1200,13 +1206,16 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
         requestId = request.requestId;
         attempt.requestId = requestId;
         mark('outboundReadyMs');
+        trace?.(`attempt-${iteration + 1}-owner-receive`);
         await waitForApi(() => pair.owner.api('/api/content-requests'), response => response.status === 200
           && response.body.some((value: any) => value.requestId === requestId && value.direction === 'inbound'), deadline);
         mark('ownerReceiveMs');
+        trace?.(`attempt-${iteration + 1}-owner-grant`);
         const granted = await pair.owner.api(`/api/content-requests/${requestId}/grant`, {});
         attempt.granted = granted;
         mark('grantMs');
         if (![200, 409].includes(granted.status)) throw new Error(`Content grant refused: ${JSON.stringify(granted)}`);
+        trace?.(`attempt-${iteration + 1}-requester-response`);
         await waitForApi(() => pair.requester.api('/api/content-requests'), response => response.status === 200
           && response.body.some((value: any) => value.requestId === requestId
             && value.responseReceived && value.receivedText === pair.text), deadline);
@@ -1219,7 +1228,9 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
       } catch (error) {
         attempt.error = error instanceof Error ? error.stack : String(error);
         attempt.latencyMs = performance.now() - started;
+        trace?.(`attempt-${iteration + 1}-requester-failure-snapshot`);
         attempt.requester = await pair.requester.request('content');
+        trace?.(`attempt-${iteration + 1}-owner-failure-snapshot`);
         attempt.owner = await pair.owner.request('content');
         errors.push(errorClass(error));
       } finally {
@@ -1340,7 +1351,7 @@ async function runLoad(profile: string) {
           sequence, worker, measurement, runtime!, records, publishScheduler, searchScheduler, discoveryScheduler,
           substage => progress?.advance(worker, substage),
         );
-        operations.push(record); progress?.finish(worker, record.outcome);
+        operations.push(record); progress?.finish(worker, record.outcome, record.latencyMs);
       } catch (error) { progress?.finish(worker); throw error; }
     };
     const started = performance.now();
@@ -1380,8 +1391,11 @@ async function runLoad(profile: string) {
     const content = await contentMeasurements(
       measurement.pairs.find(pair => pair.active && pair.lastMatchId),
       discoveryScheduler,
+      substage => progress?.phase('content', substage),
     );
+    phase('content', 'collect-final-relay-evidence');
     const unscopedEvidence = await collectEvidence(runtime);
+    phase('content', 'sample-before-stop');
     const finalBeforeStop = await sample('final-before-stop');
     const finalCpuBeforeStop = process.cpuUsage();
     const initialHttp = new Map<number, number>();

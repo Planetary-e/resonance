@@ -6,7 +6,10 @@ export interface InterruptionOperation { sequence: number; kind: 'publish' | 'se
 export class IntegratedInterruptionEvidence {
   private stage = 'initialization';
   private substage = 'initialization';
+  private phaseStarted = performance.now();
+  private readonly phaseHistory: Array<{ stage: string; substage: string; elapsedMs: number }> = [];
   private readonly active = new Map<number, InterruptionOperation>();
+  private readonly recent: Array<InterruptionOperation & { outcome: string; latencyMs: number | null }> = [];
   private started = 0;
   private completed = 0;
   private failed = 0;
@@ -19,7 +22,14 @@ export class IntegratedInterruptionEvidence {
 
   beginCleanup(): void { this.cleanupStarted = true; }
 
-  phase(stage: string, substage = stage): void { this.stage = stage.slice(0, 64); this.substage = substage.slice(0, 64); }
+  phase(stage: string, substage = stage): void {
+    const now = performance.now();
+    this.phaseHistory.push({ stage: this.stage, substage: this.substage, elapsedMs: now - this.phaseStarted });
+    if (this.phaseHistory.length > 64) this.phaseHistory.shift();
+    this.phaseStarted = now;
+    this.stage = stage.slice(0, 64);
+    this.substage = substage.slice(0, 64);
+  }
   begin(sequence: number, kind: InterruptionOperation['kind'], worker: number): void {
     this.started++;
     if (this.active.size < 8 || this.active.has(worker)) this.active.set(worker, { sequence, kind, worker, substage: 'pair-startup' });
@@ -28,7 +38,14 @@ export class IntegratedInterruptionEvidence {
     const operation = this.active.get(worker);
     if (operation) operation.substage = substage.slice(0, 64);
   }
-  finish(worker: number, outcome?: string): void {
+  finish(worker: number, outcome?: string, latencyMs?: number): void {
+    const operation = this.active.get(worker);
+    if (operation) {
+      const known = ['good', 'refused', 'uncertain', 'inconclusive', 'deadline_exceeded', 'retry'];
+      this.recent.push({ ...operation, outcome: outcome === undefined ? 'failed' : known.includes(outcome) ? outcome : 'other',
+        latencyMs: typeof latencyMs === 'number' && Number.isFinite(latencyMs) && latencyMs >= 0 ? latencyMs : null });
+      if (this.recent.length > 8) this.recent.shift();
+    }
     if (outcome === undefined) this.failed++;
     else { this.completed++; if (outcome === 'good') this.good++; }
     this.active.delete(worker);
@@ -46,8 +63,9 @@ export class IntegratedInterruptionEvidence {
         capturedAtMicros: Math.floor((performance.timeOrigin + performance.now()) * 1000),
         capturedBeforeAbort: true, capturedBeforeCleanup: !this.cleanupStarted,
         stage: this.stage, substage: this.substage,
+        phaseElapsedMs: performance.now() - this.phaseStarted, phaseHistory: this.phaseHistory,
         operations: { started: this.started, completed: this.completed, failed: this.failed, good: this.good,
-          current: [...this.active.values()].map(operation => ({ ...operation })) },
+          recent: this.recent, current: [...this.active.values()].map(operation => ({ ...operation })) },
         ...this.observations(),
         limitations: 'Partial unreconciled socket-stream observations only; no closed-flow, packet-coverage, forecast or qualification result.',
       };

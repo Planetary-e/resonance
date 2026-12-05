@@ -26,7 +26,7 @@ it('preserves immutable pre-abort SIGTERM evidence with pending scheduler work a
     expect(record.stage).toBe('discovery-quiet'); expect(record.substage).toBe('waiting-for-offered-completion-quiet');
     expect(record.capturedBeforeAbort).toBe(true); expect(record.capturedBeforeCleanup).toBe(true);
     expect(record.operations).toEqual({ started: 1, completed: 0, failed: 0, good: 0,
-      current: [{ sequence: 2, kind: 'mailbox', worker: 1, substage: 'waiting-for-schedulers' }] });
+      recent: [], current: [{ sequence: 2, kind: 'mailbox', worker: 1, substage: 'waiting-for-schedulers' }] });
     expect(record.schedulers.discovery).toMatchObject({ queuedRequests: 1, reservingRequests: 1, quietRequests: 1,
       grantedPendingOperations: 1, reservationUnits: 1, completedRequests: 1, completionWaiters: 2,
       cachedKnownAttempts: 0, cachedKnownBuckets: 0, refreshingKnown: 0 });
@@ -47,4 +47,21 @@ it('never overwrites an earlier artifact and still aborts when publication is re
   const dispose = installInterruptionCheckpoint(controller, evidence);
   try { process.emit('SIGTERM'); expect(controller.signal.aborted).toBe(true); expect(readFileSync(path, 'utf8')).toBe('immutable-existing'); }
   finally { dispose(); }
+});
+
+it('retains the active content wait and bounded safe outcomes after operations finish', () => {
+  const path = output();
+  const evidence = new IntegratedInterruptionEvidence(path, 'nominal', 1, () => ({ schedulers: {}, edges: [] }));
+  for (let sequence = 0; sequence < 9; sequence++) {
+    evidence.begin(sequence, 'mailbox', 0);
+    evidence.finish(0, sequence === 8 ? 'sensitive-response' : 'good', 10);
+  }
+  evidence.phase('content', 'attempt-2-owner-grant');
+  evidence.capture({ kind: 'signal', signal: 'SIGTERM' });
+  const raw = readFileSync(path, 'utf8');
+  const checkpoint = JSON.parse(raw);
+  expect(checkpoint.substage).toBe('attempt-2-owner-grant');
+  expect(checkpoint.operations.recent.map((row: any) => row.sequence)).toEqual([1,2,3,4,5,6,7,8]);
+  expect(checkpoint.operations.recent.at(-1)).toMatchObject({ outcome: 'other', latencyMs: 10 });
+  expect(raw).not.toContain('sensitive-response');
 });
