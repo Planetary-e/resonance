@@ -10,12 +10,12 @@
     "publication-submit": 3
   },
   "successfulTraceOnly": {
-    "noPolicyObservation": {
+    "fixtureSourceModelNoPolicyObservation": {
       "routes": 22,
       "entryAggregate": 66,
       "destinationAggregate": 44
     },
-    "policyEveryAdmittedOperation": {
+    "counterfactualPolicyEveryAdmittedOperation": {
       "routes": 22,
       "entryAggregate": 86,
       "destinationAggregate": 84
@@ -27,7 +27,7 @@
       "entryAggregate": 45,
       "destinationAggregate": 30
     },
-    "policyEveryAdmittedOperation": {
+    "counterfactualPolicyEveryAdmittedOperation": {
       "routes": 15,
       "entryAggregate": 58,
       "destinationAggregate": 56
@@ -45,7 +45,7 @@
     "Aggregate demand is not one relay/IP bucket.",
     "A sub-minute interval can straddle fixed windows.",
     "Failed and untraced calls, policy proof traffic, fallback and background work are omitted.",
-    "Policy scenarios are conditional; this trace does not identify observer configuration.",
+    "Fixture source installs no observer pins; policy-enabled demand is counterfactual, not observed.",
     "No byte attribution or session savings forecast is established."
   ]
 }

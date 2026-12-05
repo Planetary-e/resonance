@@ -28,8 +28,8 @@ assert physical_bytes / submitted > cap
 print(json.dumps({
     "sourceTraceSha256": trace["sourceSha256"],
     "successfulTraceOperations": dict(sorted(collections.Counter(row["operation"] for row in ok).items())),
-    "successfulTraceOnly": {"noPolicyObservation": demand(ok, False), "policyEveryAdmittedOperation": demand(ok, True)},
-    "unsafeRemoveAllPublicationLookupsCounterfactual": {"noPolicyObservation": demand(without_lookups, False), "policyEveryAdmittedOperation": demand(without_lookups, True)},
+    "successfulTraceOnly": {"fixtureSourceModelNoPolicyObservation": demand(ok, False), "counterfactualPolicyEveryAdmittedOperation": demand(ok, True)},
+    "unsafeRemoveAllPublicationLookupsCounterfactual": {"noPolicyObservation": demand(without_lookups, False), "counterfactualPolicyEveryAdmittedOperation": demand(without_lookups, True)},
     "historicalBytesDenominatorTest": {
         "physicalBytes": physical_bytes, "observedGood": observed_good, "submitted": submitted,
         "MiBPerObservedGood": physical_bytes / observed_good / cap,
@@ -37,6 +37,6 @@ print(json.dumps({
         "minimumByteReductionFractionAtSixGood": 1 - submitted * cap / physical_bytes},
     "limits": ["Aggregate demand is not one relay/IP bucket.", "A sub-minute interval can straddle fixed windows.",
                "Failed and untraced calls, policy proof traffic, fallback and background work are omitted.",
-               "Policy scenarios are conditional; this trace does not identify observer configuration.",
+               "Fixture source installs no observer pins; policy-enabled demand is counterfactual, not observed.",
                "No byte attribution or session savings forecast is established."]
 }, indent=2))

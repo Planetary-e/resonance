@@ -77,8 +77,8 @@ publication lookups, three submits, three target lookups, three ACK fetches, two
 deposits, two inbox fetches and two ACKs. Their minimum aggregate demand is 66
 entry / 44 destination units without policy observation, or 86 / 84 if every
 admitted call performs an observation. Neither scenario includes failed calls,
-untraced work or policy proofs. The trace lacks the policy-observer configuration,
-selected entry, transport-IP bucket and window start. Even the short time span
+untraced work or policy proofs. The source fixture selects the no-observation path (see below); the trace itself
+lacks policy-query events, selected entry, transport-IP bucket and window start. Even the short time span
 can straddle a fixed window; these numbers do not prove which bucket exhausted.
 
 As a deliberately unsafe upper estimate of lookup-removal savings, deleting all
@@ -96,6 +96,36 @@ refusal. At the trace boundary the retry submit did reach its relay; longer
 backoff cannot turn an unavailable verification into readiness before the
 remaining 45-second observation. Earlier content polls used 10,003 ms and failed;
 this trace cannot establish why those polls timed out.
+
+## Fixture policy-observation check
+
+The actual lifecycle fixture does **not** install policy observers. This conclusion
+comes from the setup-to-provider source chain, not inferred traffic counts:
+
+- `client-held-lifecycle.integration.test.ts:150` creates a fresh directory for
+  each scenario. `Desktop.initialize` at line 104 posts `{ policy, authority }`
+  with no `observers`; its policy is version 1 without protected witnesses.
+- `packages/app/src/server/api.ts:229` passes `body.observers` unchanged to
+  `installAdmissionPolicy`; `session.ts:1572` forwards it to the managed wallet.
+- `managed-admission-wallet.ts:106` initializes `{ version: 1, profile: null }`;
+  `stateV2` maps this to empty profiles without freshness. `installPolicy` at
+  line 565 enters neither the existing-proof nor observer-install branch.
+  With no previous freshness and no observers, line 628 writes version 3
+  containing profiles and policy, without freshness. Import and restart do not
+  install observer pins.
+- The provider at line 487 returns `freshness?.context`, hence `undefined`.
+  `private-relay-client.ts:198` consequently skips its policy-query branch.
+  The retained failed snapshot also has a wallet policy but no freshness status,
+  consistent with this source path (not an independent transport observation).
+
+Therefore **3 entry / 2 destination charges** is the applicable fresh-route
+source model for this fixture's successful operations: **66 / 44 aggregate**.
+The **4 / 4**, **86 / 84**, and lookup-removal **58 / 56** values are explicitly
+counterfactual observer-enabled configurations, not measured demands in this
+run. They remain useful for assessing a configuration that actually pins observers;
+the fixture does not test that extra work. No source or trace proves the exact
+limiting relay/IP window, and the original source-model lower bounds still exclude
+failed routes, peer exchange and other untraced work.
 
 ## Avoidable demand versus required work
 
