@@ -1,0 +1,403 @@
+{
+  "kind": "offline-paid-cold-metadata-before-key-challenge",
+  "base": "0185e9a",
+  "implementedProtocol": false,
+  "networkSockets": 0,
+  "tests": [
+    "withdrawn owner permission prevents metadata dispatch before any frame",
+    "full: all signed descriptor/key fields and signatures reconstruct exactly",
+    "full: decoded advertised keys pass actual independent fresh HPKE challenge",
+    "0: signed forward matches exact destination connection, endpoint and fresh metadata",
+    "0: stale/altered intermediate observation rejected",
+    "0: complete new cold-key proof preserves measured six-frame2135-byte cost",
+    "0: altered signed storage fails",
+    "0: old metadata cannot satisfy a new nonce",
+    "0: withdrawn local permission cannot reuse fresh metadata",
+    "0: unknown permission/fingerprint retains ordinary fallback",
+    "0: known newer descriptor rejects rollback",
+    "0: original expiry boundary rejects late metadata",
+    "0: authentic changed public role still cannot satisfy required local role",
+    "0: unsupported codec cannot downgrade silently",
+    "compact: all signed descriptor/key fields and signatures reconstruct exactly",
+    "compact: decoded advertised keys pass actual independent fresh HPKE challenge",
+    "1: signed forward matches exact destination connection, endpoint and fresh metadata",
+    "1: stale/altered intermediate observation rejected",
+    "1: complete new cold-key proof preserves measured six-frame2135-byte cost",
+    "1: altered signed storage fails",
+    "1: old metadata cannot satisfy a new nonce",
+    "1: withdrawn local permission cannot reuse fresh metadata",
+    "1: unknown permission/fingerprint retains ordinary fallback",
+    "1: known newer descriptor rejects rollback",
+    "1: original expiry boundary rejects late metadata",
+    "1: authentic changed public role still cannot satisfy required local role",
+    "1: unsupported codec cannot downgrade silently",
+    "metadata from another actual transient connection cannot satisfy the key challenge",
+    "signed address observation still requires independent destination DNS/domain check",
+    "lost field/signature cannot reconstruct",
+    "unknown future descriptor codec retains full fallback",
+    "unknown role bits rejected rather than discarded",
+    "different valid relay key cannot be normalized into expected identity",
+    "still-time-active old metadata without its advertised private key cannot pass possession",
+    "rotation negative retains a valid historical attestation",
+    "held-out multiple endpoints/groups preserve complete signed scope",
+    "unknown signed descriptor version requires ordinary fallback",
+    "held-out maximum endpoint/group counts remain lossless; no fixed small-metadata assumption"
+  ],
+  "rows": [
+    {
+      "format": "full",
+      "entryDeniedQueryAndSignedDenialWsBytes": 253,
+      "metadataFrames": [
+        {
+          "name": "entry metadata query C-E",
+          "masked": true,
+          "dataBytes": 57,
+          "wsBytes": 63
+        },
+        {
+          "name": "entry signed metadata E-C",
+          "masked": false,
+          "dataBytes": 1263,
+          "wsBytes": 1267
+        },
+        {
+          "name": "routed destination metadata C-E",
+          "masked": true,
+          "dataBytes": 82,
+          "wsBytes": 88
+        },
+        {
+          "name": "destination metadata query E-D",
+          "masked": true,
+          "dataBytes": 57,
+          "wsBytes": 63
+        },
+        {
+          "name": "destination signed metadata D-E",
+          "masked": false,
+          "dataBytes": 1259,
+          "wsBytes": 1263
+        },
+        {
+          "name": "entry-attested destination metadata E-C",
+          "masked": false,
+          "dataBytes": 1562,
+          "wsBytes": 1566
+        }
+      ],
+      "metadataWsBytes": 4310,
+      "proofFrames": [
+        {
+          "name": "entry challenge",
+          "masked": true,
+          "dataBytes": 260,
+          "wsBytes": 268
+        },
+        {
+          "name": "entry proof",
+          "masked": false,
+          "dataBytes": 298,
+          "wsBytes": 302
+        },
+        {
+          "name": "routed destination challenge",
+          "masked": true,
+          "dataBytes": 285,
+          "wsBytes": 293
+        },
+        {
+          "name": "destination challenge",
+          "masked": true,
+          "dataBytes": 260,
+          "wsBytes": 268
+        },
+        {
+          "name": "destination proof",
+          "masked": false,
+          "dataBytes": 298,
+          "wsBytes": 302
+        },
+        {
+          "name": "entry-attested destination proof",
+          "masked": false,
+          "dataBytes": 601,
+          "wsBytes": 605
+        }
+      ],
+      "proofWithGrantCarrierAndHeaderBytes": 2135,
+      "coldCombinedWsAndCarrierBytes": 6445,
+      "extraProofRounds": 2,
+      "metadataRounds": 2,
+      "totalLogicalRoundsBeforeApplication": 4,
+      "originalTwoTransientWssConnections": 2,
+      "extraDiscoveryTcpConnections": 0,
+      "perColdRpcDiscoveryGates": {
+        "entry": 5,
+        "destination": 3
+      },
+      "perWarmConfirmationRpcDiscoveryGates": {
+        "entry": 3,
+        "destination": 2
+      }
+    },
+    {
+      "format": "lossless-compact",
+      "entryDeniedQueryAndSignedDenialWsBytes": 253,
+      "metadataFrames": [
+        {
+          "name": "entry metadata query C-E",
+          "masked": true,
+          "dataBytes": 57,
+          "wsBytes": 63
+        },
+        {
+          "name": "entry signed metadata E-C",
+          "masked": false,
+          "dataBytes": 656,
+          "wsBytes": 660
+        },
+        {
+          "name": "routed destination metadata C-E",
+          "masked": true,
+          "dataBytes": 82,
+          "wsBytes": 88
+        },
+        {
+          "name": "destination metadata query E-D",
+          "masked": true,
+          "dataBytes": 57,
+          "wsBytes": 63
+        },
+        {
+          "name": "destination signed metadata D-E",
+          "masked": false,
+          "dataBytes": 656,
+          "wsBytes": 660
+        },
+        {
+          "name": "entry-attested destination metadata E-C",
+          "masked": false,
+          "dataBytes": 959,
+          "wsBytes": 963
+        }
+      ],
+      "metadataWsBytes": 2497,
+      "proofFrames": [
+        {
+          "name": "entry challenge",
+          "masked": true,
+          "dataBytes": 260,
+          "wsBytes": 268
+        },
+        {
+          "name": "entry proof",
+          "masked": false,
+          "dataBytes": 298,
+          "wsBytes": 302
+        },
+        {
+          "name": "routed destination challenge",
+          "masked": true,
+          "dataBytes": 285,
+          "wsBytes": 293
+        },
+        {
+          "name": "destination challenge",
+          "masked": true,
+          "dataBytes": 260,
+          "wsBytes": 268
+        },
+        {
+          "name": "destination proof",
+          "masked": false,
+          "dataBytes": 298,
+          "wsBytes": 302
+        },
+        {
+          "name": "entry-attested destination proof",
+          "masked": false,
+          "dataBytes": 601,
+          "wsBytes": 605
+        }
+      ],
+      "proofWithGrantCarrierAndHeaderBytes": 2135,
+      "coldCombinedWsAndCarrierBytes": 4632,
+      "extraProofRounds": 2,
+      "metadataRounds": 2,
+      "totalLogicalRoundsBeforeApplication": 4,
+      "originalTwoTransientWssConnections": 2,
+      "extraDiscoveryTcpConnections": 0,
+      "perColdRpcDiscoveryGates": {
+        "entry": 5,
+        "destination": 3
+      },
+      "perWarmConfirmationRpcDiscoveryGates": {
+        "entry": 3,
+        "destination": 2
+      }
+    }
+  ],
+  "heldOutRichDescriptorSizes": [
+    {
+      "format": "full",
+      "singleSignedMetadataWsBytes": 21929,
+      "allFieldsFitExistingFrameCap": true
+    },
+    {
+      "format": "lossless-compact",
+      "singleSignedMetadataWsBytes": 19296,
+      "allFieldsFitExistingFrameCap": true
+    }
+  ],
+  "sensitivity": [
+    {
+      "format": "full",
+      "chargedInitialPairCases": [
+        {
+          "pairs": 240,
+          "oldColdStreamSpliceBytes": 5267520,
+          "newMetadataWsBytes": 1034400,
+          "reclaimedBeforeNewMetadataTlsIp": 4233120,
+          "reclaimedWithSixRecord132BMetadataSensitivity": 4201440
+        },
+        {
+          "pairs": 660,
+          "oldColdStreamSpliceBytes": 14485680,
+          "newMetadataWsBytes": 2844600,
+          "reclaimedBeforeNewMetadataTlsIp": 11641080,
+          "reclaimedWithSixRecord132BMetadataSensitivity": 11553960
+        },
+        {
+          "pairs": 720,
+          "oldColdStreamSpliceBytes": 15802560,
+          "newMetadataWsBytes": 3103200,
+          "reclaimedBeforeNewMetadataTlsIp": 12699360,
+          "reclaimedWithSixRecord132BMetadataSensitivity": 12604320
+        }
+      ],
+      "nominalOldConditionalMarginAfter240ColdPairs": 29323664,
+      "nominalWithInband240BeforeMetadataTlsIp": 33556784,
+      "parentSuppliedC11": {
+        "rpcs": 16324,
+        "stableScopes": 48,
+        "initialPairs": 720,
+        "originalRemainingBytesAfter2135Plus836AndColdAndReserve": 3114560,
+        "newRemainingBeforeAdditionalMetadataTlsIp": 15813920,
+        "newRemainingWith132BPerMetadataSensitivity": 15718880,
+        "perRefreshEpisodeIfSocketsRemainAuthorizedWs": 6445,
+        "extraInitialMetadataGateCharges": {
+          "entry": 1440,
+          "destination": 720
+        },
+        "alwaysMetadataBeforeEveryRpcMargin": -51439320,
+        "extraScheduledTimeOrAgeMetadataEpisodesWithZeroNewTransport": 3669,
+        "extraUnexpectedRefreshAndFullRechallengeEpisodesWithZeroNewTransport": 2453,
+        "extraUntrustedFallbackSplicePerFailureBeforeTransport": 38647
+      }
+    },
+    {
+      "format": "lossless-compact",
+      "chargedInitialPairCases": [
+        {
+          "pairs": 240,
+          "oldColdStreamSpliceBytes": 5267520,
+          "newMetadataWsBytes": 599280,
+          "reclaimedBeforeNewMetadataTlsIp": 4668240,
+          "reclaimedWithSixRecord132BMetadataSensitivity": 4636560
+        },
+        {
+          "pairs": 660,
+          "oldColdStreamSpliceBytes": 14485680,
+          "newMetadataWsBytes": 1648020,
+          "reclaimedBeforeNewMetadataTlsIp": 12837660,
+          "reclaimedWithSixRecord132BMetadataSensitivity": 12750540
+        },
+        {
+          "pairs": 720,
+          "oldColdStreamSpliceBytes": 15802560,
+          "newMetadataWsBytes": 1797840,
+          "reclaimedBeforeNewMetadataTlsIp": 14004720,
+          "reclaimedWithSixRecord132BMetadataSensitivity": 13909680
+        }
+      ],
+      "nominalOldConditionalMarginAfter240ColdPairs": 29323664,
+      "nominalWithInband240BeforeMetadataTlsIp": 33991904,
+      "parentSuppliedC11": {
+        "rpcs": 16324,
+        "stableScopes": 48,
+        "initialPairs": 720,
+        "originalRemainingBytesAfter2135Plus836AndColdAndReserve": 3114560,
+        "newRemainingBeforeAdditionalMetadataTlsIp": 17119280,
+        "newRemainingWith132BPerMetadataSensitivity": 17024240,
+        "perRefreshEpisodeIfSocketsRemainAuthorizedWs": 4632,
+        "extraInitialMetadataGateCharges": {
+          "entry": 1440,
+          "destination": 720
+        },
+        "alwaysMetadataBeforeEveryRpcMargin": -21843908,
+        "extraScheduledTimeOrAgeMetadataEpisodesWithZeroNewTransport": 6855,
+        "extraUnexpectedRefreshAndFullRechallengeEpisodesWithZeroNewTransport": 3695,
+        "extraUntrustedFallbackSplicePerFailureBeforeTransport": 36834
+      }
+    }
+  ],
+  "completeFieldLists": {
+    "descriptor": [
+      "version",
+      "kind",
+      "relayId",
+      "relayKey",
+      "sequence",
+      "allEndpoints",
+      "reachability",
+      "all5Capabilities",
+      "allSupportedGroups",
+      "capacityBytes",
+      "availableBytes",
+      "issuedAt",
+      "expiresAt",
+      "signature"
+    ],
+    "key": [
+      "version",
+      "kind",
+      "relayId",
+      "keyId",
+      "all65PublicKeyBytes",
+      "issuedAt",
+      "expiresAt",
+      "signature"
+    ],
+    "reconstruction": "Ed25519 relayId and HPKE keyId recomputed losslessly; exact selected endpoint reference0 is reconstructed only from paid authenticated query context. No field/signature truncation."
+  },
+  "fallback": "Any unapproved identity/endpoint/role/permission, invalid/unknown codec, bad signature/nonce, missing private key, cancellation or expired deadline refuses. Ordinary original discovery/fresh authorized rebind remains separately paid; no arbitrary cross-consent reuse.",
+  "versionEvents": {
+    "descriptorTime": "Default1h; getOwnRelayDescriptor refreshes when <=60s remains, lazily on observation.",
+    "storage": "Advertised availability is computed from legacy replicaStorageLedger/operationLog, not directly the separate client-held LeasedIndexStore/generation mailbox. Do not equate every client-held write with a descriptor bucket event. Rounded64KiB availability bucket; ordinary changed bucket may update after60s, positive-to-zero immediately. A lookup/metadata observation can trigger publication; not one unconditional update/minute.",
+    "transportKey": "15min attestation; getter may rotate at <35s remaining and retains old material until actual expiry. Rotation/current-advertised change and hard invalidity differ.",
+    "counting": "Count only versions touched after an actual prior cache observation and before a subsequent authorized use; no inference all pairs lived across a refresh or full4h31m. Keep K_time, K_storage, K_key and age/rebind/permission epochs separate."
+  },
+  "limits": [
+    "Offline new metadata handler/retained transient WSS phase only; no live procedure or private session exists.",
+    "Both ordinary operation WSS setups remain paid. Only the three additional cold discovery TCP/TLS sockets are removed in the authorized same-connection hypothetical; every metadata/proof frame and original gate remains.",
+    "The complete original operation still has ten seconds shared across metadata, proof, policy/admission and application. Cold metadata adds two logical rounds to the six-frame warm proof, not faster/safer behavior.",
+    "Current-key possession is measured after decoding freshly signed full/compact metadata. It does not create a global revocation oracle, prevent all post-proof changes, or prove a malicious entry actual remote address.",
+    "Strict pinned-roster mode cannot eliminate first-use discovery where no existing authorized identity/endpoint binding exists. A URL-only first-use rule would need explicit baseline-equivalent authority/privacy review; not assumed.",
+    "The parent-supplied C11 arithmetic is a frozen sensitivity, not measured policy/CPU/packet data. Reclaimed bytes cannot pay free network/time/failed-contact work or alter scopes/gates.",
+    "All full/compact fields remain public metadata; format/cold-vs-warm timing/nonce traffic and earlier target disclosure still change observer view. No static owner/roster/client tag is added, but K6 equivalence is unproven.",
+    "Malformed/denied/changed cases keep their paid frames and any new fallback sockets. No previously accepted deposit or exact reservation is withdrawn or retargeted."
+  ],
+  "framer": {
+    "version": "8.21.3",
+    "senderSha256": "d0791d30c3defd44dcabbddb879a901c757993fea2c00a7ffea01d53b23b4b77"
+  },
+  "sourceSha256": {
+    "docs/handover/2026-12-05/dec026-route-confirmation-offline/result.json": "fca524d1e450691e58fc7ffadb2328180d7db843a723281141aba3f7f986c9c2",
+    "scripts/dec026-cold-route-metadata.ts": "b51ddc657b9f997a2aff403371020c12fe56c6031fa039c5e1eb4dbaefa5eb2d",
+    "packages/core/src/relay-discovery.ts": "8d9e558e63e0c33721f7fd3bdb4733e9e57c944582a66aa6f23f2dc90b732b34",
+    "packages/core/src/private-envelope.ts": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78",
+    "packages/node/src/private-destination-dns.ts": "aa486640f6adfd6a01dc1cb596fe24b8716f761825ccd10bfe9d147f3b5f43f2",
+    "packages/relay/src/server.ts": "aea61d2976d05ce5ae4b5f5e6b623fea1a5603bf51d4ab6c52ed6b8298d6cb59",
+    "package-lock.json": "2645d9a600971095a28cb7d4ad13100d051ce81ae29a286b6e0876a9b3a40987"
+  }
+}
