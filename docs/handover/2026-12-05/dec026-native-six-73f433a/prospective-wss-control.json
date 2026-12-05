@@ -1,0 +1,29 @@
+{
+  "testedCommit": "744d426de25cf13417bbbd3c47baa94b2d3dcbc7",
+  "ws": "8.23.1",
+  "proxyConnections": 5,
+  "capture": {
+    "records": 294,
+    "kernelDrops": 0,
+    "timestamps": "libpcap-kernel",
+    "bufferKiB": 4096,
+    "stats": "294 packets captured\n588 packets received by filter\n0 packets dropped by kernel\n"
+  },
+  "physical": {
+    "nativeReconciled": true,
+    "originalStrict": {
+      "nativeReconciled": true
+    },
+    "physicalProof": "native-brackets-fin-ack-reset-v1",
+    "captureDirections": 20,
+    "consumedDirections": 20,
+    "allObservedIpBytes": 182364,
+    "mappedWorkloadIpBytes": 91050,
+    "artificialProxyBackIpBytes": 91314,
+    "localHttpIpBytes": 0,
+    "nativeObserverMicros": 414.49899999929585,
+    "nativeObservationCalls": 20,
+    "overheadBoundary": "hot JS/native observation only; module load/export/reconciliation not included in this submetric"
+  },
+  "workload": "single independent private WSS search; no desktop workload"
+}

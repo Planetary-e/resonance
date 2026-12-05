@@ -46,3 +46,26 @@ node --import tsx scripts/dec026-mailbox-mix-cost.ts
 node --import tsx scripts/dec026-shared-sealed-page-review.ts --resident-deposits
 node scripts/dec026-wss-memory-control.mjs --small-pool
 ```
+
+## Observed backend working set
+
+The retained evaluator recorded 186 private entry requests. Exactly 181 had an entry request, a destination request, a destination response and an entry response with the same run-scoped exchange digest. Five had only the entry request. All 15 combinations of the three entries and five destinations occurred. The 529 observed discovery requests peaked at 38, 42 and 36 in a 60-second sliding window at the three entries and between 6 and 14 at the destinations. These are receive events on this run. They do not prove capacity under the full workload. [Sanitized relative times and fixture slots](pair-demand.json)
+
+The replay holds each pair busy from entry receive to entry reply on that entry's own clock. Each entry has a separate least-recently-used pool. It preserves the observed entry and destination for every joined exchange. The table uses two in-flight exchanges per pair, a ten-second idle limit and a 60-second maximum lifetime. Queueing preserves arrival order per entry and shifts completion by the delay, holding the measured service time fixed. The five unmatched requests remain outside every row.
+
+| Slots per entry | Opened, immediate policy | Requests refused | Opened with queue | Requests delayed | Largest added delay |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 118 | 37 | 161 | 51 | 308.650 ms |
+| 2 | 114 | 6 | 122 | 9 | 84.555 ms |
+| 3 | 79 | 0 | 79 | 0 | 0 |
+| 4 | 58 | 0 | 58 | 0 | 0 |
+| 5 | 49 | 0 | 49 | 0 | 0 |
+
+Two slots per entry plus a bounded wait merits a memory and deadline comparison with three. It trades 43 extra backend opens for three fewer maximum resident pairs across the fixture. The replay does not include newly changed operation arrival times, frontend session occupancy, cold handshake delay, per-scope authorization, unidentified exchange destinations or application deadline slack. Its backend pool has no client partition. The results are conditional on that scope being independently acceptable. They do not establish end-to-end goodput or memory feasibility. Run all 120 combinations with:
+
+```sh
+python3 packages/eval/scripts/replay_dec026_pair_demand.py --replay docs/handover/2026-12-05/dec026-native-six-73f433a/pair-demand.json
+python3 -m unittest discover -s packages/eval/scripts -p 'test_dec026_pair_demand.py'
+```
+
+The normal native preflight now records the original strict verdict and separately applies the native-bracket and FIN/ACK/reset proof. A regression replays the original six-operation capture through that entry point. An independent two-hop WSS control on 744d426 matched all 20 capture directions across five proxy connections, with 294 packets and zero kernel drops. Both physical checks passed. [Control result](prospective-wss-control.json)
