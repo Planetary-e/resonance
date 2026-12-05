@@ -129,7 +129,7 @@ export interface Session {
   identity: Identity;
   store: LocalStore;
   engine: EmbeddingEngine;
-  relayClient: RelayClient;
+  relayClient: ClientHeldRelayClient;
   pairwiseChannelMgr: PairwiseChannelManagerV2;
   identityMgr: IdentityManager;
   remoteRelayUrls: string[];
@@ -204,18 +204,24 @@ function fetchClientHeldDescriptor(endpoint: URL, signal: AbortSignal): Promise<
   });
 }
 
-async function discoverClientHeldDestinations(urls: readonly string[], signal?: AbortSignal): Promise<ClientHeldRelayDestination[]> {
+async function discoverClientHeldDestinations(s: Session, urls: readonly string[], signal?: AbortSignal): Promise<ClientHeldRelayDestination[]> {
   const destinations: ClientHeldRelayDestination[] = [];
   for (const relayUrl of [...new Set(urls)].slice(0, 5)) {
     try {
+      const timeout = AbortSignal.timeout(2_000);
+      const lifetime = signal ? AbortSignal.any([signal, timeout]) : timeout;
+      if (s.privatePublicationRoute) {
+        const relayId = await s.relayClient.discoverPrivateDestinationId?.(relayUrl, lifetime);
+        if (relayId) destinations.push({ relayId, relayUrl });
+        continue;
+      }
       const endpoint = new URL(relayUrl);
       if (endpoint.protocol !== 'ws:' && endpoint.protocol !== 'wss:') continue;
       endpoint.protocol = endpoint.protocol === 'ws:' ? 'http:' : 'https:';
       endpoint.pathname = '/relay-descriptor';
       endpoint.search = '';
       endpoint.hash = '';
-      const timeout = AbortSignal.timeout(2_000);
-      const response = await fetchClientHeldDescriptor(endpoint, signal ? AbortSignal.any([signal, timeout]) : timeout);
+      const response = await fetchClientHeldDescriptor(endpoint, lifetime);
       if (!response.ok) continue;
       const descriptor = await response.json() as unknown;
       if (!verifyRelayDescriptorV1(descriptor) || descriptor.reachability !== 'direct'
@@ -237,18 +243,21 @@ function noteClientHeldOperationEvidence(s: Session, errors: readonly string[]):
   return true;
 }
 
-async function refreshClientHeldDestinations(
+export async function refreshClientHeldDestinations(
   s: Session,
   fallbackUrls: readonly string[],
   signal?: AbortSignal,
   force = false,
 ): Promise<ClientHeldRelayDestination[]> {
+  const ownerSignal = s.clientHeldMaintenance.controller.signal;
+  const lifetime = signal ? AbortSignal.any([signal, ownerSignal]) : ownerSignal;
+  lifetime.throwIfAborted();
   const configured = configuredClientHeldUrls(s, fallbackUrls);
   const saved = s.clientHeldState.destinations().filter(destination => configured.includes(destination.relayUrl));
   if (saved.length && !force && !s.clientHeldDiscovery.refreshRequired) return saved;
   if (!configured.length || Date.now() < s.clientHeldDiscovery.nextAttemptAt) return saved;
-  const discovered = await discoverClientHeldDestinations(configured, signal);
-  signal?.throwIfAborted();
+  const discovered = await discoverClientHeldDestinations(s, configured, lifetime);
+  lifetime.throwIfAborted();
   if (discovered.length) {
     s.clientHeldState.setDestinations(discovered);
     s.clientHeldDiscovery = { refreshRequired: false, failures: 0, nextAttemptAt: 0 };
@@ -1094,7 +1103,7 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
   let requestOutbox: PrivateRequestOutbox;
   let admissionWallet: ManagedAdmissionWallet | undefined;
   let walletProofStorage: ReturnType<typeof openWalletProofStorageSelection>;
-  let relayClient: RelayClient;
+  let relayClient: ClientHeldRelayClient;
   let clientHeldState: ClientHeldSessionState | undefined;
   let clientHeldRuntime: ClientHeldRuntime | undefined;
   try {

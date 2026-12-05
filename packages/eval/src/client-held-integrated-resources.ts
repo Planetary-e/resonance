@@ -1157,14 +1157,16 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
   let setupOfferedWaitMs = 0;
   if (!pair?.lastMatchId) return { submitted: 4, good: 0, failures: 4, errors: ['no_good_mailbox_match'], latency: latencySummary([]), setup, attempts };
   let channelId = '';
+  let setupStep = 'setup-capacity';
+  const markSetup = (step: string) => { setupStep = step; trace?.(step); };
   try {
-    trace?.('setup-capacity');
+    markSetup('setup-capacity');
     const offered = await discoveryScheduler.schedule('content');
     setupOfferedWaitMs = offered.waitedMs;
     try {
-      const channel = await createIntegratedClientHeldChannel(pair.owner, pair.lastMatchId, Date.now() + 10_000, trace);
+      const channel = await createIntegratedClientHeldChannel(pair.owner, pair.lastMatchId, Date.now() + 10_000, markSetup);
       channelId = channel.body.channelId as string;
-      trace?.('requester-channel-visible');
+      markSetup('requester-channel-visible');
       await waitForApi(() => pair.requester.api('/api/channels'), response => response.status === 200
         && response.body.some((value: any) => value.id === channelId && value.clientHeld), Date.now() + 10_000);
       setup = { status: 'ready', channelId, offeredWaitMs: setupOfferedWaitMs };
@@ -1212,7 +1214,7 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
     }
   } catch (error) {
     errors.push(errorClass(error));
-    setup = { status: 'failed', error: errorClass(error), offeredWaitMs: setupOfferedWaitMs };
+    setup = { status: 'failed', step: setupStep, error: errorClass(error), offeredWaitMs: setupOfferedWaitMs };
   }
   return {
     submitted: 4,

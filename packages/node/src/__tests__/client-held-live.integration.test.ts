@@ -697,6 +697,10 @@ describe('live client-held discovery integration', () => {
       admissionCapabilityProvider: admissionProvider,
     });
     clients.push(privateClient);
+    expect(await privateClient.discoverPrivateDestinationId!(destination.endpoint)).toBe(destinationContact.responder.relayId);
+    await expect(privateClient.discoverPrivateDestinationId!(entry.endpoint)).rejects.toThrow('Unconfigured private destination');
+    await expect(privateClient.discoverPrivateDestinationId!(destination.endpoint, AbortSignal.abort())).rejects.toThrow();
+
     const ownerKeys = generateLeasedIndexKeyMaterialV1();
     const requesterKeys = generateLeasedIndexKeyMaterialV1();
     const original = new TextEncoder().encode('private live original');

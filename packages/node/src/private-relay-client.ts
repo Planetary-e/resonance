@@ -612,6 +612,17 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
   }
 
   return {
+    async discoverPrivateDestinationId(endpoint, signal) {
+      if (!destinations.includes(endpoint)) throw new Error('Unconfigured private destination');
+      return runOperation(async operation => {
+        const lifetime = signal ? AbortSignal.any([operation.signal, signal]) : operation.signal;
+        return scheduler.schedule(async scheduled => {
+          const route = await discoverRoute(endpoint, operation, scheduled);
+          operation.check(scheduled);
+          return route.destination.candidate.descriptor.relayId;
+        }, lifetime);
+      });
+    },
     async fetchAdmissionPolicyGenesis(contextValue, options = {}) {
       const context = parseAdmissionPolicyObservers(contextValue);
       return cancellableProof(options.signal, async operation => {

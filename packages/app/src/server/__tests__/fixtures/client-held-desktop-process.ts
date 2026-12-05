@@ -1,4 +1,17 @@
+import { channel } from 'node:diagnostics_channel';
+import type { Socket } from 'node:net';
 import { EmbeddingEngine } from '@resonance/core';
+
+const routePorts = (process.env.RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS ?? '').split(',')
+  .filter(Boolean).map(url => Number(new URL(url).port));
+const routeConnections = { entry: 0, destination: 0 };
+if (routePorts.length) channel('net.client.socket').subscribe(message => {
+  const { socket } = message as { socket: Socket };
+  socket.once('connect', () => {
+    if (socket.remotePort === routePorts[0]) routeConnections.entry++;
+    else if (routePorts.slice(1).includes(socket.remotePort ?? 0)) routeConnections.destination++;
+  });
+});
 
 let clockOffset = Number(process.env.RESONANCE_TEST_CLOCK_OFFSET) || 0;
 const systemNow = Date.now;
@@ -22,6 +35,7 @@ process.on('message', (message: unknown) => {
     const current = session.getSession();
     process.send?.({
       type: 'snapshot',
+      routeConnections,
       id: value.id,
       publications: current?.clientHeldRuntime.listPublications() ?? [],
       indexes: current?.clientHeldRuntime.listPublications().map(publication => ({

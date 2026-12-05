@@ -832,3 +832,9 @@ and one missing terminal lifecycle. The capture counted 106,198 packets
 with zero kernel drops. Mapping failed for 38 legs and front-read versus
 backend-write reconciliation failed. DEC-026 remains NO-GO.
 See [the diagnostic result](../handover/2026-12-04/dec026-peer-run/result.json).
+
+### Private bootstrap discovery correction
+
+All 20 unobserved positive-byte connections in the peer run are the first four on each of five destinations. Source inspection independently confirms an HTTPS descriptor request from the desktop to every private destination at unlock. This exposes the source address. Require private refresh to use the established independently verified entry route, refuse unconfigured destinations, retain cancellation and permit no direct fallback. Exercise verified and refused private discovery before further measurement.
+
+Independent review accepted the private bootstrap correction. A two-desktop integration observed entry connections with zero desktop destination sockets at initialization. A failed-entry fixture independently counted entry connections and zero destination connections. A cached partial forced refresh aborted without persisting stale results. A real two-hop control verified the configured identity and rejected an unconfigured endpoint and an aborted request. Run one bounded nominal preflight to check whether the missing observations persist after the change. The final evidence export also retains the evaluator-owned setup step on failure.

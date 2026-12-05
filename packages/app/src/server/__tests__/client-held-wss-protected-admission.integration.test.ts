@@ -182,6 +182,57 @@ class Desktop {
   }
 }
 
+it('uses cached private destinations and drops a partial forced refresh on session close', async () => {
+  const { refreshClientHeldDestinations } = await import('../session.js');
+  const controller = new AbortController();
+  const urls = ['wss://127.0.0.1:3011/', 'wss://127.0.0.1:3012/'];
+  const saved = [{ relayUrl: urls[0], relayId: 'old' }];
+  const persist = vi.fn();
+  const resolve = vi.fn(async (url: string, signal: AbortSignal) => {
+    if (url === urls[0]) return 'fresh';
+    controller.abort();
+    signal.throwIfAborted();
+    throw new Error('Refresh survived lock');
+  });
+  const session = {
+    privatePublicationRoute: { relayUrl: urls[0], fallbackUrls: [urls[1]] },
+    relayClient: { discoverPrivateDestinationId: resolve },
+    clientHeldState: { destinations: () => saved, setDestinations: persist },
+    clientHeldMaintenance: { controller },
+    clientHeldDiscovery: { refreshRequired: false, failures: 0, nextAttemptAt: 0 },
+  } as unknown as Parameters<typeof refreshClientHeldDestinations>[0];
+  expect(await refreshClientHeldDestinations(session, [])).toEqual(saved);
+  expect(resolve).not.toHaveBeenCalled();
+  await expect(refreshClientHeldDestinations(session, [], undefined, true)).rejects.toThrow();
+  expect(resolve).toHaveBeenCalledTimes(2);
+  expect(persist).not.toHaveBeenCalled();
+  expect(session.clientHeldDiscovery.failures).toBe(0);
+});
+
+it('never contacts the configured destination when private bootstrap through the entry fails', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'private-bootstrap-refusal-'));
+  cleanup.push(() => rmSync(directory, { recursive: true, force: true }));
+  async function refusingListener(host: string) {
+    let count = 0;
+    const server = createHttpsServer(tlsCredentials(), (_req, res) => { res.writeHead(503); res.end(); });
+    server.on('connection', () => { count++; });
+    server.listen(0, host);
+    await once(server, 'listening');
+    cleanup.push(() => new Promise<void>(resolve => { server.close(() => resolve()); server.closeAllConnections(); }));
+    const address = server.address() as AddressInfo;
+    return { url: `wss://${host === '::1' ? '[::1]' : host}:${address.port}/`, count: () => count };
+  }
+  const entry = await refusingListener('127.0.0.1');
+  const destination = await refusingListener('::1');
+  const desktop = new Desktop('requester', directory, [entry.url, destination.url].join(','));
+  cleanup.push(() => desktop.stop());
+  await desktop.start();
+  expect((await desktop.request('/api/init', { password: PASSWORD })).status).toBe(200);
+  expect((await desktop.request('/api/unlock', { password: PASSWORD }, false)).status).toBe(200);
+  expect(entry.count()).toBeGreaterThan(0);
+  expect(destination.count()).toBe(0);
+}, 30_000);
+
 it('composes trusted WSS private client-held operations with protected four-of-five admission', async () => {
   expect(process.env.NODE_TLS_REJECT_UNAUTHORIZED).not.toBe('0');
   setDefaultCACertificates([...rootCertificates, readFileSync(fileURLToPath(new URL('../../../../relay/src/__tests__/fixtures/tls/test-ca.crt', import.meta.url)))]);
@@ -471,6 +522,10 @@ it('composes trusted WSS private client-held operations with protected four-of-f
     owner.initialize(policy, authority, ownerTokens),
     requester.initialize(policy, authority, requesterTokens),
   ]);
+  for (const snapshot of await Promise.all([owner.snapshot(), requester.snapshot()])) {
+    expect(snapshot.routeConnections.entry).toBeGreaterThan(0);
+    expect(snapshot.routeConnections.destination).toBe(0);
+  }
   const [ownerPublished, requesterPublished] = await Promise.all([
     owner.request('/api/items', { text: 'WSS protected gardening offer', type: 'offer', privacy: 'medium', delivery: 'send' }),
     requester.request('/api/items', { text: 'WSS protected gardening need', type: 'need', privacy: 'medium', delivery: 'send' }),

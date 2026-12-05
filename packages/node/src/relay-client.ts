@@ -232,6 +232,7 @@ export type OfflineAckFetchNetworkResult =
   | { status: 'pending' | 'not_found' };
 
 export interface ClientHeldRelayClient extends RelayClient {
+  discoverPrivateDestinationId?(endpoint: string, signal?: AbortSignal): Promise<string>;
   submitLeasedIndexOperation(operationBytes: string): Promise<AckPayload>;
   lookupLeasedIndex(request: LeasedIndexLookupRequestV1): Promise<string | null>;
   searchLeasedIndexes(request: LeasedIndexSearchRequestV1): Promise<string[]>;
