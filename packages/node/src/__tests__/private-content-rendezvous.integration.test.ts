@@ -1,3 +1,4 @@
+import * as core from '@resonance/core';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -31,8 +32,8 @@ function category(error: unknown): string {
 }
 
 afterEach(async () => {
-  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
-  vi.restoreAllMocks(); setClientHeldDiagnosticObserver(undefined);
+  try { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); }
+  finally { vi.restoreAllMocks(); setClientHeldDiagnosticObserver(undefined); }
 });
 afterAll(() => {
   const output = process.env.RESONANCE_TEST_RENDEZVOUS_OUTPUT;
@@ -42,7 +43,14 @@ afterAll(() => {
   }, null, 2) + '\n');
 });
 
-async function fixture(name: string, holdP2 = false) {
+type AdmissionFixture = { destinationVerifier: { verifyAndSpend(...args: any[]): any }; receiverProvider: AdmissionCapabilityProviderV2; senderProvider: AdmissionCapabilityProviderV2; close(): Promise<void>; stats(): Record<string, number> };
+type FixtureOptions = { rearm?: 'before-ack' | 'after-ack'; pollMs?: number; releaseAfterRefusals?: number; awaitDuplicateBeforeAck?: boolean; admissionFactory?: (directory: string, destination: string) => Promise<AdmissionFixture> };
+export async function fixture(name: string, holdP2: number | boolean = 0, options: FixtureOptions = {}) {
+  const holdMs = holdP2 === true ? 250 : holdP2 === false ? 0 : holdP2;
+  let configured: AdmissionFixture | undefined;
+  let destinationRefusals = 0, depositChecks = 0;
+  const requiredRefusal = deferred(), duplicateReceived = deferred();
+  let acknowledgements = 0;
   const root = mkdtempSync(join(tmpdir(), 'dec026-rendezvous-'));
   const identity = generateIdentity();
   const ownerRoot = join(root, 'owner');
@@ -61,9 +69,19 @@ async function fixture(name: string, holdP2 = false) {
   const charges: Record<string, { checks: number; chargedUnits: number; refused: number }> = {};
   const admission: Record<string, number> = {};
   let observerErrors = 0, pollCalls = 0, sendCalls = 0, receiveCount = 0;
+  let senderActive = true; const senderAbort = new AbortController();
   const pollLabels = new Map<string, number>();
   let channelId = '';
   const operations = new Map<string, string>();
+  const seal = core.createPrivateResponseV1;
+  vi.spyOn(core, 'createPrivateResponseV1').mockImplementation((...args: Parameters<typeof seal>) => {
+    const response = JSON.parse(Buffer.from(args[0]).toString());
+    if (response.payload?.ref === channelId && response.payload?.status === 'error' && response.payload?.message === 'counterparty_offline') {
+      destinationRefusals++; event(`destination-refusal-${destinationRefusals}`);
+      if (destinationRefusals >= (options.releaseAfterRefusals ?? 1)) requiredRefusal.resolve();
+    }
+    return seal(...args);
+  });
   const nativeSet = Map.prototype.set;
   vi.spyOn(Map.prototype, 'set').mockImplementation(function (this: Map<unknown, unknown>, key: unknown, value: any) {
     const result = nativeSet.call(this, key, value);
@@ -74,7 +92,7 @@ async function fixture(name: string, holdP2 = false) {
     return result;
   });
   const nativeCharge = RateLimiter.prototype.checkMany;
-  vi.spyOn(RateLimiter.prototype, 'checkMany').mockImplementation(function (key, action, count) {
+  vi.spyOn(RateLimiter.prototype, 'checkMany').mockImplementation(function (this: RateLimiter, key, action, count) {
     const allowed = nativeCharge.call(this, key, action, count);
     const row = charges[action] ??= { checks: 0, chargedUnits: 0, refused: 0 };
     row.checks++; if (allowed) row.chargedUnits += count; else row.refused++;
@@ -89,11 +107,11 @@ async function fixture(name: string, holdP2 = false) {
     }
   };
   cleanups.push(async () => {
-    p2Release.resolve();
+    p2Release.resolve(); requiredRefusal.resolve(); duplicateReceived.resolve(); senderActive = false; senderAbort.abort();
     await owner?.stop();
     for (const client of clients) client.disconnect();
     await Promise.allSettled(flights);
-    peer?.close();
+    peer?.close(); await configured?.close();
     for (const relay of relays.reverse()) await relay.stop({ graceful: false });
     rmSync(root, { recursive: true, force: true });
   });
@@ -105,6 +123,8 @@ async function fixture(name: string, holdP2 = false) {
         key: readFileSync(join(__dirname, '../../../relay/src/__tests__/fixtures/tls/localhost.key')) },
       diagnosticObserver: observe(role), diagnosticObserverError: () => observerErrors++,
       admissionVerifier: { verifyAndSpend(capability, context) {
+        if (context.action === 'mailbox-deposit') { depositChecks++; event(`content-send-admission-${depositChecks}`); }
+        if (role === 'destination' && configured) return configured.destinationVerifier.verifyAndSpend(capability, context);
         admission[context.action] = (admission[context.action] ?? 0) + 1;
         if (!verifyAdmissionCapabilityV2(capability) || capability.requestProof !== digest(context.requestBinding)
           || capability.token !== digest(`token:${context.requestBinding}`)) return { status: 'rejected' as const };
@@ -121,8 +141,9 @@ async function fixture(name: string, holdP2 = false) {
   const route = { relayUrl: `wss://[::1]:${relays[1].getListeningPort()}/`,
     privateEntryUrls: [`wss://127.0.0.1:${relays[0].getListeningPort()}/`], fallbackUrls: [],
     privateTraffic: { batchWindowMs: 10, jitterMs: 0 } };
-  owner = await ClientHeldRuntime.start({ directory: ownerRoot, identity, admissionWallet: { provider: () => provider } as any,
-    autoSchedule: false, transportFactory(destination, capability) {
+  if (options.admissionFactory) configured = await options.admissionFactory(join(root, 'admission'), route.relayUrl);
+  owner = await ClientHeldRuntime.start({ directory: ownerRoot, identity, admissionWallet: { provider: () => configured?.receiverProvider ?? provider } as any,
+    autoSchedule: false, contentPollMs: options.pollMs ?? 1000, transportFactory(destination, capability) {
       const client = createRelayClient({ ...route, relayUrl: destination.relayUrl, admissionCapabilityProvider: capability });
       clients.push(client);
       return { ...client,
@@ -130,11 +151,17 @@ async function fixture(name: string, holdP2 = false) {
           const number = ++pollCalls; pollLabels.set(request.pollId, number); event(`P${number}-dispatched`);
           if (number === 2) {
             p2Dispatched.resolve();
-            if (holdP2) { event('P2-held'); const timer = setTimeout(p2Release.resolve, 250); await p2Release.promise; clearTimeout(timer); event('P2-released'); }
+            if (holdMs) {
+              event('P2-held');
+              await Promise.race([Promise.all([sleep(holdMs), requiredRefusal.promise]), p2Release.promise]);
+              event('P2-released');
+            }
           }
           return client.pollContent(request);
         },
-        async acknowledgeContentOperation(request) { event('recipient-ACK-start'); const ack = await client.acknowledgeContentOperation(request); event('recipient-ACK-complete'); return ack; },
+        async acknowledgeContentOperation(request) {
+          if (++acknowledgements === 1 && options.awaitDuplicateBeforeAck) { event('recipient-ACK-held-for-duplicate'); await duplicateReceived.promise; }
+          event('recipient-ACK-start'); const ack = await client.acknowledgeContentOperation(request); event('recipient-ACK-complete'); return ack; },
       };
     } });
   const publication = await owner.publish({ originalBytes: new TextEncoder().encode('synthetic authorized original'),
@@ -161,30 +188,33 @@ async function fixture(name: string, holdP2 = false) {
   const content = internal.content as ContentGrantStore;
   const receive = content.receiveRequest.bind(content);
   vi.spyOn(content, 'receiveRequest').mockImplementation((raw, now) => {
-    const result = receive(raw, now); receiveCount++; event(`${operations.get(raw) ?? 'unknown'}-durable-${result.status}`); return result;
+    const result = receive(raw, now); receiveCount++; event(`${operations.get(raw) ?? 'unknown'}-durable-${result.status}`);
+    if (result.status === 'duplicate') duplicateReceived.resolve(); return result;
   });
-  const sender = createRelayClient({ ...route, admissionCapabilityProvider: provider }); clients.push(sender);
+  const sender = createRelayClient({ ...route, admissionCapabilityProvider: configured?.senderProvider ?? provider }); clients.push(sender);
   const prepared = ['M1', 'M2'].map((label, sequence) => {
     const now = Date.now() + sequence;
     const id = peer!.createRequest({ channelId, index, createdAt: now, expiresAt: now + 60000 });
     const raw = peer!.prepareRequest(id).operationBytes; operations.set(raw, label); return { id, raw, label };
   });
   function read() {
-    const flight = internal.track((epoch: number) => internal.pollContentChannel(channelId, epoch)) as Promise<void>;
+    const flight = internal.track((epoch: number) => internal.pollContentChannel(channelId, epoch, options.rearm ? { mode: options.rearm, remaining: 1 } : undefined)) as Promise<void>;
     flights.push(flight); flight.catch(() => {}); return flight;
   }
-  async function send(number: number) {
+  async function send(number: number, comparator?: (client: ReturnType<typeof createRelayClient>, raw: string, guard: { signal: AbortSignal; isActive(): boolean }) => Promise<unknown>) {
     const message = prepared[number - 1]; sendCalls++; event(`${message.label}-send`);
     const began = performance.now();
     try {
-      const result = await sender.sendContentOperation(message.raw);
+      const result = await (comparator ? comparator(sender, message.raw, { signal: senderAbort.signal,
+        isActive: () => senderActive && !internal.stopped && peer!.listChannels().some(row => row.channelId === channelId && row.consentActive) && content.listChannels().some(row => row.channelId === channelId && row.consentActive) }) : sender.sendContentOperation(message.raw)) as { status: string };
       expect(result.status).toBe('ok'); peer!.markRequestSent(message.id); event(`${message.label}-sender-ok`);
       return { outcome: 'ok', elapsedMs: performance.now() - began };
     } catch (error) { event(`${message.label}-sender-${category(error)}`); return { outcome: category(error), elapsedMs: performance.now() - began }; }
   }
   async function finish(result: Record<string, unknown>, expectedRequests: number) {
-    p2Release.resolve(); await owner!.stop();
-    for (const client of clients) client.disconnect(); await Promise.allSettled(flights);
+    if (expectedRequests > 1) { await Promise.all(flights); event('recipient-flights-completed'); }
+    p2Release.resolve(); requiredRefusal.resolve(); duplicateReceived.resolve(); senderActive = false; senderAbort.abort(); await owner!.stop();
+    for (const client of clients) client.disconnect(); const settled = await Promise.allSettled(flights);
     const reopened = ContentGrantStore.open({ path: join(ownerRoot, 'client-held-content.json'), encryptionKey: deriveClientHeldContentStoreKey(identity) });
     const durableRequests = reopened.listRequests().length; reopened.close(); expect(durableRequests).toBe(expectedRequests);
     if (expectedRequests > 0) {
@@ -195,13 +225,14 @@ async function fixture(name: string, holdP2 = false) {
     }
     await sleep(20); expect(observerErrors).toBe(0);
     const receipt = { name, ...result, sendCalls, recipientPollInvocations: pollCalls, receiveCalls: receiveCount,
-      durableRequestsAfterReopen: durableRequests, events, bytes, fixedWindowCharges: charges, admissionChecks: admission,
+      durableRequestsAfterReopen: durableRequests, recipientFlights: settled.map(row => row.status === 'fulfilled' ? 'completed' : category(row.reason)), events, bytes, fixedWindowCharges: charges, admissionChecks: admission,
       bytesBoundary: 'Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext',
-      senderDeadlineMs: PRIVATE_OPERATION_DEADLINE_MS, helperSenderRetries: 0 };
+      senderDeadlineMs: PRIVATE_OPERATION_DEADLINE_MS, recipientPollMs: options.pollMs ?? 1000, rearm: options.rearm ?? 'none',
+      configuredAdmission: configured?.stats() ?? null, destinationRefusals, contentSendAdmissionChecks: depositChecks, externalSendHelperRetries: 0, additionalAdmissionsOverLogicalSends: Math.max(0, depositChecks - sendCalls) };
     receipts.push(receipt); return receipt;
   }
   return { owner, peer, content, channelId, read, send, event, events, registrations, p2Dispatched, p2Release,
-    finish, pollCount: () => pollCalls, async dispatchP2IfNeeded() { if (pollCalls === 1) read(); await p2Dispatched.promise; } };
+    finish, stats: () => configured?.stats() ?? {}, depositCount: () => depositChecks, refusalCount: () => destinationRefusals, pollCount: () => pollCalls, async dispatchP2IfNeeded() { if (pollCalls === 1) read(); await p2Dispatched.promise; } };
 }
 
 it('exposes M2 first-attempt refusal while P2 registration is held 250 ms after M1 ACK', async () => {

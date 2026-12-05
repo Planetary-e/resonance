@@ -1,0 +1,12 @@
+{
+  "distinct_controls": 10,
+  "configured_accepted_replay_delta": {
+    "accepted": 1,
+    "exactReplay": 1
+  },
+  "recipient_only_gap": "observed",
+  "before_ack_duplicate": "observed",
+  "after_ack_gap": "observed",
+  "single_replay_readiness_guarantee": false,
+  "qualification": "NO-GO unchanged"
+}

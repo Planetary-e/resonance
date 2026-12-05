@@ -1,0 +1,20 @@
+[
+  {
+    "local_log": "/tmp/dec026-rendezvous-baseline.log",
+    "sha256": "d80c5dd8d045daf9bef9d36e09ddcd7f11fdabccf9677d69e71edf67e94be69d",
+    "description": "TLS identity passphrase missing before fixture execution",
+    "accepted": false
+  },
+  {
+    "local_log": "/tmp/dec026-rendezvous-baseline-2.log",
+    "sha256": "fa3211fb39e9d6201f1266f3bdc4e52b424af464da98321e6b17a1f56e9227f3",
+    "description": "IPv4 entry/destination DNS-domain overlap refused setup",
+    "accepted": false
+  },
+  {
+    "local_log": "/tmp/dec026-rendezvous-additional.log",
+    "sha256": "07b7775624a626c1a5eb9081104c92ae8b39f6952ee20b061f627b6e9e11b1c6",
+    "description": "test-only cleanup reference followed by mock recursion; excluded from acceptance",
+    "accepted": false
+  }
+]

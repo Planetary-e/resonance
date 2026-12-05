@@ -1,0 +1,22 @@
+{
+  "baseline_commit": "4f0a6e7",
+  "recipient_source_commit": "7fd6654",
+  "sender_source_commit": "d2bac12",
+  "configured_admission_helper_commit": "a6ae2af",
+  "source_sha256": {
+    "packages/node/src/client-held-runtime.ts": "049f0a73f72a12518fa8f689a07228910cd733bc9608cb322152ee77805dcf10",
+    "packages/node/src/private-relay-client.ts": "5fddf2fe2b17329ec644c3e25885ccf34407f28a9be4e44a53734e8d3d184c0e",
+    "packages/node/src/__tests__/private-content-rendezvous.integration.test.ts": "491a5b0418add68f01ec96c22d5020a5d5a23182d45b83df445116ad4f3ce28c",
+    "packages/node/src/__tests__/private-content-rendezvous-experiment.integration.test.ts": "680936f60b295161d8ccc48269f26670bec928ab0c13f756f206cf2008064cae",
+    "packages/node/src/__tests__/fixtures/dec026-configured-admission.ts": "db68362c92f8e1a42a089cc0c9d5fe99f6c9c894a73928e9fbea8d2620a1b2b5"
+  },
+  "evidence_sha256": {
+    "README.md": "0ecd049d87cd680b0928bf7868d12a36be8232d58a216b992d53ed61e394d6b1",
+    "audit-result.json": "99bf9c032b36d16a320f2542a8f1c0da7c62e07cd5835bfa5617ebebf97fb749",
+    "audit.py": "27772fb9313c97b85d92127de986044e755b5255a6395d79eea31dd85193a010",
+    "baseline.json": "163b7d4f70427eaa486956996fbbe078bf238af6affe5436f32ad1043754ba2e",
+    "failure-history.json": "46ac704647f208c49fe8abc1ca0bb80c5d07916501e73590e73bee9072bec679",
+    "variants-additional.json": "0db8f881c1a57d95ec0030caaae4c7935969a0452d9be21c4ff3ece69970130e",
+    "variants-initial.json": "770354a5a28213968ad6184fd52022a1e858e4d74a9ebc181dcaf74648bad5de"
+  }
+}
