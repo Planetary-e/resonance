@@ -1,0 +1,16 @@
+{
+  "positiveNativeReplay": true,
+  "strictAndNativeOriginalProjectionEqual": true,
+  "unknownPrivateFieldsDroppedAcrossAllInputs": true,
+  "oneRecordNeverBecomesSix": true,
+  "tamperedPublicProductRejected": true,
+  "retainedPhysicalFailurePreserved": true,
+  "freshIncompleteUnitTestsPassed": 3,
+  "priorSixNativeDirections": 3642,
+  "priorSixMappedWorkloadIpBytes": 18602990,
+  "sourceSha256": {
+    "scripts/dec026-public-physical-receipt.py": "3febb6352cd93572964c1308c3a19161a7c0a6f45e44410ff8309c707b07eca8",
+    "scripts/test_dec026_public_physical_receipt.py": "57bfda27bb80d76a03e88ac94907c4298c9d9d2fbd003fdb4cec3de6675ea1b9",
+    "scripts/dec026-physical-projection.py": "da7a0283eebc9bc65eb22493e458cfa814b775c278fab87065fd33661550a104"
+  }
+}
