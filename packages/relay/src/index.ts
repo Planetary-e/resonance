@@ -16,6 +16,7 @@ export { RateLimiter, type RateLimiterConfig } from './rate-limiter.js';
 export {
   createRelayServer,
   type RelayConfig,
+  type PrivateForwardDiagnosticEvent,
   type RelayDiscoveryConfig,
   type RelayDiscoveryIngestResult,
   type RelayServer,

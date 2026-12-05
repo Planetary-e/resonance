@@ -291,6 +291,14 @@ export interface RelayDiscoveryConfig {
   descriptorLifetimeMs?: number;
 }
 
+/** Opt-in local failure evidence. Peer close markers are observations, not authenticated causes. */
+export interface PrivateForwardDiagnosticEvent {
+  cause: 'timeout' | 'cancelled' | 'accounting' | 'send' | 'invalid-reply' | 'transport' | 'downstream-closed';
+  stage: 'connect' | 'request';
+  elapsedMs: number;
+  peerClose?: 'forward-refused' | 'invalid-destination' | 'other';
+}
+
 export interface RelayConfig {
   port: number;
   host: string;
@@ -363,6 +371,8 @@ export interface RelayConfig {
   diagnosticObserver?: ClientHeldDiagnosticObserver;
   /** Records observer-only failures without changing protocol control flow. */
   diagnosticObserverError?: (error: unknown) => void;
+  /** Opt-in fixed-category local evidence; never receives identifiers or arbitrary peer data. */
+  privateForwardDiagnostic?: (event: PrivateForwardDiagnosticEvent) => void;
   /** Local aggregate history state; exposed only through authenticated operational stats. */
   historyHealth?: () => RelayHistoryHealth;
 }
@@ -3480,8 +3490,13 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         true,
         cfg.diagnosticObserverError,
       );
+      const started = cfg.privateForwardDiagnostic ? performance.now() : 0;
+      let opened = false;
       let done = false;
-      const finish = (reply?: string): void => {
+      const finish = (
+        reply?: string, failure: PrivateForwardDiagnosticEvent['cause'] = 'downstream-closed',
+        peerClose?: PrivateForwardDiagnosticEvent['peerClose'],
+      ): void => {
         if (done) return;
         done = true;
         clearTimeout(timer);
@@ -3493,10 +3508,22 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           downstream.terminate();
         }
         if (!reply && client.readyState === WebSocket.OPEN) client.close(1011, 'private_forward_failed');
+        if (!reply && cfg.privateForwardDiagnostic) {
+          // Keep peer-controlled identifiers, close codes/reasons and exception
+          // messages outside the observer. A marker is not a verified cause.
+          try {
+            cfg.privateForwardDiagnostic({
+              cause: failure,
+              stage: opened ? 'request' : 'connect',
+              elapsedMs: Math.round(performance.now() - started),
+              ...(peerClose === undefined ? {} : { peerClose }),
+            });
+          } catch { /* Disposable diagnostics must not prevent forward cleanup. */ }
+        }
       };
-      const timer = setTimeout(() => finish(), timeoutMs);
+      const timer = setTimeout(() => finish(undefined, 'timeout'), timeoutMs);
       const abort = (): void => {
-        finish();
+        finish(undefined, 'cancelled');
         if (downstream.readyState !== WebSocket.CLOSED) downstream.terminate();
         if (stopping) client.terminate();
       };
@@ -3504,29 +3531,32 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       downstream.on('upgrade', response => {
         if (done) return;
         try { trafficMeter.observe(response.socket); }
-        catch { finish(); }
+        catch { finish(undefined, 'accounting'); }
       });
       downstream.on('open', () => {
+        opened = true;
         if (done || signal.aborted || stopping) return;
         try {
           downstream.send(serializeRelayPrivateForwardV1(request), error => {
-            if (error) finish();
+            if (error) finish(undefined, 'send');
           });
-        } catch { finish(); }
+        } catch { finish(undefined, 'send'); }
       });
       downstream.on('message', (data, isBinary) => {
         if (done || signal.aborted) return;
-        if (isBinary) { finish(); return; }
+        if (isBinary) { finish(undefined, 'invalid-reply'); return; }
         const raw = data.toString('utf8');
         try {
           const reply = parsePrivateResponseV1(raw);
           if (reply.destinationRelayId !== descriptor.relayId
             || reply.requestId !== destination.requestId) throw new Error('Invalid private reply');
           finish(raw);
-        } catch { finish(); }
+        } catch { finish(undefined, 'invalid-reply'); }
       });
-      downstream.on('error', () => finish());
-      downstream.on('close', () => finish());
+      downstream.on('error', () => finish(undefined, 'transport'));
+      downstream.on('close', (code, reason) => finish(undefined, 'downstream-closed',
+        code === 4008 && reason.toString() === 'private_forward_rejected' ? 'forward-refused'
+          : code === 4000 && reason.toString() === 'invalid_private_destination' ? 'invalid-destination' : 'other'));
     });
   }
 
