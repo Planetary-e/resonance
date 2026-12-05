@@ -1,0 +1,155 @@
+{
+  "kind": "offline-route-metadata-authority-falsification",
+  "productionChanges": 0,
+  "qualified": false,
+  "assertions": [
+    "full-capacity: old accepted before successor known",
+    "full-capacity: successor supersedes locally",
+    "full-capacity: known rollback rejected",
+    "full-capacity: isolated old signature/expiry still passes",
+    "role-withdrawn: old accepted before successor known",
+    "role-withdrawn: successor supersedes locally",
+    "role-withdrawn: known rollback rejected",
+    "role-withdrawn: isolated old signature/expiry still passes",
+    "endpoint-removed: old accepted before successor known",
+    "endpoint-removed: successor supersedes locally",
+    "endpoint-removed: known rollback rejected",
+    "endpoint-removed: isolated old signature/expiry still passes",
+    "rotation creates another public key identity",
+    "old signed transport key remains time-active after rotation",
+    "restart/current key set need not possess still-active old private key",
+    "descriptor exact expiry fails",
+    "transport key exact expiry fails",
+    "same trusted leaf/SPKI can front two different relay signing identities",
+    "finite already-authorized publication set can share public metadata in model",
+    "newly drawn entry never redirected to warm pair",
+    "failed contacts cannot seed model",
+    "capacity overflow fails closed",
+    "exact configured destination mismatch fails",
+    "permission restored every model operation",
+    "failed destination contacts removed",
+    "maximum age exact boundary expires",
+    "rebind cancels original owner epoch",
+    "lock/cancellation denies access",
+    "reproduces frozen nominal C3 total discovery allowance",
+    "reproduces measured six discovery DATA payloads across three sockets"
+  ],
+  "changes": [
+    {
+      "name": "full-capacity",
+      "oldStillCryptographicallyActive": true,
+      "oldRejectedOnlyAfterNewerObservation": true,
+      "unobservedSuccessorDetectableFromOldMetadata": false
+    },
+    {
+      "name": "role-withdrawn",
+      "oldStillCryptographicallyActive": true,
+      "oldRejectedOnlyAfterNewerObservation": true,
+      "unobservedSuccessorDetectableFromOldMetadata": false
+    },
+    {
+      "name": "endpoint-removed",
+      "oldStillCryptographicallyActive": true,
+      "oldRejectedOnlyAfterNewerObservation": true,
+      "unobservedSuccessorDetectableFromOldMetadata": false
+    }
+  ],
+  "cacheAuthorityConclusion": "NO-GO for unobserved-current-state/revocation parity; age/IP/TLS/SPKI do not repair missing current relay proof",
+  "boundedScopeContractOnly": true,
+  "currentWideScopeImplemented": false,
+  "budget": {
+    "privateRPCs": 16244,
+    "baseDataBytes": 704734572,
+    "privateTwoWssSpliceBytes": 166565976,
+    "otherReserveBytes": 104857600,
+    "availableForDiscoveryOrProof": 69272124,
+    "originalPublicationOnlyColdBundles": 12464,
+    "originalColdSpliceBytes": 273559872,
+    "maxColdBundles": 3156,
+    "scopes": [
+      {
+        "owners": 16,
+        "maximumColdPairsWith5Destinations3Entries": 240,
+        "coldStreamSpliceBytes": 5267520,
+        "marginBytes": 64004604,
+        "condition": "Each is a fresh owner/age epoch; five stable destinations and three stable uniformly selected entries; no failed discovery, rotation, reconnect refresh or additional scopes."
+      },
+      {
+        "owners": 44,
+        "maximumColdPairsWith5Destinations3Entries": 660,
+        "coldStreamSpliceBytes": 14485680,
+        "marginBytes": 54786444,
+        "condition": "Each is a fresh owner/age epoch; five stable destinations and three stable uniformly selected entries; no failed discovery, rotation, reconnect refresh or additional scopes."
+      },
+      {
+        "owners": 100,
+        "maximumColdPairsWith5Destinations3Entries": 1500,
+        "coldStreamSpliceBytes": 32922000,
+        "marginBytes": 36350124,
+        "condition": "Each is a fresh owner/age epoch; five stable destinations and three stable uniformly selected entries; no failed discovery, rotation, reconnect refresh or additional scopes."
+      },
+      {
+        "owners": 200,
+        "maximumColdPairsWith5Destinations3Entries": 3000,
+        "coldStreamSpliceBytes": 65844000,
+        "marginBytes": 3428124,
+        "condition": "Each is a fresh owner/age epoch; five stable destinations and three stable uniformly selected entries; no failed discovery, rotation, reconnect refresh or additional scopes."
+      },
+      {
+        "owners": 211,
+        "maximumColdPairsWith5Destinations3Entries": 3165,
+        "coldStreamSpliceBytes": 69465420,
+        "marginBytes": -193296,
+        "condition": "Each is a fresh owner/age epoch; five stable destinations and three stable uniformly selected entries; no failed discovery, rotation, reconnect refresh or additional scopes."
+      }
+    ]
+  },
+  "sameTransientConnectionAlternate": {
+    "implemented": false,
+    "freshnessOrRevocationParityProven": false,
+    "selectedSerialLogicalProofRoundsBeforeApplication": 2,
+    "proofFramesAcrossBothHopsPerOperation": 6,
+    "proofFramesNominal": 97464,
+    "removedExtraDiscoveryTCPConnectionsVersusColdRPC": 3,
+    "retainedApplicationTCPConnectionsPerOperation": 2,
+    "currentEquivalentDiscoveryChargesIfUnchangedGateSemantics": {
+      "entry": 32488,
+      "destination": 16244
+    },
+    "oldMeasuredDiscoveryDataBytesPerOperation": 6788,
+    "maximumTotalProofBytesPerOperationWithZeroProofTransportOverhead": 4264.474513666584,
+    "proofSensitivity": [
+      {
+        "hypotheticalProofDataBytesPerOperationBothHops": 1024,
+        "extraDataBytes": 16633856,
+        "marginBeforeProofTLSFramingAndNewContext": 52638268
+      },
+      {
+        "hypotheticalProofDataBytesPerOperationBothHops": 2048,
+        "extraDataBytes": 33267712,
+        "marginBeforeProofTLSFramingAndNewContext": 36004412
+      },
+      {
+        "hypotheticalProofDataBytesPerOperationBothHops": 4096,
+        "extraDataBytes": 66535424,
+        "marginBeforeProofTLSFramingAndNewContext": 2736700
+      },
+      {
+        "hypotheticalProofDataBytesPerOperationBothHops": 6788,
+        "extraDataBytes": 110264272,
+        "marginBeforeProofTLSFramingAndNewContext": -40992148
+      }
+    ],
+    "condition": "Sensitivity only. Entry and destination each challenge-bind actual transient connection, identities/current keys/descriptor digest, audience, fresh nonce, expiry and roster; deny/update before application DATA. All policy/admission/permission/deadline/frame gates remain. No wire messages, TLS transcript binding or handler implemented."
+  },
+  "hashes": {
+    "docs/handover/2026-12-05/dec026-offline-hint-checkpoint/result.json": "5376befc45461e470ce39e456302761e7aa83a0bc8ed22710048cef93611269a",
+    "docs/evals/dec026-wss-setup-control-2026-12-05.json": "f023fd8bc8af21d160bcddfc9e6ffd430e0fcb7390f588cc835d5cee438230d2",
+    "packages/node/src/private-relay-client.ts": "ad1a16807c05a1ec9d42b067e511a23fdfce602fff5d874a3455bbf2ed91eb30",
+    "packages/core/src/relay-discovery.ts": "8d9e558e63e0c33721f7fd3bdb4733e9e57c944582a66aa6f23f2dc90b732b34",
+    "packages/core/src/private-envelope.ts": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78",
+    "packages/relay/src/server.ts": "162d019df9b6ebb59fa9926f8bac644367e062f69dff31efeecafa2606107a73",
+    "packages/relay/src/relay-directory.ts": "5d2ea06a831ad588bb5828ecd74bd9fac6f9702986e97853f241ce5bade2d1e1",
+    "scripts/dec026-route-metadata-control.ts": "3266b4e40de1a0aaffbba44b0d86ba22af6d4324eb7c0700defc7c7e2c87931d"
+  }
+}
