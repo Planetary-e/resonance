@@ -34,6 +34,15 @@ export class IntegratedDiscoveryScheduler {
     return this.scheduler.schedule(this.buckets(), weight);
   }
 
+  // A fresh desktop probes every configured destination during unlock. Each probe may
+  // select the same entry and pay for both entry contact and indirect discovery there.
+  // This fixture installs a policy without observers. A first publication can require
+  // lookup, submission and readback, each costing up to three entry discovery units.
+  scheduleStartup(kind: 'unlock' | 'first-publication', replicas: number) {
+    const units = replicas * (kind === 'unlock' ? 2 : 9);
+    return this.scheduler.schedule(this.buckets(), units);
+  }
+
   snapshot(): FixedWindowAttempt[] {
     return this.scheduler.snapshot();
   }
@@ -46,5 +55,22 @@ export class IntegratedDiscoveryScheduler {
 
   private buckets(): string[] {
     return Array.from({ length: this.relays }, (_, index) => `integrated-relay-${index}`);
+  }
+}
+
+
+// Acquire in the same order for setup and load. A failed discovery admission must
+// release the first reservation, including when another worker cancelled the run.
+export async function scheduleIntegratedOffer(
+  action: FixedWindowOfferScheduler, buckets: readonly string[],
+  discovery: () => ReturnType<IntegratedDiscoveryScheduler['schedule']>,
+) {
+  const operation = await action.schedule(buckets);
+  try {
+    const route = await discovery();
+    return { complete() { route.complete(); operation.complete(); } };
+  } catch (error) {
+    operation.complete();
+    throw error;
   }
 }

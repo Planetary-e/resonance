@@ -46,7 +46,7 @@ import {
 } from './client-held-retry-capacity.js';
 import { IntegratedInterruptionEvidence, installInterruptionCheckpoint } from './client-held-interruption-evidence.js';
 import { IntegratedEvidenceAttributionError, IntegratedEvidenceJournal, EVIDENCE_CLOCK, evidenceMicros, integratedSearchScope, publicationEvidence, searchEvidence, exactSearchRequestId, mailboxEvidence, type IntegratedEvidenceWindow } from './client-held-integrated-evidence.js';
-import { IntegratedDiscoveryScheduler } from './client-held-integrated-scheduler.js';
+import { IntegratedDiscoveryScheduler, scheduleIntegratedOffer } from './client-held-integrated-scheduler.js';
 import { IntegratedEdgeProxy, measureIntegratedFrontendDemand, reconcileIntegratedSemanticLedger, summarizeIntegratedNetwork } from './client-held-integrated-network.js';
 import { RuntimeTelemetry, memorySample } from './client-held-runtime-telemetry.js';
 import {
@@ -601,10 +601,11 @@ class DesktopProcess extends ForkedProcess {
     return { status: response.status, body: parsed, evidenceTiming: { clock: EVIDENCE_CLOCK, startedMicros, respondedMicros, completedMicros } };
   }
 
-  async initialize(issuer: Issuer, tokenCount: number): Promise<void> {
+  async initialize(issuer: Issuer, tokenCount: number, discovery?: IntegratedDiscoveryScheduler): Promise<void> {
     const initialized = await this.api('/api/init', { password: PASSWORD });
     if (initialized.status !== 200) throw new Error(`Desktop init failed: ${JSON.stringify(initialized)}`);
-    const unlocked = await this.api('/api/unlock', { password: PASSWORD }, false);
+    const permit = await discovery?.scheduleStartup('unlock', INTEGRATED_REPLICAS);
+    const unlocked = await this.api('/api/unlock', { password: PASSWORD }, false).finally(() => permit?.complete());
     if (unlocked.status !== 200) {
       throw new Error(`Desktop unlock failed: ${JSON.stringify({ unlocked, stderr: this.stderr })}`);
     }
@@ -755,7 +756,37 @@ interface ActiveMeasurement {
   profile: string;
 }
 
-async function createPair(measurement: ActiveMeasurement, runtime: RuntimeContext, worker: number): Promise<DesktopPair> {
+interface StartupAdmission {
+  discovery: IntegratedDiscoveryScheduler;
+  publish: FixedWindowOfferScheduler;
+}
+
+const publicationBuckets = Array.from({ length: INTEGRATED_REPLICAS }, (_, i) => `${SOURCE_BUCKET}:relay-${i}`);
+
+async function warmupPublication(
+  desktop: DesktopProcess, type: 'need' | 'offer', text: string, runtime: RuntimeContext, admission: StartupAdmission,
+) {
+  const permit = await scheduleIntegratedOffer(admission.publish, publicationBuckets,
+    () => admission.discovery.scheduleStartup('first-publication', INTEGRATED_REPLICAS));
+  try {
+    const window = runtime.evidence.begin('publish', `warmup:${type}:${desktop.child.pid}`);
+    const response = await desktop.api('/api/items', { text, type, privacy: 'medium', delivery: 'send' });
+    const timing = response.evidenceTiming;
+    runtime.evidence.close(window, timing.respondedMicros, timing.startedMicros);
+    const id = response.body?.id;
+    const state = typeof id === 'string' ? await desktop.request('publication', { publicationId: id }) : null;
+    await collectEvidence(runtime);
+    const evidence = publicationEvidence(runtime.evidence, window, id);
+    const exact = exactPublicationRelays(state?.index, evidence);
+    const elapsedMs = (timing.completedMicros - timing.startedMicros) / 1000;
+    const ready = response.status === 200 && response.body?.status === 'published'
+      && state?.publication?.state === 'ready' && state.publication.selectedRelays?.length === INTEGRATED_REPLICAS
+      && exact.size === INTEGRATED_REPLICAS && elapsedMs <= INTEGRATED_TARGETS.privateOperationMs;
+    return { response, state, elapsedMs, committedRelays: [...exact], ready };
+  } finally { permit.complete(); }
+}
+
+async function createPair(measurement: ActiveMeasurement, runtime: RuntimeContext, worker: number, admission: StartupAdmission): Promise<DesktopPair> {
   const index = measurement.nextPair++;
   const directory = join(measurement.runRoot, `pair-${index}`);
   const operations = Math.min(measurement.pairLimit, Math.max(1, Math.ceil(operationCount / (measurement.profile === 'burst8' ? 8 : 2))));
@@ -774,24 +805,18 @@ async function createPair(measurement: ActiveMeasurement, runtime: RuntimeContex
   const owner = ownerStart.value;
   try {
     await Promise.all([
-      requester.initialize(runtime.issuer, expectedPairTokenCount(operations)),
-      owner.initialize(runtime.issuer, 64),
+      requester.initialize(runtime.issuer, expectedPairTokenCount(operations), admission.discovery),
+      owner.initialize(runtime.issuer, 64, admission.discovery),
     ]);
     const text = `DEC-025 live ${measurement.profile} run ${runNumber} pair ${index}`;
-    const [source, target] = await Promise.all([
-      requester.api('/api/items', { text, type: 'need', privacy: 'medium', delivery: 'send' }),
-      owner.api('/api/items', { text, type: 'offer', privacy: 'medium', delivery: 'send' }),
+    const [sourceWarmup, targetWarmup] = await Promise.all([
+      warmupPublication(requester, 'need', text, runtime, admission),
+      warmupPublication(owner, 'offer', text, runtime, admission),
     ]);
-    const [sourceState, targetState] = await Promise.all([
-      requester.request('publication', { publicationId: source.body.id }),
-      owner.request('publication', { publicationId: target.body.id }),
-    ]);
-    if (source.status !== 200 || source.body.status !== 'published'
-      || target.status !== 200 || target.body.status !== 'published') {
-      throw new Error(`Desktop pair warm-up failed: ${JSON.stringify({
-        source, target, sourceState, targetState,
-        requesterStderr: requester.stderr, ownerStderr: owner.stderr,
-      })}`);
+    const { response: source, state: sourceState } = sourceWarmup;
+    const { response: target, state: targetState } = targetWarmup;
+    if (!sourceWarmup.ready || !targetWarmup.ready) {
+      throw new Error(`Desktop pair warm-up failed: ${JSON.stringify({ sourceWarmup, targetWarmup })}`);
     }
     if (!sourceState.index || !targetState.index) throw new Error('Desktop pair warm-up index unavailable');
     measurement.canonical.set(createLeasedIndexGenerationIdV1(sourceState.index), sourceState.index);
@@ -814,14 +839,14 @@ async function createPair(measurement: ActiveMeasurement, runtime: RuntimeContex
   }
 }
 
-async function pairFor(measurement: ActiveMeasurement, runtime: RuntimeContext, worker: number): Promise<DesktopPair> {
+async function pairFor(measurement: ActiveMeasurement, runtime: RuntimeContext, worker: number, admission: StartupAdmission): Promise<DesktopPair> {
   let pair = measurement.pairs[worker];
   if (pair && pair.used < measurement.pairLimit) return pair;
   if (pair) {
     await stopPair(pair);
     measurement.stoppedPairs.push(pair);
   }
-  pair = await createPair(measurement, runtime, worker);
+  pair = await createPair(measurement, runtime, worker, admission);
   measurement.pairs[worker] = pair;
   return pair;
 }
@@ -858,6 +883,13 @@ async function knownRelayAttempts(
   )));
 }
 
+function exactPublicationRelays(index: LeasedIndexV1 | null, evidence: any[]): Set<number> {
+  if (!index) return new Set();
+  const sha256 = createHash('sha256').update(JSON.stringify(index)).digest('hex');
+  return new Set(evidence.filter(value => value.kind === 'publication' && value.publicationId === index.publicationId
+    && ['accepted', 'duplicate'].includes(value.status) && value.operationSha256 === sha256).map(value => value.relayIndex));
+}
+
 function publishOutcome(record: IntegratedOperationRecord, response: any, state: any, evidence: any[]): void {
   const publicationId = response?.body?.id;
   if (typeof publicationId !== 'string') throw new Error(`Desktop publish returned no publication ID: ${JSON.stringify(response)}`);
@@ -865,9 +897,7 @@ function publishOutcome(record: IntegratedOperationRecord, response: any, state:
   const index = state?.index as LeasedIndexV1 | null;
   const operationBytes = index ? JSON.stringify(index) : '';
   const operationSha256 = operationBytes ? createHash('sha256').update(operationBytes).digest('hex') : '';
-  const commits = evidence.filter(value => value.kind === 'publication' && value.publicationId === publicationId);
-  const exact = commits.filter(value => ['accepted', 'duplicate'].includes(value.status) && value.operationSha256 === operationSha256);
-  const committedRelays = new Set(exact.map(value => value.relayIndex));
+  const committedRelays = exactPublicationRelays(index, evidence);
   const errors = state?.publication?.errors ?? [];
   const complete = response.status === 200 && response.body.status === 'published'
     && state?.publication?.state === 'ready' && committedRelays.size === INTEGRATED_REPLICAS;
@@ -1054,15 +1084,13 @@ async function executeOperation(
   discoveryScheduler: IntegratedDiscoveryScheduler,
   progress?: (substage: string) => void,
 ): Promise<IntegratedOperationRecord> {
-  const pair = await pairFor(measurement, runtime, worker);
+  const pacingStarted = performance.now();
+  const pair = await pairFor(measurement, runtime, worker, { publish: publishScheduler, discovery: discoveryScheduler });
+  const pairReadinessWaitMs = performance.now() - pacingStarted;
   const kind = operationKind(sequence);
   progress?.('waiting-for-schedulers');
   const scheduler = kind === 'publish' ? publishScheduler : searchScheduler;
-  const pacingStarted = performance.now();
-  const [scheduled, discovery] = await Promise.all([
-    scheduler.schedule(Array.from({ length: INTEGRATED_REPLICAS }, (_, index) => `${SOURCE_BUCKET}:relay-${index}`)),
-    discoveryScheduler.schedule(kind),
-  ]);
+  const scheduled = await scheduleIntegratedOffer(scheduler, publicationBuckets, () => discoveryScheduler.schedule(kind));
   progress?.('executing-operation');
   const record: IntegratedOperationRecord = {
     sequence,
@@ -1072,6 +1100,7 @@ async function executeOperation(
     outcome: 'refused',
     latencyMs: 0,
     offeredWaitMs: performance.now() - pacingStarted,
+    pairReadinessWaitMs,
   };
   const started = performance.now();
   const deadline = Date.now() + INTEGRATED_TARGETS.privateOperationMs;
@@ -1140,7 +1169,6 @@ async function executeOperation(
       }
     } catch (evidenceError) { record.validationFailures = [{ evidence: errorClass(evidenceError) }]; }
   } finally {
-    discovery.complete();
     scheduled.complete();
     pair.used++;
     if (record.latencyMs <= 0) record.latencyMs = performance.now() - started;

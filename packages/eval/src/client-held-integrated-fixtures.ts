@@ -118,6 +118,7 @@ export interface IntegratedOperationRecord {
   outcome: IntegratedOutcome;
   latencyMs: number;
   offeredWaitMs: number;
+  pairReadinessWaitMs?: number;
   errorClass?: string;
   publicationId?: string;
   expectedPublicationId?: string;
