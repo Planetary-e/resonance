@@ -35,3 +35,22 @@ The same control on Node 24.19.0 gave the following peak RSS increases in MiB wi
 | 64 | 64 | 288.0 | 319.6 |
 
 The single trusted WSS search measured 14,774 B of setup across three entry connections and 9,842 B across two destination connections. These endpoint observations do not measure transport retransmission or desktop traffic. [Linux RSS](linux-ws-8.23.1.json) · [Darwin RSS](darwin-ws-8.23.1.json) · [WSS setup](setup-ws-8.23.1.json)
+
+## Matched distributed WSS control
+
+Twelve independent Node processes represented four desktops, three entries and five destinations. Both arms authenticated the same loopback TLS endpoints, used the same routes and first warmed every pair with an 8 KiB transient echo. Each measured arm echoed 8 KiB, 512 KiB and 512 KiB per pair with at most two exchanges outstanding. The transient arm opened and closed WSS per exchange. The retained arm kept its sockets open across the three waves. Received bytes and byte-exact echoes were verified. Each arm ran twice in fresh processes on Linux, Node 24.19.0 and ws 8.23.1. [Measurements and source hash](distributed-ws-8.23.1.json)
+
+| Simultaneously eligible routes | Transient peak increase above warm baseline | Retained peak increase | Difference across observed arms |
+| --- | ---: | ---: | ---: |
+| 8 frontend and 6 backend | 83.83–89.92 MiB | 97.86–97.88 MiB | 7.94–14.04 MiB |
+| 12 frontend and 9 backend | 122.84–124.66 MiB | 140.99–160.08 MiB | 16.32–37.24 MiB |
+
+The comparison charges buffer allocation and TLS work to both arms. It indicates that adding the whole single-process retained-socket increment to an application already serving equivalent transient traffic can overstate the difference. Measurements cover simultaneous endpoint RSS sampled every 10 ms plus wave boundaries. Each arm recorded 9–16 samples. Per-process lifetime high-water sums are retained separately. The experiment has ordinary WSS echo traffic, two active exchanges, no private-session state, and no application memory pressure or backpressure workload. These observed differences cannot bound other schedules, socket sharing, platforms or future authentication state. The earlier single-process stress results remain separately applicable to their own controls.
+
+The integrated resource evaluator at 73f433a registers each new desktop pair only after both desktops initialize, publish, and wait a full minute. The aggregate IPC monitor starts after relay startup and stops before the quiet window, replay and content stages. It does sample again immediately before shutdown. Its reported startup maximum is updated from the same samples as its aggregate maximum. The frozen 65.84 MiB is the margin below the limit for those samples. Actual headroom throughout the run is unknown.
+
+A prospective independent Linux sampler reads the dedicated evaluator process group plus observed descendants from procfs, from launch through evaluator exit. It includes processes before application readiness, distinguishes PID reuse for descendants and does not request telemetry over application sockets. It records sample count, measured maximum gap, scan duration, observed peak and errors. It excludes the external supervisor and capture process. Sequential procfs scans and periodic samples can miss brief peaks, exited processes and previously unseen detached orphans. No historical RSS values have been changed. The Linux control observes two real unready processes with at least 64 MiB resident between them. The membership control excludes unrelated siblings and reused identifiers.
+
+The six-operation capture used four desktops. Their last individual samples ranged from 165,634,048 to 189,374,464 B. The combined relay-ready sample, including the evaluator parent, was 1,446,617,088 B before any desktop pair became ready. The burst evaluator can open sixteen desktops. Multiplying the smallest of four final desktop readings by sixteen already gives 2,650,144,768 B. This is a scale warning, not a simultaneous observation or lower bound for sixteen processes.
+
+The distributed control runs with `node scripts/dec026-distributed-wss-memory.mjs` on Linux using the repository dependencies and fixture certificates. The procfs controls run with `python3 -m unittest discover -s packages/eval/scripts -p 'test_native_tree_memory.py'`.

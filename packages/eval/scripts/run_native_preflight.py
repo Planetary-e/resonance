@@ -2,6 +2,7 @@
 import argparse,hashlib,ipaddress,json,os,platform,shutil,signal,subprocess,sys,time
 from pathlib import Path
 from native_edge_capture import TcpdumpCapture,read_tcp_capture,require_isolated_loopback,packet_metadata,read_packet_metadata,endpoints
+from native_tree_memory import TreeMemory
 from native_edge_reconciliation import reconcile_connection,late_closed_read
 from native_edge_repaired_audit import NativeBracketLifetimes,late_closed_read as native_shutdown_proof
 
@@ -30,6 +31,8 @@ def reconcile_export(export,path,capture_stats,expected_edges=None,*,native_brac
     assert export.get('schemaVersion')==1 and len(export['edges'])>0
     if expected_edges is not None:assert len(export['edges'])==expected_edges
     assert any(export['edges']),'Missing native proxy exports'
+    if native_brackets and not isinstance(path,dict):
+        raise ValueError('Native proof requires header-only packet metadata')
     if isinstance(path,dict):count,packets,tracker=read_packet_metadata(path)
     else:
         with open(path,'rb') as file: count,packets,tracker=read_tcp_capture(file)
@@ -145,13 +148,18 @@ def main():
             process=subprocess.Popen(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,start_new_session=True,
                 env={**os.environ,'NODE_EXTRA_CA_CERTS':str(ROOT/'packages/relay/src/__tests__/fixtures/tls/test-ca.crt'),
                      'RESONANCE_EVAL_NATIVE_SOCKET_OBSERVER':str(module),'RESONANCE_EVAL_NATIVE_EDGE_EXPORT':str(export)})
-            result=wait_for_evaluator(process)
+            memory = TreeMemory(process)
+            memory.start()
+            try:
+                result = wait_for_evaluator(process)
+            finally:
+                process_memory = memory.finish()
         time.sleep(.25)
     finally:stats=capture.finish()
     metadata=packet_metadata(pcap)
     (output/'packet-metadata.json').write_text(json.dumps(metadata))
     pcap.unlink()
-    report={'prerequisites':proof,'command':command,'evaluatorExit':result,'capture':stats,'nativeReconciled':False,'scope':'physical-input-diagnostic-only','qualification':'NO-GO until every independent gate and forecast review passes'}
+    report={'prerequisites':proof,'command':command,'evaluatorExit':result,'processTreeMemory':process_memory,'capture':stats,'nativeReconciled':False,'scope':'physical-input-diagnostic-only','qualification':'NO-GO until every independent gate and forecast review passes'}
     try:report.update(reconcile_capture(json.loads(export.read_text()),metadata,stats,expected_edges=8))
     except (OSError,ValueError,KeyError,AssertionError) as error:report['reconciliationFailure']=type(error).__name__+': '+str(error)
     (output/'result.json').write_text(json.dumps(report,indent=2)+'\n')
