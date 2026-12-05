@@ -691,3 +691,42 @@ The test establishes removal of an unrelated wait from status reads.
 Cause and rate of the previous aggregate content failures, end-to-end
 latency, and full packet/semantic reconciliation remain unresolved.
 No desktop rerun or forecast was performed. DEC-026 remains NO-GO.
+
+### Desktop coverage diagnostic after mailbox and content changes — NO-GO
+
+Independent review accepted one same-fixture diagnostic on `a8a8180` with
+the mailbox and content-read changes. The first review required sanitizing
+error output. The accepted runner exports allowlisted error categories
+and omits the raw log. The build, contract, runner hashes, and sanitized
+result are in [the coverage receipt](../handover/2026-12-04/dec026-desktop-coverage/).
+Eight TCP lifetime tests passed. A mapper control distinguished an absent
+tuple from a late observation without emitting socket endpoints.
+
+The first container invocation stopped before the evaluator started because
+tcpdump could not set its UID and GID. The successful launch added those
+two capabilities to the isolated container. Exactly one workload ran. Its
+600-second observation limit fired during the content stage. The
+interruption checkpoint recorded six completed operations, one good
+operation, and no open proxy connections. The evaluator exited with code
+124. It did not retain the per-operation outcomes, content setup and
+phase evidence, or finalized semantic ledger needed to establish the
+cause of the regression.
+
+The capture recorded 93,878 packets and zero kernel drops. The mapping
+pass associated 6,540 of 6,612 captured directions. Of 36 failed socket
+legs, 35 had exactly one closed TCP lifetime for the tuple. The userspace
+timestamp was after the final packet for 31 of those legs and before the
+SYN for four. The remaining leg had two closed lifetimes for a reused
+tuple. The timestamp was outside both captured intervals. Separately,
+strict reconciliation stopped at a relay front-read versus backend-write
+byte-counter check. The failing row was not retained. These findings
+establish two measurement failures. They do not establish an accepted
+packet total or explain the missing semantic events from the previous run.
+
+The next distinguishing controls are a scoped reproduction of the content
+stage with progress through channel setup, scheduling and content phases,
+and a short-lived close/reuse control that establishes socket identity
+independently of a userspace timestamp falling inside the packet lifetime.
+A reconciliation control must retain both proxy counters and independently
+captured ranges when bytes read on one side differ from bytes written on
+the other. No forecast or session prototype follows from this workload.
