@@ -9,7 +9,7 @@ bundled_native=0
 for flag in "$@"; do
   case "$flag" in
     --bundled-native) bundled_native=1; design_flags+=("$flag");;
-    --publication-contacts|--content-handoff|--pair-startup-only) design_flags+=("$flag");;
+    --publication-contacts|--content-handoff|--scoped-content-status|--pair-startup-only) design_flags+=("$flag");;
     *) echo "Unsupported native preflight flag: $flag" >&2; exit 2;;
   esac
 done

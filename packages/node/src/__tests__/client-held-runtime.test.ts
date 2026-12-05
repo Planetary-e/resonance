@@ -1307,6 +1307,33 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     await Promise.all(reads.flatMap(read => [read.contentPolled, read.completion]));
   });
 
+  it.each([false, true])('preserves due and explicit mailbox reads under scoped content status %s', async scoped => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-scoped-content-status'), () => now, 5);
+    let fetches = 0;
+    const runtime = await start(directory('scoped-content-status'), generateIdentity(), network, {
+      experimentalScopedContentStatus: scoped,
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async fetchOfflineDiscovery(request) {
+          fetches++;
+          return client.fetchOfflineDiscovery(request);
+        } };
+      },
+    });
+    await runtime.publish(publicationInput(network));
+    await runtime.refreshMailboxes();
+    expect(fetches).toBe(5);
+    now += 5_001;
+    await runtime.runThroughContentPolls().completion;
+    expect(fetches).toBe(scoped ? 5 : 10);
+    await runtime.refreshMailboxes();
+    expect(fetches).toBe(scoped ? 10 : 15);
+    now += 60_001;
+    await runtime.runThroughContentPolls().completion;
+    expect(fetches).toBe(scoped ? 15 : 20);
+  });
+
   it('refreshes mailbox status while a content poll is outstanding and shares one fresh inbox read', async () => {
     const network = new MemoryClientHeldNetwork(directory('network-mailbox-read'), () => NOW, 1);
     const pollStarted = testGate<void>(), releasePoll = testGate<void>();

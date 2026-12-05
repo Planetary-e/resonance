@@ -220,6 +220,8 @@ export interface ClientHeldRuntimeOptions {
   contentPollMs?: number;
   contentPollIntervalMs?: number;
   contentPollLimit?: number;
+  /** A content status read still runs due mailbox maintenance; only mailbox reads expedite it. */
+  experimentalScopedContentStatus?: boolean;
   /** Opt-in one-shot ACK/successor-poll experiment; no persistent session. */
   experimentalContentHandoff?: boolean;
   scheduler?: ClientHeldScheduler;
@@ -344,7 +346,7 @@ export class ClientHeldRuntime {
 
   runThroughContentPolls(): { contentPolled: Promise<void>; completion: Promise<ClientHeldRunReport> } {
     const joined = this.runFlight;
-    const run = this.startRun(true, true);
+    const run = this.startRun(true, !this.options.experimentalScopedContentStatus);
     // A request may have become durable after the joined run scanned its outbox.
     const recovery = joined === run ? this.track(async epoch => {
       for (const operation of this.contentStore().listPendingOperations()) {

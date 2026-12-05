@@ -105,6 +105,7 @@ def restore_candidate_identity():
 def main():
     args=argparse.ArgumentParser();args.add_argument('--execute',action='store_true');args.add_argument('--output',default='/tmp/dec026-native-preflight')
     args.add_argument('--publication-contacts', action='store_true')
+    args.add_argument('--scoped-content-status', action='store_true')
     args.add_argument('--content-handoff', action='store_true')
     args.add_argument('--bundled-native', action='store_true')
     args.add_argument('--pair-startup-only', action='store_true')
@@ -178,6 +179,8 @@ def main():
         command.append('--bundled-native')
     if options.publication_contacts:
         command.append('--publication-contacts')
+    if options.scoped_content_status:
+        command.append('--scoped-content-status')
     if options.content_handoff:
         command.append('--content-handoff')
     if options.pair_startup_only:

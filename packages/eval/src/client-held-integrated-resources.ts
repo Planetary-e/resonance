@@ -107,6 +107,7 @@ const { values: args } = parseArgs({
     'publication-contacts': { type: 'boolean', default: false },
     'bundled-native': { type: 'boolean', default: false },
     'pair-startup-only': { type: 'boolean', default: false },
+    'scoped-content-status': { type: 'boolean', default: false },
     'content-handoff': { type: 'boolean', default: false },
     'idle-seconds': { type: 'string', default: String(INTEGRATED_IDLE_SECONDS) },
   },
@@ -121,9 +122,10 @@ const idleSeconds = Number(args['idle-seconds']);
 const sessionPreflight = args['session-preflight'] === true;
 const designControls = {
   publicationContacts: args['publication-contacts'] === true,
+  scopedContentStatus: args['scoped-content-status'] === true,
   contentHandoff: args['content-handoff'] === true,
 };
-if ((designControls.publicationContacts || designControls.contentHandoff) && (!sessionPreflight || mode !== 'smoke')) {
+if (Object.values(designControls).some(Boolean) && (!sessionPreflight || mode !== 'smoke')) {
   throw new Error('Experimental design controls require a DEC-026 development smoke');
 }
 const bundledNative = args['bundled-native'] === true;
@@ -601,6 +603,7 @@ class DesktopProcess extends ForkedProcess {
       RESONANCE_EXPERIMENTAL_PRIVATE_ENTRY_URLS: entryUrl,
       RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS: route.join(','),
       RESONANCE_INTEGRATED_SCOPE: JSON.stringify(scope),
+      RESONANCE_EXPERIMENTAL_SCOPED_CONTENT_STATUS: designControls.scopedContentStatus ? '1' : '0',
       RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF: designControls.contentHandoff ? '1' : '0',
       RESONANCE_EXPERIMENTAL_PUBLICATION_CONTACT_REUSE: designControls.publicationContacts ? '1' : '0',
       RESONANCE_CLIENT_HELD_DIAGNOSTICS: sessionPreflight ? '1' : undefined,

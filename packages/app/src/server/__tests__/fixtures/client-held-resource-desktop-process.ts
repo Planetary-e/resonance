@@ -411,7 +411,9 @@ async function handle(message: any): Promise<void> {
   } else if (message.command === 'replay') result = await replay(message.publicationId);
   else if (message.command === 'invalid-admission') result = await invalidAdmission();
   else if (message.command === 'content') {
+    const wallet = current?.admissionWallet.status();
     result = {
+      walletCounts: wallet ? { available: wallet.available, reserved: wallet.reserved, total: wallet.total } : null,
       requests: current?.clientHeldRuntime.listContentRequests() ?? [],
       grants: current?.clientHeldRuntime.listContentGrants() ?? [],
       pendingOperations: current?.clientHeldRuntime.listContentPendingOperations() ?? [],

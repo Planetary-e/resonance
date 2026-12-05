@@ -1236,6 +1236,7 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
         offlineReplayGuard: desktopReplyReplayGuard(clientHeldState),
         contentPollMs: 10_000,
         contentPollIntervalMs: 5_000,
+        experimentalScopedContentStatus: process.env.RESONANCE_EXPERIMENTAL_SCOPED_CONTENT_STATUS === '1',
         experimentalContentHandoff: process.env.RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF === '1',
       });
     } catch (error) {
