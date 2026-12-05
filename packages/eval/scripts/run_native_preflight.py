@@ -3,6 +3,8 @@ import argparse,hashlib,ipaddress,json,os,platform,shutil,signal,subprocess,sys,
 from pathlib import Path
 from native_edge_capture import TcpdumpCapture,read_tcp_capture,require_isolated_loopback,packet_metadata,read_packet_metadata,endpoints
 from native_tree_memory import TreeMemory
+from preupgrade_capture_bounds import CaptureOwnershipBounds
+from native_namespace_census import capture_namespace_census, closed_preflight_roots
 from native_edge_reconciliation import reconcile_connection,late_closed_read
 from native_edge_repaired_audit import NativeBracketLifetimes,late_closed_read as native_shutdown_proof
 
@@ -165,7 +167,9 @@ def main():
     assert (ROOT/'.git').exists(),'Candidate image must reconstruct Git identity at build time'
     export=output/'edges.json';pcap=Path('/tmp/dec026-native-preflight.pcap')
     assert not export.exists() and not pcap.exists(),'Refusing stale physical evidence' 
+    bounds = CaptureOwnershipBounds()
     capture=TcpdumpCapture(pcap)
+    bounds.mark('captureReady')
     command=[*runner,'--mode','smoke','--session-preflight',
              '--root','/tmp/dec026-native-smoke-workload','--output',str(output/'artifacts'),'--publications','12','--operations','6','--run','1']
     if options.bundled_native:
@@ -178,20 +182,46 @@ def main():
         command.append('--pair-startup-only')
     try:
         with (output/'evaluator.log').open('w') as log:
+            initial_census = capture_namespace_census(os.getpid(), capture.process.pid)
+            bounds.mark('ownedStartBefore')
             process=subprocess.Popen(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,start_new_session=True,
                 env={**os.environ,**backend_environment,'NODE_EXTRA_CA_CERTS':str(ROOT/'packages/relay/src/__tests__/fixtures/tls/test-ca.crt'),
                      'RESONANCE_EVAL_NATIVE_SOCKET_OBSERVER':str(module),'RESONANCE_EVAL_NATIVE_EDGE_EXPORT':str(export)})
+            bounds.mark('ownedStartAfter')
             memory = TreeMemory(process)
             memory.start()
             try:
                 result = wait_for_evaluator(process)
             finally:
                 process_memory = memory.finish()
+        final_census = capture_namespace_census(os.getpid(), capture.process.pid)
+        try:
+            exported = json.loads(export.read_bytes())
+            closed = closed_preflight_roots(exported, process.pid, os.getpid(), capture.process.pid)
+        except (OSError, ValueError, TypeError, KeyError):
+            closed = None
+        complete = (closed is not None and process.poll() is not None and initial_census['complete']
+                    and final_census['complete'] and process_memory['finalLiveMembers'] == 0
+                    and process_memory['samplingErrors'] == 0)
+        # When the child export is incomplete, only the supervisor-owned parent is authenticated.
+        bounds.closed(registered_roots=closed or 1, closed_roots=closed or int(process.poll() is not None),
+                      live_members=0 if final_census['complete'] else None,
+                      errors=process_memory['samplingErrors'], complete_group_census=complete)
         time.sleep(.25)
-    finally:stats=capture.finish()
+    finally:
+        if 'ownedEnd' in bounds.markers:
+            bounds.mark('captureStopBefore')
+        stats=capture.finish()
+        if 'captureStopBefore' in bounds.markers:
+            bounds.mark('captureStopAfter')
     metadata=packet_metadata(pcap)
     (output/'packet-metadata.json').write_text(json.dumps(metadata))
     pcap.unlink()
+    if export.is_file():
+        bracket = bounds.finish(export_bytes=export.read_bytes(), metadata_bytes=(output/'packet-metadata.json').read_bytes(),
+                                candidate=proof['candidate'])
+        bracket['namespace'] = {'beforeEvaluator': initial_census, 'afterEvaluator': final_census}
+        (output/'capture-ownership-bounds.json').write_text(json.dumps(bracket, indent=2)+'\n')
     report={'prerequisites':proof,'command':command,'evaluatorExit':result,'processTreeMemory':process_memory,'capture':stats,'nativeReconciled':False,'scope':'physical-input-diagnostic-only','qualification':'NO-GO until every independent gate and forecast review passes'}
     try:report.update(reconcile_capture(json.loads(export.read_text()),metadata,stats,expected_edges=8))
     except (OSError,ValueError,KeyError,AssertionError) as error:report['reconciliationFailure']=type(error).__name__+': '+str(error)
