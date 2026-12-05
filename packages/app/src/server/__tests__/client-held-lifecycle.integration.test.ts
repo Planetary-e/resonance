@@ -13,7 +13,7 @@ import {
 } from '@resonance/core';
 import { admissionKeyFingerprint, signAdmissionPolicy } from '@resonance/core/admission-policy';
 import { createConfiguredAdmissionVerifier, createRelayServer, type RelayServer } from '@resonance/relay';
-import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createRelayTestEndpoints, type RelayTestEndpoint } from '../../../../relay/src/__tests__/fixtures/relay-test-endpoint.js';
 import { discoverRelayContactV1 } from '../../../../node/src/relay-discovery-client.js';
 
@@ -21,8 +21,7 @@ const PASSWORD = 'client-held-desktop-integration-password';
 const DAY = 24 * 60 * 60 * 1000;
 let relayClockOffset = 0;
 const relaySystemNow = Date.now;
-Date.now = () => relaySystemNow() + relayClockOffset;
-const directory = mkdtempSync(join(tmpdir(), 'desktop-client-held-vertical-'));
+let directory: string;
 const endpoints: RelayTestEndpoint[] = [];
 const relays: RelayServer[] = [];
 const verifiers: Array<Awaited<ReturnType<typeof createConfiguredAdmissionVerifier>>> = [];
@@ -148,7 +147,11 @@ class Desktop {
   }
 }
 
-beforeAll(async () => {
+beforeEach(async () => {
+  relayClockOffset = 0;
+  acceptNewWork = true;
+  Date.now = () => relaySystemNow() + relayClockOffset;
+  directory = mkdtempSync(join(tmpdir(), 'desktop-client-held-vertical-'));
   endpoints.push(...await createRelayTestEndpoints(2, '127.0.0.1'));
   endpoints.push(...await createRelayTestEndpoints(1, '::1'));
   entryUrl = `ws://127.0.0.1:${endpoints[0].port}/`;
@@ -220,12 +223,12 @@ beforeAll(async () => {
   }
 }, 60_000);
 
-afterAll(async () => {
+afterEach(async () => {
+  for (const desktop of desktops.splice(0).reverse()) await desktop.stop();
+  for (const relay of relays.splice(0).reverse()) await relay.stop({ graceful: false });
+  for (const verifier of verifiers.splice(0).reverse()) verifier.close();
+  await Promise.all(endpoints.splice(0).map(endpoint => endpoint.close()));
   Date.now = relaySystemNow;
-  for (const desktop of desktops.reverse()) await desktop.stop();
-  for (const relay of relays.reverse()) await relay.stop({ graceful: false });
-  for (const verifier of verifiers.reverse()) verifier.close();
-  await Promise.all(endpoints.map(endpoint => endpoint.close()));
   rmSync(directory, { recursive: true, force: true });
 }, 60_000);
 

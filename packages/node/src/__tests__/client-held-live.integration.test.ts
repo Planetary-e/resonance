@@ -344,11 +344,12 @@ describe('live client-held discovery integration', () => {
     expect(error.retryAfterMs).toBeLessThanOrEqual(60_001);
   });
 
-  it('preserves destination retry timing through an entry relay private discovery', async () => {
+  it.each(['entry', 'destination'])('preserves %s rate-limit timing during indirect discovery', async limitedHop => {
     const directory = mkdtempSync(join(tmpdir(), 'resonance-client-held-nested-discovery-retry-'));
     directories.push(directory);
-    const destination = await relay(join(directory, 'destination'), { ipv6: true, maxPeerRequestsPerMin: 0 });
-    const entry = await relay(join(directory, 'entry'));
+    const destination = await relay(join(directory, 'destination'), { ipv6: true, maxPeerRequestsPerMin: limitedHop === 'destination' ? 0 : undefined });
+    // The entry contact consumes the first discovery before indirect discovery arrives.
+    const entry = await relay(join(directory, 'entry'), { maxPeerRequestsPerMin: limitedHop === 'entry' ? 1 : undefined });
     expect(entry.server.observeRelayDescriptor(destination.server.getRelayDescriptor()!)).toBe('accepted');
     const network = createRelayClient({
       relayUrl: destination.endpoint,

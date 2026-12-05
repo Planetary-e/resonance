@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   createLeasedIndexV1,
+  createLeasedIndexWithdrawalV1,
   setClientHeldDiagnosticObserver,
   type ClientHeldSemanticEvent,
   createOfflineDiscoveryAckV1,
@@ -29,7 +30,8 @@ import {
   type ClientHeldRuntimeOptions,
   type ClientHeldScheduler,
 } from '../client-held-runtime.js';
-import { deriveClientHeldRegistryKey } from '../config.js';
+import { OfflineRequestStore } from '../offline-request-store.js';
+import { deriveClientHeldOfflineStoreKey, deriveClientHeldRegistryKey } from '../config.js';
 import { LeasedIndexLocalStore } from '../leased-index-store.js';
 import type { AdmissionCapabilityRequestContextV2 } from '../relay-client.js';
 import { RelayOperationError } from '../relay-response.js';
@@ -236,13 +238,61 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     await runtime.runOnce();
     expect(currentIndex(network, published.publicationId).leaseSequence).toBe(0);
     now += 1;
+    const lookups = network.lookupCalls;
     scheduler.fire();
     await vi.waitFor(() => expect(currentIndex(network, published.publicationId).leaseSequence).toBe(1));
     const renewed = currentIndex(network, published.publicationId);
     expect(renewed.leaseSequence).toBe(1);
+    expect(network.lookupCalls - lookups).toBe(network.destinations.length * 2);
     expect(renewed.createdAt).toBe(now);
     expect(renewed.expiresAt).toBe(now + 7 * DAY);
     expect(scheduler.delays.at(-1)).toBe(DAY);
+  });
+
+  it.each(['outage', 'conflict', 'withdrawal'])('verifies a newly submitted renewal after a concurrent %s', async fault => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-refresh-race'), () => now, 1);
+    const identity = generateIdentity();
+    const root = directory('refresh-race');
+    const initial = await start(root, identity, network);
+    const publication = await initial.publish(publicationInput(network));
+    const predecessor = currentIndex(network, publication.publicationId);
+    await initial.stop();
+    const local = localKeys(identity, root, publication.publicationId);
+    local.store.close();
+    let interrupt: (() => void) | undefined;
+    const runtime = await start(root, identity, network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, submitLeasedIndexOperation(bytes) {
+          interrupt?.();
+          return client.submitLeasedIndexOperation(bytes);
+        } };
+      },
+    });
+    now += DAY;
+    interrupt = () => {
+      if (fault === 'outage') {
+        network.failLookups = true;
+        return;
+      }
+      const other = fault === 'withdrawal' ? createLeasedIndexWithdrawalV1(predecessor, local.keys, now)
+        : createLeasedIndexV1({
+          groupId: predecessor.groupId, itemType: predecessor.itemType, derivationId: predecessor.derivationId,
+          fingerprintEpoch: predecessor.fingerprint.epoch, fingerprint: decode(predecessor.fingerprint.value),
+          originalCommitment: predecessor.original.commitment, leaseSequence: predecessor.leaseSequence + 1,
+          semanticRevision: predecessor.semanticRevision, createdAt: now, expiresAt: now + 7 * DAY - 1,
+        }, local.keys);
+      expect(network.leased[0].apply(JSON.stringify(other), now).status).toBe('accepted');
+    };
+    const report = await runtime.runOnce();
+    expect(report.publications[0].state).toBe(fault === 'outage' ? 'waiting' : fault === 'withdrawal' ? 'withdrawn' : 'conflict');
+    if (fault === 'outage') {
+      expect(report.publications[0].pending).toBe(true);
+      network.failLookups = false;
+      interrupt = undefined;
+      expect((await runtime.runOnce()).publications[0].state).toBe('ready');
+    }
   });
 
   it('rearms automatic retries after a failed timer run and recovers when discovery lifts', async () => {
@@ -309,11 +359,15 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     });
     const published = await runtime.publish(publicationInput(network));
     const submissions = network.submitCalls;
+    now += DAY;
     network.failLookups = true;
     const outage = await runtime.runOnce();
     expect(outage.publications[0].state).toBe('ready');
     expect(outage.publications[0].errors).toHaveLength(network.destinations.length);
     expect(network.submitCalls).toBe(submissions);
+    expect(outage.publications[0].pending).toBe(false);
+    expect(runtime.currentIndex(published.publicationId)?.leaseSequence).toBe(0);
+    expect(scheduler.delays.at(-1)).toBeGreaterThan(0);
 
     network.failLookups = false;
     expect((await runtime.runOnce()).publications[0].errors).toEqual([]);
@@ -458,13 +512,16 @@ describe('ClientHeldRuntime offline orchestration', () => {
     expect(request.generations[0].receiptCount).toBe(3);
     expect(senderCalls).toEqual({ deposits: 3, ackFetches: 0, lookups: 0 });
 
+    await sender.runOnce();
+    expect(senderCalls).toEqual({ deposits: 3, ackFetches: 3, lookups: 3 });
+
     await owner.runOnce();
     expect(owner.listOfflineInbox().map(item => item.requestId)).toEqual([request.requestId]);
     expect(owner.listOfflineRequests()).toEqual([]);
     const drained = await sender.runOnce();
     expect(drained.offlineRequests[0].state).toBe('acknowledged');
     expect(drained.offlineRequests[0].generations[0].acknowledged).toBe(true);
-    expect(senderCalls).toEqual({ deposits: 3, ackFetches: 3, lookups: 3 });
+    expect(senderCalls).toEqual({ deposits: 3, ackFetches: 6, lookups: 6 });
 
     await sender.stop();
     runtimes.splice(runtimes.indexOf(sender), 1);
@@ -474,9 +531,52 @@ describe('ClientHeldRuntime offline orchestration', () => {
     expect(restarted.listOfflineRequests()[0].state).toBe('acknowledged');
   });
 
-  it('retries identical deposit bytes and reservations after an unknown outcome without another reservation', async () => {
+  it('keeps one verified replica stored and polls for its ACK without redepositing', async () => {
+    const network = new MemoryClientHeldNetwork(directory('network-stored'), () => NOW, 1);
+    const owner = await start(directory('owner-stored'), generateIdentity(), network);
+    const sender = await start(directory('sender-stored'), generateIdentity(), network);
+    const published = await owner.publish(publicationInput(network));
+    const request = await sender.requestOfflineDiscovery({
+      index: currentIndex(network, published.publicationId),
+      destinations: network.destinations, payload: 'single copy', replyCapability: 'reply',
+      expiresAt: NOW + DAY,
+    });
+    expect(request.state).toBe('stored');
+    await sender.runOnce();
+    expect(sender.listOfflineRequests()[0].state).toBe('stored');
+    expect(network.deposits).toHaveLength(1);
+    await owner.runOnce();
+    await sender.runOnce();
+    expect(sender.listOfflineRequests()[0].generations[0].acknowledged).toBe(true);
+    expect(network.deposits).toHaveLength(1);
+  });
+
+  it('refuses to infer a destination for a reopened legacy deposit', async () => {
+    const network = new MemoryClientHeldNetwork(directory('network-legacy'), () => NOW, 1);
+    const owner = await start(directory('owner-legacy'), generateIdentity(), network);
+    const published = await owner.publish(publicationInput(network));
+    const identity = generateIdentity();
+    const root = directory('sender-legacy');
+    const store = OfflineRequestStore.open({
+      path: join(root, 'client-held-offline.json'), encryptionKey: deriveClientHeldOfflineStoreKey(identity), now: () => NOW,
+    });
+    const deposit = store.createDeposit({
+      index: currentIndex(network, published.publicationId), requestNonce: new Uint8Array(16).fill(1),
+      payload: 'legacy', replyCapability: 'reply', createdAt: NOW, expiresAt: NOW + DAY,
+      admission: TEST_ADMISSION, selectedRelayIds: network.destinations.map(destination => destination.relayId),
+    });
+    store.close();
+    const transportFactory = vi.fn(network.transportFactory);
+    const sender = await start(root, identity, network, { transportFactory });
+    const report = await sender.runOnce();
+    expect(report.errors).toContain(`${deposit.requestId}: Exact destination reservations are required`);
+    expect(report.offlineRequests[0].state).toBe('held');
+    expect(transportFactory).not.toHaveBeenCalled();
+  });
+
+  it.each([1, 3])('retries only the missing receipt after reopening with %i selected destinations', async count => {
     let now = NOW;
-    const network = new MemoryClientHeldNetwork(directory('network-retry'), () => now, 1);
+    const network = new MemoryClientHeldNetwork(directory('network-retry'), () => now, count);
     const owner = await start(directory('owner-retry'), generateIdentity(), network);
     const published = await owner.publish(publicationInput(network));
     let reservations = 0;
@@ -501,14 +601,16 @@ describe('ClientHeldRuntime offline orchestration', () => {
       expiresAt: now + DAY,
     });
     await expect(attempting).rejects.toThrow('outcome-unknown');
-    expect(sender.listOfflineRequests()[0].state).toBe('outcome-unknown');
+    expect(sender.listOfflineRequests()[0].generations[0].receiptCount).toBe(count - 1);
     await sender.stop();
     const restarted = await start(senderRoot, senderIdentity, network, senderOptions);
-    expect(network.deposits).toHaveLength(2);
-    expect(network.deposits[1].bytes).toBe(network.deposits[0].bytes);
-    expect(network.deposits[1].reservation).toEqual(network.deposits[0].reservation);
-    expect(reservations).toBe(1);
-    expect(restarted.listOfflineRequests()[0].state).toBe('stored');
+    expect(network.deposits).toHaveLength(count + 1);
+    expect(network.deposits[count].bytes).toBe(network.deposits[0].bytes);
+    expect(network.deposits[count].reservation).toEqual(network.deposits[0].reservation);
+    expect(reservations).toBe(count);
+    expect(network.deposits[count].relayId).toBe(network.deposits[0].relayId);
+    expect(restarted.listOfflineRequests()[0].generations[0].receiptCount).toBe(count);
+    expect(restarted.listOfflineRequests()[0].state).toBe(count === 1 ? 'stored' : 'queued');
   });
 
   it('does not let maintenance overtake initial deposit and keeps the original reservation across rebind', async () => {
@@ -1099,6 +1201,7 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     await runtime.runOnce({ scheduled: true, manual: true });
     const failedCalls = routeCalls;
     expect(failedCalls).toBe(2);
+    expect(scheduler.delays.at(-1)).toBe(5_000);
     let schedules = scheduler.delays.length;
     scheduler.fire();
     await vi.waitFor(() => expect(scheduler.delays.length).toBeGreaterThan(schedules));
@@ -1123,7 +1226,8 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     expect(runtime.listPublications().find(publication => publication.publicationId === pending.publicationId)?.state).toBe('waiting');
 
     now += 1;
-    expect((await runtime.resumePublication(pending.publicationId)).state).toBe('ready');
+    scheduler.fire();
+    await vi.waitFor(() => expect(runtime.listPublications().find(publication => publication.publicationId === pending.publicationId)?.state).toBe('ready'));
     expect(routeCalls).toBeGreaterThan(failedCalls);
   });
 

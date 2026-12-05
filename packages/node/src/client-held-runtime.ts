@@ -871,16 +871,17 @@ export class ClientHeldRuntime {
       this.offlineStore().withdraw(opened.record.clientLeaseId);
       this.contentStore().withdrawPublication(publicationId);
     }
-    if (result.status === 'ready') {
+    if (result.status === 'ready' && !this.lookupOutages.has(publicationId)) {
       const operation = opened.store.currentOperation();
       if (operation.kind === 'leased-discovery-index') {
         const now = this.now();
         if (now >= operation.expiresAt) throw new Error('Client-held lease expired');
         if (now - operation.createdAt >= CLIENT_HELD_MIN_REFRESH_INTERVAL_MS) {
           const writerLeaseId = opened.store.read().writerLeaseId!;
-          opened.store.refresh(writerLeaseId, now, now + opened.record.leaseDurationMs);
+          const successor = opened.store.refresh(writerLeaseId, now, now + opened.record.leaseDurationMs);
+          this.publicationStates.set(publicationId, 'waiting');
           this.retainPublication(opened);
-          result = await this.reconcilePublication(opened, epoch);
+          result = await this.submitAndVerifyPublication(opened, epoch, successor);
           this.retainPublication(opened);
         }
       }
@@ -902,25 +903,32 @@ export class ClientHeldRuntime {
     const exactBytes = pending ?? ((before.status === 'waiting' || this.forceSubmit.has(opened.record.publicationId))
       ? opened.store.read().currentBytes
       : null);
-    if (exactBytes && before.status !== 'conflict') {
-      const submissions = await Promise.allSettled(opened.record.selectedRelays.map(async destination => {
-        const ack = await this.request(destination, epoch, client => client.submitLeasedIndexOperation(exactBytes), `publication-submit:${opened.record.publicationId}`);
-        this.assertActive(epoch);
-        if (ack.status !== 'ok' || ack.ref !== opened.record.publicationId) {
-          throw new Error(ack.message ?? 'Selected relay rejected the exact leased operation');
-        }
-      }));
-      const messages = submissions.flatMap((result, index) => result.status === 'rejected'
-        ? [`${opened.record.selectedRelays[index].relayId}: ${errorMessage(result.reason)}`]
-        : []);
-      if (messages.length) {
-        this.errors.set(opened.record.publicationId, messages);
-        this.retryCounts.set(opened.record.publicationId, Math.min(6, (this.retryCounts.get(opened.record.publicationId) ?? 0) + 1));
-      }
+    if (!exactBytes || before.status === 'conflict') {
+      if (before.status !== 'waiting') this.forceSubmit.delete(opened.record.publicationId);
+      if (before.status === 'ready') this.errors.delete(opened.record.publicationId);
+      return before;
     }
-    const result = exactBytes && before.status !== 'conflict'
-      ? await this.reconcileFromRelays(opened, epoch)
-      : before;
+    return this.submitAndVerifyPublication(opened, epoch, exactBytes);
+  }
+
+  private async submitAndVerifyPublication(
+    opened: OpenedPublication, epoch: number, exactBytes: string,
+  ): Promise<LeaseWriterReconciliationResultV1> {
+    const submissions = await Promise.allSettled(opened.record.selectedRelays.map(async destination => {
+      const ack = await this.request(destination, epoch, client => client.submitLeasedIndexOperation(exactBytes), `publication-submit:${opened.record.publicationId}`);
+      this.assertActive(epoch);
+      if (ack.status !== 'ok' || ack.ref !== opened.record.publicationId) {
+        throw new Error(ack.message ?? 'Selected relay rejected the exact leased operation');
+      }
+    }));
+    const messages = submissions.flatMap((result, index) => result.status === 'rejected'
+      ? [`${opened.record.selectedRelays[index].relayId}: ${errorMessage(result.reason)}`]
+      : []);
+    if (messages.length) {
+      this.errors.set(opened.record.publicationId, messages);
+      this.retryCounts.set(opened.record.publicationId, Math.min(6, (this.retryCounts.get(opened.record.publicationId) ?? 0) + 1));
+    }
+    const result = await this.reconcileFromRelays(opened, epoch);
     this.publicationStates.set(opened.record.publicationId, result.status);
     if (result.status === 'ready' && !this.lookupOutages.has(opened.record.publicationId)) {
       this.errors.delete(opened.record.publicationId);
@@ -1007,9 +1015,17 @@ export class ClientHeldRuntime {
       }));
       entry = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId)!;
     }
-    if (!['queued', 'acknowledged'].includes(entry.state)) await this.sendOfflineGeneration(requestId, entry.generations.at(-1)!.generationId, epoch);
-    await this.fetchSenderAcks(requestId, epoch);
-    entry = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId)!;
+    const generation = entry.generations.at(-1)!;
+    if (!['queued', 'acknowledged'].includes(entry.state) && generation.admission !== null) {
+      throw new Error('Exact destination reservations are required');
+    }
+    const receipted = new Set(generation.receipts.map(receipt => receipt.relayId));
+    if (!['queued', 'acknowledged'].includes(entry.state)
+      && entry.selectedRelayIds.some(relayId => !receipted.has(relayId))) {
+      await this.sendOfflineGeneration(requestId, generation.generationId, epoch, receipted);
+      await this.fetchSenderAcks(requestId, epoch);
+      entry = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId)!;
+    }
     const current = await this.currentTargetIndex(original, entry.generations.at(-1)!.reservations, epoch);
     if (!current || createLeasedIndexGenerationIdV1(current) === entry.generations.at(-1)!.generationId) return;
     const active = entry.generations.filter(generation => !generation.ackBytes
@@ -1031,10 +1047,11 @@ export class ClientHeldRuntime {
     await this.fetchSenderAcks(requestId, epoch);
   }
 
-  private async sendOfflineGeneration(requestId: string, generationId: string, epoch: number): Promise<void> {
+  private async sendOfflineGeneration(requestId: string, generationId: string, epoch: number, receipted?: ReadonlySet<string>): Promise<void> {
     const prepared = this.offlineStore().beginSend(requestId, generationId);
     if (prepared.reservations.length === 0) throw new Error('Exact destination reservations are required');
-    const results = await Promise.allSettled(prepared.reservations.map(async reservation => {
+    const outstanding = prepared.reservations.filter(reservation => !receipted?.has(reservation.relayId));
+    const results = await Promise.allSettled(outstanding.map(async reservation => {
       const result = await this.request(reservation, epoch, client => client.depositOfflineDiscoveryReserved(
         prepared.depositBytes,
         this.offlineStore().reservationFor(requestId, generationId, reservation.relayId, reservation.relayUrl),
@@ -1361,8 +1378,8 @@ export class ClientHeldRuntime {
       if (this.diagnosticRetries.size < 1024 || this.diagnosticRetries.has(key)) this.diagnosticRetries.add(key);
       else failDiagnosticObserver(new Error('Diagnostic retry bookkeeping exhausted'));
       if (isDiscoveryCapacityFailure(error)) {
-        this.discoveryCooldownUntil = this.now()
-          + (relayRetryAfterMs(error) ?? DISCOVERY_FAILURE_COOLDOWN_MS);
+        this.discoveryCooldownUntil = Math.max(this.discoveryCooldownUntil,
+          this.now() + (relayRetryAfterMs(error) ?? DISCOVERY_FAILURE_COOLDOWN_MS));
         this.schedule();
       }
       throw error;
@@ -1409,7 +1426,8 @@ export class ClientHeldRuntime {
     const hasRetries = Array.from(this.retryCounts.values()).some(count => count > 0);
     for (const opened of this.publications.values()) {
       const operation = opened.store.currentOperation();
-      if (operation.kind === 'leased-discovery-index' && !opened.store.read().withdrawn) {
+      if (operation.kind === 'leased-discovery-index' && !opened.store.read().withdrawn
+        && !this.retryCounts.has(opened.record.publicationId)) {
         delay = Math.min(delay, Math.max(0, operation.createdAt + CLIENT_HELD_MIN_REFRESH_INTERVAL_MS - now));
       }
       if (!hasRetries && this.publicationStates.get(opened.record.publicationId) === 'waiting') delay = Math.min(delay, DEFAULT_RETRY_DELAY_MS);
@@ -1417,17 +1435,20 @@ export class ClientHeldRuntime {
     if (!hasRetries && (this.offlineStore().listOutbox().some(entry => !['acknowledged', 'expired'].includes(entry.state))
       || this.offlineStore().pendingAcks().length)) delay = Math.min(delay, DEFAULT_RETRY_DELAY_MS);
     if (this.contentStore().listChannels().some(channel => channel.consentActive)) delay = Math.min(delay, this.contentPollIntervalMs);
-    for (const [key, count] of this.retryCounts) {
+    for (const count of this.retryCounts.values()) {
       if (!count) continue;
       const backoff = Math.min(MAX_RETRY_DELAY_MS, DEFAULT_RETRY_DELAY_MS * 2 ** Math.min(count - 1, 5));
       delay = Math.min(delay, backoff + Math.floor(this.random() * Math.min(backoff, DEFAULT_RETRY_DELAY_MS)));
-      if (delay === 0) this.retryCounts.delete(key);
     }
-    if (now < this.discoveryCooldownUntil) delay = Math.min(delay, this.discoveryCooldownUntil - now);
+    if (now < this.discoveryCooldownUntil) delay = this.discoveryCooldownUntil - now;
     if (!Number.isFinite(delay)) return;
     this.scheduled = this.scheduler.setTimeout(() => {
       this.scheduled = undefined;
       if (!this.accepting || this.stopped) return;
+      if (this.now() < this.discoveryCooldownUntil) {
+        this.schedule();
+        return;
+      }
       void this.startRun(true).completion.catch(() => undefined);
     }, Math.max(0, Math.min(delay, MAX_LEASE_DURATION_MS)));
   }

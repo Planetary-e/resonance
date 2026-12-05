@@ -4148,8 +4148,12 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       }
       if (isObject(frameCandidate) && frameCandidate.type === PRIVATE_DISCOVERY_REQUEST_TYPE) {
         clearTimeout(authTimeout);
-        if (!cfg.relayDiscovery || isBinary || !rateLimiter.check(`transport:${ip}`, 'discovery')) {
+        if (!cfg.relayDiscovery || isBinary) {
           ws.close(4008, 'private_discovery_unavailable');
+          return;
+        }
+        if (!rateLimiter.check(`transport:${ip}`, 'discovery')) {
+          ws.close(4008, `rate_limited:${rateLimiter.retryAfterMs(`transport:${ip}`, 'discovery')}`);
           return;
         }
         let request: ReturnType<typeof parsePrivateDiscoveryRequestV1>;
