@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { fork } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync,readFileSync,rmSync,writeFileSync } from 'node:fs';
@@ -39,11 +40,12 @@ it('repairs persisted four-of-five private bootstrap through WSS without direct 
   const reopened=await request('reopen');expect(reopened.saved).toEqual([0,1,2,3]);expect(reopened.calls).toEqual([0,1,2,3,4,4]);
   expect(relays[0].observeRelayDescriptor(relays[5].getRelayDescriptor()!)).toBe('accepted');
   const repaired=await request('repair');expect(repaired.saved).toEqual([0,1,2,3,4]);expect(repaired.calls).toEqual([0,1,2,3,4,4,4]);expect(repaired.failures).toBe(0);
-  const operation=await request('operation');expect(operation.operation).toEqual({selected:[0,1,2,3,4],rejectedRoutes:0,results:0});
+  const operation=await request('operation');expect(operation.operation,JSON.stringify(operation.operation)).toEqual({selected:[0,1,2,3,4],rejectedRoutes:0,results:0,legacySelection:4,recoveredSelection:5,bindingChanges:1,originalPreserved:true});
   expect(operation.peers.length).toBeGreaterThan(0);expect(operation.announcedSockets).toBe(operation.peers.length);expect(new Set(operation.peers)).toEqual(new Set([entryEndpoints[0].port]));
-  const receipt={candidate:'a1ea904',scope:'real private WSS/descriptor authentication, encrypted cache and ClientHeldRuntime search; no configured blind-admission verifier or model',
+  const source=['packages/app/src/server/session.ts','packages/node/src/client-held-runtime.ts','packages/app/src/server/__tests__/fixtures/dec026-partial-bootstrap-client.ts'].map(path=>({path,sha256:createHash('sha256').update(readFileSync(join(import.meta.dirname,'../../../../..',path))).digest('hex')}));
+  const receipt={baseCandidate:'a1ea904',source,scope:'real private WSS/descriptor authentication, encrypted cache and ClientHeldRuntime search; no configured blind-admission verifier or model',
    bootstrapCalls:partial.calls,immediateCalls:cached.calls,reopenedCalls:reopened.calls,repairedCalls:repaired.calls,
-   selected:operation.operation.selected,rejectedRoutes:0,clientSocketCount:operation.peers.length,allAnnouncedSocketsObservedConnected:operation.announcedSockets===operation.peers.length,clientOnlyEntrySockets:true,
+   operation:operation.operation,selected:operation.operation.selected,rejectedRoutes:0,clientSocketCount:operation.peers.length,allAnnouncedSocketsObservedConnected:operation.announcedSockets===operation.peers.length,clientOnlyEntrySockets:true,
    destinationForwardedConnections:destinationEndpoints.map(x=>x.traffic().connections)};
   if(process.env.DEC026_PARTIAL_BOOTSTRAP_RECEIPT)writeFileSync(process.env.DEC026_PARTIAL_BOOTSTRAP_RECEIPT,JSON.stringify(receipt,null,2)+'\n');
   await request('close');child.disconnect();

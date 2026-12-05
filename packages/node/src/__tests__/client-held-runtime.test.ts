@@ -1733,6 +1733,53 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     expect(new TextDecoder().decode(restarted.receivedContent(grantedId))).toBe('runtime exact original');
   });
 
+  it('applies a recovered fifth destination after an in-flight four-destination rebind', async () => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-rebind-target'), () => now, 5);
+    const identity = generateIdentity(), root = directory('rebind-target');
+    const runtime = await start(root, identity, network);
+    const firstFour = network.destinations.slice(0, 4);
+    const published = await runtime.publish({ ...publicationInput(network), selectedRelays: firstFour });
+    const gate = network.gateNextSubmit();
+    now++;
+    const revising = runtime.revise(published.publicationId, { originalBytes: new TextEncoder().encode('held revision'), createdAt: now });
+    await gate.entered;
+    const four = runtime.rebind(firstFour);
+    const sameFour = runtime.rebind(firstFour);
+    const five = runtime.rebind(network.destinations);
+    const sameFive = runtime.rebind(network.destinations);
+    gate.release();
+    await expect(revising).rejects.toThrow();
+    await Promise.all([four, five]);
+    expect(sameFour).toBe(four);
+    expect(sameFive).toBe(five);
+    expect(five).not.toBe(four);
+    expect(runtime.listPublications()[0].selectedRelays).toEqual(network.destinations);
+    await runtime.stop();
+    const reopened = await start(root, identity, network);
+    expect(reopened.listPublications()[0].selectedRelays).toEqual(network.destinations);
+    expect((await reopened.runOnce()).publications[0].state).toBe('ready');
+  });
+
+  it('does not apply a queued different rebind target after owner stop', async () => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-rebind-stop-target'), () => now, 5);
+    const identity = generateIdentity(), root = directory('rebind-stop-target');
+    const runtime = await start(root, identity, network);
+    const firstFour = network.destinations.slice(0, 4);
+    const published = await runtime.publish({ ...publicationInput(network), selectedRelays: firstFour });
+    const gate = network.gateNextSubmit();
+    now++;
+    const revising = runtime.revise(published.publicationId, { originalBytes: new TextEncoder().encode('held stop revision'), createdAt: now });
+    await gate.entered;
+    const four = runtime.rebind(firstFour), five = runtime.rebind(network.destinations);
+    const cancelled = expect(five).rejects.toThrow();
+    const stopped = runtime.stop();gate.release();
+    await expect(revising).rejects.toThrow();await four;await cancelled;await stopped;
+    const reopened = await start(root, identity, network);
+    expect(reopened.listPublications()[0].selectedRelays).toEqual(firstFour);
+  });
+
   it('fences rebind and stop, replays on the new relay set, and makes stop idempotent', async () => {
     let now = NOW;
     const firstNetwork = new MemoryClientHeldNetwork(directory('network-rebind-a'), () => now);

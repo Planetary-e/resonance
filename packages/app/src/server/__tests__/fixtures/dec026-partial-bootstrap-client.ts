@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { Socket } from 'node:net';
 import { createRelayClient, ClientHeldRuntime, openManagedAdmissionWallet } from '@resonance/node';
 import { generateIdentity } from '@resonance/core';
-import { refreshClientHeldDestinations } from '../../session.js';
+import { refreshClientHeldDestinations, refreshClientHeldPublicationBindings } from '../../session.js';
 import { openClientHeldSessionState } from '../../client-held-session.js';
 const peers:number[]=[];let announcedSockets=0;
 channel('net.client.socket').subscribe(value=>{
@@ -41,12 +41,22 @@ async function command(message:any){
  if(message.kind==='operation'){
   const wallet=await openManagedAdmissionWallet({directory:join(root,'wallet'),encryptionKey:randomBytes(32)});
   const selected:number[]=[];
-  const runtime=await ClientHeldRuntime.start({directory:join(root,'runtime'),identity:generateIdentity(),admissionWallet:wallet,autoSchedule:false,
+  const identity=generateIdentity();
+  const startRuntime=()=>ClientHeldRuntime.start({directory:join(root,'runtime'),identity,admissionWallet:wallet,autoSchedule:false,
    transportFactory:destination=>{selected.push(urls.indexOf(destination.relayUrl));return createRelayClient({relayUrl:destination.relayUrl,privateEntryUrls:[entry],fallbackUrls:[],privateTraffic:{batchWindowMs:10,jitterMs:0}});}});
+  let runtime=await startRuntime();
   try{
-   await runtime.rebind(session.clientHeldState.destinations());
+   const exact=new TextEncoder().encode('local pending original for legacy binding');
+   const publication=await runtime.publish({originalBytes:exact,groupId:'public',itemType:'offer',derivationId:'bounded-legacy',fingerprintEpoch:'pilot-static-v1',fingerprint:new Uint8Array(64),selectedRelays:[]});
+   await runtime.rebind(session.clientHeldState.destinations().slice(0,4));
+   const legacySelection=runtime.listPublications()[0].selectedRelays.length;
+   session.clientHeldRuntime=runtime;
+   let bindingChanges=0;const actualRebind=runtime.rebind.bind(runtime);runtime.rebind=next=>{bindingChanges++;return actualRebind(next);};
+   await refreshClientHeldPublicationBindings(session,[]);await refreshClientHeldPublicationBindings(session,[]);
+   const recoveredSelection=runtime.listPublications()[0].selectedRelays.length;
+   const originalPreserved=Buffer.from(runtime.original(publication.publicationId,0)!).equals(Buffer.from(exact));
    const result=await runtime.searchDetailed({groupId:'public',itemType:'need',fingerprintEpoch:'pilot-static-v1',fingerprint:new Uint8Array(64),limit:5,destinations:session.clientHeldState.destinations()});
-   operation={selected,rejectedRoutes:result.rejectedRoutes.length,results:result.operations.length};
+   operation={selected,rejectedRoutes:result.rejectedRoutes.length,results:result.operations.length,legacySelection,recoveredSelection,bindingChanges,originalPreserved};
   }finally{await runtime.stop();wallet.close();}
  }
  if(message.kind==='close'){session.clientHeldMaintenance.controller.abort();client.disconnect();session.clientHeldState.close();return {closed:true};}

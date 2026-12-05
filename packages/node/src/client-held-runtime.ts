@@ -290,6 +290,7 @@ export class ClientHeldRuntime {
   private runFlight?: ClientHeldRunFlight;
   private mailboxPass?: MailboxPass;
   private rebindFlight?: Promise<void>;
+  private rebindTarget?: string;
   private stopFlight?: Promise<void>;
   private scheduled?: unknown;
 
@@ -677,14 +678,27 @@ export class ClientHeldRuntime {
   }
 
   rebind(selectedRelays: readonly ClientHeldRelayDestination[]): Promise<void> {
-    if (this.rebindFlight) return this.rebindFlight;
-    this.assertUsable();
     const selected = destinations(selectedRelays);
+    const target = JSON.stringify(selected);
+    const previous = this.rebindFlight;
+    if (previous && this.rebindTarget === target) return previous;
+    // Queue a distinct requested target behind the previous transition. Joining
+    // a different older target would silently lose recovered destinations.
+    const pending = previous ? previous.then(() => this.applyRebind(selected)) : this.applyRebind(selected);
+    this.rebindTarget = target;
+    this.rebindFlight = pending;
+    const settled = () => { if (this.rebindFlight === pending) this.rebindFlight = undefined; };
+    void pending.then(settled, settled);
+    return pending;
+  }
+
+  private applyRebind(selected: ClientHeldRelayDestination[]): Promise<void> {
+    this.assertUsable();
     this.accepting = false;
     this.epoch++;
     this.clearSchedule();
     this.disconnectClients();
-    const pending = (async () => {
+    return (async () => {
       try {
         await this.awaitTasks();
         if (this.stopped) return;
@@ -709,13 +723,6 @@ export class ClientHeldRuntime {
         }
       }
     })();
-    this.rebindFlight = pending;
-    pending.then(() => {
-      if (this.rebindFlight === pending) this.rebindFlight = undefined;
-    }, () => {
-      if (this.rebindFlight === pending) this.rebindFlight = undefined;
-    });
-    return pending;
   }
 
   stop(): Promise<void> {

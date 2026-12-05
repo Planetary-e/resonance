@@ -49,3 +49,32 @@ it('session cancellation prevents partial persistence and leaves discovery count
  f.controller.abort();release();await rejected;
  expect(f.persist).not.toHaveBeenCalled();expect(f.s.clientHeldState.destinations()).toHaveLength(4);expect(f.s.clientHeldDiscovery.failures).toBe(0);
 });
+
+it('propagates a recovered fifth route to an existing binding once and leaves healthy subsequent maintenance alone',async()=>{
+ const {refreshClientHeldPublicationBindings}=await import('../session.js');
+ const f=fixture(async()=> 'fresh-fifth');
+ let selected=f.s.clientHeldState.destinations();
+ const rebind=vi.fn(async(next:typeof selected)=>{selected=next;});
+ f.s.clientHeldRuntime={listPublications:()=>[{selectedRelays:selected}],rebind} as unknown as S['clientHeldRuntime'];
+ await refreshClientHeldPublicationBindings(f.s,[]);
+ expect(selected.map(x=>x.relayUrl)).toEqual(f.urls);expect(rebind).toHaveBeenCalledTimes(1);
+ await refreshClientHeldPublicationBindings(f.s,[]);
+ expect(rebind).toHaveBeenCalledTimes(1);expect(f.discover).toHaveBeenCalledTimes(1);
+});
+
+it('does not rebind an empty runtime on each mailbox maintenance request',async()=>{
+ const {refreshClientHeldPublicationBindings}=await import('../session.js');
+ const f=fixture(async()=> 'fresh-fifth');const rebind=vi.fn();
+ f.s.clientHeldRuntime={listPublications:()=>[],rebind} as unknown as S['clientHeldRuntime'];
+ await refreshClientHeldPublicationBindings(f.s,[]);await refreshClientHeldPublicationBindings(f.s,[]);
+ expect(rebind).not.toHaveBeenCalled();expect(f.discover).toHaveBeenCalledTimes(1);
+});
+
+it('owner cancellation fences maintenance after a pending binding change',async()=>{
+ const {refreshClientHeldPublicationBindings}=await import('../session.js');
+ const f=fixture(async()=> 'fresh-fifth');let release!:()=>void;const held=new Promise<void>(r=>{release=r;});
+ const rebind=vi.fn(async()=>{await held;});
+ f.s.clientHeldRuntime={listPublications:()=>[{selectedRelays:f.s.clientHeldState.destinations().slice(0,4)}],rebind} as unknown as S['clientHeldRuntime'];
+ const pending=refreshClientHeldPublicationBindings(f.s,[]);const rejected=expect(pending).rejects.toThrow();
+ await vi.waitFor(()=>expect(rebind).toHaveBeenCalledTimes(1));f.controller.abort();release();await rejected;
+});

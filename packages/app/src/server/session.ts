@@ -1876,18 +1876,38 @@ function finishClientHeldRun(s: Session, run: Promise<Pick<ClientHeldRunReport, 
   return completion;
 }
 
+/** Bring recovered configured routes to existing publications before maintenance.
+ * Healthy bindings are a no-op, including sessions with no publications.
+ * Historical offline reservations and exact pending deposits remain untouched.
+ */
+export async function refreshClientHeldPublicationBindings(s: Session, fallbackUrls: readonly string[], signal?: AbortSignal): Promise<void> {
+  const lifetime = signal ? AbortSignal.any([signal, s.clientHeldMaintenance.controller.signal]) : s.clientHeldMaintenance.controller.signal;
+  lifetime.throwIfAborted();
+  const destinations = await refreshClientHeldDestinations(s, fallbackUrls, lifetime);
+  lifetime.throwIfAborted();
+  if (destinations.length && s.clientHeldRuntime.listPublications().some(publication => (
+    publication.selectedRelays.length !== destinations.length || publication.selectedRelays.some((selected, index) => (
+      selected.relayId !== destinations[index].relayId || selected.relayUrl !== destinations[index].relayUrl
+    ))
+  ))) await s.clientHeldRuntime.rebind(destinations);
+  lifetime.throwIfAborted();
+}
+
 export async function runClientHeldOnce(): Promise<void> {
   const s = session!;
+  await refreshClientHeldPublicationBindings(s, s.remoteRelayUrls);
   await finishClientHeldRun(s, s.clientHeldRuntime.runOnce());
 }
 
 export async function refreshClientHeldMailboxes(): Promise<void> {
   const s = session!;
+  await refreshClientHeldPublicationBindings(s, s.remoteRelayUrls);
   await finishClientHeldRun(s, s.clientHeldRuntime.refreshMailboxes());
 }
 
 export async function waitForClientHeldContentPolls(): Promise<void> {
   const s = session!;
+  await refreshClientHeldPublicationBindings(s, s.remoteRelayUrls);
   const run = s.clientHeldRuntime.runThroughContentPolls();
   // Completion is observed and drained by the owning session.
   finishClientHeldRun(s, run.completion);
