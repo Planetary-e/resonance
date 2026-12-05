@@ -1,3 +1,4 @@
+import { clientHeldContentPollMs } from './client-held-poll-budget.js';
 /**
  * Session management: holds identity, store, relay client, channel manager.
  * Single shared session for the app lifetime.
@@ -1234,7 +1235,8 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
         experimentalPublicationContactReuse: Boolean(privatePublicationRoute)
           && process.env.RESONANCE_EXPERIMENTAL_PUBLICATION_CONTACT_REUSE === '1',
         offlineReplayGuard: desktopReplyReplayGuard(clientHeldState),
-        contentPollMs: 10_000,
+        contentPollMs: clientHeldContentPollMs(Boolean(privatePublicationRoute),
+          process.env.RESONANCE_EXPERIMENTAL_CONTENT_POLL_HEADROOM === '1'),
         contentPollIntervalMs: 5_000,
         experimentalScopedContentStatus: process.env.RESONANCE_EXPERIMENTAL_SCOPED_CONTENT_STATUS === '1',
         experimentalContentHandoff: process.env.RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF === '1',

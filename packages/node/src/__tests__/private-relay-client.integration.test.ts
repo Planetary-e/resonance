@@ -62,6 +62,58 @@ afterAll(async () => {
 afterEach(() => setClientHeldDiagnosticObserver(undefined));
 
 describe('personal client private transport', () => {
+  it.each([false, true])('checks the original poll parent deadline before accepted diagnostics (late=%s)', async late => {
+    const core = await import('@resonance/core');
+    const events: ClientHeldSemanticEvent[] = [];
+    setClientHeldDiagnosticObserver(event => events.push(event), { digestKey: new Uint8Array(32).fill(31) });
+    const now = Date.now(), recipient = core.generateRelationshipKeyMaterial(), sender = core.generateRelationshipKeyMaterial();
+    const owner = core.generateLeasedIndexKeyMaterialV1(), requester = core.generateLeasedIndexKeyMaterialV1();
+    const index = core.createLeasedIndexV1({ groupId: 'public', itemType: 'offer', derivationId: 'poll-deadline',
+      fingerprintEpoch: 'epoch-1', fingerprint: new Uint8Array(64),
+      originalCommitment: core.createOriginalCommitmentV1(new Uint8Array(8), core.generateOriginalCommitmentKeyV1()),
+      createdAt: now, expiresAt: now + 86_400_000 }, owner);
+    const channelId = `chn_${'P'.repeat(43)}`;
+    const content = core.createContentRequestV1({ channelId, requesterRelationshipId: sender.relationshipId,
+      index, createdAt: now, expiresAt: now + 30_000 }, requester);
+    const operationBytes = core.serializeContentChannelOperationV2(core.createContentChannelOperationV2({ record: content,
+      recipientRelationshipId: recipient.relationshipId, sequence: 1, sharedKey: new Uint8Array(32).fill(3),
+      relationshipKeys: sender, createdAt: now, expiresAt: now + 30_000 }));
+    const poll = core.createContentPollRequestV1({ channelId, createdAt: now, expiresAt: now + 500 }, recipient);
+    const identity = loadOrCreateRelayIdentity(dirs[1]);
+    const encrypt = core.createPrivateResponseV1;
+    let replaced = 0, parsed = 0;
+    // Controlled destination substitutes a valid signed/encrypted content response
+    // for its empty-poll expiry. This tests local acceptance, not honest delivery.
+    const responseSpy = vi.spyOn(core, 'createPrivateResponseV1').mockImplementation((plaintext, ...rest) => {
+      const message = core.parseMessage(Buffer.from(plaintext).toString());
+      if ((message.payload as any)?.ref === poll.pollId) {
+        replaced++;
+        plaintext = Buffer.from(core.serializeMessage(core.createMessage(core.CLIENT_HELD_RESPONSE_MESSAGE_TYPE,
+          { requestId: poll.pollId, kind: 'content', operationBytes }, identity)));
+      }
+      return encrypt(plaintext, ...rest);
+    });
+    const parse = core.parseClientHeldResponsePayloadV1;
+    const clock = performance.now.bind(performance);
+    let offset = 0;
+    const clockSpy = vi.spyOn(performance, 'now').mockImplementation(() => clock() + offset);
+    const parseSpy = vi.spyOn(core, 'parseClientHeldResponsePayloadV1').mockImplementation((...args) => {
+      const result = parse(...args);
+      if (args[1] === poll.pollId) { parsed++; if (late) offset = 10_001; }
+      return result;
+    });
+    const client = createRelayClient({ relayUrl: DESTINATION, privateEntryUrls: [ENTRY],
+      privateTraffic: { batchWindowMs: 10, jitterMs: 0 } });
+    try {
+      const pending = client.pollContent(poll);
+      if (late) await expect(pending).rejects.toMatchObject({ code: 'PRIVATE_OPERATION_TIMEOUT', outcome: 'unknown' });
+      else expect(await pending).toBe(operationBytes);
+      expect(replaced).toBe(1); expect(parsed).toBe(1);
+      expect(events.filter(event => event.frameKind === 'terminal' && event.operationKind === 'content')
+        .map(event => event.outcome)).toEqual([late ? 'unknown' : 'accepted']);
+    } finally { offset = 0; client.disconnect(); parseSpy.mockRestore(); clockSpy.mockRestore(); responseSpy.mockRestore(); identity.secretKey.fill(0); }
+  });
+
   it('keeps a transmitted unknown attempt unknown when a later destination validates successfully', async () => {
     const events: ClientHeldSemanticEvent[] = [];
     setClientHeldDiagnosticObserver(event => events.push(event), { digestKey: new Uint8Array(32).fill(17) });

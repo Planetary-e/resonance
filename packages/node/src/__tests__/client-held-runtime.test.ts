@@ -1400,6 +1400,35 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     expect(fetches).toBe(scoped ? 15 : 20);
   });
 
+  it.each([8_000, 10_000])('signs the configured %ims receive window without bypassing consent or retrying expiry', async contentPollMs => {
+    const network = new MemoryClientHeldNetwork(directory('network-poll-window'), () => NOW, 1);
+    const polls: ContentPollRequestV1[] = [];
+    const runtime = await start(directory('poll-window'), generateIdentity(), network, {
+      contentPollMs,
+      transportFactory(destination, provider) {
+        return { ...network.transportFactory(destination, provider), async pollContent(request) {
+          polls.push(request); throw new Error('poll_expired');
+        } };
+      },
+    });
+    const publication = await runtime.publish(publicationInput(network));
+    const local = generateRelationshipKeyMaterial(), peer = generateRelationshipKeyMaterial();
+    const channelId = createPairwiseChannelId(`match_${'W'.repeat(43)}`, local.relationshipId, peer.relationshipId);
+    await runtime.registerContentChannel({ channelId,
+      localPublicationId: publication.publicationId, partnerPublicationId: publication.publicationId,
+      localRelationshipKeys: local, partnerRelationshipId: peer.relationshipId,
+      partnerRelationshipKey: Buffer.from(peer.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(local.channelKeyPair.secretKey, peer.channelKeyPair.publicKey),
+    });
+    const report = await runtime.runOnce();
+    expect(polls).toHaveLength(1);
+    expect(polls[0].expiresAt - polls[0].createdAt).toBe(contentPollMs);
+    expect(report.errors.some(error => error.includes('poll_expired'))).toBe(true);
+    await runtime.setContentConsent(channelId, false);
+    await runtime.runOnce();
+    expect(polls).toHaveLength(1);
+  });
+
   it('refreshes mailbox status while a content poll is outstanding and shares one fresh inbox read', async () => {
     const network = new MemoryClientHeldNetwork(directory('network-mailbox-read'), () => NOW, 1);
     const pollStarted = testGate<void>(), releasePoll = testGate<void>();

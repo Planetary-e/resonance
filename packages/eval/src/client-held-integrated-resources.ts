@@ -134,6 +134,8 @@ if (bundledNative && (!sessionPreflight || mode !== 'smoke' || !fileURLToPath(im
   throw new Error('Bundled native diagnostics require the staged evaluator, original-size native identity and in-memory native LocalStore');
 }
 const pairStartupOnly = args['pair-startup-only'] === true;
+const boundedPollHeadroom = bundledNative && !pairStartupOnly && mode === 'smoke'
+  && publicationCount === 12 && operationCount === 6;
 if (pairStartupOnly && (!sessionPreflight || mode !== 'smoke' || publicationCount !== 12 || operationCount !== 6
   || !designControls.publicationContacts || !designControls.contentHandoff)) {
   throw new Error('Pair startup control requires the fixed DEC-026 nominal development fixture and both controls');
@@ -298,7 +300,7 @@ function seed(): boolean {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
-      ...(sessionPreflight ? { designControls } : {}),
+      ...(sessionPreflight ? { designControls: { ...designControls, contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
       qualification: qualification ? 'integrated-reference-seed' : 'development-smoke-not-qualification',
       command: command(),
       candidate: identity(),
@@ -605,6 +607,7 @@ class DesktopProcess extends ForkedProcess {
       RESONANCE_INTEGRATED_SCOPE: JSON.stringify(scope),
       RESONANCE_EXPERIMENTAL_SCOPED_CONTENT_STATUS: designControls.scopedContentStatus ? '1' : '0',
       RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF: designControls.contentHandoff ? '1' : '0',
+      RESONANCE_EXPERIMENTAL_CONTENT_POLL_HEADROOM: boundedPollHeadroom ? '1' : '0',
       RESONANCE_EXPERIMENTAL_PUBLICATION_CONTACT_REUSE: designControls.publicationContacts ? '1' : '0',
       RESONANCE_CLIENT_HELD_DIAGNOSTICS: sessionPreflight ? '1' : undefined,
       RESONANCE_DIAGNOSTIC_DIGEST_KEY: diagnosticDigestKey,
@@ -1760,7 +1763,7 @@ async function runLoad(profile: string) {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
-      ...(sessionPreflight ? { designControls } : {}),
+      ...(sessionPreflight ? { designControls: { ...designControls, contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
       qualification: qualification ? 'integrated-local-quantitative-run' : 'development-smoke-not-qualification',
       profile,
       run: runNumber,
@@ -2036,7 +2039,7 @@ async function idle() {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
-      ...(sessionPreflight ? { designControls } : {}),
+      ...(sessionPreflight ? { designControls: { ...designControls, contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
       qualification: qualification ? 'integrated-bounded-30-minute-idle' : 'development-idle-not-qualification',
       command: command(),
       candidate: identity(),

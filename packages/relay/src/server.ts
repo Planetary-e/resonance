@@ -3799,6 +3799,13 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           sendOperationAck(ws, request.pollId, 'error', 'expired'); return;
         }
         if (!await authorizeAdmission(ws, request.pollId, frame.admission, 'mailbox-fetch', request, now)) return;
+        // Admission can await remote/durable work. Never extend the signed poll
+        // lifetime by that wait or release retained content after it expires.
+        const admittedAt = Date.now();
+        if (ws.readyState !== WebSocket.OPEN) return;
+        if (admittedAt < request.createdAt || admittedAt >= request.expiresAt) {
+          sendOperationAck(ws, request.pollId, 'error', 'expired'); return;
+        }
         const retained = Array.from(contentDeliveries.values()).filter(candidate => (
           !candidate.acknowledged && candidate.operationBytes !== null
           && candidate.channelId === request.channelId && candidate.relationshipId === request.relationshipId
@@ -3816,7 +3823,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         const timer = setTimeout(() => {
           pendingContentPolls.delete(request.pollId);
           if (ws.readyState === WebSocket.OPEN) sendOperationAck(ws, request.pollId, 'error', 'poll_expired');
-        }, request.expiresAt - now);
+        }, Math.max(0, request.expiresAt - Date.now()));
         pendingContentPolls.set(request.pollId, {
           pollId: request.pollId,
           channelId: request.channelId,

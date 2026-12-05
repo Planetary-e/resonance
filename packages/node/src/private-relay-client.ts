@@ -936,7 +936,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         const payload = await clientHeldResponse(operation, request.pollId, 'content',
           (url, signal) => admittedRequest(url, 'mailbox-fetch', request, admission => JSON.stringify({
             type: CONTENT_POLL_FRAME_TYPE, request, admission,
-          }), operation, signal));
+          }), operation, signal), () => operation.check());
         if (payload.kind !== 'content') throw new Error('Invalid private content response');
         operation.check();
         return payload.operationBytes;
