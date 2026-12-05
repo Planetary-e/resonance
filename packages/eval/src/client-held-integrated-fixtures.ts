@@ -36,6 +36,7 @@ export const INTEGRATED_TARGETS = Object.freeze({
 export const INTEGRATED_SOURCE_FILES = [
   'packages/eval/src/client-held-integrated-resources.ts',
   'packages/eval/src/client-held-integrated-evidence.ts',
+  'packages/eval/src/client-held-worker-lifetime.ts',
   'packages/eval/src/client-held-integrated-fixtures.ts',
   'packages/eval/src/client-held-integrated-scheduler.ts',
   'packages/eval/src/client-held-interruption-evidence.ts',

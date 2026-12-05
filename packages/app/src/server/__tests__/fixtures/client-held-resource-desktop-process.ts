@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import fs, { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import http from 'node:http';
 import { syncBuiltinESMExports } from 'node:module';
@@ -209,6 +209,8 @@ class FixtureTelemetry {
     };
   }
 
+  recordDiagnosticError(error: unknown): void { this.semanticSink.recordError(error); }
+
   async diagnosticEvidence() {
     const socketDrain = await waitForDiagnosticSocketCloses();
     if (socketDrain.remaining > 0) this.semanticSink.recordError(new Error('Diagnostic sockets still open after shutdown'));
@@ -349,7 +351,34 @@ class FixtureTelemetry {
 const telemetry = new FixtureTelemetry();
 telemetry.instrumentHttp();
 let queue = Promise.resolve();
+let diagnosticStop: Promise<unknown> | undefined;
 process.on('message', (message: any) => {
+  if (message?.command === 'diagnostic-stop') {
+    const expected = Buffer.from(process.env.RESONANCE_INTEGRATED_TOKEN ?? '');
+    const actual = Buffer.from(typeof message.token === 'string' ? message.token : '');
+    if (!expected.length || expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
+      process.send?.({ id: message?.id, error: 'Integrated desktop diagnostic authentication failed' }); return;
+    }
+    diagnosticStop ??= (async () => {
+      // Do not wait behind a failed/never-ready normal session command.
+      await telemetry.closeHttpSockets();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let sessionClosed = false;
+      try {
+        await Promise.race([
+          import('../../session.js').then(session => session.closeSession()).then(() => { sessionClosed = true; }),
+          new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Error('Partial desktop session close timed out')), 3000); }),
+        ]);
+      } catch (error) { telemetry.recordDiagnosticError(error); }
+      finally { if (timer) clearTimeout(timer); }
+      await telemetry.closeHttpSockets();
+      const evidence = await telemetry.diagnosticEvidence();
+      return { sample: telemetry.sample(), diskEvents: (telemetry as any).events, ...evidence, partialStartup: true, sessionClosed,
+        evidenceFailed: evidence.evidenceFailed || !sessionClosed };
+    })();
+    void diagnosticStop.then(result => process.send?.({ id: message.id, result }), error => process.send?.({ id: message.id, error: String(error) }));
+    return;
+  }
   queue = queue.then(() => handle(message)).catch(error => {
     process.send?.({ id: message?.id, error: error instanceof Error ? error.stack : String(error) });
   });

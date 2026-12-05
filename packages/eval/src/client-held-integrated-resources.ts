@@ -1,3 +1,4 @@
+import { IntegratedWorkerLifetime, interrupted, interruptibleDelay, killOwnedProcessGroup } from './client-held-worker-lifetime.js';
 import { fork, type ChildProcess } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import {
@@ -368,14 +369,22 @@ class Issuer {
     return result;
   }
 
-  async tokens(count: number): Promise<string[]> {
+  async tokens(count: number, signal?: AbortSignal): Promise<string[]> {
     const tokens: string[] = [];
     for (let offset = 0; offset < count; offset += 8) {
+      signal?.throwIfAborted();
       const batch = Array.from({ length: Math.min(8, count - offset) }, async () => {
         const blinded = await createBlindAdmissionRequestV2(this.scope, this.rsa.publicKey);
-        return blinded.finalize(await issueBlindAdmissionRequestV2(this.issuer, blinded.request));
+        signal?.throwIfAborted();
+        const issued = await issueBlindAdmissionRequestV2(this.issuer, blinded.request);
+        signal?.throwIfAborted();
+        return blinded.finalize(issued);
       });
-      tokens.push(...await Promise.all(batch));
+      const settled = await Promise.allSettled(batch);
+      signal?.throwIfAborted();
+      const failed = settled.find(value => value.status === 'rejected');
+      if (failed) throw (failed as PromiseRejectedResult).reason;
+      tokens.push(...settled.map(value => (value as PromiseFulfilledResult<string>).value));
     }
     return tokens;
   }
@@ -395,6 +404,10 @@ class ForkedProcess {
   protected readonly pending = new Map<number, PendingRequest>();
   protected readonly exited: Promise<void>;
   stderr = '';
+  protected operationSignal?: AbortSignal;
+  private terminationFlight?: Promise<void>;
+  private groupTerminated = false;
+  private readonly detached = process.platform !== 'win32';
   readySample: any;
 
   constructor(readonly name: string, fixture: string, env: NodeJS.ProcessEnv) {
@@ -407,13 +420,16 @@ class ForkedProcess {
         RESONANCE_INTEGRATED_TOKEN: this.token,
         NODE_TLS_REJECT_UNAUTHORIZED: undefined,
       },
+      detached: this.detached,
       stdio: ['pipe', 'pipe', 'pipe', 'ipc'],
     });
     this.child.stderr?.on('data', chunk => {
       this.stderr = `${this.stderr}${String(chunk)}`.slice(-32_768);
     });
     this.exited = new Promise<void>((accept, reject) => {
+      this.child.once('error', reject);
       this.child.once('exit', (code, signal) => {
+        this.terminateGroup();
         const error = this.exitError(code, signal);
         for (const request of this.pending.values()) {
           clearTimeout(request.timer);
@@ -444,6 +460,7 @@ class ForkedProcess {
           else request.accept(message.result);
         }
       });
+      this.child.once('error', error => { clearTimeout(timer); reject(error); });
       this.child.once('exit', () => {
         clearTimeout(timer);
         reject(new Error(`${name} exited before ready: ${this.stderr}`));
@@ -452,12 +469,13 @@ class ForkedProcess {
     this.ready.catch(() => {});
   }
 
-  request<T = any>(command: string, extra: Record<string, unknown> = {}): Promise<T> {
+  request<T = any>(command: string, extra: Record<string, unknown> = {}, cleanup = false): Promise<T> {
+    if (!cleanup && this.operationSignal?.aborted) return Promise.reject(this.operationSignal.reason);
     if (this.child.exitCode !== null || this.child.signalCode) {
       return Promise.reject(new Error(`${this.name} is not running`));
     }
     const id = ++this.nextId;
-    return new Promise<T>((accept, reject) => {
+    const work = new Promise<T>((accept, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         reject(new Error(`${this.name} IPC ${command} timed out`));
@@ -472,15 +490,24 @@ class ForkedProcess {
         reject(error);
       });
     });
+    return cleanup ? work : interrupted(work, this.operationSignal);
   }
 
   alive(): boolean {
     return this.child.exitCode === null && !this.child.signalCode;
   }
 
-  async killAndWait(): Promise<void> {
-    if (this.alive()) this.child.kill('SIGKILL');
-    await this.exited.catch(() => undefined);
+  private terminateGroup(): void {
+    if (this.groupTerminated) return;
+    this.groupTerminated = true;
+    // Do this on first root exit too, before its PID/group could be reused.
+    killOwnedProcessGroup(this.child, this.detached);
+  }
+  killAndWait(): Promise<void> {
+    return this.terminationFlight ??= (async () => {
+      this.terminateGroup();
+      await this.exited.catch(() => undefined);
+    })();
   }
 
   protected exitError(code: number | null, signal: NodeJS.Signals | null): Error {
@@ -492,6 +519,8 @@ class RelayProcess extends ForkedProcess {
   descriptor: any;
   endpoint: string;
   private stopResult: any;
+  private stopFlight?: Promise<any>;
+  get cleanupEvidence() { return this.stopResult; }
 
   constructor(readonly index: number, config: any) {
     super(`integrated-relay-${index}`, fileURLToPath(new URL('./fixtures/client-held-integrated-relay.ts', import.meta.url)), {
@@ -518,7 +547,10 @@ class RelayProcess extends ForkedProcess {
 
   async stop(holdForNetworkBarrier = false) {
     try {
-      if (!this.stopResult && this.alive()) this.stopResult = await this.request('stop');
+      if (!this.stopResult && this.alive()) {
+        this.stopFlight ??= this.request('stop');
+        this.stopResult = await this.stopFlight;
+      }
       return this.stopResult;
     } finally {
       if (!holdForNetworkBarrier) await this.exit();
@@ -541,6 +573,9 @@ class DesktopProcess extends ForkedProcess {
   initialHttpBytes = 0;
   walletInventory?: IntegratedWalletInventory;
   stoppedResult: any;
+  private stopFlight?: Promise<any>;
+  private quiesceFlight?: Promise<any>;
+  cleanupFailure?: string;
 
   constructor(readonly dataDir: string, route: string[], entryUrl: string, scope: unknown) {
     super(`integrated-desktop-${dataDir.split('/').pop()}`, fileURLToPath(new URL('../../app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts', import.meta.url)), {
@@ -564,20 +599,25 @@ class DesktopProcess extends ForkedProcess {
     });
   }
 
-  static async start(dataDir: string, route: string[], entryUrl: string, scope: unknown): Promise<DesktopProcess> {
+  static async start(dataDir: string, route: string[], entryUrl: string, scope: unknown, lifetime?: IntegratedWorkerLifetime<DesktopProcess>): Promise<DesktopProcess> {
+    lifetime?.signal.throwIfAborted();
     const desktop = new DesktopProcess(dataDir, route, entryUrl, scope);
+    desktop.operationSignal = lifetime?.signal;
+    lifetime?.register(desktop);
     try {
       const deadline = Date.now() + 60_000;
       while (!desktop.base && Date.now() < deadline) {
+        lifetime?.signal.throwIfAborted();
         if (!desktop.alive()) throw new Error(`Desktop failed to start: ${desktop.stderr}`);
-        await new Promise(accept => setTimeout(accept, 10));
+        await interruptibleDelay(10, lifetime?.signal);
       }
       if (!desktop.base) throw new Error('Desktop HTTP readiness timeout');
       desktop.readySample = await desktop.request('sample');
       desktop.initialHttpBytes = desktop.readySample.httpBytes ?? 0;
       return desktop;
     } catch (error) {
-      await desktop.killAndWait();
+      lifetime?.fail(error);
+      await desktop.stop();
       throw error;
     }
   }
@@ -591,7 +631,7 @@ class DesktopProcess extends ForkedProcess {
         ...(authenticated && this.sessionToken ? { authorization: `Bearer ${this.sessionToken}` } : {}),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      signal: AbortSignal.timeout(15_000),
+      signal: this.operationSignal ? AbortSignal.any([this.operationSignal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000),
     });
     const respondedMicros = evidenceMicros();
     const text = await response.text();
@@ -614,7 +654,9 @@ class DesktopProcess extends ForkedProcess {
     if (policy.status !== 200) throw new Error(`Desktop policy failed: ${JSON.stringify(policy)}`);
     const inventory: string[] = [];
     for (let offset = 0; offset < tokenCount; offset += 256) {
-      inventory.push(...await issuer.tokens(Math.min(256, tokenCount - offset)));
+      this.operationSignal?.throwIfAborted();
+      inventory.push(...await issuer.tokens(Math.min(256, tokenCount - offset), this.operationSignal));
+      this.operationSignal?.throwIfAborted();
     }
     this.walletInventory = new IntegratedWalletInventory(inventory);
     await this.refillWallet();
@@ -637,23 +679,33 @@ class DesktopProcess extends ForkedProcess {
     });
   }
 
-  async quiesce() {
-    if (!this.alive()) return this.stoppedResult;
-    this.stoppedResult ??= await this.request('quiesce');
-    return this.stoppedResult;
+  quiesce(): Promise<any> {
+    return this.quiesceFlight ??= (async () => {
+      if (!this.alive()) return this.stoppedResult;
+      return this.stoppedResult ??= await this.request('quiesce', {}, true);
+    })();
   }
 
-  async stop() {
+  stop(): Promise<any> {
+    return this.stopFlight ??= this.stopOnce();
+  }
+  private async stopOnce(): Promise<any> {
     const timer = setTimeout(() => this.child.kill('SIGKILL'), 12_000);
     try {
       if (!this.alive()) return this.stoppedResult;
-      const result = await this.quiesce();
+      if (this.operationSignal?.aborted) {
+        // Bypass a blocked normal fixture IPC queue without requiring readiness.
+        this.stoppedResult = await this.request('diagnostic-stop', {}, true).catch(error => {
+          this.cleanupFailure = errorClass(error); return undefined;
+        });
+      } else await this.quiesce();
       this.child.stdin?.write('{"type":"resonance-shutdown","version":1}\n');
       await this.exited.catch(() => undefined);
-      return result;
+      return this.stoppedResult;
     } finally {
       clearTimeout(timer);
       await this.killAndWait();
+      if (!this.stoppedResult) this.cleanupFailure ??= 'desktop_evidence_unavailable';
     }
   }
 }
@@ -747,6 +799,7 @@ interface DesktopPair {
 }
 
 interface ActiveMeasurement {
+  lifetime: IntegratedWorkerLifetime<DesktopProcess>;
   pairs: DesktopPair[];
   stoppedPairs: DesktopPair[];
   canonical: Map<string, LeasedIndexV1>;
@@ -791,8 +844,8 @@ async function createPair(measurement: ActiveMeasurement, runtime: RuntimeContex
   const directory = join(measurement.runRoot, `pair-${index}`);
   const operations = Math.min(measurement.pairLimit, Math.max(1, Math.ceil(operationCount / (measurement.profile === 'burst8' ? 8 : 2))));
   const started = await Promise.allSettled([
-    DesktopProcess.start(join(directory, 'requester'), runtime.route, runtime.entryUrls, runtime.issuer.scope),
-    DesktopProcess.start(join(directory, 'owner'), runtime.route, runtime.entryUrls, runtime.issuer.scope),
+    DesktopProcess.start(join(directory, 'requester'), runtime.route, runtime.entryUrls, runtime.issuer.scope, measurement.lifetime),
+    DesktopProcess.start(join(directory, 'owner'), runtime.route, runtime.entryUrls, runtime.issuer.scope, measurement.lifetime),
   ]);
   const [requesterStart, ownerStart] = started;
   if (requesterStart.status === 'rejected' || ownerStart.status === 'rejected') {
@@ -821,7 +874,8 @@ async function createPair(measurement: ActiveMeasurement, runtime: RuntimeContex
     if (!sourceState.index || !targetState.index) throw new Error('Desktop pair warm-up index unavailable');
     measurement.canonical.set(createLeasedIndexGenerationIdV1(sourceState.index), sourceState.index);
     measurement.canonical.set(createLeasedIndexGenerationIdV1(targetState.index), targetState.index);
-    await new Promise(accept => setTimeout(accept, 60_000));
+    await interruptibleDelay(60_000, measurement.lifetime.signal);
+    measurement.lifetime.signal.throwIfAborted();
     return {
       index,
       worker,
@@ -834,12 +888,14 @@ async function createPair(measurement: ActiveMeasurement, runtime: RuntimeContex
       active: true,
     };
   } catch (error) {
+    measurement.lifetime.fail(error);
     await Promise.allSettled([requester.stop(), owner.stop()]);
     throw error;
   }
 }
 
 async function pairFor(measurement: ActiveMeasurement, runtime: RuntimeContext, worker: number, admission: StartupAdmission): Promise<DesktopPair> {
+  measurement.lifetime.signal.throwIfAborted();
   let pair = measurement.pairs[worker];
   if (pair && pair.used < measurement.pairLimit) return pair;
   if (pair) {
@@ -847,6 +903,7 @@ async function pairFor(measurement: ActiveMeasurement, runtime: RuntimeContext, 
     measurement.stoppedPairs.push(pair);
   }
   pair = await createPair(measurement, runtime, worker, admission);
+  measurement.lifetime.signal.throwIfAborted();
   measurement.pairs[worker] = pair;
   return pair;
 }
@@ -1344,8 +1401,10 @@ async function runLoad(profile: string) {
   const startupStarted = performance.now();
   const startup: unknown[] = [];
   const parentSamples: unknown[] = [];
+  const interruption = new AbortController();
+  const lifetime = new IntegratedWorkerLifetime<DesktopProcess>(interruption, () => progress?.capture({ kind: 'run-failure', signal: null }));
   const measurement: ActiveMeasurement = {
-    pairs: [], stoppedPairs: [], canonical: new Map(), nextPair: 0,
+    lifetime, pairs: [], stoppedPairs: [], canonical: new Map(), nextPair: 0,
     pairLimit: Math.min(INTEGRATED_PAIR_OPERATIONS, Math.max(3, Math.ceil(operationCount / concurrency))),
     runRoot, profile,
   };
@@ -1356,12 +1415,11 @@ async function runLoad(profile: string) {
   let peakAggregateRssBytes = peakApplicationRssBytes;
   let startupPeakRssBytes = peakApplicationRssBytes;
   let monitoring = false;
-  const allDesktops = () => [...measurement.pairs, ...measurement.stoppedPairs].filter(pair => pair.active)
-    .flatMap(pair => [pair.requester, pair.owner]);
+  const allDesktops = () => lifetime.workers.filter(desktop => desktop.alive());
   const sample = async (stage: string) => {
     const [desktopSamples, relaySamples] = await Promise.all([
-      Promise.all(allDesktops().map(desktop => desktop.request('sample'))),
-      Promise.all(runtime?.relays.map(relay => relay.request('sample')) ?? []),
+      interrupted(Promise.all(allDesktops().map(desktop => desktop.request('sample'))), lifetime.signal),
+      interrupted(Promise.all(runtime?.relays.map(relay => relay.request('sample')) ?? []), lifetime.signal),
     ]);
     const parent = { stage, atMicros: Math.floor((performance.timeOrigin + performance.now()) * 1000), ...memorySample(), ...parentRuntime.sample() };
     parentSamples.push(parent);
@@ -1373,7 +1431,6 @@ async function runLoad(profile: string) {
     startupPeakRssBytes = Math.max(startupPeakRssBytes, aggregate);
     return { parent, desktopSamples, relaySamples, application, aggregate };
   };
-  const interruption = new AbortController();
   const schedulers: { publish?: FixedWindowOfferScheduler; search?: FixedWindowOfferScheduler; discovery?: IntegratedDiscoveryScheduler } = {};
   const progress = sessionPreflight ? new IntegratedInterruptionEvidence(
     join(output, `client-held-session-preflight-interruption-${profile}-run-${runNumber}.json`), profile, runNumber,
@@ -1399,7 +1456,7 @@ async function runLoad(profile: string) {
       limit: 10,
       windowMs: 60_000,
       releaseReservationsOnComplete: true,
-      knownAttempts: () => knownRelayAttempts(activeRuntime, 'publish', index => `${SOURCE_BUCKET}:relay-${index}`),
+      knownAttempts: () => interrupted(knownRelayAttempts(activeRuntime, 'publish', index => `${SOURCE_BUCKET}:relay-${index}`), lifetime.signal),
       signal: interruption.signal,
       diagnostics: sessionPreflight,
     });
@@ -1407,14 +1464,14 @@ async function runLoad(profile: string) {
       limit: 30,
       windowMs: 60_000,
       releaseReservationsOnComplete: true,
-      knownAttempts: () => knownRelayAttempts(activeRuntime, 'search', index => `${SOURCE_BUCKET}:relay-${index}`),
+      knownAttempts: () => interrupted(knownRelayAttempts(activeRuntime, 'search', index => `${SOURCE_BUCKET}:relay-${index}`), lifetime.signal),
       signal: interruption.signal,
       diagnostics: sessionPreflight,
     });
     const discoveryScheduler = new IntegratedDiscoveryScheduler(
       INTEGRATED_ENTRIES,
       runtime.relays.length,
-      () => knownRelayAttempts(activeRuntime, 'discovery', index => `integrated-relay-${index}`),
+      () => interrupted(knownRelayAttempts(activeRuntime, 'discovery', index => `integrated-relay-${index}`), lifetime.signal),
       interruption.signal,
       sessionPreflight,
     );
@@ -1430,7 +1487,7 @@ async function runLoad(profile: string) {
           substage => progress?.advance(worker, substage),
         );
         operations.push(record); progress?.finish(worker, record.outcome, record.latencyMs);
-      } catch (error) { progress?.finish(worker); throw error; }
+      } catch (error) { lifetime.fail(error); progress?.finish(worker); throw error; }
     };
     const started = performance.now();
     monitor = setInterval(() => {
@@ -1440,8 +1497,8 @@ async function runLoad(profile: string) {
     }, 1000);
     monitor.unref();
     if (profile === 'nominal') {
-      await Promise.all(Array.from({ length: concurrency }, async (_, worker) => {
-        while (next < operationCount) {
+      await lifetime.group(Array.from({ length: concurrency }, (_, worker) => async () => {
+        while (!lifetime.signal.aborted && next < operationCount) {
           const sequence = next++;
           if (sequence >= operationCount) break;
           await execute(sequence, worker);
@@ -1450,7 +1507,7 @@ async function runLoad(profile: string) {
     } else {
       while (next < operationCount) {
         const batch = Array.from({ length: Math.min(concurrency, operationCount - next) }, () => next++);
-        await Promise.all(batch.map((sequence, worker) => execute(sequence, worker)));
+        await lifetime.group(batch.map((sequence, worker) => () => execute(sequence, worker)));
       }
     }
     const elapsedMs = performance.now() - started;
@@ -1726,24 +1783,31 @@ async function runLoad(profile: string) {
     console.log(JSON.stringify({ path, profile, run: runNumber, operations: operationSummary, evaluation, elapsedMs }, null, 2));
     if (!artifact.pass) process.exitCode = 1;
   } catch (error) {
-    progress?.capture({ kind: 'run-failure', signal: null });
-    throw error;
+    lifetime.fail(error);
+    throw lifetime.failure ?? error;
   } finally {
     progress?.beginCleanup();
     if (monitor) clearInterval(monitor);
-    for (const pair of measurement.pairs) if (pair?.active) await Promise.allSettled([stopPair(pair)]);
+    await lifetime.close();
+    while (monitoring) await interruptibleDelay(10);
+    for (const pair of measurement.pairs) if (pair) pair.active = false;
     if (runtime) {
       await Promise.allSettled(runtime.relays.map(relay => relay.stop()));
       await Promise.allSettled(runtime.proxies.map(proxy => proxy.stop()));
       if (nativeEdgeExport && nativeObserverPath) {
-        const pairs = new Map([...measurement.stoppedPairs, ...measurement.pairs].map(pair => [pair.index, pair]));
         writeFileSync(nativeEdgeExport, JSON.stringify({
           schemaVersion: 1, candidate: identity(),
           nativeModuleSha256: createHash('sha256').update(readFileSync(nativeObserverPath)).digest('hex'),
           edges: runtime.proxies.map(proxy => proxy.snapshot().connections),
-          locals: [...pairs.values()].flatMap(pair => [pair.requester, pair.owner].map(desktop => ({
-            pid: desktop.child.pid, connections: desktop.stoppedResult?.localConnections ?? [],
-          }))),
+          locals: lifetime.workers.map(desktop => ({
+            pid: desktop.child.pid, registeredAtCreation: true, stopped: !desktop.alive(),
+            evidenceAvailable: !!desktop.stoppedResult, evidenceFailed: !desktop.stoppedResult || desktop.stoppedResult.evidenceFailed === true,
+            cleanupFailure: desktop.cleanupFailure ?? null, connections: desktop.stoppedResult?.localConnections ?? [],
+            semanticEvidence: desktop.stoppedResult ? { events: desktop.stoppedResult.semanticEvents ?? [], observerErrors: desktop.stoppedResult.observerErrors ?? [], observerOverflow: desktop.stoppedResult.observerOverflow ?? 0 } : null,
+          })),
+          relays: runtime.relays.map(relay => ({ relayIndex: relay.index, pid: relay.child.pid, stopped: !relay.alive(), evidenceAvailable: !!relay.cleanupEvidence,
+            rateLimits: (relay.cleanupEvidence?.rateLimits ?? []).filter((row: any) => row.did === `transport:${relay.index < INTEGRATED_REPLICAS ? '::1' : '127.0.0.1'}`).map(({ action, count, accepted, timestamp, windowExpiresAt }: any) => ({ action, count, accepted, timestamp, windowExpiresAt })), semanticEvidence: relay.cleanupEvidence?.semanticEvidence ?? null })),
+          cleanup: { joinedBeforeExport: true, registeredDesktops: lifetime.workers.length, firstFailure: lifetime.failure ? errorClass(lifetime.failure) : null },
         }));
       }
     }
