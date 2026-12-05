@@ -86,6 +86,28 @@ function testGate<T>() {
   return { promise, resolve };
 }
 
+it('waits for the outgoing wallet owner before reopening a locked desktop', async () => {
+  const f = await fixture();
+  await f.init();
+  const token = await f.unlock();
+  const current = sessions.getSession()!;
+  const gate = testGate<void>();
+  current.clientHeldMaintenance.pending.add(gate.promise);
+  try {
+    expect((await f.request('/api/lock', {}, { authorization: `Bearer ${token}` })).status).toBe(200);
+    expect(sessions.isUnlocked()).toBe(false);
+    const reopening = f.request('/api/unlock', { password: 'local-boundary-test-password' });
+    const first = await Promise.race([
+      reopening.then(result => result.status),
+      new Promise(resolve => setTimeout(() => resolve('waiting'), 500)),
+    ]);
+    expect(first).toBe('waiting');
+    expect(EmbeddingEngine.prototype.initialize).toHaveBeenCalledTimes(2);
+    gate.resolve();
+    expect((await reopening).status).toBe(200);
+  } finally { gate.resolve(); }
+});
+
 it('serves content after its poll and drains full maintenance on lock', async () => {
   const f = await fixture();
   await f.init();

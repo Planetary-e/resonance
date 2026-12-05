@@ -1071,6 +1071,10 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
     } finally { verified.secretKey.fill(0); }
   }
 
+  // Lock revokes access immediately. The outgoing session retains its stores
+  // until in-flight operations drain, even when the native model is already free.
+  await sessionDrain;
+  currentUnlock();
   const mgr = createIdentityManager();
   const identity = await mgr.load(password);
   let engine: EmbeddingEngine | undefined, store: LocalStore | undefined;
