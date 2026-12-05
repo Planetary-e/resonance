@@ -643,6 +643,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
   async function depositOffline(
     depositBytes: string,
     reservation?: OfflineRequestAdmissionReservationV1,
+    valid = () => {},
   ): Promise<OfflineDepositNetworkResult> {
     return runOperation(async operation => {
       const deposit = parseOfflineDiscoveryDepositV1(depositBytes);
@@ -652,7 +653,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         const reply = await singleReply(operation, config.relayUrl, (url, signal) => admittedRequest(
           url, 'mailbox-deposit', deposit, admission => JSON.stringify({
             type: OFFLINE_DEPOSIT_FRAME_TYPE, depositBytes, admission,
-          }), operation, signal, undefined, reservation.admission,
+          }), operation, signal, valid, reservation.admission,
         ));
         if (reply.from !== reservation.relayId) throw new Error('Relay identity does not match offline reservation');
         if (reply.type === MessageTypes.ACK) {
@@ -842,9 +843,10 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     depositOfflineDiscoveryReserved(
       depositBytes: string,
       reservation: OfflineRequestAdmissionReservationV1,
+      valid?: () => void,
     ): Promise<OfflineDepositNetworkResult> {
       if (!reservation) return Promise.reject(new Error('Exact destination admission reservation required'));
-      return depositOffline(depositBytes, reservation);
+      return depositOffline(depositBytes, reservation, valid);
     },
     async fetchOfflineDiscovery(request: OfflineFetchRequestV1): Promise<string[]> {
       return runOperation(async operation => {

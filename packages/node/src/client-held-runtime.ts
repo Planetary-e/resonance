@@ -51,6 +51,7 @@ import {
   OfflineRequestStore,
   type OfflineRequestDeliveryState,
   type OfflineRequestDestinationV1,
+  type OfflineRequestOutboxStateV1,
 } from './offline-request-store.js';
 import { PRIVATE_OPERATION_DEADLINE_MS } from './private-operation.js';
 import { failDiagnosticObserver } from '@resonance/core';
@@ -138,6 +139,16 @@ export interface ClientHeldOfflineRequestSummary {
   generations: ClientHeldOfflineGenerationSummary[];
 }
 
+export interface ClientHeldOfflineRequestIdentity {
+  requestId: string | null;
+  generationIds?: readonly string[];
+  index: LeasedIndexV1 | null;
+  payload: string;
+  replyCapability: string;
+  createdAt: number;
+  expiresAt: number;
+}
+
 export interface ClientHeldSearchInput {
   groupId: string;
   itemType: 'need' | 'offer';
@@ -196,6 +207,8 @@ interface ClientHeldRunFlight {
 export interface ClientHeldRuntimeOptions {
   /** Diagnostic opt-in: one publication call, public contacts only, ten-second total ceiling. */
   experimentalPublicationContactReuse?: boolean;
+  /** Local application replay policy; never changes the signed request or reservations. */
+  offlineReplayGuard?: (request: ClientHeldOfflineRequestIdentity, retained: readonly ClientHeldOfflineRequestIdentity[]) => { consentChannelId: string; freezeOriginalGeneration?: boolean } | void;
   directory: string;
   identity: Identity;
   admissionWallet: Pick<ManagedAdmissionWallet, 'provider'>;
@@ -524,6 +537,7 @@ export class ClientHeldRuntime {
     return this.track(async epoch => {
       const selected = destinations(input.destinations);
       const createdAt = input.createdAt ?? this.now();
+      this.assertOfflineReplay({ requestId: null, index: input.index, payload: input.payload, replyCapability: input.replyCapability, createdAt, expiresAt: input.expiresAt });
       const created = this.offlineStore().createDeposit({
         index: input.index,
         requestNonce: input.requestNonce ?? randomBytes(16),
@@ -555,6 +569,38 @@ export class ClientHeldRuntime {
   listOfflineRequests(): ClientHeldOfflineRequestSummary[] {
     this.assertOpened();
     return this.offlineStore().listOutbox().map(entry => this.offlineSummary(entry.requestId));
+  }
+
+  offlineRequestIdentity(requestId: string): ClientHeldOfflineRequestIdentity {
+    const entry = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId);
+    if (!entry) throw new Error('Offline request not found');
+    return this.offlineIdentity(entry);
+  }
+
+  private offlineIdentity(entry: OfflineRequestOutboxStateV1): ClientHeldOfflineRequestIdentity {
+    const requestId = entry.requestId;
+    const original = JSON.parse(entry.originalRequestBytes) as OfflineDiscoveryRequestV1;
+    const bytes = entry.generations[0]?.indexBytes;
+    const parsed = bytes ? parseLeasedIndexOperationV1(bytes) : undefined;
+    return { requestId, generationIds: entry.generations.map(generation => generation.generationId), index: parsed?.kind === 'leased-discovery-index' ? parsed : null,
+      payload: original.payload, replyCapability: original.replyCapability, createdAt: original.createdAt, expiresAt: original.expiresAt };
+  }
+
+  retryOfflineDiscovery(requestId: string): Promise<ClientHeldOfflineRequestSummary> {
+    return this.track(epoch => this.serial(`offline:${requestId}`, epoch, async () => {
+      await this.processOfflineRequest(requestId, epoch);
+      this.assertActive(epoch);
+      return this.offlineSummary(requestId);
+    })).finally(() => this.schedule());
+  }
+
+  private assertOfflineReplay(request: ClientHeldOfflineRequestIdentity): { consentChannelId: string; freezeOriginalGeneration?: boolean } | void {
+    const guard = this.options.offlineReplayGuard;
+    if (!guard) return;
+    const retained = this.offlineStore().listOutbox().map(entry => this.offlineIdentity(entry));
+    const scope = guard(request, retained);
+    if (scope) this.assertContentConsent(scope.consentChannelId);
+    return scope;
   }
 
   listOfflineInbox(): OfflineDiscoveryRequestV1[] {
@@ -1125,6 +1171,10 @@ export class ClientHeldRuntime {
   }
 
   private async processOfflineRequest(requestId: string, epoch: number, statusOnly = false): Promise<void> {
+    const identity = this.options.offlineReplayGuard ? this.offlineRequestIdentity(requestId) : undefined;
+    // Expired requests start no transport, including local policy-error retry work.
+    if (identity && identity.expiresAt <= this.now()) return;
+    const replayScope = identity ? this.assertOfflineReplay(identity) : undefined;
     await this.fetchSenderAcks(requestId, epoch);
     let entry = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId);
     if (!entry) throw new Error('Offline request not found');
@@ -1155,6 +1205,7 @@ export class ClientHeldRuntime {
       await this.fetchSenderAcks(requestId, epoch);
       entry = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId)!;
     }
+    if (replayScope?.freezeOriginalGeneration) return;
     const current = await this.currentTargetIndex(original, entry.generations.at(-1)!.reservations, epoch);
     if (!current || createLeasedIndexGenerationIdV1(current) === entry.generations.at(-1)!.generationId) return;
     const active = entry.generations.filter(generation => !generation.ackBytes
@@ -1177,14 +1228,19 @@ export class ClientHeldRuntime {
   }
 
   private async sendOfflineGeneration(requestId: string, generationId: string, epoch: number, receipted?: ReadonlySet<string>): Promise<void> {
+    if (this.options.offlineReplayGuard) this.assertOfflineReplay(this.offlineRequestIdentity(requestId));
     const prepared = this.offlineStore().beginSend(requestId, generationId);
     if (prepared.reservations.length === 0) throw new Error('Exact destination reservations are required');
     const outstanding = prepared.reservations.filter(reservation => !receipted?.has(reservation.relayId));
     const results = await Promise.allSettled(outstanding.map(async reservation => {
-      const result = await this.request(reservation, epoch, client => client.depositOfflineDiscoveryReserved(
-        prepared.depositBytes,
-        this.offlineStore().reservationFor(requestId, generationId, reservation.relayId, reservation.relayUrl),
-      ), `offline-deposit:${requestId}:${generationId}`);
+      const valid = () => { this.assertActive(epoch); if (this.options.offlineReplayGuard) this.assertOfflineReplay(this.offlineRequestIdentity(requestId)); };
+      const result = await this.request(reservation, epoch, client => {
+        valid();
+        return client.depositOfflineDiscoveryReserved(
+          prepared.depositBytes,
+          this.offlineStore().reservationFor(requestId, generationId, reservation.relayId, reservation.relayUrl), valid,
+        );
+      }, `offline-deposit:${requestId}:${generationId}`);
       this.assertActive(epoch);
       if (result.status === 'verification_unavailable') {
         throw new OfflineIndexUnavailable('Selected relay did not return its exact deposit receipt (verification_unavailable)');

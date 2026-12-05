@@ -248,6 +248,7 @@ export interface ClientHeldRelayClient extends RelayClient {
   depositOfflineDiscoveryReserved(
     depositBytes: string,
     reservation: OfflineRequestAdmissionReservationV1,
+    valid?: () => void,
   ): Promise<OfflineDepositNetworkResult>;
   fetchOfflineDiscovery(request: OfflineFetchRequestV1): Promise<string[]>;
   fetchOfflineDiscoveryAck(request: OfflineAckFetchRequestV1): Promise<OfflineAckFetchNetworkResult>;
@@ -401,6 +402,7 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
     kind: Parameters<typeof parseClientHeldResponsePayloadV1>[2],
     deadline: number,
     expectedRelayId?: string,
+    valid = () => {},
   ) {
     return exchange(url, () => JSON.stringify(frame), message => {
       if (expectedRelayId && message.from !== expectedRelayId) {
@@ -411,7 +413,7 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
         throw relayAcknowledgementError(ack, 'Client-held relay rejected request');
       }
       return parseClientHeldResponsePayloadV1(message.payload, requestId, kind);
-    }, deadline);
+    }, deadline, valid);
   }
 
   async function clientHeldAll(
@@ -454,6 +456,7 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
   async function depositOffline(
     depositBytes: string,
     reservation?: OfflineRequestAdmissionReservationV1,
+    valid = () => {},
   ): Promise<OfflineDepositNetworkResult> {
     const deposit = parseOfflineDiscoveryDepositV1(depositBytes);
     if (reservation) validateOfflineReservation(depositBytes, deposit, reservation, config.relayUrl);
@@ -462,7 +465,7 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
         type: OFFLINE_DEPOSIT_FRAME_TYPE,
         depositBytes,
         admission: reservation.admission,
-      }, deposit.requestId, 'offline-deposit', directDeadline(), reservation.relayId)
+      }, deposit.requestId, 'offline-deposit', directDeadline(), reservation.relayId, valid)
       : await clientHeldAll(url => ({
         type: OFFLINE_DEPOSIT_FRAME_TYPE,
         depositBytes,
@@ -662,9 +665,10 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
     depositOfflineDiscoveryReserved(
       depositBytes: string,
       reservation: OfflineRequestAdmissionReservationV1,
+      valid?: () => void,
     ): Promise<OfflineDepositNetworkResult> {
       if (!reservation) return Promise.reject(new Error('Exact destination admission reservation required'));
-      return depositOffline(depositBytes, reservation);
+      return depositOffline(depositBytes, reservation, valid);
     },
     async fetchOfflineDiscovery(request: OfflineFetchRequestV1): Promise<string[]> {
       const payload = await clientHeldAll(url => ({

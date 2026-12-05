@@ -125,6 +125,7 @@ export {
   type ClientHeldPublicationInput,
   type ClientHeldPublicationSummary,
   type ClientHeldOfflineRequestInput,
+  type ClientHeldOfflineRequestIdentity,
   type ClientHeldOfflineRequestSummary,
   type ClientHeldOfflineGenerationSummary,
   type ClientHeldSearchInput,

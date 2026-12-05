@@ -5,6 +5,8 @@ import {
   hammingSimilarity,
   isLeasedIndexActiveV1,
   verifyLeasedIndexV1,
+  serializeLeasedIndexOperationV1,
+  createLeasedIndexGenerationIdV1,
   type ItemType,
   type LeasedIndexV1,
   type PrivacyLevel,
@@ -12,7 +14,7 @@ import {
 } from '@resonance/core';
 import { normalizeAdmissionRelay } from '@resonance/core/admission-policy';
 import { openEncryptedLocalState } from '@resonance/core/local-state';
-import type { ClientHeldRelayDestination } from '@resonance/node';
+import type { ClientHeldOfflineRequestIdentity, ClientHeldRelayDestination } from '@resonance/node';
 
 export const CLIENT_HELD_DESKTOP_ORIGINAL_KIND = 'resonance-desktop-original-v1';
 export const CLIENT_HELD_DESKTOP_REQUEST_KIND = 'resonance-desktop-discovery-request-v1';
@@ -84,6 +86,8 @@ export interface ClientHeldChannelRecord {
   replyPayload: string | null;
   replyIndex: LeasedIndexV1 | null;
   replySent: boolean;
+  /** Optional on historical records; adopted only from one exact retained outbox. */
+  replyRequestId?: string | null;
   active: boolean;
   createdAt: number;
 }
@@ -107,6 +111,8 @@ export interface ClientHeldSessionState {
   channelById(channelId: string): ClientHeldChannelRecord | undefined;
   saveChannel(value: ClientHeldChannelRecord): void;
   markReplySent(matchId: string): void;
+  markReplyPending(matchId: string): void;
+  bindReplyRequest(matchId: string, requestId: string): void;
   setChannelActive(channelId: string, active: boolean): void;
   close(): void;
 }
@@ -162,13 +168,34 @@ export function openClientHeldSessionState(options: {
       const state = read();
       const existing = state.channels.find(candidate => candidate.matchId === value.matchId);
       if (existing && existing.channelId !== value.channelId) throw new Error('Client-held channel identity changed');
+      if (existing?.replyPayload && (existing.replyPayload !== value.replyPayload
+        || serializeLeasedIndexOperationV1(existing.partnerIndex) !== serializeLeasedIndexOperationV1(value.partnerIndex)
+        || JSON.stringify(existing.replyIndex) !== JSON.stringify(value.replyIndex)
+        || existing.localPublicationId !== value.localPublicationId || existing.partnerPublicationId !== value.partnerPublicationId
+        || existing.replyRequestId && value.replyRequestId && existing.replyRequestId !== value.replyRequestId)) {
+        throw new Error('Original reply intent or bound outbox identity changed');
+      }
       if (!existing && state.channels.length >= 64) throw new Error('Client-held channel capacity reached');
       snapshot.write({ ...state, channels: existing
-        ? state.channels.map(candidate => candidate.matchId === value.matchId ? structuredClone(value) : candidate)
+        ? state.channels.map(candidate => candidate.matchId === value.matchId ? { ...structuredClone(value), ...(existing.replyRequestId ? { replyRequestId: existing.replyRequestId } : {}) } : candidate)
         : [...state.channels, structuredClone(value)] });
+    },
+    bindReplyRequest(matchId, requestId) {
+      const state = read();
+      const channel = state.channels.find(value => value.matchId === matchId);
+      if (!channel || !channel.replyPayload || !/^oreq_[A-Za-z0-9_-]{43}$/.test(requestId)
+        || channel.replyRequestId && channel.replyRequestId !== requestId) throw new Error('Reply outbox identity conflict');
+      if (channel.replyRequestId === requestId) return;
+      snapshot.write({ ...state, channels: state.channels.map(value => value === channel ? { ...value, replyRequestId: requestId } : value) });
+    },
+    markReplyPending(matchId) {
+      const state = read();
+      if (!state.channels.find(channel => channel.matchId === matchId)?.replySent) return;
+      snapshot.write({ ...state, channels: state.channels.map(channel => channel.matchId === matchId ? { ...channel, replySent: false } : channel) });
     },
     markReplySent(matchId) {
       const state = read();
+      if (state.channels.find(channel => channel.matchId === matchId)?.replySent) return;
       snapshot.write({ ...state, channels: state.channels.map(channel => channel.matchId === matchId
         ? { ...channel, replySent: true }
         : channel) });
@@ -372,7 +399,7 @@ function validateMatchId(value: string): void {
 }
 
 function validateChannel(channel: ClientHeldChannelRecord): void {
-  if (!channel || typeof channel !== 'object' || Object.keys(channel).sort().join(',')
+  if (!channel || typeof channel !== 'object' || Object.keys(channel).filter(key => key !== 'replyRequestId').sort().join(',')
     !== 'active,channelId,createdAt,localPublicationId,matchId,partnerIndex,partnerPublicationId,replyIndex,replyPayload,replySent,similarity') {
     throw new Error('Invalid client-held channel');
   }
@@ -382,6 +409,49 @@ function validateChannel(channel: ClientHeldChannelRecord): void {
     || (channel.replyIndex !== null && !verifyLeasedIndexV1(channel.replyIndex))
     || (channel.replyPayload !== null && parseDesktopPayload(channel.replyPayload).kind !== CLIENT_HELD_DESKTOP_REPLY_KIND)
     || (channel.replyPayload === null) !== (channel.replyIndex === null)
+    || channel.replyRequestId !== undefined && channel.replyRequestId !== null && (!channel.replyPayload || !/^oreq_[A-Za-z0-9_-]{43}$/.test(channel.replyRequestId))
     || typeof channel.replySent !== 'boolean' || typeof channel.active !== 'boolean'
     || !Number.isSafeInteger(channel.createdAt) || !Number.isFinite(channel.similarity)) throw new Error('Invalid client-held channel');
+}
+
+/** The existing partner index freezes the original recipient; replyIndex is our own signed index. */
+export function desktopReplyIntent(channel: ClientHeldChannelRecord) {
+  if (!channel.replyPayload || !channel.replyIndex) throw new Error('Pending reply intent is unavailable');
+  const payload = parseDesktopPayload(channel.replyPayload);
+  if (payload.kind !== CLIENT_HELD_DESKTOP_REPLY_KIND || payload.matchId !== channel.matchId
+    || channel.partnerIndex.publicationId !== channel.partnerPublicationId
+    || channel.replyIndex.publicationId !== channel.localPublicationId
+    || !verifyLeasedIndexV1(channel.partnerIndex) || !verifyLeasedIndexV1(channel.replyIndex)
+    || serializeLeasedIndexOperationV1(payload.responderIndex) !== serializeLeasedIndexOperationV1(channel.replyIndex)) {
+    throw new Error('Invalid original signed reply intent');
+  }
+  return { index: channel.partnerIndex, payload: channel.replyPayload, matchId: channel.matchId,
+    expiresAt: Math.min(channel.partnerIndex.expiresAt, channel.replyIndex.expiresAt) };
+}
+
+export function assertDesktopReplyIdentity(channel: ClientHeldChannelRecord, request: ClientHeldOfflineRequestIdentity): void {
+  const intent = desktopReplyIntent(channel);
+  if (!request.index || serializeLeasedIndexOperationV1(request.index) !== serializeLeasedIndexOperationV1(intent.index)
+    || request.requestId !== null && (request.generationIds?.length !== 1 || request.generationIds[0] !== createLeasedIndexGenerationIdV1(intent.index))
+    || request.payload !== intent.payload || request.replyCapability !== desktopReplyCapability(intent.matchId)
+    || request.expiresAt !== Math.min(intent.expiresAt, request.createdAt + 7 * 24 * 60 * 60 * 1000)
+    || channel.replyRequestId && request.requestId !== channel.replyRequestId) {
+    throw new Error('Retained reply has a different signed target, expiry, or outbox identity');
+  }
+}
+
+export function desktopReplyReplayGuard(state: ClientHeldSessionState) {
+  return (request: ClientHeldOfflineRequestIdentity, retained: readonly ClientHeldOfflineRequestIdentity[]): { consentChannelId: string; freezeOriginalGeneration: true } | void => {
+    let raw: unknown;
+    try { raw = JSON.parse(request.payload); } catch { return; }
+    if (!raw || typeof raw !== 'object' || !('kind' in raw) || raw.kind !== CLIENT_HELD_DESKTOP_REPLY_KIND) return;
+    const payload = parseDesktopPayload(request.payload);
+    const matching = retained.filter(entry => { try { return parseDesktopPayload(entry.payload).matchId === payload.matchId; } catch { return false; } });
+    if (matching.length > 1 || request.requestId === null && matching.length > 0) throw new Error('Ambiguous or already-created reply outbox identity');
+    const channel = state.channelByMatch(payload.matchId);
+    if (!channel || !channel.active) throw new Error('Reply channel consent is inactive');
+    assertDesktopReplyIdentity(channel, request);
+    if (Date.now() < request.createdAt || Date.now() >= request.expiresAt) throw new Error('Original signed reply intent has expired');
+    return { consentChannelId: channel.channelId, freezeOriginalGeneration: true };
+  };
 }

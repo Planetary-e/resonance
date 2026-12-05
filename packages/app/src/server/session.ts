@@ -82,6 +82,9 @@ import {
   encodeDesktopReply,
   encodeDesktopRequest,
   newDesktopMatchId,
+  desktopReplyIntent,
+  assertDesktopReplyIdentity,
+  desktopReplyReplayGuard,
   openClientHeldSessionState,
   parseDesktopPayload,
   publicRelationship,
@@ -1212,6 +1215,7 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
         transportFactory: createClientHeldTransportFactory(identity, privatePublicationRoute, admissionWallet),
         experimentalPublicationContactReuse: Boolean(privatePublicationRoute)
           && process.env.RESONANCE_EXPERIMENTAL_PUBLICATION_CONTACT_REUSE === '1',
+        offlineReplayGuard: desktopReplyReplayGuard(clientHeldState),
         contentPollMs: 10_000,
         contentPollIntervalMs: 5_000,
         experimentalContentHandoff: process.env.RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF === '1',
@@ -1841,6 +1845,83 @@ async function sendDesktopPayloadOnce(s: Session, input: {
   return result.requestId;
 }
 
+const desktopReplyFlights = new WeakMap<Session, Map<string, Promise<string>>>();
+
+function assertReplyConsent(s: Session, matchId: string): void {
+  s.clientHeldMaintenance.controller.signal.throwIfAborted();
+  const channel = s.clientHeldState.channelByMatch(matchId);
+  if (session !== s || !channel?.active
+    || !s.clientHeldRuntime.listContentChannels().some(value => value.channelId === channel.channelId && value.consentActive)) {
+    throw new Error('Reply channel consent is inactive');
+  }
+}
+
+function sendDesktopReplyOnce(s: Session, matchId: string): Promise<string> {
+  assertReplyConsent(s, matchId);
+  let flights = desktopReplyFlights.get(s);
+  if (!flights) { flights = new Map(); desktopReplyFlights.set(s, flights); }
+  const active = flights.get(matchId);
+  if (active) return active;
+  const pending = (async () => {
+    const channel = s.clientHeldState.channelByMatch(matchId)!;
+    const intent = desktopReplyIntent(channel);
+    const retained = () => {
+      const entries = s.clientHeldRuntime.listOfflineRequests().filter(entry => {
+        try { return parseDesktopPayload(entry.payload).matchId === matchId; } catch { return false; }
+      });
+      if (entries.length > 1) { s.clientHeldState.markReplyPending(matchId); throw new Error('Ambiguous retained reply outboxes require recovery'); }
+      const entry = entries[0];
+      if (entry) {
+        try { assertDesktopReplyIdentity(s.clientHeldState.channelByMatch(matchId)!, s.clientHeldRuntime.offlineRequestIdentity(entry.requestId)); }
+        catch (error) { s.clientHeldState.markReplyPending(matchId); throw error; }
+      }
+      else if (channel.replyRequestId || channel.replySent) throw new Error('Bound reply outbox is unavailable');
+      return entry;
+    };
+    // Signed replica receipts prove a past queue event even after expiry; an ACK
+    // or a historical local sent flag alone never substitutes for those receipts.
+    const durable = (entry: ReturnType<typeof retained>) => !!entry
+      && entry.generations.some(generation => generation.receiptCount >= 3);
+    let entry = retained();
+    if (entry) {
+      assertReplyConsent(s, matchId);
+      if (!channel.replyRequestId) s.clientHeldState.bindReplyRequest(matchId, entry.requestId);
+      if (!durable(entry) && channel.replySent) s.clientHeldState.markReplyPending(matchId);
+    }
+    if (!durable(entry)) {
+      if (Date.now() >= intent.expiresAt || !isLeasedIndexActiveV1(intent.index, Date.now())
+        || !isLeasedIndexActiveV1(channel.replyIndex!, Date.now())) throw new Error('Original signed reply intent has expired');
+      assertReplyConsent(s, matchId);
+      try {
+        if (entry) await s.clientHeldRuntime.retryOfflineDiscovery(entry.requestId);
+        else {
+          const destinations = await refreshClientHeldDestinations(s, s.remoteRelayUrls, s.clientHeldMaintenance.controller.signal);
+          assertReplyConsent(s, matchId);
+          if (!destinations.length) throw new Error('No verified reply destinations are available');
+          await s.clientHeldRuntime.requestOfflineDiscovery({ index: intent.index, destinations,
+            payload: intent.payload, replyCapability: desktopReplyCapability(matchId), createdAt: Date.now(), expiresAt: intent.expiresAt });
+        }
+      } catch (error) {
+        // Creation may have durably committed the outbox before transport failed.
+        // Adopt only its exact retained identity; never mint a replacement target.
+        entry = retained();
+        assertReplyConsent(s, matchId);
+        if (entry) s.clientHeldState.bindReplyRequest(matchId, entry.requestId);
+        if (!durable(entry)) throw error;
+      }
+      entry = retained();
+    }
+    assertReplyConsent(s, matchId);
+    if (!entry || !durable(entry)) throw new Error('Reply remains pending: three replica receipts are required');
+    s.clientHeldState.bindReplyRequest(matchId, entry.requestId);
+    return entry.requestId;
+  })();
+  flights.set(matchId, pending);
+  const settled = () => { if (flights!.get(matchId) === pending) flights!.delete(matchId); };
+  void pending.then(settled, settled);
+  return pending;
+}
+
 function finishClientHeldRun(s: Session, run: Promise<Pick<ClientHeldRunReport, 'errors'>>): Promise<void> {
   const { controller, pending, byRun } = s.clientHeldMaintenance;
   const existing = byRun.get(run);
@@ -1860,14 +1941,12 @@ function finishClientHeldRun(s: Session, run: Promise<Pick<ClientHeldRunReport, 
     signal.throwIfAborted();
     if (session !== s) return;
     await processClientHeldInbox(s);
-    for (const channel of s.clientHeldState.listChannels().filter(candidate => candidate.replyPayload && !candidate.replySent)) {
+    for (const channel of s.clientHeldState.listChannels().filter(candidate => candidate.active && candidate.replyPayload)) {
       signal.throwIfAborted();
       if (!channel.replyPayload || !channel.replyIndex) continue;
-      await sendDesktopPayloadOnce(s, {
-        index: channel.replyIndex, payload: channel.replyPayload, matchId: channel.matchId,
-        expiresAt: channel.replyIndex.expiresAt,
-      }, signal);
-      if (session === s) s.clientHeldState.markReplySent(channel.matchId);
+      await sendDesktopReplyOnce(s, channel.matchId);
+      assertReplyConsent(s, channel.matchId);
+      s.clientHeldState.markReplySent(channel.matchId);
     }
   }
   byRun.set(run, completion);
@@ -2058,7 +2137,12 @@ export async function initiateChannel(matchId: string): Promise<{ channelId: str
   }
   const existingChannel = s.clientHeldState.channelByMatch(matchId);
   if (existingChannel) {
-    if (!existingChannel.replySent) await runClientHeldOnce();
+    assertReplyConsent(s, matchId);
+    if (existingChannel.replyPayload) {
+      await sendDesktopReplyOnce(s, matchId);
+      assertReplyConsent(s, matchId);
+      s.clientHeldState.markReplySent(matchId);
+    }
     return { channelId: existingChannel.channelId };
   }
   const incoming = s.clientHeldRuntime.listOfflineInbox().find(request => {
@@ -2115,17 +2199,14 @@ export async function initiateChannel(matchId: string): Promise<{ channelId: str
     similarity,
     replyPayload,
     replyIndex: responderIndex,
+    replyRequestId: null,
     replySent: false,
     active: true,
     createdAt: pending?.createdAt ?? Date.now(),
   });
   s.clientHeldState.removePending(matchId);
-  await sendDesktopPayloadOnce(s, {
-    index: payload.requesterIndex,
-    payload: replyPayload,
-    matchId,
-    expiresAt: Math.min(responderIndex.expiresAt, payload.requesterIndex.expiresAt),
-  });
+  await sendDesktopReplyOnce(s, matchId);
+  assertReplyConsent(s, matchId);
   s.clientHeldState.markReplySent(matchId);
   sessionEvents.onChannelReady?.(channelId, matchId);
   return { channelId };

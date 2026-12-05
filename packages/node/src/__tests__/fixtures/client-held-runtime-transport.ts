@@ -115,8 +115,8 @@ export class MemoryClientHeldNetwork {
           && operation.fingerprint.value === request.fingerprint
         )).slice(0, request.limit).map(operation => JSON.stringify(operation));
       },
-      depositOfflineDiscoveryReserved: async (bytes: string, reservation: OfflineRequestAdmissionReservationV1) => {
-        usable();
+      depositOfflineDiscoveryReserved: async (bytes: string, reservation: OfflineRequestAdmissionReservationV1, valid?: () => void) => {
+        usable(); valid?.();
         this.deposits.push({ relayId: destination.relayId, bytes, reservation });
         const result = this.mailboxes[index].deposit(bytes, reservation.admission, this.now());
         if (this.failNextDepositAfterCommit) {
