@@ -43,22 +43,32 @@ export function observeClientProtocol(ws: any, assigned: (socket: Socket, socket
   return () => ({ ...result });
 }
 
+/** Process-local link to the original accepted socket, never a peer identifier. */
+export interface LinkedServerProtocolEvidence {
+  snapshot(): DiagnosticProtocolState;
+  afterClosed(callback: () => void): void;
+}
+
 /** Independent endpoint evidence. Raw accepted connection identity, not tuple equality, binds TLS/HTTP events. */
 export function observeServerProtocol(server: HttpServer, tls: boolean, observer: ClientHeldDiagnosticObserver | undefined,
-  onError?: (error: unknown) => void, digestKey?: Uint8Array): { upgraded(socket: Socket): void } {
-  type Record = { state: DiagnosticProtocolState; socket: Socket; tuple: DiagnosticSocketTuple; id: string };
+  onError?: (error: unknown) => void, digestKey?: Uint8Array): { upgraded(socket: Socket): void; linked(socket: Socket): LinkedServerProtocolEvidence | undefined } {
+  type Record = { state: DiagnosticProtocolState; socket: Socket; tuple: DiagnosticSocketTuple; id: string; closedCallbacks: Set<() => void> };
   const records = new WeakMap<Socket, Record>();
   let identityValid = true;
   const find = (socket: Socket): Record | undefined => records.get(socket)
     ?? records.get((socket as Socket & { _parent?: Socket })._parent!);
-  if (!observer) return { upgraded() {} };
+  if (!observer) return { upgraded() {}, linked() { return undefined; } };
   server.on('connection', (socket: Socket) => {
-    const record = { state: state('relay-http-server', tls), socket, tuple: tuple(socket), id: `relay-protocol-${process.pid}-${++sequence}` };
+    const record = { state: state('relay-http-server', tls), socket, tuple: tuple(socket), id: `relay-protocol-${process.pid}-${++sequence}`, closedCallbacks: new Set<() => void>() };
     record.state.tcpConnected = true; record.state.monotonicConnectedMicros = monotonicMicros();
     records.set(socket, record);
     socket.once('close', () => {
       record.state.closedAtMicros = micros(); record.state.monotonicClosedMicros = monotonicMicros();
       record.state.valid &&= identityValid;
+      for (const callback of record.closedCallbacks) {
+        try { callback(); } catch (error) { try { onError?.(error); } catch {} }
+      }
+      record.closedCallbacks.clear();
       // Accepted WebSockets retain their ordinary DATA/lifecycle oracle. Never replace missing DATA with this record.
       if (record.state.webSocketEstablished) return;
       try {
@@ -88,7 +98,22 @@ export function observeServerProtocol(server: HttpServer, tls: boolean, observer
     }
     return Reflect.apply(emit, this, [event, ...args]);
   } as typeof server.emit;
-  return { upgraded(socket) {
+  return { linked(socket) {
+    const record = find(socket);
+    if (!record) return undefined;
+    return {
+      snapshot: () => ({ ...record.state, valid: record.state.valid && identityValid }),
+      afterClosed(callback) {
+        if (record.state.monotonicClosedMicros !== null) callback();
+        else {
+          // One lifecycle collector per accepted WebSocket. A duplicate consumer
+          // cannot silently create an unbounded per-socket callback collection.
+          if (record.closedCallbacks.size) throw new Error('Diagnostic duplicate linked close consumer');
+          record.closedCallbacks.add(callback);
+        }
+      },
+    };
+  }, upgraded(socket) {
     const record = find(socket);
     if (record) record.state.webSocketEstablished = true;
     else { identityValid = false; try { onError?.(new Error('Diagnostic accepted WebSocket identity unavailable')); } catch {} }

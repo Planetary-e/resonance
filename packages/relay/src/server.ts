@@ -3589,7 +3589,8 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
 
   function handleConnection(ws: WebSocket, req: any): void {
     protocolDiagnostics?.upgraded(req.socket);
-    const diagnostics = observeRelaySocket(ws, req.socket, cfg.diagnosticObserver, false, cfg.diagnosticObserverError);
+    const diagnostics = observeRelaySocket(ws, req.socket, cfg.diagnosticObserver, false, cfg.diagnosticObserverError,
+      undefined, protocolDiagnostics?.linked(req.socket));
     const ip = req?.socket?.remoteAddress ?? 'unknown';
     let linkedRelayId: string | null = null;
     let pendingLinkChallenge: RelayLinkChallengeV1 | null = null;

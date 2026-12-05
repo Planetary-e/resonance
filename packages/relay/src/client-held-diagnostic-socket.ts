@@ -18,6 +18,7 @@ import {
   type DiagnosticOutcome,
   type DiagnosticPhase,
   type DiagnosticSocketTuple,
+  type LinkedServerProtocolEvidence,
 } from '@resonance/core';
 
 let socketSequence = 0;
@@ -29,6 +30,7 @@ export function observeRelaySocket(
   outbound = false,
   onError: ((error: unknown) => void) | undefined = failDiagnosticObserver,
   digestKey = clientHeldDiagnosticDigestKey(),
+  serverProtocol?: LinkedServerProtocolEvidence,
 ): { observerId: string; inner(raw: string | Uint8Array, phase: DiagnosticPhase, outcome: DiagnosticOutcome, exchangeId: string): void } | undefined {
   if (!observer) return undefined;
   const observerId = `relay-${process.pid}-${++socketSequence}`;
@@ -38,7 +40,7 @@ export function observeRelaySocket(
   let upgradeBytes: number | null = null;
   let openBytes: number | null = null;
   const wire = prepareDiagnosticWire(socket, digestKey);
-  const protocol = outbound ? observeClientProtocol(socket, (connection, observedTuple) => { activeSocket = connection; tuple = observedTuple; }) : undefined;
+  const protocol = outbound ? observeClientProtocol(socket, (connection, observedTuple) => { activeSocket = connection; tuple = observedTuple; }) : serverProtocol?.snapshot;
   let sequence = 0;
   socket.once('upgrade', response => {
     activeSocket = response.socket;
@@ -163,8 +165,11 @@ export function observeRelaySocket(
   };
   socket.once('close', code => {
     queueMicrotask(() => {
-      if (activeSocket && protocol?.().monotonicClosedMicros === null) activeSocket.once('close', () => closed(code));
-      else closed(code);
+      try {
+        if (!outbound && serverProtocol) serverProtocol.afterClosed(() => closed(code));
+        else if (activeSocket && protocol?.().monotonicClosedMicros === null) activeSocket.once('close', () => closed(code));
+        else closed(code);
+      } catch (error) { try { onError?.(error); } catch {} }
     });
   });
   return {
