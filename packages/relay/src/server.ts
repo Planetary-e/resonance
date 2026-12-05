@@ -297,6 +297,18 @@ export interface PrivateForwardDiagnosticEvent {
   stage: 'connect' | 'request';
   elapsedMs: number;
   peerClose?: 'forward-refused' | 'invalid-destination' | 'other';
+  /** Evaluator-owned ephemeral socket label; present only with a semantic observer. */
+  localSocketId?: string;
+}
+
+/** An actual local admission decision; no raw request, caller identity or peer text. */
+export interface PrivateDestinationDiagnosticEvent {
+  gate: 'private-forward-discovery';
+  outcome: 'refused';
+  cause: 'discovery-capacity' | 'binary-frame';
+  retryAfterMs?: number;
+  /** Evaluator-owned ephemeral socket label; present only with a semantic observer. */
+  localSocketId?: string;
 }
 
 export interface RelayConfig {
@@ -371,8 +383,10 @@ export interface RelayConfig {
   diagnosticObserver?: ClientHeldDiagnosticObserver;
   /** Records observer-only failures without changing protocol control flow. */
   diagnosticObserverError?: (error: unknown) => void;
-  /** Opt-in fixed-category local evidence; never receives identifiers or arbitrary peer data. */
+  /** Opt-in local evidence; excludes external identifiers/peer data, permits an ephemeral local socket label. */
   privateForwardDiagnostic?: (event: PrivateForwardDiagnosticEvent) => void;
+  /** Opt-in destination gate evidence, emitted after initiating the existing refusal. */
+  privateDestinationDiagnostic?: (event: PrivateDestinationDiagnosticEvent) => void;
   /** Local aggregate history state; exposed only through authenticated operational stats. */
   historyHealth?: () => RelayHistoryHealth;
 }
@@ -3483,7 +3497,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         followRedirects: false,
         perMessageDeflate: false,
       });
-      observeRelaySocket(
+      const downstreamDiagnostics = observeRelaySocket(
         downstream,
         undefined,
         cfg.diagnosticObserver,
@@ -3517,6 +3531,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
               stage: opened ? 'request' : 'connect',
               elapsedMs: Math.round(performance.now() - started),
               ...(peerClose === undefined ? {} : { peerClose }),
+              ...(downstreamDiagnostics ? { localSocketId: downstreamDiagnostics.observerId } : {}),
             });
           } catch { /* Disposable diagnostics must not prevent forward cleanup. */ }
         }
@@ -3992,6 +4007,16 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         clearTimeout(authTimeout);
         if (isBinary || !rateLimiter.check(`transport:${ip}`, 'discovery')) {
           ws.close(4008, 'private_forward_rejected');
+          if (cfg.privateDestinationDiagnostic) {
+            try {
+              cfg.privateDestinationDiagnostic({
+                gate: 'private-forward-discovery', outcome: 'refused',
+                cause: isBinary ? 'binary-frame' : 'discovery-capacity',
+                ...(isBinary ? {} : { retryAfterMs: rateLimiter.retryAfterMs(`transport:${ip}`, 'discovery') }),
+                ...(diagnostics ? { localSocketId: diagnostics.observerId } : {}),
+              });
+            } catch { /* Disposable diagnostics must not prevent refusal cleanup. */ }
+          }
           return;
         }
         try {

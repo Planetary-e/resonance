@@ -53,4 +53,8 @@ process.on('message', (message: unknown) => {
   });
 });
 
+if (process.env.RESONANCE_TEST_ATTRIBUTION_KEY) {
+  const { installDesktopPrivateAttribution } = await import('./private-forward-attribution.js');
+  installDesktopPrivateAttribution();
+}
 void import('../../start.js');

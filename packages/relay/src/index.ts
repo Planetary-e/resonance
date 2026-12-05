@@ -17,6 +17,7 @@ export {
   createRelayServer,
   type RelayConfig,
   type PrivateForwardDiagnosticEvent,
+  type PrivateDestinationDiagnosticEvent,
   type RelayDiscoveryConfig,
   type RelayDiscoveryIngestResult,
   type RelayServer,

@@ -28,7 +28,7 @@ export function observeRelaySocket(
   outbound = false,
   onError: ((error: unknown) => void) | undefined = failDiagnosticObserver,
   digestKey = clientHeldDiagnosticDigestKey(),
-): { inner(raw: string | Uint8Array, phase: DiagnosticPhase, outcome: DiagnosticOutcome, exchangeId: string): void } | undefined {
+): { observerId: string; inner(raw: string | Uint8Array, phase: DiagnosticPhase, outcome: DiagnosticOutcome, exchangeId: string): void } | undefined {
   if (!observer) return undefined;
   const observerId = `relay-${process.pid}-${++socketSequence}`;
   const innerOperations = new Map<string, ClientHeldSemanticEvent['operationKind']>();
@@ -154,6 +154,7 @@ export function observeRelaySocket(
     }
   });
   return {
+    observerId,
     inner(value, phase, outcome, exchangeId) {
       emit(value, 'inner', 'local_only', outcome, phase, exchangeId);
     },

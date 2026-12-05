@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -10,12 +10,19 @@ import {
   createRelayContactHintV1,
   generateSigningKeyPair,
   issueBlindAdmissionRequestV2,
+  setClientHeldDiagnosticObserver,
 } from '@resonance/core';
 import { admissionKeyFingerprint, signAdmissionPolicy } from '@resonance/core/admission-policy';
 import { createConfiguredAdmissionVerifier, createRelayServer, type RelayServer } from '@resonance/relay';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createRelayTestEndpoints, type RelayTestEndpoint } from '../../../../relay/src/__tests__/fixtures/relay-test-endpoint.js';
 import { discoverRelayContactV1 } from '../../../../node/src/relay-discovery-client.js';
+
+import type { PrivateForwardAttribution, AttributionRole, AttributionMessage } from './fixtures/private-forward-attribution.js';
+
+const attributionOutput = process.env.RESONANCE_TEST_PRIVATE_ATTRIBUTION_OUTPUT;
+let attribution: PrivateForwardAttribution | undefined;
+let attributionKey: Buffer | undefined;
 
 const PASSWORD = 'client-held-desktop-integration-password';
 const DAY = 24 * 60 * 60 * 1000;
@@ -44,6 +51,7 @@ class Desktop {
   base = '';
   token = '';
   private nextMessageId = 1;
+  private incarnation = 0;
   private readonly pending = new Map<number, (value: any) => void>();
 
   constructor(readonly name: string) { desktops.push(this); }
@@ -51,6 +59,8 @@ class Desktop {
   async start(route = true): Promise<void> {
     const env: NodeJS.ProcessEnv = {
       ...process.env,
+      ...(attributionKey ? { RESONANCE_TEST_ATTRIBUTION_KEY: attributionKey.toString('hex'),
+        RESONANCE_TEST_ATTRIBUTION_INCARNATION: String(++this.incarnation) } : {}),
       RESONANCE_DATA_DIR: join(directory, this.name),
       RESONANCE_PORT: '0',
       RESONANCE_RELAY: destinationUrls[0],
@@ -69,6 +79,10 @@ class Desktop {
       stdio: ['pipe', 'pipe', 'pipe', 'ipc'],
     });
     this.child.on('message', (message: any) => {
+      if (message?.type === 'private-attribution' && attribution) {
+        attribution.message(this.name === 'owner' ? 'desktop-owner' : 'desktop-requester', message.payload as AttributionMessage);
+        return;
+      }
       if (message?.type === 'clock-advanced' || message?.type === 'snapshot') {
         this.pending.get(message.id)?.(message);
         this.pending.delete(message.id);
@@ -148,6 +162,14 @@ class Desktop {
 }
 
 beforeEach(async () => {
+  if (attributionOutput) {
+    const { PrivateForwardAttribution } = await import('./fixtures/private-forward-attribution.js');
+    attributionKey = randomBytes(32);
+    attribution = new PrivateForwardAttribution(attributionKey);
+    // Relay callbacks pass evaluator-owned roles below; this global observer is
+    // only the source of the shared run key for existing wire instrumentation.
+    setClientHeldDiagnosticObserver(() => {}, { digestKey: attributionKey, onError: () => attribution?.error() });
+  }
   relayClockOffset = 0;
   acceptNewWork = true;
   Date.now = () => relaySystemNow() + relayClockOffset;
@@ -207,6 +229,14 @@ beforeEach(async () => {
       privateEntryMix: false,
       privateReplyMix: false,
       acceptNewWork: () => acceptNewWork,
+      ...(attribution ? {
+        diagnosticObserver: (event: import('@resonance/core').ClientHeldSemanticEvent) => attribution?.semantic(
+          (index === 0 ? 'entry-owner' : index === 1 ? 'entry-requester' : 'destination') as AttributionRole, event),
+        diagnosticObserverError: () => attribution?.error(),
+        privateForwardDiagnostic: (event: import('@resonance/relay').PrivateForwardDiagnosticEvent) => attribution?.failure(
+          (index === 0 ? 'entry-owner' : index === 1 ? 'entry-requester' : 'destination') as AttributionRole, event),
+        privateDestinationDiagnostic: (event: import('@resonance/relay').PrivateDestinationDiagnosticEvent) => attribution?.gate(event),
+      } : {}),
       relayDiscovery: {
         endpoints: [index < 2 ? entryUrls[index] : destinationUrls[index - 2]],
         reachability: 'direct',
@@ -229,6 +259,18 @@ afterEach(async () => {
   for (const verifier of verifiers.splice(0).reverse()) verifier.close();
   await Promise.all(endpoints.splice(0).map(endpoint => endpoint.close()));
   Date.now = relaySystemNow;
+  if (attribution && attributionOutput) {
+    try {
+      const result = attribution.finish();
+      const output = JSON.stringify(result, null, 2);
+      if (Buffer.byteLength(output) > 1024 * 1024) throw new Error('Bounded attribution artifact overflow');
+      writeFileSync(attributionOutput, output + '\n');
+    } finally {
+      attribution = undefined;
+      attributionKey?.fill(0); attributionKey = undefined;
+      setClientHeldDiagnosticObserver(undefined);
+    }
+  }
   rmSync(directory, { recursive: true, force: true });
 }, 60_000);
 
