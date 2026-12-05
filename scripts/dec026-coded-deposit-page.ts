@@ -154,7 +154,15 @@ function openPage(front: number, page: Buffer, q: Query, at: number, recipients:
 }
 
 // Five independent sources allow at most five four-source combinations per digest.
-function recover(group: Piece[]) {
+function recover(observations: Piece[]) {
+  const sources = new Map<number, Piece>();
+  for (const piece of observations) {
+    if (!fronts[piece.front] || piece.x !== coordinate(fronts[piece.front].identity.publicKey)) return;
+    const previous = sources.get(piece.front);
+    if (previous && (!previous.fingerprint.equals(piece.fingerprint) || !previous.bytes.equals(piece.bytes))) return;
+    sources.set(piece.front, piece);
+  }
+  const group = [...sources.values()];
   if (new Set(group.map(row => row.x)).size !== group.length || group.length < threshold || group.length > 5) return;
   if (!group.every(piece => piece.fingerprint.equals(group[0].fingerprint))) return;
   const sets = group.length === threshold ? [group] : group.map((_, index) => group.filter((__, i) => i !== index));
@@ -196,6 +204,12 @@ assert.equal(recover([first[0], ...first.slice(0, 3)]), undefined);
 assert.equal(recover([first[0], ...second.slice(1, 4)]), undefined);
 const damaged = structuredClone(first[0].bytes); damaged[2] ^= 1;
 const corrupt = [{ ...first[0], bytes: Buffer.from(damaged) }, ...first.slice(1)];
+assert.equal(recover([...first, first[0]])?.sources.length, 5);
+assert.equal(recover([...first, corrupt[0]]), undefined);
+assert.equal(recover([{ ...first[0], x: first[1].x }, ...first.slice(1)]), undefined);
+const twiceOpened = openPage(0, pages[0], queries[0], now, [recipients[0], recipients[0]]);
+assert.equal(twiceOpened.length, 4);
+assert.equal(recover([...first.slice(1), ...twiceOpened.filter(p => p.fingerprint.equals(first[0].fingerprint))])?.raw, raw);
 assert.deepEqual(recover(corrupt)?.sources, fronts.slice(1).map(front => front.destination));
 assert.equal(recover(corrupt.slice(0, 4)), undefined);
 assert.throws(() => openPage(1, pages[0], queries[0], now, recipients));
@@ -263,7 +277,7 @@ console.log(JSON.stringify({ kind: 'offline-read-only-coded-deposit', threshold,
   countedTrialOpens: 5 * 10 * 17, readerMs: times, node: process.version, platform: process.platform, arch: process.arch,
   sourceSha256: hash(readFileSync('scripts/dec026-coded-deposit-page.ts')).toString('hex'),
   controls: ['all five four-front combinations, two signed generations', 'unchanged admission binding and verified exact ACKs',
-    'durable source union and reopen', 'expiry and withdrawal', 'three shares unknown', 'duplicate source', 'mixed deposits',
+    'durable source union and reopen', 'expiry and withdrawal', 'three shares unknown', 'duplicate source never counts twice', 'conflicting source duplicate rejected', 'duplicate resident key', 'mixed deposits',
     'one corrupt share recovered and excluded', 'unrecoverable corruption', 'independent cover',
     'front signer, nonce, epoch interval, expiry and overflow rejection', 'full original stored independently'],
   unresolved: ['per-front mutation journal and complete cut', 'one-to-three-front committed residue and read fallback',

@@ -70,10 +70,37 @@ def controls():
                     stats['oldRosterLoss'] += 1
                     example = example or {'order': order, 'checkpoint': checkpoint, 'fronts': sources}
     assert example
-    # An already public or imported key can have a deposit at/before the old
-    # roster's committed cut. It must take an ordinary seed before skipping work.
-    historical_cut, historical_deposit = 5, 3
-    assert historical_deposit <= historical_cut
+    # A cursor denotes one named front, one journal era, and one pinned roster.
+    def advance(current, pinned, through):
+        if current == pinned and through >= current[2]:
+            return (*current[:2], through, current[3])
+        return current
+
+    initial = ('front-A', 'era-1', 5, 'roster-A')
+    newer_reader = advance(initial, initial, 9)
+    # A slower overlapping reader still holds cut 5. Replaying its older page
+    # after cut 9 must neither regress the cursor nor replace its durable state.
+    assert advance(newer_reader, initial, 7) == newer_reader
+    assert advance(initial, initial, 4) == initial
+    for changed in [('front-B', 'era-1', 5, 'roster-A'), ('front-A', 'era-2', 5, 'roster-A'),
+                    ('front-A', 'era-1', 5, 'roster-B')]:
+        assert advance(changed, initial, 8) == changed
+
+    def needs_seed(origin, previous, registered_before_release):
+        return origin != 'fresh' or previous is None or not registered_before_release
+
+    # A historical deposit already behind the previous roster's cut is invisible
+    # on an incremental read. The full baseline must still recover it.
+    history = [(3, 'imported')]
+    incremental = [key for position, key in history if position > initial[2]]
+    assert incremental == [] and [key for _, key in history] == ['imported']
+    assert needs_seed('imported', initial, True)
+    assert needs_seed('restored', initial, True)
+    assert needs_seed('fresh', None, True)
+    # Disclosure before durable registration allows a remote deposit followed by
+    # a crash. A recovered key cannot be promoted to freshly generated.
+    assert needs_seed('fresh', initial, False)
+    assert not needs_seed('fresh', initial, True)
     # A write processed durably before cursor advance is recoverable on either
     # side of a crash via idempotent exact replay. The reverse order loses work.
     for handle_crash_after in range(3):
