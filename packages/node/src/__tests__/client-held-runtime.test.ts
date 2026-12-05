@@ -1796,6 +1796,44 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     expect(new TextDecoder().decode(restarted.receivedContent(grantedId))).toBe('runtime exact original');
   });
 
+  it('binds a new local item without fencing an unrelated in-flight revision on unchanged routes', async () => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-initial-binding'), () => now, 5);
+    const identity = generateIdentity(), root = directory('initial-binding');
+    const runtime = await start(root, identity, network);
+    const first = await runtime.publish(publicationInput(network));
+    const gate = network.gateNextSubmit();
+    now++;
+    const revision = runtime.revise(first.publicationId, { originalBytes: new TextEncoder().encode('held revision'), createdAt: now });
+    const revisedState = revision.then(row => row.state, () => 'fenced');
+    try {
+      await gate.entered;
+      const second = await runtime.publish({ ...publicationInput(network), selectedRelays: [] });
+      expect(second.selectedRelays).toEqual([]);
+      const binding = runtime.bindInitialPublication(second.publicationId, network.destinations);
+      gate.release();
+      await binding;
+      expect(await revisedState).toBe('ready');
+      const placed = await runtime.resumePublication(second.publicationId);
+      expect(placed.state).toBe('ready');
+      expect(placed.selectedRelays).toEqual(network.destinations);
+      await runtime.stop();
+      const reopened = await start(root, identity, network);
+      expect(reopened.listPublications().find(p => p.publicationId === second.publicationId)?.selectedRelays).toEqual(network.destinations);
+    } finally { gate.release(); await revision.catch(() => {}); }
+  });
+
+  it('propagates a real topology change when an unbound publication discovers the missing fifth relay', async () => {
+    const network = new MemoryClientHeldNetwork(directory('network-initial-fifth'), () => NOW, 5);
+    const runtime = await start(directory('initial-fifth'), generateIdentity(), network);
+    const old = await runtime.publish({ ...publicationInput(network), selectedRelays: network.destinations.slice(0, 4) });
+    const fresh = await runtime.publish({ ...publicationInput(network), selectedRelays: [] });
+    await runtime.bindInitialPublication(fresh.publicationId, network.destinations);
+    expect(runtime.listPublications().find(p => p.publicationId === old.publicationId)?.selectedRelays).toEqual(network.destinations);
+    expect((await runtime.resumePublication(old.publicationId)).state).toBe('ready');
+    expect((await runtime.resumePublication(fresh.publicationId)).state).toBe('ready');
+  });
+
   it('applies a recovered fifth destination after an in-flight four-destination rebind', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-rebind-target'), () => now, 5);

@@ -335,6 +335,24 @@ function clientHeldNeedsRebind(s: Session, destinations: readonly ClientHeldRela
   ));
 }
 
+export async function bindInitialClientHeldPublication(s: Session, publicationId: string, signal?: AbortSignal): Promise<boolean> {
+  const lifetime = signal ? AbortSignal.any([signal, s.clientHeldMaintenance.controller.signal]) : s.clientHeldMaintenance.controller.signal;
+  const before = s.clientHeldDiscovery;
+  const refreshing = discoveryFlights.has(s);
+  const destinations = await refreshClientHeldDestinations(s, s.remoteRelayUrls, lifetime);
+  lifetime.throwIfAborted();
+  if (!destinations.length) return false;
+  if (clientHeldNeedsRebind(s, destinations)) {
+    // Limit sparse assignment to the unchanged, already authenticated cache. New
+    // identity evidence or another discovery flight retains the full rebind fence.
+    if (refreshing || discoveryFlights.has(s) || before !== s.clientHeldDiscovery || before.refreshRequired || s.clientHeldDiscovery.refreshRequired) {
+      await s.clientHeldRuntime.rebind(destinations);
+    } else await s.clientHeldRuntime.bindInitialPublication(publicationId, destinations);
+  }
+  lifetime.throwIfAborted();
+  return true;
+}
+
 async function rebindClientHeld(s: Session, fallbackUrls: readonly string[]): Promise<void> {
   const destinations = await refreshClientHeldDestinations(s, fallbackUrls, undefined, true);
   if (!destinations.length || session !== s) return;
@@ -1345,9 +1363,7 @@ export async function publishItem(text: string, type: ItemType, privacy: Privacy
       createdAt: now,
       expiresAt: now + 7 * 24 * 60 * 60 * 1000,
     });
-    const destinations = await refreshClientHeldDestinations(s, s.remoteRelayUrls, signal);
-    if (destinations.length) {
-      if (clientHeldNeedsRebind(s, destinations)) await s.clientHeldRuntime.rebind(destinations);
+    if (await bindInitialClientHeldPublication(s, published.publicationId, signal)) {
       published = await s.clientHeldRuntime.resumePublication(published.publicationId);
       await recoverClientHeldDestinations(s, published.errors, signal);
     }

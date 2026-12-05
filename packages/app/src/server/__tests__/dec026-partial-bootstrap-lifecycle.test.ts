@@ -1,5 +1,5 @@
 import { expect,it,vi } from 'vitest';
-import { refreshClientHeldDestinations } from '../session.js';
+import { bindInitialClientHeldPublication, refreshClientHeldDestinations } from '../session.js';
 type S=Parameters<typeof refreshClientHeldDestinations>[0];
 function fixture(resolve:(url:string,signal:AbortSignal)=>Promise<string>){
  const urls=Array.from({length:5},(_,i)=>`wss://127.0.0.1:${4100+i}/`);
@@ -77,4 +77,30 @@ it('owner cancellation fences maintenance after a pending binding change',async(
  f.s.clientHeldRuntime={listPublications:()=>[{selectedRelays:f.s.clientHeldState.destinations().slice(0,4)}],rebind} as unknown as S['clientHeldRuntime'];
  const pending=refreshClientHeldPublicationBindings(f.s,[]);const rejected=expect(pending).rejects.toThrow();
  await vi.waitFor(()=>expect(rebind).toHaveBeenCalledTimes(1));f.controller.abort();release();await rejected;
+});
+
+it('fences the runtime when new identity evidence arrives during initial publication discovery', async () => {
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const f = fixture(async () => { await held; return 'fresh-fifth'; });
+  const rebind = vi.fn(async () => {}), bindInitialPublication = vi.fn(async () => {});
+  f.s.clientHeldRuntime = { listPublications: () => [{ selectedRelays: [] }], rebind, bindInitialPublication } as unknown as S['clientHeldRuntime'];
+  const pending = bindInitialClientHeldPublication(f.s, 'new');
+  await vi.waitFor(() => expect(f.discover).toHaveBeenCalledTimes(1));
+  f.s.clientHeldDiscovery = { ...f.s.clientHeldDiscovery, refreshRequired: true };
+  release();
+  expect(await pending).toBe(true);
+  expect(rebind).toHaveBeenCalledTimes(1);
+  expect(bindInitialPublication).not.toHaveBeenCalled();
+  expect(f.s.clientHeldDiscovery.refreshRequired).toBe(true);
+});
+
+it('attaches only the new publication through the unchanged authenticated destination cache', async () => {
+  const f = fixture(async () => 'fresh-fifth');
+  await refreshClientHeldDestinations(f.s, []);
+  const rebind = vi.fn(async () => {}), bindInitialPublication = vi.fn(async () => {});
+  f.s.clientHeldRuntime = { listPublications: () => [{ selectedRelays: [] }], rebind, bindInitialPublication } as unknown as S['clientHeldRuntime'];
+  expect(await bindInitialClientHeldPublication(f.s, 'new')).toBe(true);
+  expect(bindInitialPublication).toHaveBeenCalledWith('new', f.s.clientHeldState.destinations());
+  expect(rebind).not.toHaveBeenCalled();
 });

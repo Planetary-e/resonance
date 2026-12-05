@@ -723,6 +723,34 @@ export class ClientHeldRuntime {
     }).finally(() => this.schedule());
   }
 
+  /** Attach authenticated destinations to a locally committed, previously unbound item.
+   * Existing routes stay live only if every other publication already has this binding.
+   * A real route transition still fences and drains the whole runtime through rebind().
+   */
+  bindInitialPublication(publicationId: string, selectedRelays: readonly ClientHeldRelayDestination[]): Promise<void> {
+    const selected = destinations(selectedRelays);
+    if (this.rebindFlight) return this.rebind(selected);
+    this.assertUsable();
+    const opened = this.publication(publicationId);
+    const registry = this.registryStore();
+    const state = registry.read();
+    const target = JSON.stringify(selected);
+    if (opened.record.selectedRelays.length || opened.store.currentOperation().kind !== 'leased-discovery-index'
+      || this.locks.has(`publication:${publicationId}`)
+      || this.locks.has(`offline:inbox:${publicationId}`)
+      || state.publications.some(record => record.publicationId !== publicationId && JSON.stringify(record.selectedRelays) !== target)) {
+      return this.rebind(selected);
+    }
+    const record = { ...opened.record, selectedRelays: selected };
+    // Persist before exposing the new binding to foreground or maintenance work. This
+    // synchronous section cannot interleave with another registry mutation.
+    registry.write({ ...state, publications: state.publications.map(item => item.publicationId === publicationId ? record : item) });
+    opened.record = record;
+    this.forceSubmit.add(publicationId);
+    this.schedule();
+    return Promise.resolve();
+  }
+
   rebind(selectedRelays: readonly ClientHeldRelayDestination[]): Promise<void> {
     const selected = destinations(selectedRelays);
     const target = JSON.stringify(selected);
