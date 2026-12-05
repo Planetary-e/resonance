@@ -52,6 +52,11 @@
     "valid old key cannot be spliced into current possession proof",
     "permission withdrawn after proof rejects acceptance",
     "proof cannot extend original monotonic budget",
+    "post-proof scope or signed-state freshness change rejected",
+    "post-proof scope or signed-state freshness change rejected",
+    "post-proof scope or signed-state freshness change rejected",
+    "post-proof scope or signed-state freshness change rejected",
+    "post-proof scope or signed-state freshness change rejected",
     "source-limit eight2048B endpoints and64 escaped128B groups roundtrip"
   ],
   "sizes": {
@@ -253,7 +258,7 @@
   "hashes": {
     "docs/handover/2026-12-05/dec026-route-confirmation-baseline-review/packet-cost.json": "b70dbe947517f5c9c79bb3761bd5d1cedbc1a8a653e23126d7ca47e0a955953f",
     "scripts/dec026-metadata-representation.ts": "5493d5eefa89c00d0d48604282d8ee631a699779834c7a3e3b1e26c43661a613",
-    "scripts/dec026-metadata-representation-control.ts": "da28e21c447c8c8d33e2843924e6c20c5e7d289ba98bcbdbdf76fe152a24fd60",
+    "scripts/dec026-metadata-representation-control.ts": "92b50b596004b130942b4d429b11f12d1d0f9f234ed803b03fd24e5098dc2d75",
     "packages/core/src/relay-discovery.ts": "8d9e558e63e0c33721f7fd3bdb4733e9e57c944582a66aa6f23f2dc90b732b34",
     "packages/core/src/private-envelope.ts": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78",
     "packages/relay/src/server.ts": "aea61d2976d05ce5ae4b5f5e6b623fea1a5603bf51d4ab6c52ed6b8298d6cb59",

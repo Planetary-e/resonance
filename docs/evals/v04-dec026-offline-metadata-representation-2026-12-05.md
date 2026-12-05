@@ -1,6 +1,6 @@
 # Offline exact signed metadata representation
 
-This experiment encodes and reconstructs the original signed descriptor and transport-key objects, then uses their existing validators. It adds no protocol handler, session, network or default. Fifty distinguishing controls pass; the two scripts also pass strict standalone TypeScript checking. An initial type-check caught the installed ws declaration omitting its runtime Sender export; the control now loads that actual export through createRequire. No behavior or evidence threshold changed.
+This experiment encodes and reconstructs the original signed descriptor and transport-key objects, then uses their existing validators. It adds no protocol handler, session, network or default. Fifty-five distinguishing controls pass; the two scripts also pass strict standalone TypeScript checking. An initial type-check caught the installed ws declaration omitting its runtime Sender export; the control now loads that actual export through createRequire. No behavior or evidence threshold changed.
 
 The descriptor representation is139 binary bytes: static-anchor digest, all five numeric fields, all capabilities and reachability, and the original64-byte signature. Its JSON carrier is192bytes; adding it to the modeled existing proof response costs193 actual WebSocket bytes. The separately signed key is162 binary/222 carrier/223 incremental WebSocket bytes. All original fields/signatures roundtrip exactly. Static endpoint/group/identity data are authenticated when the full descriptor is reconstructed, not trusted as unsigned authority. Source-limit eight2048-byte endpoints and64 escaped128-byte groups also roundtrip, but grow the static anchor from234 to32,992JSON bytes.
 
@@ -37,4 +37,6 @@ DEC026_METADATA_REPRESENTATION_OUTPUT="$(mktemp -u /tmp/dec026-metadata.XXXXXX.j
 npx tsc --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --esModuleInterop --skipLibCheck --strict scripts/dec026-metadata-representation.ts scripts/dec026-metadata-representation-control.ts
 ```
 
-The generator refuses existing output (`wx`). Retained result includes input/source hashes,50control labels, measured encodings and every conditional price; no keys, identities, nonce or transcript contents are exported.
+The generator refuses existing output (`wx`). Retained result includes input/source hashes,55control labels, measured encodings and every conditional price; no keys, identities, nonce or transcript contents are exported.
+
+Independent read-only review found the abstract proof helper needed an explicit post-proof scope rebind check. It now rechecks relay, endpoint, role, signed freshness and known sequence before acceptance; five distinguishing controls reject those changes. The original50-control receipt remains as `initial-result.json`, and the reviewed55-control receipt retains its own source hashes. Numeric sizes and scenario values are unchanged.

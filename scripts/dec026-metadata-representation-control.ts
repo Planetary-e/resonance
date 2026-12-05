@@ -76,6 +76,8 @@ const proofBody = [freshNonce.toString('base64url'), socketNonce.toString('base6
 const proofSignature = sign(Buffer.from(JSON.stringify(proofBody)), identity.secretKey);
 const acceptProof = (nonce: Buffer, socket: Buffer, d: unknown, k: unknown, activeScope: Scope) => {
   assert(activeScope.active && activeScope.monotonicNow < activeScope.monotonicDeadline);
+  assert(activeScope.relayId === scope.relayId && activeScope.endpoint === scope.endpoint && activeScope.role === scope.role, 'Original scope rebound');
+  encodeDescriptor(d as typeof descriptor, anchor, activeScope); encodeKey(k as typeof decoded, activeScope);
   assert(proofBody[0] === nonce.toString('base64url') && proofBody[1] === socket.toString('base64url'));
   assert(proofBody[3] === activeScope.monotonicDeadline && proofBody[4] === metadataDigest(d, k) && proofBody[5] === secretHash);
   assert(verify(Buffer.from(JSON.stringify(proofBody)), proofSignature, identity.publicKey));
@@ -89,6 +91,9 @@ rejects(() => acceptProof(freshNonce, socketNonce, full, decoded, scope), 'valid
 rejects(() => acceptProof(freshNonce, socketNonce, descriptor, key.attestation, scope), 'valid old key cannot be spliced into current possession proof');
 rejects(() => acceptProof(freshNonce, socketNonce, descriptor, decoded, { ...scope, active: false }), 'permission withdrawn after proof rejects acceptance');
 rejects(() => acceptProof(freshNonce, socketNonce, descriptor, decoded, { ...scope, monotonicDeadline: scope.monotonicDeadline + 1 }), 'proof cannot extend original monotonic budget');
+for (const changed of [{ relayId: generateIdentity().did }, { endpoint: endpoint + 'rebound' }, { role: 'entry' as const }, { minimumSequence: 2 }, { now: key.attestation.expiresAt + 1000 }]) {
+  rejects(() => acceptProof(freshNonce, socketNonce, descriptor, decoded, { ...scope, ...changed }), 'post-proof scope or signed-state freshness change rejected');
+}
 const wsBytes = (body: unknown, mask = false) => (Sender as any).frame(Buffer.from(JSON.stringify(body)), { fin: true, opcode: 1, mask, readOnly: true, rsv1: false }).reduce((n: number, x: Uint8Array) => n + x.length, 0);
 const carrier = (b: Buffer) => [0, b.toString('base64url')];
 const proof = [0, 0, 'x'.repeat(43), 'x'.repeat(22), 'x'.repeat(22), now + 10_000, 'x'.repeat(43), 0, 'x'.repeat(43), 'x'.repeat(86)];
