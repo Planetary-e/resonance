@@ -1192,8 +1192,9 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
         requestId = requested.body?.requestId;
         mark('requestPostMs');
         if (![200, 503].includes(requested.status)) throw new Error(`Content request refused: ${JSON.stringify(requested)}`);
-        trace?.(`attempt-${iteration + 1}-outbound-visible`);
-        const outbound = contentRequestNeedsDrive(requested)
+        const needsDrive = contentRequestNeedsDrive(requested);
+        trace?.(`attempt-${iteration + 1}-${needsDrive ? 'outbound-http' : 'outbound-ipc'}`);
+        const outbound = needsDrive
           ? { body: (await waitForApi(() => pair.requester.api('/api/content-requests'), response => response.status === 200
             && response.body.some((value: any) => value.direction === 'outbound' && value.channelId === channelId
               && !['completed', 'denied', 'superseded', 'expired'].includes(value.state)), deadline)).body }

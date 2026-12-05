@@ -777,3 +777,36 @@ failed for 48 legs. The runner retained 39 connections with unequal
 proxy counters and stopped on backend bytes read versus front bytes
 written. The semantic ledger and packet reconciliation did not finish.
 The required forecast remains NO-GO. See the [run evidence](../handover/2026-12-04/dec026-traced-run/result.json).
+
+### Weighted reservation correction
+
+Reproduce a 35-unit offer with 26 known charges against a limit of 60 and no prior completions. Require a wait until the observed window expires and a fresh capacity check. Preserve the completion quiet fence, queue and relay enforcement. Distinguish the two outbound-read branches in the interruption trace.
+
+Before the correction a live scheduler with 26 known units granted a
+35-unit offer immediately against a limit of 60. The weighted overflow
+check called a delay function that returned zero until existing usage
+alone reached 60. With prior completions, a different fence can instead
+wait a full minute after completion. The corrected scheduler waits for
+expiry of its reconstructed active window and rechecks capacity. A
+controlled clock verifies the inclusive boundary and next-millisecond
+grant. Build and 38 affected tests passed. Independent review accepted
+the narrow fix. Relay enforcement remains authoritative: its per-caller
+window starts on any action, whereas evaluator telemetry reconstructs
+each action separately. The earlier capture does not retain the exact
+limiting bucket or prove that the early grant occurred in that run.
+
+The content driver also serializes two sides of an online exchange.
+A new send requires the recipient to have a pending poll. Durable
+recipient processing and ACK precede sender success. The driver awaits
+the sender POST and outbound visibility before actively polling the owner;
+for the response it awaits the grant before driving the requester. It
+therefore depends on background polls to overlap the send. The existing
+real two-hop control explicitly overlaps them. Two live relay controls
+passed, covering two-hop delivery and genuine post-commit ACK. A POST
+with a durable ID leads to a local IPC snapshot; a failed POST or one
+without an ID drives a GET that can wait on a 10-second inbound poll.
+The old trace combined these paths. Future interruption evidence now
+distinguishes outbound HTTP from IPC. It still takes a correlated run to
+attribute the observed 10.01 seconds to either path. Any redesigned driver
+must preserve exact request correlation, the shared deadline, accounting
+for both peers' traffic, durable receipt, consent and acknowledgement.

@@ -267,9 +267,11 @@ export class FixedWindowOfferScheduler {
 
   private capacityDelayMs(attempts: readonly FixedWindowAttempt[], bucket: string, now: number, weight: number): number {
     const limit = this.options.limit ?? 10;
-    if (attemptsInFixedWindow(attempts, bucket, now, this.options).length + weight <= limit) return 0;
+    const active = attemptsInFixedWindow(attempts, bucket, now, this.options);
+    if (active.length + weight <= limit) return 0;
+    const expiresAt = active[0].timestamp + (this.options.windowMs ?? 60_000) + 1;
     return Math.max(
-      fixedWindowRetryDelayMs(attempts, bucket, now, this.options),
+      expiresAt - now,
       quietWindowRetryDelayMs(this.completions, bucket, now, this.options),
     );
   }

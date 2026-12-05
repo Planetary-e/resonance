@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   attemptsInFixedWindow,
   fixedWindowRetryDelayMs,
@@ -134,6 +134,25 @@ describe('client-held exact-retry fixed-window capacity', () => {
     expect(second.waitedMs).toBeGreaterThan(0);
     second.complete();
     await expect(scheduler.schedule([bucket], 61)).rejects.toThrow('exceeds fixed-window capacity');
+  });
+
+  it('waits for enough units for the entire offer before any local completion', async () => {
+    vi.useFakeTimers();
+    try {
+      const now = Date.now();
+      const known = Array.from({ length: 26 }, () => ({ bucket, timestamp: now }));
+      const scheduler = new FixedWindowOfferScheduler({ limit: 60, knownAttempts: () => known });
+      let granted = false;
+      const waiting = scheduler.schedule([bucket], 35).then(offer => {
+        granted = true;
+        offer.complete();
+      });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(granted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await waiting;
+      expect(granted).toBe(true);
+    } finally { vi.useRealTimers(); }
   });
 
   it('subtracts known demand from other apps sharing the same bucket', async () => {
