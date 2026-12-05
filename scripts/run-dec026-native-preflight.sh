@@ -9,7 +9,7 @@ bundled_native=0
 for flag in "$@"; do
   case "$flag" in
     --bundled-native) bundled_native=1; design_flags+=("$flag");;
-    --publication-contacts|--content-handoff|--scoped-content-status|--pair-startup-only) design_flags+=("$flag");;
+    --publication-contacts|--content-handoff|--scoped-content-status|--jitless-workers|--identity-kdf-lane|--pair-startup-only) design_flags+=("$flag");;
     *) echo "Unsupported native preflight flag: $flag" >&2; exit 2;;
   esac
 done
@@ -37,7 +37,7 @@ echo "Native image build log: $build_log"
 docker build --network none --pull=false --build-arg "BASE_IMAGE=$base_image" --build-arg "BUNDLED_NATIVE=$bundled_native" -f packages/eval/native/Dockerfile -t "$image" "$build_dir" > "$build_log" 2>&1
 container="dec026-native-${candidate:0:12}-$$"
 trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
-args=(--rm --pull=never --name "$container" --network none --cap-drop ALL --read-only --tmpfs /tmp:rw,exec,size=1g)
+args=(--pull=never --name "$container" --network none --cap-drop ALL --read-only --tmpfs /tmp:rw,exec,size=1g)
 if [[ "$mode" == --execute ]]; then
   args+=(--cap-add NET_RAW --cap-add NET_ADMIN --cap-add SETUID --cap-add SETGID)
 fi
@@ -46,5 +46,9 @@ args+=(--mount "type=bind,src=$control_dir,dst=/receipt")
 command=(python3 packages/eval/scripts/run_native_preflight.py --output /receipt)
 if [[ "$mode" == --execute ]]; then command+=(--execute); fi
 if (( ${#design_flags[@]} )); then command+=("${design_flags[@]}"); fi
-docker run "${args[@]}" "$image" "${command[@]}"
+docker create "${args[@]}" "$image" "${command[@]}" >/dev/null
+docker start "$container" >/dev/null
+exit_code=$(docker wait "$container")
+docker logs "$container"
 echo "Native preflight output: $control_dir"
+exit "$exit_code"
