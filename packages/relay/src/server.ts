@@ -753,6 +753,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   const privateEntryMix = cfg.privateEntryMix === false ? null : createPrivateEntryMix(cfg.privateEntryMix);
   const privateReplyMix = cfg.privateReplyMix === false ? null : createPrivateEntryMix(cfg.privateReplyMix);
   const privateForwardControllers = new Set<AbortController>();
+  const privateDiscoveryControllers = new Set<AbortController>();
   let activeTransportKey: RelayTransportKeyMaterialV1 | null = null;
   const transportKeys = new Map<string, RelayTransportKeyMaterialV1>();
   async function currentTransportKey(now: number): Promise<RelayTransportKeyMaterialV1> {
@@ -4364,12 +4365,16 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         }
         seenPrivateDiscoveryRequests.set(request.requestId, request.expiresAt);
         let remoteAddress = '';
-        void discoverRelayContactV1(
+        const controller = new AbortController();
+        const cancel = () => controller.abort(new Error('Indirect discovery upstream closed'));
+        privateDiscoveryControllers.add(controller);
+        ws.once('close', cancel);
+        const discovery = discoverRelayContactV1(
           createRelayContactHintV1('peer-exchange', request.targetEndpoint, candidates[0].relayId),
-          { request: request.peerRequest, timeoutMs: 5_000,
+          { request: request.peerRequest, timeoutMs: 5_000, signal: controller.signal,
             onTransportSocket: socket => { remoteAddress = socket.remoteAddress ?? ''; } },
         ).then(contact => {
-          if (ws.readyState !== WebSocket.OPEN) return;
+          if (controller.signal.aborted || stopping || ws.readyState !== WebSocket.OPEN) return;
           const response = createPrivateDiscoveryResponseV1(
             request, remoteAddress, contact.response, relayIdentity,
           );
@@ -4378,10 +4383,16 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
             else ws.close(1000, 'private_discovery_complete');
           });
         }).catch((error: unknown) => {
+          if (controller.signal.aborted || stopping || ws.readyState !== WebSocket.OPEN) return;
           if (error instanceof RelayContactDiscoveryError && error.retryAfterMs !== undefined) {
             ws.close(4008, `rate_limited:${error.retryAfterMs}`);
           } else ws.close(4004, 'private_destination_unavailable');
+        }).finally(() => {
+          ws.off('close', cancel);
+          privateDiscoveryControllers.delete(controller);
+          inboundOperations.delete(discovery);
         });
+        inboundOperations.add(discovery);
         return;
       }
       if (isObject(frameCandidate) && frameCandidate.type === RELAY_PEER_REQUEST_FRAME_TYPE) {
@@ -5057,6 +5068,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         privateEntryMix?.cancelAll();
         privateReplyMix?.cancelAll();
         for (const controller of privateForwardControllers) controller.abort();
+        for (const controller of privateDiscoveryControllers) controller.abort(new Error('Relay stopped during indirect discovery'));
         for (const pending of pendingContentPolls.values()) clearTimeout(pending.timer);
         pendingContentPolls.clear();
         for (const delivery of contentDeliveries.values()) {

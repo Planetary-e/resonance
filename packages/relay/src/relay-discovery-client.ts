@@ -37,6 +37,8 @@ export interface RelayContactDiscoveryOptions {
   onTransportSocket?: (socket: Socket) => void;
   /** Forward a caller-created one-use challenge unchanged to the contacted relay. */
   request?: RelayPeerRequestV1;
+  /** Cancels the actual downstream socket; a caller deadline is never restarted here. */
+  signal?: AbortSignal;
 }
 
 export interface RelayContactDiscoveryResult {
@@ -55,6 +57,7 @@ export function discoverRelayContactV1(
   hint: RelayContactHintV1,
   options: RelayContactDiscoveryOptions = {},
 ): Promise<RelayContactDiscoveryResult> {
+  if (options.signal?.aborted) return Promise.reject(options.signal.reason);
   if (!verifyRelayContactHintV1(hint)) {
     return Promise.reject(new Error('Invalid relay contact hint'));
   }
@@ -93,6 +96,7 @@ export function discoverRelayContactV1(
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      options.signal?.removeEventListener('abort', abort);
       socket.terminate();
       if (!error && performance.now() >= deadline) error = new Error('Relay discovery timed out');
       if (error) reject(error);
@@ -115,6 +119,10 @@ export function discoverRelayContactV1(
       reject(asError(error, 'Cannot open relay discovery connection'));
       return;
     }
+
+    const abort = () => finish(options.signal?.reason instanceof Error ? options.signal.reason : new Error('Relay discovery cancelled'));
+    options.signal?.addEventListener('abort', abort, { once: true });
+    if (options.signal?.aborted) { abort(); return; }
 
     observeRelaySocket(
       socket,
