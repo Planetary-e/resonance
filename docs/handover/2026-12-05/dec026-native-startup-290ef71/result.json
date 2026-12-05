@@ -1,0 +1,68 @@
+{
+  "prerequisites": {
+    "platform": "Linux-6.12.76-linuxkit-aarch64-with-glibc2.36",
+    "nativeModuleSha256": "769783b1ab17913b98843bc68275769c3309bc9f63d002b32a408f876c42283a",
+    "modelBoundary": "existing quantitative fixed-embedding desktop fixture; no real learned-model inference/cache claim",
+    "normalTelemetry": "disabled unless this entrypoint is explicitly executed",
+    "identityKdfBackend": "hash-wasm-argon2id-65536-3-1",
+    "fixtureLaunch": "independent Node processes with --import tsx",
+    "wsVersion": "8.23.1",
+    "candidate": "290ef71ee39ac8ec574e7ff58d7418d13ff4028c",
+    "designControls": {
+      "publicationContacts": true,
+      "contentHandoff": true
+    }
+  },
+  "command": [
+    "node",
+    "--import",
+    "tsx",
+    "packages/eval/src/client-held-integrated-resources.ts",
+    "--mode",
+    "smoke",
+    "--session-preflight",
+    "--root",
+    "/tmp/dec026-native-smoke-workload",
+    "--output",
+    "/receipt/artifacts",
+    "--publications",
+    "12",
+    "--operations",
+    "6",
+    "--run",
+    "1",
+    "--publication-contacts",
+    "--content-handoff"
+  ],
+  "evaluatorExit": 124,
+  "processTreeMemory": {
+    "source": "linux-proc-stat-field-24",
+    "scope": "dedicated evaluator group plus observed descendants",
+    "intervalMs": 250.0,
+    "samples": 2340,
+    "finalLiveMembers": 0,
+    "samplingErrors": 0,
+    "peakBytes": 2707316736,
+    "membersAtPeak": 19,
+    "peakRelativeMicros": 6800545,
+    "maximumStartGapMicros": 262876,
+    "maximumScanMicros": 2976,
+    "observedExcessOver2GiB": 559833088
+  },
+  "capture": {
+    "records": 21672,
+    "kernelDrops": 0,
+    "timestamps": "libpcap-kernel",
+    "bufferKiB": 4096,
+    "stats": "21672 packets captured\n43344 packets received by filter\n0 packets dropped by kernel\n"
+  },
+  "nativeReconciled": false,
+  "scope": "physical-input-diagnostic-only",
+  "qualification": "NO-GO until every independent gate and forecast review passes",
+  "originalStrict": {
+    "nativeReconciled": false,
+    "failure": "DispositionMismatch: unexplained_post_close_payload"
+  },
+  "physicalProof": "native-brackets-fin-ack-reset-v1",
+  "reconciliationFailure": "AssertionError: Unassociated capture direction"
+}
