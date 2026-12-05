@@ -25,7 +25,7 @@ def command_role(raw):
         if arg in (b'--import', b'--require', b'-r', b'--loader', b'--experimental-loader'):
             skip = True
             continue
-        if arg.startswith((b'--max-old-space-size=', b'--max-semi-space-size=', b'--import=', b'--require=')) or arg == b'--optimize-for-size':
+        if arg.startswith((b'--max-old-space-size=', b'--max-semi-space-size=', b'--import=', b'--require=')) or arg in (b'--optimize-for-size', b'--jitless'):
             continue
         if arg.startswith(b'-'):
             return 'unknown'

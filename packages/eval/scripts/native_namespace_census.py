@@ -18,14 +18,20 @@ def _stat(path, expected):
 def _snapshot(proc, expected):
     before = monotonic_ns() // 1000
     live = []
+    nonlive = []
     entries = [entry for entry in proc.iterdir() if entry.name.isdigit()]
     if len(entries) > MAX_PROCESSES:
         raise ValueError('process census capacity')
     for entry in entries:
         pid = int(entry.name)
-        state = _stat(entry/'stat', pid)['state']
-        if state not in ('Z', 'X'):
+        identity = _stat(entry/'stat', pid)
+        if identity['state'] not in ('Z', 'X'):
             live.append(pid)
+        else:
+            tids = sorted(int(t.name) for t in (entry/'task').iterdir() if t.name.isdigit())
+            if not tids or len(tids) > MAX_THREADS: raise ValueError('nonlive thread census capacity')
+            nonlive.append({'pid': pid, **identity, 'dedicatedV2Root': (entry/'cgroup').read_text().strip() == '0::/',
+                            'threads': [{'tid': tid, **_stat(entry/'task'/str(tid)/'stat', tid)} for tid in tids]})
     processes = []
     for pid in sorted(expected):
         path = proc/str(pid)
@@ -42,7 +48,7 @@ def _snapshot(proc, expected):
                 raise ValueError('thread group mismatch')
             threads.append({'tid': tid, **_stat(task/'stat', tid), 'dedicatedV2Root': (task/'cgroup').read_text().strip() == '0::/'})
         processes.append({'pid': pid, **identity, 'dedicatedV2Root': (path/'cgroup').read_text().strip() == '0::/', 'threads': threads})
-    return {'beforeMicros': before, 'afterMicros': monotonic_ns() // 1000, 'livePids': sorted(live), 'processes': processes}
+    return {'beforeMicros': before, 'afterMicros': monotonic_ns() // 1000, 'livePids': sorted(live), 'processes': processes, 'nonliveProcesses': sorted(nonlive, key=lambda p:p['pid'])}
 
 
 def _valid(row):

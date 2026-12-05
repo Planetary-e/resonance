@@ -64,6 +64,19 @@ class NamespaceCensusTest(unittest.TestCase):
                 else:row.pop('threadCensus')
                 self.assertFalse(valid_namespace_census(row))
 
+    def test_nonlive_observation_does_not_forgive_kernel_count(self):
+        with TemporaryDirectory() as directory:
+            proc=Path(directory); make_process(proc,1,100,[1]);make_process(proc,8,200,[8]);make_process(proc,70,300,[70])
+            for path in (proc/'70/stat',proc/'70/task/70/stat'):
+                path.write_text(path.read_text().replace(' S ', ' Z ', 1))
+            (proc/'pids.current').write_text('3')
+            result=capture_namespace_census(1,8,proc,proc)
+            self.assertFalse(result['complete']);self.assertEqual(result['livePids'],[1,8])
+            for side in ('before','after'):
+                row=result['threadCensus'][side]['nonliveProcesses'][0]
+                self.assertEqual((row['pid'],row['birthTicks'],row['state']),(70,300,'Z'))
+                self.assertEqual(row['threads'][0]['tid'],70)
+
     def test_requires_the_four_registered_desktops_and_eight_closed_relays(self):
         proof = {'cleanup': {'joinedBeforeExport': True, 'registeredDesktops': 4},
                  'locals': [{'pid': i, 'stopped': True, 'registeredAtCreation': True} for i in range(10,14)],

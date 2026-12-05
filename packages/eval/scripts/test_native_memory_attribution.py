@@ -25,6 +25,9 @@ class AttributionTest(unittest.TestCase):
     def test_strict_commands_no_argument_or_environment_export(self):
         self.assertEqual(command_role(b'/bin/node\0--import\0tsx\0/private/client-held-resource-desktop-process.ts\0'), 'desktop')
         self.assertEqual(command_role(b'node\0--max-old-space-size=64\0/x/client-held-integrated-relay.js\0'), 'relay')
+        self.assertEqual(command_role(b'node\0--jitless\0--max-old-space-size=64\0/x/client-held-integrated-relay.js\0'), 'relay')
+        self.assertEqual(command_role(b'node\0--jitless\0/x/client-held-resource-desktop-process.js\0'), 'desktop')
+        self.assertEqual(command_role(b'node\0--jitless=anything\0/x/client-held-integrated-relay.js\0'), 'unknown')
         self.assertEqual(command_role(b'/x/esbuild\0--service=0.25\0'), 'loader-helper')
         self.assertEqual(command_role(b'node\0-e\0code\0/x/client-held-integrated-relay.js\0'), 'unknown')
         self.assertEqual(command_role(b'python\0/x/client-held-integrated-relay.js\0'), 'unknown')
