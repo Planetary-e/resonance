@@ -1,3 +1,4 @@
+import { interruptibleDelay } from './client-held-worker-lifetime.js';
 import {
   FixedWindowOfferScheduler,
   type FixedWindowAttempt,
@@ -38,6 +39,12 @@ export class IntegratedDiscoveryScheduler {
     const weight = kind === 'publish' && this.boundedSix
       ? operationCost : Math.ceil(operationCost / this.entries);
     return this.scheduler.schedule(this.buckets(), weight);
+  }
+
+  /** Ready desktops in the bounded control still acquire both actual offer permits. */
+  async afterWarmup(signal: AbortSignal): Promise<void> {
+    signal.throwIfAborted();
+    if (!this.boundedSix) await interruptibleDelay(60_000, signal);
   }
 
   // A fresh desktop probes every configured destination during unlock. Each probe may

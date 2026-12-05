@@ -63,6 +63,7 @@ import {
   INTEGRATED_REPLICAS,
   INTEGRATED_TARGETS,
   exchangeIntegratedContent,
+  integratedHttpSignal,
   createVisibleIntegratedClientHeldChannel,
   type IntegratedChannelSetupWindow,
   digest,
@@ -652,7 +653,7 @@ class DesktopProcess extends ForkedProcess {
     }
   }
 
-  async api(path: string, body?: unknown, authenticated = true, method?: string) {
+  async api(path: string, body?: unknown, authenticated = true, method?: string, deadline?: number) {
     const startedMicros = evidenceMicros();
     const response = await fetch(this.base + path, {
       method: method ?? (body === undefined ? 'GET' : 'POST'),
@@ -661,7 +662,7 @@ class DesktopProcess extends ForkedProcess {
         ...(authenticated && this.sessionToken ? { authorization: `Bearer ${this.sessionToken}` } : {}),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      signal: this.operationSignal ? AbortSignal.any([this.operationSignal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000),
+      signal: integratedHttpSignal(this.operationSignal, deadline),
     });
     const respondedMicros = evidenceMicros();
     const text = await response.text();
@@ -918,7 +919,7 @@ async function createPair(measurement: ActiveMeasurement, runtime: RuntimeContex
     if (!sourceState.index || !targetState.index) throw new Error('Desktop pair warm-up index unavailable');
     measurement.canonical.set(createLeasedIndexGenerationIdV1(sourceState.index), sourceState.index);
     measurement.canonical.set(createLeasedIndexGenerationIdV1(targetState.index), targetState.index);
-    await interruptibleDelay(60_000, measurement.lifetime.signal);
+    await admission.discovery.afterWarmup(measurement.lifetime.signal);
     measurement.lifetime.signal.throwIfAborted();
     return {
       index,
@@ -1361,8 +1362,23 @@ async function contentWalletCounts(pair: DesktopPair) {
   return { requester, owner };
 }
 
+interface BoundedContentAttempt {
+  iteration: number;
+  status: 'waiting-for-capacity' | 'active' | 'good' | 'failed';
+  latencyMs?: number;
+  walletBefore?: Awaited<ReturnType<typeof contentWalletCounts>>;
+  walletAfter?: Awaited<ReturnType<typeof contentWalletCounts>>;
+}
+
+function deadlineContentPeer(desktop: DesktopProcess, deadline: number) {
+  return {
+    api: (path: string, body?: unknown) => desktop.api(path, body, true, undefined, deadline),
+    request: (command: string) => desktop.request(command),
+  };
+}
+
 async function contentMeasurements(pair: DesktopPair | undefined, discoveryScheduler: IntegratedDiscoveryScheduler,
-  trace?: (substage: string) => void, observeWallet = false) {
+  trace?: (substage: string) => void, checkpoints?: BoundedContentAttempt[]) {
   const latencies: number[] = [];
   const errors: string[] = [];
   const attempts: unknown[] = [];
@@ -1386,9 +1402,12 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
       offered.complete();
     }
     for (let iteration = 0; iteration < 4; iteration++) {
+      const checkpoint: BoundedContentAttempt = { iteration, status: 'waiting-for-capacity' };
+      checkpoints?.push(checkpoint);
       trace?.(`attempt-${iteration + 1}-capacity`);
       const offered = await discoveryScheduler.schedule('content');
       const started = performance.now();
+      checkpoint.status = 'active';
       const deadline = Date.now() + INTEGRATED_TARGETS.privateOperationMs;
       let phaseStarted = started;
       const phases: Record<string, number> = {};
@@ -1399,9 +1418,9 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
         phaseStarted = performance.now();
       };
       try {
-        if (observeWallet) attempt.walletBefore = await contentWalletCounts(pair);
+        if (checkpoints) checkpoint.walletBefore = attempt.walletBefore = await contentWalletCounts(pair);
         let phase = 'start';
-        const exchange = await exchangeIntegratedContent(pair.requester, pair.owner, channelId, pair.text,
+        const exchange = await exchangeIntegratedContent(deadlineContentPeer(pair.requester, deadline), deadlineContentPeer(pair.owner, deadline), channelId, pair.text,
           deadline, next => {
             mark(phase);
             phase = next;
@@ -1412,11 +1431,15 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
         const latencyMs = performance.now() - started;
         attempt.latencyMs = latencyMs;
         if (latencyMs > INTEGRATED_TARGETS.privateOperationMs) throw new Error('private_operation_deadline');
+        checkpoint.status = 'good';
+        checkpoint.latencyMs = latencyMs;
         attempt.good = true;
         latencies.push(latencyMs);
       } catch (error) {
         attempt.error = error instanceof Error ? error.stack : String(error);
         attempt.latencyMs = performance.now() - started;
+        checkpoint.status = 'failed';
+        checkpoint.latencyMs = attempt.latencyMs;
         trace?.(`attempt-${iteration + 1}-requester-failure-snapshot`);
         attempt.requester = await pair.requester.request('content');
         trace?.(`attempt-${iteration + 1}-owner-failure-snapshot`);
@@ -1424,7 +1447,7 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
         errors.push(errorClass(error));
       } finally {
         offered.complete();
-        if (observeWallet) attempt.walletAfter = await contentWalletCounts(pair);
+        if (checkpoints) checkpoint.walletAfter = attempt.walletAfter = await contentWalletCounts(pair);
       }
     }
   } catch (error) {
@@ -1518,10 +1541,16 @@ async function runLoad(profile: string) {
     return { parent, desktopSamples, relaySamples, application, aggregate };
   };
   const schedulers: { publish?: FixedWindowOfferScheduler; search?: FixedWindowOfferScheduler; discovery?: IntegratedDiscoveryScheduler } = {};
+  const boundedResults = {
+    exactReplayPass: null as boolean | null,
+    invalidAdmissionPass: null as boolean | null,
+    contentAttempts: [] as BoundedContentAttempt[],
+  };
   const progress = sessionPreflight ? new IntegratedInterruptionEvidence(
     join(output, `client-held-session-preflight-interruption-${profile}-run-${runNumber}.json`), profile, runNumber,
     () => ({ schedulers: Object.fromEntries(Object.entries(schedulers).map(([purpose, scheduler]) => [purpose, scheduler.diagnosticSnapshot()])),
-      edges: runtime?.proxies.map(proxy => proxy.interruptionSnapshot()) ?? [] }),
+      edges: runtime?.proxies.map(proxy => proxy.interruptionSnapshot()) ?? [],
+      ...(boundedSix ? { boundedResults, warmups: measurement.warmups } : {}) }),
   ) : undefined;
   const phase = (stage: string, substage = stage) => { measurementStage = stage; progress?.phase(stage, substage); memoryPhases?.phase(stage); };
   const onSigint = () => interruption.abort(new Error('Integrated run interrupted by SIGINT'));
@@ -1642,16 +1671,19 @@ async function runLoad(profile: string) {
     phase('exact-replay', 'replay-submission');
     const replay = await exactReplay(measurement, runtime, operations, qualification, publishScheduler);
     (replay.evidence as any).discoveryQuietMs = discoveryQuietMs;
+    boundedResults.exactReplayPass = replay.intentionalExactRetries === 1 && replay.exactRetryFailures === 0;
     phase('failed-admission-probe');
     const probePair = measurement.pairs.find(pair => pair.active);
     const invalid = probePair ? await probePair.requester.request('invalid-admission') : { rejected: false, error: 'no_active_desktop' };
+    boundedResults.invalidAdmissionPass = invalid.rejected === true && /admission/i.test(invalid.error ?? '')
+      && !/rate[-_]limited/i.test(invalid.error ?? '');
     await collectEvidence(runtime);
     phase('content');
     const content = await contentMeasurements(
       measurement.pairs.find(pair => pair.active && pair.lastMatchId),
       discoveryScheduler,
       substage => progress?.phase('content', substage),
-      boundedSix,
+      boundedSix ? boundedResults.contentAttempts : undefined,
     );
     phase('content', 'collect-final-relay-evidence');
     await collectEvidence(runtime);

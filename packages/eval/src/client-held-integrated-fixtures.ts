@@ -417,6 +417,14 @@ export function itemTypeForSequence(sequence: number): ItemType {
   return sequence % 2 === 0 ? 'need' : 'offer';
 }
 
+export function integratedHttpSignal(lifetime?: AbortSignal, deadline?: number): AbortSignal {
+  lifetime?.throwIfAborted();
+  const remaining = deadline === undefined ? 15_000 : Math.min(15_000, deadline - Date.now());
+  if (remaining <= 0) throw new Error('private_operation_deadline');
+  const timeout = AbortSignal.timeout(Math.ceil(remaining));
+  return lifetime ? AbortSignal.any([lifetime, timeout]) : timeout;
+}
+
 export function contentRequestNeedsDrive(response: { status: number; body: any }): boolean {
   return response.status === 503 || response.status !== 200 || typeof response.body?.requestId !== 'string';
 }

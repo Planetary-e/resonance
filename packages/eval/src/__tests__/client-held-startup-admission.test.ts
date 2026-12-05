@@ -79,3 +79,29 @@ it('bounds concentrated publication draws only in the named conservative control
   // operation reservations retain their existing policy and are not qualified here.
   expect((await new IntegratedDiscoveryScheduler(3, 8, () => []).schedule('search')).weight).toBe(5);
 });
+
+it('offers a ready bounded pair at measured capacity and preserves the historical warmup delay', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(0);
+  const scope = new AbortController();
+  const known: FixedWindowAttempt[] = Array.from({ length: 46 }, () => ({
+    bucket: 'integrated-relay-5', timestamp: 0, windowExpiresAt: 12_001,
+  }));
+  const bounded = new IntegratedDiscoveryScheduler(3, 8, () => known, scope.signal, false, true);
+  await bounded.afterWarmup(scope.signal);
+  expect(Date.now()).toBe(0);
+  let granted = false;
+  const offer = bounded.schedule('publish').then(permit => { granted = true; return permit; });
+  let originalReady = false;
+  const original = new IntegratedDiscoveryScheduler(3, 8, () => known);
+  const ready = original.afterWarmup(scope.signal).then(() => { originalReady = true; });
+  await vi.advanceTimersByTimeAsync(12_000);
+  expect(granted).toBe(false);
+  await vi.advanceTimersByTimeAsync(1);
+  (await offer).complete();
+  expect(originalReady).toBe(false);
+  await vi.advanceTimersByTimeAsync(47_999);
+  await ready;
+  scope.abort(Error('cancelled'));
+  await expect(bounded.afterWarmup(scope.signal)).rejects.toThrow('cancelled');
+});

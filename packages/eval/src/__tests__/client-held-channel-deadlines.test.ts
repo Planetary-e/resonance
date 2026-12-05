@@ -1,3 +1,6 @@
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { integratedHttpSignal } from '../client-held-integrated-fixtures.js';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createIntegratedClientHeldChannel, createVisibleIntegratedClientHeldChannel, waitForIntegratedApi, exchangeIntegratedContent } from '../client-held-integrated-fixtures.js';
 afterEach(()=>{vi.restoreAllMocks();vi.useRealTimers();});
@@ -62,4 +65,29 @@ it('retains the actual late HTTP200 channel outcome while refusing setup success
  const time=clock(),windows:any[]=[];const requester={api:vi.fn()};const owner={async api(path:string){if(path==='/api/matches')return{status:200,body:[{id:'m',clientHeld:true}]};time.set(10000);return{status:200,body:{channelId:'created-late'}};}};
  await expect(createVisibleIntegratedClientHeldChannel(owner,requester,'m',undefined,row=>windows.push(row))).rejects.toThrow('timed out');
  expect(windows).toMatchObject([{phase:'owner-match-and-channel',completed:false,apiCalls:2,lastApiStatus:200,lastResponseAfterDeadline:true}]);expect(requester.api).not.toHaveBeenCalled();
+});
+
+it('aborts a pending HTTP response within the shared deadline without allowing a late success', async () => {
+  const server = createServer();
+  const listening = once(server, 'listening');
+  server.listen(0, '127.0.0.1');
+  await listening;
+  const address = server.address();
+  if (!address || typeof address === 'string') throw Error('Expected TCP address');
+  const arrived = once(server, 'request');
+  const deadline = Date.now() + 350;
+  try {
+    const response = fetch(`http://127.0.0.1:${address.port}`, { signal: integratedHttpSignal(undefined, deadline) });
+    const timedOut = expect(response).rejects.toMatchObject({ name: 'TimeoutError' });
+    await arrived;
+    await timedOut;
+    expect(() => integratedHttpSignal(undefined, deadline)).toThrow('private_operation_deadline');
+    const lifetime = new AbortController();
+    const stopped = integratedHttpSignal(lifetime.signal, Date.now() + 10_000);
+    lifetime.abort(Error('run stopped'));
+    expect(() => stopped.throwIfAborted()).toThrow('run stopped');
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  }
 });
