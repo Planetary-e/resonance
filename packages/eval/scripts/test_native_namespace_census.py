@@ -1,4 +1,5 @@
 import copy
+import json
 import os
 import subprocess
 import sys
@@ -82,20 +83,22 @@ class RealNamespaceCensusTest(unittest.TestCase):
     def test_real_threaded_supervisor_and_hidden_process_or_thread_churn(self):
         stop=threading.Event(); thread=threading.Thread(target=stop.wait);thread.start()
         collector=subprocess.Popen([sys.executable,'-c','import time; time.sleep(30)'])
-        extra=None;churn_stop=threading.Event();churn=None
+        extra=None;churn_stop=threading.Event();churn=None;proofs={}
         try:
-            row=capture_namespace_census(1,collector.pid)
+            row=capture_namespace_census(1,collector.pid);proofs['stableThreadedPair']=row
             self.assertTrue(row['complete'],row)
             self.assertEqual(len(row['livePids']),2)
             self.assertGreater(row['kernelTasks'],len(row['livePids']))
             self.assertEqual(row['kernelTasks'],sum(len(p['threads']) for p in row['threadCensus']['before']['processes']))
             extra=subprocess.Popen([sys.executable,'-c','import time; time.sleep(30)'])
-            self.assertFalse(capture_namespace_census(1,collector.pid)['complete'])
+            proofs['extraProcess']=capture_namespace_census(1,collector.pid)
+            self.assertFalse(proofs['extraProcess']['complete'])
             original=module._snapshot
             def hidden(*args):
                 result=original(*args);result['livePids']=[1,collector.pid];return result
             with patch.object(module,'_snapshot',hidden):
-                self.assertFalse(capture_namespace_census(1,collector.pid)['complete'])
+                proofs['hiddenProcess']=capture_namespace_census(1,collector.pid)
+                self.assertFalse(proofs['hiddenProcess']['complete'])
             extra.terminate();extra.wait();extra=None
             calls=0
             def changed(*args):
@@ -105,7 +108,10 @@ class RealNamespaceCensusTest(unittest.TestCase):
                     churn=threading.Thread(target=churn_stop.wait);churn.start()
                 return original(*args)
             with patch.object(module,'_snapshot',changed):
-                self.assertFalse(capture_namespace_census(1,collector.pid)['complete'])
+                proofs['threadChurn']=capture_namespace_census(1,collector.pid)
+                self.assertFalse(proofs['threadChurn']['complete'])
+            if os.environ.get('DEC026_NAMESPACE_CONTROL_OUTPUT'):
+                with open(os.environ['DEC026_NAMESPACE_CONTROL_OUTPUT'],'x') as file:json.dump(proofs,file,indent=2)
         finally:
             churn_stop.set()
             if churn:churn.join()

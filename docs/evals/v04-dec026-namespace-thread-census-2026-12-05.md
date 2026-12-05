@@ -16,3 +16,12 @@ python3 -m unittest discover -s packages/eval/scripts -p test_preupgrade_supplem
 ```
 
 Run the first command as the container's direct Python entrypoint, not under a shell PID 1, to exercise rather than skip its real Linux control. Historical bounds must never be populated with these prospective records.
+
+
+## Retained real Linux control
+
+[Actual prospective observations](../handover/2026-12-05/dec026-namespace-thread-census/linux.json) and [source/image binding](../handover/2026-12-05/dec026-namespace-thread-census/source.json) now pass all 4 controls on the frozen native image. The positive has live process leaders 1 and 8; PID 1 has actual TIDs 1 and 7, and PID 8 has TID 8. Both snapshots retain the same births and membership. Atomic count 3 matches the measured three task identities, so it passes without assuming an expected 3.
+
+An extra real process raises the counter to 4 and fails. Even when the test hides that process from the procfs list, the counter remains 4 against three proven tasks and fails. Creating an actual new supervisor thread between snapshots changes its task list from [1,7] to [1,7,10] while the retained counter is 3, and fails. These are new controlled observations, not an explanation assigned to the old run's third task.
+
+Docker's initial attached/first-start requests stalled in Created/Pid0 before any test executed. A separately retried detached start succeeded; the accepted control exited 0. No daemon restart or workload change occurred. Independent read-only review found no blocking prospective source issue, while preserving the explicit limit: this is bounded census evidence around the count, not continuous absence of arbitrary ephemeral tasks.
