@@ -34,8 +34,10 @@ both relays/actions and all setup, not an attributed limiting bucket.
 
 ## Configured admission and registration control
 
-The [six-case receipt](configured-baseline.json) adds an independent managed
-wallet per participant, signed local policy, and the production spend verifier.
+The first five cases in the [six-case receipt](configured-baseline.json) use
+the binding-aware live-test admission provider. Only the sixth case uses an
+independent managed wallet per participant, signed local policy and the
+production spend verifier.
 Held cases use the desktop's 10 s poll lifetime. They release P2 only after both
 a minimum 250 ms and an observed first refusal. This removes a timer race in the
 original five-case fixture. Unheld baseline cases use the runtime default.
