@@ -75,6 +75,14 @@ const DEFAULT_CONTENT_POLL_INTERVAL_MS = 5_000;
 const OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS = 60_000;
 const DISCOVERY_FAILURE_COOLDOWN_MS = 60_000;
 
+// A selected replica without the signed target index cannot verify or store this
+// generation. Its refusal is distinct from a withdrawal, conflict or invalid receipt.
+class OfflineIndexUnavailable extends Error {}
+const rejectedDepositStatuses = new Set([
+  'conflicting_request', 'drain_required', 'stale_index', 'withdrawn', 'expired', 'invalid', 'invalid_link',
+  'admission_rejected', 'admission_required', 'request_limit', 'byte_limit', 'owner_limited',
+]);
+
 export interface ClientHeldRelayDestination extends OfflineRequestDestinationV1 {}
 
 export interface ClientHeldPublicationInput {
@@ -1162,16 +1170,27 @@ export class ClientHeldRuntime {
         this.offlineStore().reservationFor(requestId, generationId, reservation.relayId, reservation.relayUrl),
       ), `offline-deposit:${requestId}:${generationId}`);
       this.assertActive(epoch);
-      if (!['stored', 'duplicate'].includes(result.status) || !result.receipt
-        || result.receipt.relayId !== reservation.relayId) throw new Error('Selected relay did not return its exact deposit receipt');
+      if (result.status === 'verification_unavailable') {
+        throw new OfflineIndexUnavailable('Selected relay did not return its exact deposit receipt (verification_unavailable)');
+      }
+      if (!['stored', 'duplicate'].includes(result.status)) {
+        const status = rejectedDepositStatuses.has(result.status) ? result.status : 'unrecognized_status';
+        throw new Error(`Selected relay did not return its exact deposit receipt (${status})`);
+      }
+      if (!result.receipt || result.receipt.relayId !== reservation.relayId
+        || result.receipt.generationId !== generationId || result.receipt.requestId !== requestId) {
+        throw new Error('Selected relay did not return its exact deposit receipt');
+      }
       return result.receipt;
     }));
     if (results.some(result => result.status === 'rejected')) this.offlineStore().markOutcomeUnknown(requestId);
+    let queued = false;
     for (const result of results) {
-      if (result.status === 'fulfilled') this.offlineStore().recordReceipt(requestId, result.value);
+      if (result.status === 'fulfilled') queued = this.offlineStore().recordReceipt(requestId, result.value) === 'queued';
     }
     const failures = results.filter(result => result.status === 'rejected');
-    if (failures.length) throw new Error(failures.map(result => errorMessage((result as PromiseRejectedResult).reason)).join('; '));
+    if (queued && failures.every(result => result.reason instanceof OfflineIndexUnavailable)) return;
+    if (failures.length) throw new Error(failures.map(result => errorMessage(result.reason)).join('; '));
   }
 
   private async fetchSenderAcks(requestId: string, epoch: number): Promise<void> {

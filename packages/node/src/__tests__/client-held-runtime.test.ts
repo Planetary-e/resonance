@@ -757,6 +757,45 @@ describe('ClientHeldRuntime offline orchestration', () => {
     expect(sender.listOfflineRequests()[0].generations[0].acknowledged).toBe(true);
   });
 
+  it.each([2, 3, 4])('reports queued only after three matching receipts when %i of five replicas can verify the index', async count => {
+    const network = new MemoryClientHeldNetwork(directory('five-replica-placement'), () => NOW, 5);
+    const owner = await start(directory('owner'), generateIdentity(), network);
+    const publication = await owner.publish({ ...publicationInput(network), selectedRelays: network.destinations.slice(0, count) });
+    const sender = await start(directory('sender'), generateIdentity(), network);
+    const sending = sender.requestOfflineDiscovery({
+      index: currentIndex(network, publication.publicationId), destinations: network.destinations,
+      expiresAt: NOW + DAY, payload: 'different authenticated placements', replyCapability: 'reply',
+    });
+    if (count < 3) await expect(sending).rejects.toThrow('verification_unavailable');
+    else expect((await sending).state).toBe('queued');
+    const [durable] = sender.listOfflineRequests();
+    expect(durable.generations[0]).toMatchObject({ receiptCount: count, acknowledged: false });
+    expect(durable.state).toBe(count < 3 ? 'stored' : 'queued');
+    if (count >= 3) {
+      await owner.refreshMailboxes();
+      await sender.refreshMailboxes();
+      expect(sender.listOfflineRequests()[0].state).toBe('acknowledged');
+    }
+  });
+
+  it('preserves an explicit withdrawn result even when other replicas have a receipt quorum', async () => {
+    const network = new MemoryClientHeldNetwork(directory('withdrawal-placement'), () => NOW, 5);
+    const owner = await start(directory('owner'), generateIdentity(), network);
+    const publication = await owner.publish(publicationInput(network));
+    const sender = await start(directory('sender'), generateIdentity(), network, {
+      transportFactory: (destination, provider) => {
+        const client = network.transportFactory(destination, provider);
+        return destination.relayId === network.destinations[4].relayId
+          ? { ...client, depositOfflineDiscoveryReserved: async () => ({ status: 'withdrawn' }) } : client;
+      },
+    });
+    await expect(sender.requestOfflineDiscovery({
+      index: currentIndex(network, publication.publicationId), destinations: network.destinations,
+      expiresAt: NOW + DAY, payload: 'withdrawal cannot be hidden', replyCapability: 'reply',
+    })).rejects.toThrow('withdrawn');
+    expect(sender.listOfflineRequests()[0].generations[0]).toMatchObject({ receiptCount: 4, acknowledged: false });
+  });
+
   it('redeposits an initially accepted request after the target refreshes before scheduled maintenance', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-deposit-delayed-refresh'), () => now);

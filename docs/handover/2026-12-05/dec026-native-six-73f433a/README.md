@@ -10,6 +10,8 @@ The two senders each had only four selected relay identities. Each search observ
 
 Both mailbox operations reached durable sender acknowledgement. The reverse channel deposit subsequently failed with a generic missing-receipt error. Its precise relay status was lost. A separate five-store control reproduces that error when some replicas lack the target generation while others have already durably accepted it. This demonstrates a possible cause for the observed 503. It does not identify the original refusal.
 
+With two of five stores missing the target generation, the unfixed runtime persisted three valid receipts but threw the same generic error. It also threw at four valid receipts. The correction returns queued when three selected replicas have durably signed the exact current deposit and every refusal is specifically verification_unavailable. Two receipts remain stored without a queued result. An explicit withdrawal from one replica still fails the call even with four valid receipts. Both the three- and four-receipt cases reached a separate recipient-signed acknowledgement in the regression. A token refusal, conflicting request, transport exception or invalid signature cannot satisfy the exception. The root build and 71 affected runtime and store tests passed.
+
 ## Socket and packet boundaries
 
 The socket API measured 16,565,251 relay bytes plus 332,692 local HTTP bytes, or 8,448,971.5 B per good operation. Lower-layer capture recorded 56,582 packets with zero kernel drops. The original strict gate rejected post-close payload. Independent offline review of the unchanged capture subsequently matched all 3,642 directions using native clock samples and packet sequence evidence. It measured **18,602,990 workload IP bytes**, including 363,408 local HTTP bytes. The artificial proxy-back legs add 18,305,818 B and are excluded from the workload numerator. The repaired physical audit alone gives 9,301,495 IP bytes per good operation in this diagnostic. [Packet audit and controls](../dec026-smoke-physical-audit/README.md)
@@ -18,7 +20,7 @@ The separate semantic ledger failed with 12 ambiguous event associations, eight 
 
 ## Frozen workload cost
 
-Both endpoints measured ordinary request/return frames of 15,495 and 11,213 B at the desktop entry in the earlier frozen control. The deposit entry request was **59,183 B**. A populated fetch returned **22,137 B**. The offline serializer reproduces both observed entry frame sizes for every included successful single exchange. With the control's signed forward descriptor, the modeled both-hop totals are 50,026 B for an ordinary RPC, 126,482 B for a deposit, and 71,874 B for a populated fetch. [Inputs, counts and serialized sizes](mailbox-mix-cost.json)
+The desktop recorded ordinary request/return frames of 15,495 and 11,213 B at the desktop entry in the earlier frozen control. The deposit entry request was **59,183 B**. A populated fetch returned **22,137 B**. The offline serializer reproduces both observed entry frame sizes for every included successful single exchange. With the control's signed forward descriptor, the modeled both-hop totals are 50,026 B for an ordinary RPC, 126,482 B for a deposit, and 71,874 B for a populated fetch. [Inputs, counts and serialized sizes](mailbox-mix-cost.json)
 
 | Frozen placement scenario | Current modeled DATA | Fixed-prefix carrier DATA | Excess over 997-good budget with carrier |
 | --- | ---: | ---: | ---: |
