@@ -552,3 +552,7 @@ The integrated evaluator now uses the relay's actual caller window and retains i
 ## 2026-12-05T14:09:05Z — DEC-026 recipient handoff
 
 Three isolated worktrees compared successor-poll timing, exact sender replay and destination registration. The baseline at 94dd909 passed the root build and 74 tests in four affected suites. The configured-wallet control observed a refused M2, an admitted successor receive and a successful same-payload replay. Separate single-deadline controls and their counterexamples are in the [handoff receipt](../docs/evals/v04-dec026-recipient-handoff-2026-12-05.md). The decision remains NO-GO.
+
+## 2026-12-05T14:59:24Z — DEC-026 mailbox and restart diagnosis
+
+The killed-sender recovery control passed. A separate lifecycle progressed through lease renewal, pause and withdrawal, then encountered a 49.8-second cooldown before the final 45-second recovery assertion. Targeted replica repairs and complete-page scans are on the evidence branch. The [three desktop traces](../docs/handover/2026-12-05/dec026-mailbox-status/README.md) identify their respective source revisions and limitations. The six-operation forecast remains open.

@@ -12,12 +12,12 @@
   "worktree": {
     "path": "/Users/marcos/Documents/Codex/2026-09-15/i-x20/resonance-v04",
     "branch": "feature/client-held-resource-qualification",
-    "head": "94dd909",
+    "head": "46004a9",
     "dirty_tree_preserved": true,
     "session_only_installation": true
   },
   "current_feature_id": "FEAT-001",
-  "next_action": "DEC-026 remains NO-GO. The handoff control identifies missing authenticated recipient registration at the destination. Evaluate an explicitly authorized handoff, including refusal, competing sends, consent and restart, in the bandwidth, fixed-window, deadline, memory and privacy forecasts. Physical byte reconciliation is still open. See docs/evals/v04-dec026-recipient-handoff-2026-12-05.md.",
+  "next_action": "DEC-026 remains NO-GO. Check the corrected desktop trace, bounded handoff and independent transport reconciliation before the next six-operation preflight. Recompute the full forecast with measured five-replica costs. See docs/handover/2026-12-05/dec026-mailbox-status/README.md.",
   "pending_decision_ids": [],
   "approvals": {
     "product_scope": "approved",
@@ -29,6 +29,6 @@
   "session": {
     "id": "kimi-resonance-v04-20261025T190412Z",
     "started_at": "2026-10-25T19:04:12Z",
-    "updated_at": "2026-12-05T14:09:05Z"
+    "updated_at": "2026-12-05T14:59:24Z"
   }
 }
