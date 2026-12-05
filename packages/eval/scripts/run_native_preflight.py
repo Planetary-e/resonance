@@ -104,7 +104,11 @@ def main():
     args=argparse.ArgumentParser();args.add_argument('--execute',action='store_true');args.add_argument('--output',default='/tmp/dec026-native-preflight')
     args.add_argument('--publication-contacts', action='store_true')
     args.add_argument('--content-handoff', action='store_true')
-    options=args.parse_args();output=Path(options.output).resolve()
+    args.add_argument('--pair-startup-only', action='store_true')
+    options=args.parse_args()
+    if options.pair_startup_only and not (options.publication_contacts and options.content_handoff):
+        args.error('--pair-startup-only requires both frozen development controls')
+    output=Path(options.output).resolve()
     if options.execute and output.exists():
         assert output.is_dir() and not any(output.iterdir()),'--execute requires a fresh empty output directory'
     output.mkdir(parents=True,exist_ok=True)
@@ -130,6 +134,7 @@ def main():
     proof['wsVersion'] = installed_ws
     proof['candidate'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     proof['designControls'] = {'publicationContacts': options.publication_contacts, 'contentHandoff': options.content_handoff}
+    proof['workload'] = 'four-desktop-startup-only' if options.pair_startup_only else 'six-operation-development'
     if not options.execute:
         print(json.dumps({'prerequisites':proof,'workloadStarted':False},indent=2));return
     require_isolated_loopback()
@@ -147,6 +152,8 @@ def main():
         command.append('--publication-contacts')
     if options.content_handoff:
         command.append('--content-handoff')
+    if options.pair_startup_only:
+        command.append('--pair-startup-only')
     try:
         with (output/'evaluator.log').open('w') as log:
             process=subprocess.Popen(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,start_new_session=True,
@@ -166,8 +173,15 @@ def main():
     report={'prerequisites':proof,'command':command,'evaluatorExit':result,'processTreeMemory':process_memory,'capture':stats,'nativeReconciled':False,'scope':'physical-input-diagnostic-only','qualification':'NO-GO until every independent gate and forecast review passes'}
     try:report.update(reconcile_capture(json.loads(export.read_text()),metadata,stats,expected_edges=8))
     except (OSError,ValueError,KeyError,AssertionError) as error:report['reconciliationFailure']=type(error).__name__+': '+str(error)
+    if options.pair_startup_only:
+        report['scope'] = 'four-desktop-startup-only'
+        path = output/'artifacts/client-held-session-preflight-pair-startup-control.json'
+        startup = json.loads(path.read_text()) if path.is_file() else {}
+        report['startupChecksPassed'] = (startup.get('startupChecksPassed') is True
+            and startup.get('measuredOperations') == 0 and startup.get('candidate', {}).get('head') == proof['candidate'])
     (output/'result.json').write_text(json.dumps(report,indent=2)+'\n')
-    print(json.dumps(report,indent=2));sys.exit(0 if result==0 and report['nativeReconciled'] else 1)
+    print(json.dumps(report,indent=2));sys.exit(0 if result==0 and report['nativeReconciled']
+        and process_memory['finalLiveMembers'] == 0 and report.get('startupChecksPassed', True) else 1)
 
 
 if __name__=='__main__':main()

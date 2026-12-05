@@ -7,7 +7,7 @@ if (( $# > 0 )); then shift; fi
 design_flags=()
 for flag in "$@"; do
   case "$flag" in
-    --publication-contacts|--content-handoff) design_flags+=("$flag");;
+    --publication-contacts|--content-handoff|--pair-startup-only) design_flags+=("$flag");;
     *) echo "Unsupported native preflight flag: $flag" >&2; exit 2;;
   esac
 done
