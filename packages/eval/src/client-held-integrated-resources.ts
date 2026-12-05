@@ -56,7 +56,7 @@ import {
   INTEGRATED_ENTRIES,
   INTEGRATED_REPLICAS,
   INTEGRATED_TARGETS,
-  contentRequestNeedsDrive,
+  exchangeIntegratedContent,
   createIntegratedClientHeldChannel,
   digest,
   errorClass,
@@ -1183,44 +1183,16 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
         phases[name] = performance.now() - phaseStarted;
         phaseStarted = performance.now();
       };
-      let requestId: string | undefined;
       try {
-        const deadline = Date.now() + INTEGRATED_TARGETS.privateOperationMs;
-        trace?.(`attempt-${iteration + 1}-request-post`);
-        const requested = await pair.requester.api('/api/content-requests', { channelId });
-        attempt.requested = requested;
-        requestId = requested.body?.requestId;
-        mark('requestPostMs');
-        if (![200, 503].includes(requested.status)) throw new Error(`Content request refused: ${JSON.stringify(requested)}`);
-        const needsDrive = contentRequestNeedsDrive(requested);
-        trace?.(`attempt-${iteration + 1}-${needsDrive ? 'outbound-http' : 'outbound-ipc'}`);
-        const outbound = needsDrive
-          ? { body: (await waitForApi(() => pair.requester.api('/api/content-requests'), response => response.status === 200
-            && response.body.some((value: any) => value.direction === 'outbound' && value.channelId === channelId
-              && !['completed', 'denied', 'superseded', 'expired'].includes(value.state)), deadline)).body }
-          : { body: (await pair.requester.request('content')).requests };
-        const request = requestId
-          ? outbound.body.find((value: any) => value.requestId === requestId)
-          : outbound.body.filter((value: any) => value.direction === 'outbound' && value.channelId === channelId
-            && !['completed', 'denied', 'superseded', 'expired'].includes(value.state)).at(-1);
-        if (!request) throw new Error('Content request disappeared from the durable outbound list');
-        requestId = request.requestId;
-        attempt.requestId = requestId;
-        mark('outboundReadyMs');
-        trace?.(`attempt-${iteration + 1}-owner-receive`);
-        await waitForApi(() => pair.owner.api('/api/content-requests'), response => response.status === 200
-          && response.body.some((value: any) => value.requestId === requestId && value.direction === 'inbound'), deadline);
-        mark('ownerReceiveMs');
-        trace?.(`attempt-${iteration + 1}-owner-grant`);
-        const granted = await pair.owner.api(`/api/content-requests/${requestId}/grant`, {});
-        attempt.granted = granted;
-        mark('grantMs');
-        if (![200, 409].includes(granted.status)) throw new Error(`Content grant refused: ${JSON.stringify(granted)}`);
-        trace?.(`attempt-${iteration + 1}-requester-response`);
-        await waitForApi(() => pair.requester.api('/api/content-requests'), response => response.status === 200
-          && response.body.some((value: any) => value.requestId === requestId
-            && value.responseReceived && value.receivedText === pair.text), deadline);
-        mark('responseReceiveMs');
+        let phase = 'start';
+        const exchange = await exchangeIntegratedContent(pair.requester, pair.owner, channelId, pair.text,
+          Date.now() + INTEGRATED_TARGETS.privateOperationMs, next => {
+            mark(phase);
+            phase = next;
+            trace?.(`attempt-${iteration + 1}-${next}`);
+          });
+        mark(phase);
+        Object.assign(attempt, exchange);
         const latencyMs = performance.now() - started;
         attempt.latencyMs = latencyMs;
         if (latencyMs > INTEGRATED_TARGETS.privateOperationMs) throw new Error('private_operation_deadline');

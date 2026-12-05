@@ -8,7 +8,7 @@ import http from 'node:http';
 import { connect, createServer, type Server, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   semanticCosts,
   createRelayPeerRequestV1,
@@ -29,6 +29,7 @@ import {
   INTEGRATED_OPERATIONS,
   INTEGRATED_PUBLICATIONS,
   contentRequestNeedsDrive,
+  exchangeIntegratedContent,
   createIntegratedClientHeldChannel,
   expectedPairTokenCount,
   fixedEmbedding,
@@ -885,4 +886,86 @@ describe('DEC-025 integrated resource fixtures', () => {
     expect(contentRequestNeedsDrive({ status: 503, body: { error: 'counterparty_offline' } })).toBe(true);
     expect(contentRequestNeedsDrive({ status: 200, body: {} })).toBe(true);
   });
+});
+
+it('overlaps both content sends with recipient polls and requires the owner ACK', async () => {
+  const outbound = { direction: 'outbound', channelId: 'c', requestId: 'new' };
+  const inbound = { ...outbound, direction: 'inbound' };
+  for (const outcome of ['acknowledged', 'pending', 'late']) {
+    const deadline = Date.now() + 1000;
+    let posted = false;
+    let ownerListening = false;
+    let requesterListening = false;
+    let receiveRequest!: () => void;
+    let receiveResponse!: () => void;
+    const owner = {
+      async api(path: string) {
+        if (path.endsWith('/grant')) {
+          expect(requesterListening).toBe(true);
+          receiveResponse();
+        } else {
+          ownerListening = true;
+          await new Promise<void>(resolve => { receiveRequest = resolve; });
+        }
+        return { status: 200, body: [inbound] };
+      },
+      async request() {
+        if (outcome === 'late') vi.spyOn(Date, 'now').mockReturnValueOnce(deadline + 1);
+        return { grants: [{ requestId: 'new', state: outcome === 'pending' ? 'pending' : 'used' }] };
+      },
+    };
+    const requester = {
+      async api(_path: string, body?: unknown) {
+        if (body) {
+          expect(ownerListening).toBe(true);
+          posted = true;
+          receiveRequest();
+          return { status: 200, body: { requestId: 'new' } };
+        }
+        requesterListening = true;
+        await new Promise<void>(resolve => { receiveResponse = resolve; });
+        return { status: 200, body: [{ ...outbound, responseReceived: true, receivedText: 'original' }] };
+      },
+      async request() { return { requests: posted ? [outbound] : [] }; },
+    };
+    const exchange = exchangeIntegratedContent(requester, owner, 'c', 'original', deadline, () => {});
+    if (outcome === 'acknowledged') await expect(exchange).resolves.toMatchObject({ requestId: 'new' });
+    else if (outcome === 'pending') await expect(exchange).rejects.toThrow('durable acknowledgement');
+    else {
+      try { await expect(exchange).rejects.toThrow('private_operation_deadline'); }
+      finally { vi.restoreAllMocks(); }
+    }
+  }
+});
+
+it('drains a pending recipient read before reporting sender failure', async () => {
+  let release!: () => void;
+  let entered!: () => void;
+  const listening = new Promise<void>(resolve => { entered = resolve; });
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const requester = { request: async () => ({ requests: [] }), api: async () => { throw new Error('sender failed'); } };
+  const owner = { request: requester.request, api: async () => {
+    entered();
+    await held;
+    throw new Error('recipient stopped');
+  } };
+  const exchange = exchangeIntegratedContent(requester, owner, 'c', 'payload', Date.now() + 1000, () => {});
+  let settled = false;
+  const observed = exchange.catch(error => { settled = true; return error.message; });
+  await listening;
+  await new Promise(resolve => setImmediate(resolve));
+  expect(settled).toBe(false);
+  release();
+  expect(await observed).toBe('sender failed');
+});
+
+it('refuses to start a send if the baseline read exhausted the active deadline', async () => {
+  const api = vi.fn();
+  const peer = { api, request: async () => {
+    await new Promise(resolve => setTimeout(resolve, 10));
+    return { requests: [] };
+  } };
+  await expect(exchangeIntegratedContent(peer, peer, 'c', 'payload', Date.now() + 1, () => {}))
+    .rejects.toThrow('private_operation_deadline');
+  expect(api).not.toHaveBeenCalled();
 });

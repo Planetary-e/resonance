@@ -810,3 +810,9 @@ distinguishes outbound HTTP from IPC. It still takes a correlated run to
 attribute the observed 10.01 seconds to either path. Any redesigned driver
 must preserve exact request correlation, the shared deadline, accounting
 for both peers' traffic, durable receipt, consent and acknowledgement.
+
+### Concurrent content exchange contract
+
+Drive each recipient while its peer sends. Require a newly created outbound ID, matching owner receipt, exact returned content and an acknowledged owner grant. Retain one ten-second active budget and the existing discovery reservation. Join both started driver promises before releasing the offer. Server-side maintenance can continue. The ten-second limit gates success and cleanup may outlast it. Test a send that cannot complete until its peer polls.
+
+Independent review accepted the concurrent evaluator after rejection and late-completion controls. The build, 41 affected tests and two real relay controls passed. Run one six-operation nominal diagnostic using the archived traced runner and 600-second observation limit. Preserve all gates and record the interruption or final result.

@@ -319,6 +319,75 @@ export function contentRequestNeedsDrive(response: { status: number; body: any }
   return response.status === 503 || response.status !== 200 || typeof response.body?.requestId !== 'string';
 }
 
+interface ContentPeer {
+  api(path: string, body?: unknown): Promise<{ status: number; body: any }>;
+  request(command: string): Promise<any>;
+}
+
+export async function exchangeIntegratedContent(
+  requester: ContentPeer, owner: ContentPeer, channelId: string, expectedText: string,
+  deadline: number, trace: (phase: string) => void,
+) {
+  function checkTime() {
+    if (Date.now() >= deadline) throw new Error('private_operation_deadline');
+  }
+  async function together<A, B>(receive: () => Promise<A>, send: () => Promise<B>) {
+    checkTime();
+    const [received, sent] = await Promise.allSettled([receive(), send()]);
+    if (sent.status === 'rejected') throw sent.reason;
+    if (received.status === 'rejected') throw received.reason;
+    checkTime();
+    return { sent: sent.value, received: received.value };
+  }
+  const route = '/api/content-requests';
+  const outboundIds = (rows: any[]) => rows.filter(row => row.direction === 'outbound'
+    && row.channelId === channelId).map(row => row.requestId as string);
+  trace('outbound-baseline');
+  const prior = new Set(outboundIds((await requester.request('content')).requests));
+  let requestId: string | undefined;
+  trace('request-and-owner-receive');
+  const request = await together(
+    () => waitForIntegratedApi(() => { checkTime(); return owner.api(route); }, response =>
+      response.status === 200 && response.body.some((row: any) =>
+        row.direction === 'inbound' && row.channelId === channelId && !prior.has(row.requestId)), deadline),
+    async () => {
+      const result = await requester.api(route, { channelId });
+      if (![200, 503].includes(result.status)) throw new Error('Content request refused');
+      const drive = contentRequestNeedsDrive(result);
+      trace(drive ? 'request-recovery-and-owner-receive' : 'outbound-snapshot-and-owner-receive');
+      checkTime();
+      const rows = drive ? (await waitForIntegratedApi(() => { checkTime(); return requester.api(route); },
+        response => response.status === 200 && outboundIds(response.body).some(id => !prior.has(id)), deadline)).body
+        : (await requester.request('content')).requests;
+      const fresh = outboundIds(rows).filter(id => !prior.has(id));
+      if (fresh.length !== 1 || typeof fresh[0] !== 'string'
+        || (result.body?.requestId !== undefined && result.body.requestId !== fresh[0])) {
+        throw new Error('Content request could not be correlated');
+      }
+      requestId = fresh[0];
+      return result;
+    },
+  );
+  if (!request.received.body.some((row: any) => row.direction === 'inbound'
+    && row.channelId === channelId && row.requestId === requestId)) throw new Error('Owner receipt mismatch');
+  trace('grant-and-requester-receive');
+  const { sent: granted } = await together(
+    () => waitForIntegratedApi(() => { checkTime(); return requester.api(route); }, response =>
+      response.status === 200 && response.body.some((row: any) => row.requestId === requestId
+        && row.direction === 'outbound' && row.channelId === channelId
+        && row.responseReceived && row.receivedText === expectedText), deadline),
+    () => owner.api(`${route}/${requestId}/grant`, {}),
+  );
+  if (![200, 409].includes(granted.status)) throw new Error('Content grant refused');
+  trace('verify-grant-ack');
+  const state = await owner.request('content');
+  if (!state.grants.some((grant: any) => grant.requestId === requestId && grant.state === 'used')) {
+    throw new Error('Content grant lacks durable acknowledgement');
+  }
+  checkTime();
+  return { requestId, requested: request.sent, granted };
+}
+
 export function integratedSearchDetails(response: any, relaySearchCount: number, expectedGenerationId: string) {
   return {
     apiStatus: response.status,
