@@ -1,7 +1,7 @@
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Child, Stdio};
 use std::sync::{mpsc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 static SERVER_PROCESS: Mutex<Option<Child>> = Mutex::new(None);
 
@@ -65,6 +65,8 @@ fn start_backend_dev() -> Result<u16, String> {
         .current_dir(&app_root)
         .env("RESONANCE_PORT", "3000")
         .env("RESONANCE_RELAY", "ws://localhost:9091")
+        .env("RESONANCE_DESKTOP_IPC", "1")
+        .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
         .expect("Failed to start backend server");
@@ -74,6 +76,18 @@ fn start_backend_dev() -> Result<u16, String> {
 
 fn stop_backend() {
     if let Some(mut child) = SERVER_PROCESS.lock().unwrap().take() {
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(b"{\"type\":\"resonance-shutdown\",\"version\":1}\n");
+            let _ = stdin.flush();
+        }
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while Instant::now() < deadline {
+            match child.try_wait() {
+                Ok(Some(_)) => return,
+                Ok(None) => std::thread::sleep(Duration::from_millis(50)),
+                Err(_) => break,
+            }
+        }
         let _ = child.kill();
         let _ = child.wait();
     }
@@ -112,6 +126,8 @@ pub fn run() {
                     .env("RESONANCE_RELAY_ENTRY", resource_dir.join("server").join("relay.mjs"))
                     .env("RESONANCE_RELAY_CWD", &resource_dir)
                     .env("NODE_PATH", &node_modules)
+                    .env("RESONANCE_DESKTOP_IPC", "1")
+                    .stdin(Stdio::piped())
                     .stdout(Stdio::piped())
                     .spawn()
                     .expect("Failed to start backend server (production)");

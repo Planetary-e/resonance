@@ -1,0 +1,148 @@
+{
+  "kind": "offline-fixed-ciphertext-carrier-control",
+  "node": "v24.19.0",
+  "dependencies": [
+    {
+      "name": "@hpke/core",
+      "version": "1.9.0",
+      "packageJsonSha256": "1059f008709528c9d4dd81da86a0f52be3d55c4847e4d3e68a9aadcf2f35b2c9"
+    },
+    {
+      "name": "@hpke/common",
+      "version": "1.10.1",
+      "packageJsonSha256": "d3089264c766aa0fe56047705ec137010e9622ed6ad292969fd8eea7e5579941"
+    },
+    {
+      "name": "tweetnacl",
+      "version": "1.0.3",
+      "packageJsonSha256": "929dc634f6c254c5881612db9a4c52e2ef16cc1b3e3da3343b9e31e6cf037448"
+    },
+    {
+      "name": "tsx",
+      "version": "4.23.13",
+      "packageJsonSha256": "3ace2493a0acd26fc72a8433a38113ee04d5a1976910a3f40815f9e779d5c426"
+    }
+  ],
+  "networkConnections": 0,
+  "repeatedKeyMaterial": true,
+  "boundary": "Serialized DATA payload bytes, not TLS/socket/packet bytes; response counted once on each physical hop.",
+  "source": [
+    {
+      "path": "scripts/dec026-ciphertext-carrier-control.ts",
+      "sha256": "402f21af750f49c0f832a0c45bae435c7f477b802b193e6b4c506abd1d550db9"
+    },
+    {
+      "path": "scripts/dec026-envelope-attribution.ts",
+      "sha256": "9fb045e5f87ebe9b7493ba93d04916aca01229b6af7d0f6c8968ad8089ae5128"
+    },
+    {
+      "path": "packages/core/src/crypto.ts",
+      "sha256": "153e0862b22ee0ca8783e20d6f51dba2911c7aac13583544698ffa1078d85fb7"
+    },
+    {
+      "path": "packages/core/src/relay-discovery.ts",
+      "sha256": "8d9e558e63e0c33721f7fd3bdb4733e9e57c944582a66aa6f23f2dc90b732b34"
+    },
+    {
+      "path": "packages/core/src/private-forward.ts",
+      "sha256": "e7566635d291b5abe1dd995ebf19f8199ad8984e46ed940d72d1666b8f7611b5"
+    },
+    {
+      "path": "packages/core/src/private-envelope.ts",
+      "sha256": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "dd0c98cd79b9e7266c618498e2ab15289cac460da7829c87c8cede9f1a454041"
+    }
+  ],
+  "rows": [
+    {
+      "plaintextEachDirection": 64,
+      "entryRequest": 15495,
+      "destinationRequest": 12105,
+      "responseEachHop": 11213,
+      "carrier": {
+        "entryRequest": 12773,
+        "destinationRequest": 9383,
+        "responseEachHop": 8491,
+        "bothHopDataBytes": 39138
+      },
+      "entryDataBytes": 26708,
+      "destinationDataBytes": 23318,
+      "bothHopDataBytes": 50026,
+      "measurements": [
+        {
+          "plaintextBytes": 304,
+          "paddedPlaintextBytes": 8192,
+          "ciphertextBytes": 8208,
+          "encapsulatedBytes": 65
+        },
+        {
+          "plaintextBytes": 11373,
+          "paddedPlaintextBytes": 11373,
+          "ciphertextBytes": 11389,
+          "encapsulatedBytes": 65
+        }
+      ]
+    },
+    {
+      "plaintextEachDirection": 4096,
+      "entryRequest": 15495,
+      "destinationRequest": 12105,
+      "responseEachHop": 11213,
+      "carrier": {
+        "entryRequest": 12773,
+        "destinationRequest": 9383,
+        "responseEachHop": 8491,
+        "bothHopDataBytes": 39138
+      },
+      "entryDataBytes": 26708,
+      "destinationDataBytes": 23318,
+      "bothHopDataBytes": 50026,
+      "measurements": [
+        {
+          "plaintextBytes": 5680,
+          "paddedPlaintextBytes": 8192,
+          "ciphertextBytes": 8208,
+          "encapsulatedBytes": 65
+        },
+        {
+          "plaintextBytes": 11373,
+          "paddedPlaintextBytes": 11373,
+          "ciphertextBytes": 11389,
+          "encapsulatedBytes": 65
+        }
+      ]
+    },
+    {
+      "plaintextEachDirection": 7000,
+      "entryRequest": 30059,
+      "destinationRequest": 23029,
+      "responseEachHop": 11213,
+      "carrier": {
+        "entryRequest": 27337,
+        "destinationRequest": 20307,
+        "responseEachHop": 8491,
+        "bothHopDataBytes": 64626
+      },
+      "entryDataBytes": 41272,
+      "destinationDataBytes": 34242,
+      "bothHopDataBytes": 75514,
+      "measurements": [
+        {
+          "plaintextBytes": 9552,
+          "paddedPlaintextBytes": 16384,
+          "ciphertextBytes": 16400,
+          "encapsulatedBytes": 65
+        },
+        {
+          "plaintextBytes": 22297,
+          "paddedPlaintextBytes": 22297,
+          "ciphertextBytes": 22313,
+          "encapsulatedBytes": 65
+        }
+      ]
+    }
+  ]
+}

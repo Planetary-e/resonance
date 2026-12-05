@@ -19,6 +19,15 @@ import {
   type RelayPeerRequestV1,
   type RelayTransportKeyV1,
 } from '@resonance/core';
+import { clientHeldDiagnosticObserver } from '@resonance/core';
+import { observeRelaySocket } from './client-held-diagnostic-socket.js';
+
+export class RelayContactDiscoveryError extends Error {
+  constructor(message: string, readonly retryAfterMs?: number) {
+    super(message);
+    this.name = 'RelayContactDiscoveryError';
+  }
+}
 
 export interface RelayContactDiscoveryOptions {
   supportedGroups?: string[];
@@ -107,6 +116,13 @@ export function discoverRelayContactV1(
       return;
     }
 
+    observeRelaySocket(
+      socket,
+      undefined,
+      clientHeldDiagnosticObserver(),
+      true,
+    );
+
     socket.on('upgrade', response => {
       if (settled) return;
       try { options.onTransportSocket?.(response.socket); }
@@ -155,7 +171,15 @@ export function discoverRelayContactV1(
       }
     });
     socket.on('error', error => finish(asError(error, 'Relay discovery connection failed')));
-    socket.on('close', () => finish(new Error('Relay discovery connection closed without a response')));
+    socket.on('close', (code, reason) => {
+      const text = reason.toString();
+      const match = code === 4008 ? /^rate_limited:([1-9]\d{0,5})$/.exec(text) : null;
+      const retryAfterMs = match ? Number(match[1]) : undefined;
+      finish(new RelayContactDiscoveryError(
+        `Relay discovery connection closed without a response: ${code} ${text}`,
+        retryAfterMs !== undefined && retryAfterMs <= 60_001 ? retryAfterMs : undefined,
+      ));
+    });
   });
 }
 

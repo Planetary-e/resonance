@@ -1,0 +1,60 @@
+{
+  "kind": "public-runtime-five-replica-method-control",
+  "baseline": false,
+  "rows": [
+    {
+      "phase": "sender-deposit",
+      "methods": {
+        "depositOfflineDiscoveryReserved": 5
+      }
+    },
+    {
+      "phase": "unacknowledged-status",
+      "methods": {
+        "fetchOfflineDiscoveryAck": 5,
+        "lookupLeasedIndex": 5
+      }
+    },
+    {
+      "phase": "owner-durable-receive-and-ACK",
+      "methods": {
+        "fetchOfflineDiscovery": 5,
+        "acknowledgeOfflineDiscovery": 1
+      }
+    },
+    {
+      "phase": "newly-settled-status",
+      "methods": {
+        "fetchOfflineDiscoveryAck": 5
+      }
+    },
+    {
+      "phase": "already-settled-status",
+      "methods": {}
+    },
+    {
+      "phase": "full-maintenance",
+      "methods": {
+        "lookupLeasedIndex": 5
+      }
+    },
+    {
+      "phase": "restart-full-open",
+      "methods": {
+        "lookupLeasedIndex": 5
+      }
+    },
+    {
+      "phase": "restarted-status",
+      "methods": {}
+    },
+    {
+      "phase": "expired-status",
+      "methods": {}
+    }
+  ],
+  "runtimeSha256": "eea861e39085db112b18f38207d06550bebcfc4b830efb80c8977514b593ac16",
+  "transport": "in-memory transport; actual runtime, encrypted local stores and five independent relay stores; fixed-test admission",
+  "physicalBytesMeasured": false,
+  "qualificationPass": false
+}

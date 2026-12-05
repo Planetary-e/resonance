@@ -1,0 +1,135 @@
+{
+  "status": "bounded-control-pass",
+  "node": "v24.19.0",
+  "source": [
+    {
+      "path": "packages/core/src/private-envelope.ts",
+      "sha256": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78"
+    },
+    {
+      "path": "packages/node/src/private-relay-client.ts",
+      "sha256": "b2616fb0734fd129eddca602e994584e9fde0642b3209fc3f1a63a4cbe16472d"
+    },
+    {
+      "path": "packages/relay/src/server.ts",
+      "sha256": "a212c8a34c4e8ae61685a73cd0731b697d09714311da1e8e048ca51feff7e968"
+    },
+    {
+      "path": "packages/eval/src/client-held-integrated-network.ts",
+      "sha256": "9eacfcac782c5eb22b8f58af76cf0ef25c0527110d04d305939035af0ba229f7"
+    },
+    {
+      "path": "packages/eval/src/__tests__/dec026-wss-setup.control.test.ts",
+      "sha256": "479c4e36df4024a1e05659f32ac7058ce270a85773c030afe9b0a1312d221ffb"
+    },
+    {
+      "path": "scripts/dec026-wss-setup.config.ts",
+      "sha256": "6aa12213a72a11015fe2679485da881d30d3578bec3b250c761a1ec5c2c66830"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "dd0c98cd79b9e7266c618498e2ab15289cac460da7829c87c8cede9f1a454041"
+    }
+  ],
+  "applicationSearches": 1,
+  "TLSCertificateValidation": "enabled; trusted local test CA",
+  "boundary": "Encrypted TCP stream bytes at proxy front, once per physical hop; not IP/TCP packet bytes.",
+  "setupDefinition": "Bytes settled after trusted TLS + HTTP upgrade, before first client application DATA send. Includes negotiation tickets arriving before gate; excludes late tickets.",
+  "residualDefinition": "After-setup bytes minus matched DATA; includes TLS record overhead, WS framing/control/close, late tickets and TLS shutdown, not individually allocated.",
+  "semanticValid": true,
+  "semanticFailures": [],
+  "observerErrors": [],
+  "completeConnections": 5,
+  "rows": [
+    {
+      "relayIndex": 0,
+      "connectionId": 1,
+      "phase": "contact-discovery",
+      "setupRead": 1824,
+      "setupWritten": 3100,
+      "setupBytes": 4924,
+      "plateauSamples": 4,
+      "hop": "entry",
+      "finalEncryptedStreamBytes": 7574,
+      "matchedDataPayloadBytes": 2522,
+      "postSetupNonDataBytes": 128
+    },
+    {
+      "relayIndex": 0,
+      "connectionId": 2,
+      "phase": "indirect-discovery",
+      "setupRead": 1824,
+      "setupWritten": 3101,
+      "setupBytes": 4925,
+      "plateauSamples": 4,
+      "hop": "entry",
+      "finalEncryptedStreamBytes": 7434,
+      "matchedDataPayloadBytes": 2377,
+      "postSetupNonDataBytes": 132
+    },
+    {
+      "relayIndex": 0,
+      "connectionId": 3,
+      "phase": "private-entry-request",
+      "setupRead": 1824,
+      "setupWritten": 3101,
+      "setupBytes": 4925,
+      "plateauSamples": 4,
+      "hop": "entry",
+      "finalEncryptedStreamBytes": 31841,
+      "matchedDataPayloadBytes": 26708,
+      "postSetupNonDataBytes": 208
+    },
+    {
+      "relayIndex": 1,
+      "connectionId": 1,
+      "phase": "contact-discovery",
+      "setupRead": 1820,
+      "setupWritten": 3101,
+      "setupBytes": 4921,
+      "plateauSamples": 4,
+      "hop": "destination",
+      "finalEncryptedStreamBytes": 6938,
+      "matchedDataPayloadBytes": 1889,
+      "postSetupNonDataBytes": 128
+    },
+    {
+      "relayIndex": 1,
+      "connectionId": 2,
+      "phase": "destination-forward",
+      "setupRead": 1820,
+      "setupWritten": 3100,
+      "setupBytes": 4920,
+      "plateauSamples": 4,
+      "hop": "destination",
+      "finalEncryptedStreamBytes": 28453,
+      "matchedDataPayloadBytes": 23334,
+      "postSetupNonDataBytes": 199
+    }
+  ],
+  "hops": [
+    {
+      "hop": "entry",
+      "connections": 3,
+      "setupBytes": 14774,
+      "matchedDataPayloadBytes": 31607,
+      "postSetupNonDataBytes": 468,
+      "finalEncryptedStreamBytes": 46849
+    },
+    {
+      "hop": "destination",
+      "connections": 2,
+      "setupBytes": 9841,
+      "matchedDataPayloadBytes": 25223,
+      "postSetupNonDataBytes": 327,
+      "finalEncryptedStreamBytes": 35391
+    }
+  ],
+  "limits": [
+    "No packet capture or performance claim.",
+    "No private sessions or connection reuse implemented.",
+    "One empty-result protocol search, not configured client-held admission or desktop workload.",
+    "Do not scale these setup costs onto historical unknown bytes.",
+    "No keys, payloads, stable identities or message digests exported; only source-file hashes."
+  ]
+}

@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/fixture/run.py", line 73, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/fixture/run.py", line 60, in main
+    assert 'listening on lo' in ready,ready+capture.stderr.read() if capture.poll() is not None else ready
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: tcpdump: Couldn't change to 'root' uid=0 gid=0: Operation not permitted
+

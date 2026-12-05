@@ -6,7 +6,7 @@ import WebSocket from 'ws';
 import { EmbeddingEngine } from '@resonance/core';
 import { createRelayServer, type RelayServer } from '@resonance/relay';
 import { createAppServer, type AppServer } from '../server.js';
-import { getSession, lockSession } from '../session.js';
+import { getSession, lockSession, stopRelayMode } from '../session.js';
 
 const directory = mkdtempSync(join(tmpdir(), 'desktop-outbox-'));
 let basePort = 0, entryUrl = '', destinationUrl = '';
@@ -225,4 +225,22 @@ it('stops an in-flight automatic check when saving a mailbox hold and does not c
     await request('/api/matches'); await request('/api/channels');
     expect(wire).not.toHaveBeenCalled();
   } finally { wire.mockRestore(); await pending; }
+}, 15_000);
+
+it('awaits independent mailbox sync before replacing relay clients', async () => {
+  const s = getSession()!, previous = s.relayClient;
+  let finish!: (value: number) => void;
+  const pending = new Promise<number>(resolve => { finish = resolve; });
+  const client = { disconnect: vi.fn() };
+  s.mailboxSync = { controller: new AbortController(), client: client as any, pending };
+  let settled = false;
+  const stopping = stopRelayMode().finally(() => { settled = true; });
+  await new Promise(resolve => setImmediate(resolve));
+  expect(client.disconnect).toHaveBeenCalledOnce();
+  expect(settled).toBe(false);
+  expect(s.relayClient).toBe(previous);
+  finish(0);
+  await stopping;
+  expect(s.relayClient).not.toBe(previous);
+  expect(s.mailboxSync).toBeUndefined();
 }, 15_000);

@@ -1,0 +1,136 @@
+"""Explicit one-smoke Linux entrypoint. Default is prerequisites only; never runs a campaign."""
+import argparse,hashlib,json,os,platform,shutil,signal,subprocess,sys,time
+from pathlib import Path
+from native_edge_capture import TcpdumpCapture,read_tcp_capture,require_isolated_loopback,packet_metadata,read_packet_metadata
+from native_edge_reconciliation import reconcile_connection,DispositionMismatch
+
+ROOT=Path(__file__).resolve().parents[3]
+sys.path.insert(0,str(ROOT/'docs/handover/2026-12-04/dec026-desktop-packet-smoke'))
+from exported_lifetimes import ExportedLifetimes
+from tcp_packet_capture import take_connection
+from desktop_supervisor import wait_for_evaluator
+
+
+def endpoints(row):return ((row['localAddress'],row['localPort']),(row['remoteAddress'],row['remotePort']))
+
+
+def reconcile_export(export,path,capture_stats,expected_edges=None):
+    assert export.get('schemaVersion')==1 and len(export['edges'])>0
+    if expected_edges is not None:assert len(export['edges'])==expected_edges
+    assert any(export['edges']),'Missing native proxy exports'
+    if isinstance(path,dict):count,packets,tracker=read_packet_metadata(path)
+    else:
+        with open(path,'rb') as file: count,packets,tracker=read_tcp_capture(file)
+    assert count==capture_stats['records']
+    rows=[]
+    for connections in export['edges']:
+        for row in connections:
+            front=endpoints(row['clientTuple']);back=endpoints(row['relayTuple'])
+            rows.extend([(front,front[::-1],row['observedAtMicros'],row['closedAtMicros'],row['complete']),
+                         (back,back,row['backendConnectedAtMicros'],row['closedAtMicros'],row['complete'])])
+    for desktop in export['locals']:
+        for row in desktop['connections']:
+            local=endpoints(row['clientTuple'])
+            rows.append((local,local[::-1],row['observedAtMicros'],row['closedAtMicros'],row['complete']))
+    mappings=ExportedLifetimes(tracker,rows);consumed=set();results=[];front_ip=0;back_ip=0;local_ip=0;observer_us=0;observer_calls=0
+    for relay,connections in enumerate(export['edges']):
+        for row in connections:
+            directions=[]
+            for edge,key in (('front','clientTuple'),('back','relayTuple')):
+                observed=row['observedAtMicros'] if edge=='front' else row['backendConnectedAtMicros']
+                directions.append(take_connection(packets,mappings,consumed,endpoints(row[key]),observed,row['closedAtMicros']))
+            result=reconcile_connection(row,*directions)
+            observer_us+=sum(side['observationMicros'] for side in row['nativeDisposition'].values())
+            observer_calls+=sum(side['observationCalls'] for side in row['nativeDisposition'].values())
+            front_ip+=sum(direction['ip'] for direction in directions[0])
+            back_ip+=sum(direction['ip'] for direction in directions[1])
+            result.update(relay=relay,connection=row['connectionId'])
+            results.append(result)
+    for desktop in export['locals']:
+        for row in desktop['connections']:
+            sent,received=take_connection(packets,mappings,consumed,endpoints(row['clientTuple']),row['observedAtMicros'],row['closedAtMicros'])
+            assert (sent['unique'],received['unique'])==(row['clientBytesWritten'],row['clientBytesRead']),'Local API stream mismatch'
+            local_ip+=sent['ip']+received['ip']
+    assert consumed==set(packets),'Unassociated capture direction'
+    return {'connections':results,'captureDirections':len(packets),'consumedDirections':len(consumed),
+            'allObservedIpBytes':front_ip+back_ip+local_ip,'mappedWorkloadIpBytes':front_ip+local_ip,
+            'artificialProxyBackIpBytes':back_ip,'localHttpIpBytes':local_ip,
+            'nativeObserverMicros':observer_us,'nativeObservationCalls':observer_calls,
+            'overheadBoundary':'hot JS/native observation only; module load/export/reconciliation not included in this submetric',
+            'nativeReconciled':True}
+
+
+def restore_candidate_identity():
+    if (ROOT/'.git').exists():return
+    bundle=ROOT/'.dec026-native-candidate'
+    assert (bundle/'commit').is_file() and (bundle/'paths').is_file(),'Missing candidate Git identity bundle'
+    def git(*args):return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
+    subprocess.run(['git','init','-q'],cwd=ROOT,check=True)
+    subprocess.run(['git','add','-f','--pathspec-from-file='+str(bundle/'paths'),'--pathspec-file-nul'],cwd=ROOT,check=True)
+    commit=git('hash-object','-t','commit','-w',str(bundle/'commit'))
+    assert git('write-tree')==(bundle/'commit').read_text().splitlines()[0].split()[1]
+    (ROOT/'.git/shallow').write_text(commit+'\n');git('update-ref','HEAD',commit)
+
+
+def main():
+    args=argparse.ArgumentParser();args.add_argument('--execute',action='store_true');args.add_argument('--output',default='/tmp/dec026-native-preflight')
+    args.add_argument('--publication-contacts', action='store_true')
+    args.add_argument('--content-handoff', action='store_true')
+    options=args.parse_args();output=Path(options.output).resolve()
+    if options.execute and output.exists():
+        assert output.is_dir() and not any(output.iterdir()),'--execute requires a fresh empty output directory'
+    output.mkdir(parents=True,exist_ok=True)
+    assert platform.system()=='Linux','Native counters currently require Linux'
+    for command in ('node','cc','python3','tcpdump','ip','ethtool','git'):assert shutil.which(command),command
+    assert Path('/usr/local/include/node/node_api.h').is_file()
+    subprocess.run(['node','--import','tsx','--input-type=module','-e',"await import('@resonance/core'); console.log('core-dependencies-ready')"],cwd=ROOT,check=True,stdout=subprocess.DEVNULL)
+    module=output/'socket-disposition.node'
+    subprocess.run(['cc','-D_GNU_SOURCE','-Wall','-Wextra','-Werror','-fPIC','-shared','-I/usr/local/include/node',
+                    str(ROOT/'packages/eval/native/socket-disposition.c'),'-o',str(module)],check=True)
+    subprocess.run(['node','-e','if(typeof require(process.argv[1]).snapshot!=="function")process.exit(1)',str(module)],check=True)
+    proof={'platform':platform.platform(),'nativeModuleSha256':hashlib.sha256(module.read_bytes()).hexdigest(),
+           'modelBoundary':'existing quantitative fixed-embedding desktop fixture; no real learned-model inference/cache claim',
+           'normalTelemetry':'disabled unless this entrypoint is explicitly executed'}
+    installed_ws = subprocess.check_output(['node', '-p', "require('ws/package.json').version"], cwd=ROOT, text=True).strip()
+    locked_ws = json.loads((ROOT / 'package-lock.json').read_text())['packages']['node_modules/ws']['version']
+    if installed_ws != locked_ws:
+        raise ValueError('Installed ws version differs from the frozen source lock')
+    proof['wsVersion'] = installed_ws
+    proof['candidate'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    proof['designControls'] = {'publicationContacts': options.publication_contacts, 'contentHandoff': options.content_handoff}
+    if not options.execute:
+        print(json.dumps({'prerequisites':proof,'workloadStarted':False},indent=2));return
+    require_isolated_loopback()
+    subprocess.run(['ip','link','set','dev','lo','mtu','1500'],check=True)
+    subprocess.run(['ethtool','-K','lo','tso','off','gso','off','gro','off'],check=True)
+    settings=subprocess.check_output(['ethtool','-k','lo'],text=True)
+    assert all(f'{key}: off' in settings for key in ('tcp-segmentation-offload','generic-segmentation-offload','generic-receive-offload'))
+    assert (ROOT/'.git').exists(),'Candidate image must reconstruct Git identity at build time'
+    export=output/'edges.json';pcap=Path('/tmp/dec026-native-preflight.pcap')
+    assert not export.exists() and not pcap.exists(),'Refusing stale physical evidence' 
+    capture=TcpdumpCapture(pcap)
+    command=['node','--import','tsx','packages/eval/src/client-held-integrated-resources.ts','--mode','smoke','--session-preflight',
+             '--root','/tmp/dec026-native-smoke-workload','--output',str(output/'artifacts'),'--publications','12','--operations','6','--run','1']
+    if options.publication_contacts:
+        command.append('--publication-contacts')
+    if options.content_handoff:
+        command.append('--content-handoff')
+    try:
+        with (output/'evaluator.log').open('w') as log:
+            process=subprocess.Popen(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,start_new_session=True,
+                env={**os.environ,'NODE_EXTRA_CA_CERTS':str(ROOT/'packages/relay/src/__tests__/fixtures/tls/test-ca.crt'),
+                     'RESONANCE_EVAL_NATIVE_SOCKET_OBSERVER':str(module),'RESONANCE_EVAL_NATIVE_EDGE_EXPORT':str(export)})
+            result=wait_for_evaluator(process)
+        time.sleep(.25)
+    finally:stats=capture.finish()
+    metadata=packet_metadata(pcap)
+    (output/'packet-metadata.json').write_text(json.dumps(metadata))
+    pcap.unlink()
+    report={'prerequisites':proof,'command':command,'evaluatorExit':result,'capture':stats,'nativeReconciled':False,'scope':'physical-input-diagnostic-only','qualification':'NO-GO until every independent gate and forecast review passes'}
+    try:report.update(reconcile_export(json.loads(export.read_text()),metadata,stats,expected_edges=8))
+    except (OSError,ValueError,KeyError,AssertionError) as error:report['reconciliationFailure']=type(error).__name__+': '+str(error)
+    (output/'result.json').write_text(json.dumps(report,indent=2)+'\n')
+    print(json.dumps(report,indent=2));sys.exit(0 if result==0 and report['nativeReconciled'] else 1)
+
+
+if __name__=='__main__':main()

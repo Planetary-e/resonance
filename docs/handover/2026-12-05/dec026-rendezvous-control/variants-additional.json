@@ -1,0 +1,399 @@
+{
+  "runtimeSourceSha256": "049f0a73f72a12518fa8f689a07228910cd733bc9608cb322152ee77805dcf10",
+  "privateDeadlineMs": 10000,
+  "receipts": [
+    {
+      "name": "sender-comparator-favorable",
+      "M1": "ok",
+      "M2": {
+        "outcome": "ok",
+        "elapsedMs": 1236.0934590000006
+      },
+      "senderPolicy": "one-exact-replay-shared-deadline",
+      "admissionDelta": {
+        "accepted": 1,
+        "exactReplay": 1
+      },
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 2,
+      "durableRequestsAfterReopen": 2,
+      "recipientFlights": [
+        "completed"
+      ],
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 6456.106
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 6533.32
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 6533.406
+        },
+        {
+          "event": "content-send-admission-1",
+          "elapsedMs": 6599.827
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 6627.257
+        },
+        {
+          "event": "P2-dispatched",
+          "elapsedMs": 6628.053
+        },
+        {
+          "event": "P2-held",
+          "elapsedMs": 6628.055
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 6628.106
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 6696.21
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 6696.282
+        },
+        {
+          "event": "recipient-ACK-complete",
+          "elapsedMs": 6697.326
+        },
+        {
+          "event": "content-send-admission-2",
+          "elapsedMs": 6755.712
+        },
+        {
+          "event": "destination-refusal-1",
+          "elapsedMs": 6762.462
+        },
+        {
+          "event": "P2-released",
+          "elapsedMs": 6879.457
+        },
+        {
+          "event": "P2-registered",
+          "elapsedMs": 6965.927
+        },
+        {
+          "event": "content-send-admission-3",
+          "elapsedMs": 7832.197
+        },
+        {
+          "event": "M2-durable-received",
+          "elapsedMs": 7850.351
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 7850.938
+        },
+        {
+          "event": "recipient-ACK-complete",
+          "elapsedMs": 7923.81
+        },
+        {
+          "event": "M2-sender-ok",
+          "elapsedMs": 7932.374
+        },
+        {
+          "event": "recipient-flights-completed",
+          "elapsedMs": 7932.671
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 311252,
+          "socket": 320616,
+          "sockets": 28
+        },
+        "destination": {
+          "data": 250398,
+          "socket": 256709,
+          "sockets": 19
+        }
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 47,
+          "chargedUnits": 47,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {},
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "recipientPollMs": 10000,
+      "rearm": "before-ack",
+      "configuredAdmission": {
+        "search:accepted": 2,
+        "publication-write:accepted": 1,
+        "mailbox-fetch:accepted": 2,
+        "mailbox-deposit:accepted": 2,
+        "mailbox-deposit:replay": 1
+      },
+      "destinationRefusals": 1,
+      "contentSendAdmissionChecks": 3,
+      "externalSendHelperRetries": 0,
+      "additionalAdmissionsOverLogicalSends": 1
+    },
+    {
+      "name": "recipient-after-ACK",
+      "M1": "ok",
+      "M2": {
+        "outcome": "counterparty_offline",
+        "elapsedMs": 56.19054099999994
+      },
+      "senderPolicy": "single-attempt",
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "recipientFlights": [
+        "disconnected"
+      ],
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 601.327
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 665.352
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 665.358
+        },
+        {
+          "event": "content-send-admission-1",
+          "elapsedMs": 723.266
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 736.785
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 737.183
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 802.892
+        },
+        {
+          "event": "recipient-ACK-complete",
+          "elapsedMs": 803.564
+        },
+        {
+          "event": "P2-dispatched",
+          "elapsedMs": 803.844
+        },
+        {
+          "event": "P2-held",
+          "elapsedMs": 803.844
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 803.86
+        },
+        {
+          "event": "content-send-admission-2",
+          "elapsedMs": 855.802
+        },
+        {
+          "event": "destination-refusal-1",
+          "elapsedMs": 856.042
+        },
+        {
+          "event": "M2-sender-counterparty_offline",
+          "elapsedMs": 860.049
+        },
+        {
+          "event": "P2-released",
+          "elapsedMs": 1056.109
+        },
+        {
+          "event": "P2-registered",
+          "elapsedMs": 1142.657
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 241715,
+          "socket": 249659,
+          "sockets": 24
+        },
+        "destination": {
+          "data": 190619,
+          "socket": 195923,
+          "sockets": 16
+        }
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 40,
+          "chargedUnits": 40,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 2,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "recipientPollMs": 10000,
+      "rearm": "after-ack",
+      "configuredAdmission": null,
+      "destinationRefusals": 1,
+      "contentSendAdmissionChecks": 2,
+      "externalSendHelperRetries": 0,
+      "additionalAdmissionsOverLogicalSends": 0
+    },
+    {
+      "name": "recipient-before-ACK-duplicate",
+      "M1": "ok",
+      "M2": {
+        "outcome": "counterparty_offline",
+        "elapsedMs": 54.17591700000048
+      },
+      "senderPolicy": "single-attempt",
+      "successorConsumedBy": "duplicate-M1",
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 2,
+      "durableRequestsAfterReopen": 1,
+      "recipientFlights": [
+        "completed"
+      ],
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 579.009
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 640.079
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 640.086
+        },
+        {
+          "event": "content-send-admission-1",
+          "elapsedMs": 695.059
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 707.625
+        },
+        {
+          "event": "P2-dispatched",
+          "elapsedMs": 708.229
+        },
+        {
+          "event": "recipient-ACK-held-for-duplicate",
+          "elapsedMs": 708.249
+        },
+        {
+          "event": "M1-durable-duplicate",
+          "elapsedMs": 767.95
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 768.319
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 768.333
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 862.76
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 862.871
+        },
+        {
+          "event": "recipient-ACK-complete",
+          "elapsedMs": 863.495
+        },
+        {
+          "event": "recipient-ACK-complete",
+          "elapsedMs": 864.098
+        },
+        {
+          "event": "content-send-admission-2",
+          "elapsedMs": 913.12
+        },
+        {
+          "event": "destination-refusal-1",
+          "elapsedMs": 913.348
+        },
+        {
+          "event": "M2-sender-counterparty_offline",
+          "elapsedMs": 917.044
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 284544,
+          "socket": 293553,
+          "sockets": 27
+        },
+        "destination": {
+          "data": 227061,
+          "socket": 233027,
+          "sockets": 18
+        }
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 45,
+          "chargedUnits": 45,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 2,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "recipientPollMs": 10000,
+      "rearm": "before-ack",
+      "configuredAdmission": null,
+      "destinationRefusals": 1,
+      "contentSendAdmissionChecks": 2,
+      "externalSendHelperRetries": 0,
+      "additionalAdmissionsOverLogicalSends": 0
+    }
+  ]
+}

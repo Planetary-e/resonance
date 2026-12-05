@@ -1,0 +1,6148 @@
+{
+  "kind": "preimplementation-scenarios-not-qualified-forecast",
+  "baseCommit": "9d757e3",
+  "inputs": [
+    {
+      "path": "scripts/dec026-preimplementation-forecast.py",
+      "sha256": "9c2d69acdd5f1997c13c600bf39ac3b28dc0ae53e71f8591f97358acd2d7d599"
+    },
+    {
+      "path": "docs/evals/dec026-envelope-attribution-2026-12-05.json",
+      "sha256": "7bea10bd4809baa90633995eca182faf5639bde73e8a52ae367b404d90dc8f3a"
+    },
+    {
+      "path": "docs/evals/dec026-wss-setup-control-2026-12-05.json",
+      "sha256": "f023fd8bc8af21d160bcddfc9e6ffd430e0fcb7390f588cc835d5cee438230d2"
+    },
+    {
+      "path": "docs/handover/2026-12-05/destination-attribution.json",
+      "sha256": "25621969e0a4565fc78d68151f7af26feae290949ef2a0b17328fae016cd0931"
+    },
+    {
+      "path": "packages/node/src/client-held-runtime.ts",
+      "sha256": "19e122de9119cec1e552aa3ffccdf922a36bd36d6a6ce8f7708889d3d5351a4b"
+    },
+    {
+      "path": "packages/eval/src/client-held-integrated-fixtures.ts",
+      "sha256": "c4c429534070e729fc9b103d959e78b302147368540b4b0974dabd61fbf8240d"
+    },
+    {
+      "path": "packages/eval/src/client-held-integrated-resources.ts",
+      "sha256": "9d156f82bc4603bd60e63b1021ef72679dac7b277976a1a5eff81cf1aaa5ff8d"
+    },
+    {
+      "path": "packages/relay/src/rate-limiter.ts",
+      "sha256": "ee7a2e701a6c8d5089d2dc6aa7dcab534244759f36b9eaa0e9ac9bb7f900c8a7"
+    }
+  ],
+  "assumptions": {
+    "extra_routes": 0,
+    "reserve_bytes": 0,
+    "seconds": 0,
+    "unmodeled_bytes_per_second": 0
+  },
+  "submitted": 1002,
+  "minimumGood": 997,
+  "allowedBytes": 1045430272,
+  "sourceRouteCounts": {
+    "publish": 15,
+    "search": 5,
+    "mailboxProvisioningEstimate": 30,
+    "mailbox25": "one target lookup/deposit/inbox fetch/recipient ACK/sender ACK fetch on each of five destinations; no repetition",
+    "mailbox35": "scheduler105 entry-charge envelope divided by3, not measured application count"
+  },
+  "nominalPairs": 22,
+  "burstPairs": 24,
+  "retainedLifecycleComplete": {
+    "complete": false,
+    "overflow": false,
+    "observedRecords": 2304,
+    "maxRecords": 12000,
+    "observerErrors": 0,
+    "missingLifecycle": 2,
+    "duplicateLifecycles": 0,
+    "occurrenceMismatches": 0
+  },
+  "retainedRawInbound": [
+    {
+      "role": "destination",
+      "phase": "contact-discovery",
+      "direction": "client_to_relay",
+      "events": 73,
+      "messageBytes": 28617
+    },
+    {
+      "role": "destination",
+      "phase": "contact-discovery",
+      "direction": "relay_to_client",
+      "events": 65,
+      "messageBytes": 97435
+    },
+    {
+      "role": "entry-requester",
+      "phase": "contact-discovery",
+      "direction": "client_to_relay",
+      "events": 41,
+      "messageBytes": 16113
+    },
+    {
+      "role": "entry-requester",
+      "phase": "contact-discovery",
+      "direction": "relay_to_client",
+      "events": 41,
+      "messageBytes": 87453
+    },
+    {
+      "role": "entry-requester",
+      "phase": "indirect-discovery",
+      "direction": "client_to_relay",
+      "events": 41,
+      "messageBytes": 22181
+    },
+    {
+      "role": "entry-requester",
+      "phase": "indirect-discovery",
+      "direction": "relay_to_client",
+      "events": 37,
+      "messageBytes": 67932
+    },
+    {
+      "role": "entry-requester",
+      "phase": "private-entry-request",
+      "direction": "client_to_relay",
+      "events": 35,
+      "messageBytes": 629701
+    },
+    {
+      "role": "destination",
+      "phase": "destination-forward",
+      "direction": "client_to_relay",
+      "events": 62,
+      "messageBytes": 817162
+    },
+    {
+      "role": "destination",
+      "phase": "application-response",
+      "direction": "relay_to_client",
+      "events": 48,
+      "messageBytes": 560072
+    },
+    {
+      "role": "entry-requester",
+      "phase": "application-response",
+      "direction": "relay_to_client",
+      "events": 26,
+      "messageBytes": 302462
+    },
+    {
+      "role": "entry-owner",
+      "phase": "contact-discovery",
+      "direction": "client_to_relay",
+      "events": 31,
+      "messageBytes": 12183
+    },
+    {
+      "role": "entry-owner",
+      "phase": "contact-discovery",
+      "direction": "relay_to_client",
+      "events": 31,
+      "messageBytes": 66123
+    },
+    {
+      "role": "entry-owner",
+      "phase": "indirect-discovery",
+      "direction": "client_to_relay",
+      "events": 31,
+      "messageBytes": 16771
+    },
+    {
+      "role": "entry-owner",
+      "phase": "indirect-discovery",
+      "direction": "relay_to_client",
+      "events": 27,
+      "messageBytes": 49572
+    },
+    {
+      "role": "entry-owner",
+      "phase": "private-entry-request",
+      "direction": "client_to_relay",
+      "events": 27,
+      "messageBytes": 418365
+    },
+    {
+      "role": "entry-owner",
+      "phase": "application-response",
+      "direction": "relay_to_client",
+      "events": 22,
+      "messageBytes": 257610
+    }
+  ],
+  "measuredSearchPerHop": {
+    "entry": {
+      "finalEncryptedStreamBytes": 46850,
+      "matchedDataPayloadBytes": 31607,
+      "setupBytes": 14775,
+      "postSetupNonDataBytes": 468
+    },
+    "destination": {
+      "finalEncryptedStreamBytes": 35394,
+      "matchedDataPayloadBytes": 25223,
+      "setupBytes": 9844,
+      "postSetupNonDataBytes": 327
+    }
+  },
+  "scenarios": [
+    {
+      "mailboxRoutesScenario": 25,
+      "mode": "fresh-search-sized",
+      "foregroundRoutes": 15030,
+      "coldPublicationRoutes": 660,
+      "failedBackgroundContentExtraRoutes": 0,
+      "perHopBytesScenario": {
+        "entry": 735076500,
+        "destination": 555331860
+      },
+      "unmodeledReserveBytes": 0,
+      "totalBytesScenario": 1290408360,
+      "MiBPerMinimumGood": 1.2343323075305017,
+      "marginBytes": -244978088,
+      "additionalSmallRoutesBeforeBudget": 0,
+      "arithmeticFits": false,
+      "qualificationPass": false
+    },
+    {
+      "mailboxRoutesScenario": 25,
+      "mode": "private-data-only-small",
+      "foregroundRoutes": 15030,
+      "coldPublicationRoutes": 660,
+      "failedBackgroundContentExtraRoutes": 0,
+      "perHopBytesScenario": {
+        "entry": 419048520,
+        "destination": 365859420
+      },
+      "unmodeledReserveBytes": 0,
+      "totalBytesScenario": 784907940,
+      "MiBPerMinimumGood": 0.7507989399411614,
+      "marginBytes": 260522332,
+      "additionalSmallRoutesBeforeBudget": 5207,
+      "arithmeticFits": true,
+      "qualificationPass": false
+    },
+    {
+      "mailboxRoutesScenario": 25,
+      "mode": "private-data-only-large",
+      "foregroundRoutes": 15030,
+      "coldPublicationRoutes": 660,
+      "failedBackgroundContentExtraRoutes": 0,
+      "perHopBytesScenario": {
+        "entry": 647557680,
+        "destination": 537256980
+      },
+      "unmodeledReserveBytes": 0,
+      "totalBytesScenario": 1184814660,
+      "MiBPerMinimumGood": 1.1333272928220697,
+      "marginBytes": -139384388,
+      "additionalSmallRoutesBeforeBudget": 0,
+      "arithmeticFits": false,
+      "qualificationPass": false
+    },
+    {
+      "mailboxRoutesScenario": 30,
+      "mode": "fresh-search-sized",
+      "foregroundRoutes": 16700,
+      "coldPublicationRoutes": 660,
+      "failedBackgroundContentExtraRoutes": 0,
+      "perHopBytesScenario": {
+        "entry": 813316000,
+        "destination": 614439840
+      },
+      "unmodeledReserveBytes": 0,
+      "totalBytesScenario": 1427755840,
+      "MiBPerMinimumGood": 1.3657112083320273,
+      "marginBytes": -382325568,
+      "additionalSmallRoutesBeforeBudget": 0,
+      "arithmeticFits": false,
+      "qualificationPass": false
+    },
+    {
+      "mailboxRoutesScenario": 30,
+      "mode": "private-data-only-small",
+      "foregroundRoutes": 16700,
+      "coldPublicationRoutes": 660,
+      "failedBackgroundContentExtraRoutes": 0,
+      "perHopBytesScenario": {
+        "entry": 463650880,
+        "destination": 404800480
+      },
+      "unmodeledReserveBytes": 0,
+      "totalBytesScenario": 868451360,
+      "MiBPerMinimumGood": 0.8307118927583532,
+      "marginBytes": 176978912,
+      "additionalSmallRoutesBeforeBudget": 3537,
+      "arithmeticFits": true,
+      "qualificationPass": false
+    },
+    {
+      "mailboxRoutesScenario": 30,
+      "mode": "private-data-only-large",
+      "foregroundRoutes": 16700,
+      "coldPublicationRoutes": 660,
+      "failedBackgroundContentExtraRoutes": 0,
+      "perHopBytesScenario": {
+        "entry": 716481920,
+        "destination": 594441120
+      },
+      "unmodeledReserveBytes": 0,
+      "totalBytesScenario": 1310923040,
+      "MiBPerMinimumGood": 1.2539555005348075,
+      "marginBytes": -265492768,
+      "additionalSmallRoutesBeforeBudget": 0,
+      "arithmeticFits": false,
+      "qualificationPass": false
+    },
+    {
+      "mailboxRoutesScenario": 35,
+      "mode": "fresh-search-sized",
+      "foregroundRoutes": 18370,
+      "coldPublicationRoutes": 660,
+      "failedBackgroundContentExtraRoutes": 0,
+      "perHopBytesScenario": {
+        "entry": 891555500,
+        "destination": 673547820
+      },
+      "unmodeledReserveBytes": 0,
+      "totalBytesScenario": 1565103320,
+      "MiBPerMinimumGood": 1.497090109133553,
+      "marginBytes": -519673048,
+      "additionalSmallRoutesBeforeBudget": 0,
+      "arithmeticFits": false,
+      "qualificationPass": false
+    },
+    {
+      "mailboxRoutesScenario": 35,
+      "mode": "private-data-only-small",
+      "foregroundRoutes": 18370,
+      "coldPublicationRoutes": 660,
+      "failedBackgroundContentExtraRoutes": 0,
+      "perHopBytesScenario": {
+        "entry": 508253240,
+        "destination": 443741540
+      },
+      "unmodeledReserveBytes": 0,
+      "totalBytesScenario": 951994780,
+      "MiBPerMinimumGood": 0.910624845575545,
+      "marginBytes": 93435492,
+      "additionalSmallRoutesBeforeBudget": 1867,
+      "arithmeticFits": true,
+      "qualificationPass": false
+    },
+    {
+      "mailboxRoutesScenario": 35,
+      "mode": "private-data-only-large",
+      "foregroundRoutes": 18370,
+      "coldPublicationRoutes": 660,
+      "failedBackgroundContentExtraRoutes": 0,
+      "perHopBytesScenario": {
+        "entry": 785406160,
+        "destination": 651625260
+      },
+      "unmodeledReserveBytes": 0,
+      "totalBytesScenario": 1437031420,
+      "MiBPerMinimumGood": 1.3745837082475454,
+      "marginBytes": -391601148,
+      "additionalSmallRoutesBeforeBudget": 0,
+      "arithmeticFits": false,
+      "qualificationPass": false
+    }
+  ],
+  "fixedWindowScenarios": [
+    {
+      "mailboxRoutesScenario": 25,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 2,
+      "kinds": [
+        "publish",
+        "search"
+      ],
+      "semanticRoutes": 20,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 21
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 21
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 18
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 25,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 2,
+      "kinds": [
+        "search",
+        "mailbox"
+      ],
+      "semanticRoutes": 30,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 12
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 12
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 12
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 12
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 12
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 30
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 30
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 30
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 25,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 2,
+      "kinds": [
+        "mailbox",
+        "publish"
+      ],
+      "semanticRoutes": 40,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 16
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 16
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 16
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 16
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 16
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 42
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 39
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 39
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 25,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 8,
+      "kinds": [
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search"
+      ],
+      "semanticRoutes": 110,
+      "refusals": [
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        }
+      ],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 44
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 44
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 44
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 44
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 44
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 25,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 8,
+      "kinds": [
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox"
+      ],
+      "semanticRoutes": 120,
+      "refusals": [
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        }
+      ],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 48
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 48
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 48
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 48
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 48
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 25,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 8,
+      "kinds": [
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish"
+      ],
+      "semanticRoutes": 130,
+      "refusals": [
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        }
+      ],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 52
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 52
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 52
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 52
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 52
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 25,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 2,
+      "kinds": [
+        "publish",
+        "search"
+      ],
+      "semanticRoutes": 20,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 4
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 4
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 4
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 4
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 4
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 7
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 7
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 6
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 25,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 2,
+      "kinds": [
+        "search",
+        "mailbox"
+      ],
+      "semanticRoutes": 30,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 6
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 6
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 6
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 6
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 6
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 10
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 10
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 10
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 25,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 2,
+      "kinds": [
+        "mailbox",
+        "publish"
+      ],
+      "semanticRoutes": 40,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 14
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 13
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 13
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 25,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 8,
+      "kinds": [
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search"
+      ],
+      "semanticRoutes": 110,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 22
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 22
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 22
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 22
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 22
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 37
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 37
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 36
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 25,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 8,
+      "kinds": [
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox"
+      ],
+      "semanticRoutes": 120,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 24
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 24
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 24
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 24
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 24
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 40
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 40
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 40
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 25,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 8,
+      "kinds": [
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish"
+      ],
+      "semanticRoutes": 130,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 26
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 26
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 26
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 26
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 26
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 44
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 43
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 43
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 30,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 2,
+      "kinds": [
+        "publish",
+        "search"
+      ],
+      "semanticRoutes": 20,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 21
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 21
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 18
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 30,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 2,
+      "kinds": [
+        "search",
+        "mailbox"
+      ],
+      "semanticRoutes": 35,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 14
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 14
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 14
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 14
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 14
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 36
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 36
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 33
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 30,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 2,
+      "kinds": [
+        "mailbox",
+        "publish"
+      ],
+      "semanticRoutes": 45,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 18
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 18
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 18
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 18
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 18
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 45
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 45
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 45
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 30,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 8,
+      "kinds": [
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search"
+      ],
+      "semanticRoutes": 120,
+      "refusals": [
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        }
+      ],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 48
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 48
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 48
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 48
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 48
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 30,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 8,
+      "kinds": [
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox"
+      ],
+      "semanticRoutes": 135,
+      "refusals": [
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        }
+      ],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 54
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 54
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 54
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 54
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 54
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 30,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 8,
+      "kinds": [
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish"
+      ],
+      "semanticRoutes": 145,
+      "refusals": [
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        }
+      ],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 58
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 58
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 58
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 58
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 58
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 30,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 2,
+      "kinds": [
+        "publish",
+        "search"
+      ],
+      "semanticRoutes": 20,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 4
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 4
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 4
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 4
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 4
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 7
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 7
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 6
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 30,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 2,
+      "kinds": [
+        "search",
+        "mailbox"
+      ],
+      "semanticRoutes": 35,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 7
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 7
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 7
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 7
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 7
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 12
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 12
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 11
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 30,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 2,
+      "kinds": [
+        "mailbox",
+        "publish"
+      ],
+      "semanticRoutes": 45,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 9
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 9
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 9
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 9
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 9
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 15
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 15
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 15
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 30,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 8,
+      "kinds": [
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search"
+      ],
+      "semanticRoutes": 120,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 24
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 24
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 24
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 24
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 24
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 40
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 40
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 40
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 30,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 8,
+      "kinds": [
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox"
+      ],
+      "semanticRoutes": 135,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 27
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 27
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 27
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 27
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 27
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 45
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 45
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 45
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 30,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 8,
+      "kinds": [
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish"
+      ],
+      "semanticRoutes": 145,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 29
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 29
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 29
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 29
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 29
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 49
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 48
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 48
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 35,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 2,
+      "kinds": [
+        "publish",
+        "search"
+      ],
+      "semanticRoutes": 20,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 21
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 21
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 18
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 35,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 2,
+      "kinds": [
+        "search",
+        "mailbox"
+      ],
+      "semanticRoutes": 40,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 16
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 16
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 16
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 16
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 16
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 42
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 39
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 39
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 35,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 2,
+      "kinds": [
+        "mailbox",
+        "publish"
+      ],
+      "semanticRoutes": 50,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 20
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 20
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 20
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 20
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 20
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 51
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 51
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 48
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 35,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 8,
+      "kinds": [
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search"
+      ],
+      "semanticRoutes": 130,
+      "refusals": [
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        }
+      ],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 52
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 52
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 52
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 52
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 52
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 35,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 8,
+      "kinds": [
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox"
+      ],
+      "semanticRoutes": 150,
+      "refusals": [
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        }
+      ],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 35,
+      "routeDiscoveryOmitted": false,
+      "concurrency": 8,
+      "kinds": [
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish"
+      ],
+      "semanticRoutes": 160,
+      "refusals": [
+        {
+          "timeMs": 0,
+          "bucket": "dest-0:caller-0",
+          "remainingMs": 60001,
+          "units": 2
+        },
+        {
+          "timeMs": 0,
+          "bucket": "dest-0:caller-0",
+          "remainingMs": 60001,
+          "units": 2
+        },
+        {
+          "timeMs": 0,
+          "bucket": "dest-1:caller-0",
+          "remainingMs": 60001,
+          "units": 2
+        },
+        {
+          "timeMs": 0,
+          "bucket": "dest-1:caller-0",
+          "remainingMs": 60001,
+          "units": 2
+        },
+        {
+          "timeMs": 0,
+          "bucket": "dest-2:caller-0",
+          "remainingMs": 60001,
+          "units": 2
+        },
+        {
+          "timeMs": 0,
+          "bucket": "dest-2:caller-0",
+          "remainingMs": 60001,
+          "units": 2
+        },
+        {
+          "timeMs": 0,
+          "bucket": "dest-3:caller-0",
+          "remainingMs": 60001,
+          "units": 2
+        },
+        {
+          "timeMs": 0,
+          "bucket": "dest-3:caller-0",
+          "remainingMs": 60001,
+          "units": 2
+        },
+        {
+          "timeMs": 0,
+          "bucket": "dest-4:caller-0",
+          "remainingMs": 60001,
+          "units": 2
+        },
+        {
+          "timeMs": 0,
+          "bucket": "dest-4:caller-0",
+          "remainingMs": 60001,
+          "units": 2
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-0:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-1:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        },
+        {
+          "timeMs": 0,
+          "bucket": "entry-2:shared-desktop-ip",
+          "remainingMs": 60001,
+          "units": 3
+        }
+      ],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 60
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 35,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 2,
+      "kinds": [
+        "publish",
+        "search"
+      ],
+      "semanticRoutes": 20,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 4
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 4
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 4
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 4
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 4
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 7
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 7
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 6
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 35,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 2,
+      "kinds": [
+        "search",
+        "mailbox"
+      ],
+      "semanticRoutes": 40,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 8
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 14
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 13
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 13
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 35,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 2,
+      "kinds": [
+        "mailbox",
+        "publish"
+      ],
+      "semanticRoutes": 50,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 10
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 10
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 10
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 10
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 10
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 17
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 17
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 16
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 35,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 8,
+      "kinds": [
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search"
+      ],
+      "semanticRoutes": 130,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 26
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 26
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 26
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 26
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 26
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 44
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 43
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 43
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 35,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 8,
+      "kinds": [
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox"
+      ],
+      "semanticRoutes": 150,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 30
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 30
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 30
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 30
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 30
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 50
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 50
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 50
+        }
+      }
+    },
+    {
+      "mailboxRoutesScenario": 35,
+      "routeDiscoveryOmitted": true,
+      "concurrency": 8,
+      "kinds": [
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish",
+        "search",
+        "mailbox",
+        "publish"
+      ],
+      "semanticRoutes": 160,
+      "refusals": [],
+      "buckets": {
+        "dest-0:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 32
+        },
+        "dest-1:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 32
+        },
+        "dest-2:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 32
+        },
+        "dest-3:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 32
+        },
+        "dest-4:caller-0": {
+          "windowStartMs": 0,
+          "acceptedUnits": 32
+        },
+        "entry-0:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 54
+        },
+        "entry-1:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 53
+        },
+        "entry-2:shared-desktop-ip": {
+          "windowStartMs": 0,
+          "acceptedUnits": 53
+        }
+      }
+    }
+  ],
+  "smallFormatRouteBudget": {
+    "privateDataOnly": 20897,
+    "freshSearchSized": 12711,
+    "scope": "all1002 submissions/997minimum good; includes cold/background/failures within this same size scenario"
+  },
+  "batchRepresentationScenario": {
+    "meaning": "not implemented: two independent <=3500B bodies per direction fit <=7000B including batch metadata only if independently verified",
+    "twoUnbatchedPrivateDataBytes": 100052,
+    "oneCombinedPrivateDataBytes": 75514,
+    "privateDataSavingsFraction": 0.2452524687162675,
+    "eligibility": "only same destination and preexisting privacy/consent scope, independent ready operations; never combine dependent lookup/write/verification waves",
+    "eligibleFractionMeasured": null,
+    "qualificationPass": false
+  },
+  "deadlineForecast": {
+    "budgetMs": 10000,
+    "warmP95Ms": 6000,
+    "status": "unknown: no per-stage service distribution under corrected traffic",
+    "publicationSerialWaves": 3,
+    "onePassMailboxSerialWaves": 5,
+    "publicationUniformWaveBudgetMs": 3333.3333333333335,
+    "mailboxUniformWaveBudgetMs": 2000.0,
+    "warning": "wave divisions are necessary average service budgets only, not latency predictions; waits must remain inside original deadline"
+  },
+  "memoryForecast": {
+    "relayLimitBytes": 536870912,
+    "applicationLimitBytes": 2147483648,
+    "status": "unknown: no measured marginal RSS per retained route/poll plus baseline/model process tree",
+    "sessionBytesAssumed": null
+  },
+  "qualificationPass": false
+}

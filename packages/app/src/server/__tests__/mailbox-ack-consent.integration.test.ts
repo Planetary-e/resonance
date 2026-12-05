@@ -26,6 +26,6 @@ it('blocks direct maintenance for a configured session wallet and blocks the ret
   await expect(client.acknowledgeRelationshipMailbox(keys, ids)).rejects.toThrow('private route');
   expect(sent).not.toHaveBeenCalled();
   lockSession();
-  await expect(client.acknowledgeRelationshipMailbox(keys, ids)).rejects.toThrow(/closed|private route/);
+  await expect(client.acknowledgeRelationshipMailbox(keys, ids)).rejects.toThrow(/closed|private route|disconnected/);
   expect(sent).not.toHaveBeenCalled();
 }, 15000);

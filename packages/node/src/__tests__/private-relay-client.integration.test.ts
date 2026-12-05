@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { afterEach, afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { rmSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
@@ -8,8 +9,11 @@ import { publicVerif } from '@cloudflare/privacypass-ts';
 import {
   createBlindAdmissionRequestV2, createPublicationRecord, generatePublicationKeyMaterial,
   issueBlindAdmissionRequestV2,
+  setClientHeldDiagnosticObserver,
+  type ClientHeldSemanticEvent,
 } from '@resonance/core';
 import { createLocalBlindAdmissionVerifierV2, createRelayServer, type RelayServer } from '@resonance/relay';
+import { loadOrCreateRelayIdentity } from '../../../relay/src/relay-identity-store.js';
 import { openBlindAdmissionWalletV2 } from '../blind-admission-wallet.js';
 import { createRelayClient } from '../relay-client.js';
 import { openPrivateRequestOutbox, type PrivateRequestOutbox } from '../private-request-outbox.js';
@@ -55,7 +59,103 @@ afterAll(async () => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
 });
 
+afterEach(() => setClientHeldDiagnosticObserver(undefined));
+
 describe('personal client private transport', () => {
+  it('keeps a transmitted unknown attempt unknown when a later destination validates successfully', async () => {
+    const events: ClientHeldSemanticEvent[] = [];
+    setClientHeldDiagnosticObserver(event => events.push(event), { digestKey: new Uint8Array(32).fill(17) });
+    const extraDir = `${dirs[0]}-fallback`;
+    const extra = relay(0, '::1', 'ws://[::1]:0/', extraDir);
+    await extra.start();
+    expect(servers[0].observeRelayDescriptor(extra.getRelayDescriptor()!)).toBe('accepted');
+    const original = WebSocket.prototype.send;
+    let lost = false;
+    const spy = vi.spyOn(WebSocket.prototype, 'send').mockImplementation(function(this: WebSocket, data: any, ...rest: any[]) {
+      let frame: any; try { frame = JSON.parse(String(data)); } catch {}
+      const transport = (this as any)._socket;
+      if (!lost && transport?.localAddress === '127.0.0.1' && transport.localPort === servers[0].getListeningPort() && frame?.type === 'private_response') {
+        lost = true; this.terminate(); return;
+      }
+      return Reflect.apply(original, this, [data, ...rest]);
+    });
+    const client = createRelayClient({ relayUrl: DESTINATION, fallbackUrls: [`ws://[::1]:${extra.getListeningPort()}/`], privateEntryUrls: [ENTRY], privateTraffic: { batchWindowMs: 10, jitterMs: 0 } });
+    try {
+      await client.searchV2({ groupId: 'public', fingerprintEpoch: 'pilot-static-v1', fingerprint: new Uint8Array(64), itemType: 'need', k: 5, threshold: 0.9 });
+      const terminals = events.filter(event => event.frameKind === 'terminal' && event.operationKind === 'search');
+      expect(terminals.map(event => event.outcome)).toEqual(['unknown', 'accepted']);
+      expect(new Set(terminals.map(event => event.observerId)).size).toBe(2);
+    } finally { client.disconnect(); spy.mockRestore(); await extra.stop(); rmSync(extraDir, { recursive: true, force: true }); }
+  });
+
+  it('keeps a signed acknowledged response with an unrelated embedded ACK unknown', async () => {
+    const core = await import('@resonance/core');
+    const events: ClientHeldSemanticEvent[] = [];
+    setClientHeldDiagnosticObserver(event => events.push(event), { digestKey: new Uint8Array(32).fill(25) });
+    const keys = core.generateLeasedIndexKeyMaterialV1(), sender = core.generateSigningKeyPair(), now = Date.now();
+    const index = core.createLeasedIndexV1({ leaseSequence: 0, semanticRevision: 0, groupId: 'public', itemType: 'need', derivationId: 'ack-binding-test', fingerprintEpoch: 'epoch-1', fingerprint: new Uint8Array(64), originalCommitment: core.createOriginalCommitmentV1(new Uint8Array(8), core.generateOriginalCommitmentKeyV1()), createdAt: now, expiresAt: now + 86400000 }, keys);
+    const original = core.createOfflineDiscoveryRequestV1({ requestNonce: new Uint8Array(16).fill(1), createdAt: now, expiresAt: now + 60000, payload: 'request', replyCapability: 'reply' }, index, sender);
+    const unrelated = core.createOfflineDiscoveryRequestV1({ requestNonce: new Uint8Array(16).fill(2), createdAt: now, expiresAt: now + 60000, payload: 'request', replyCapability: 'reply' }, index, sender);
+    const ackBytes = core.serializeOfflineDiscoveryAckV1(core.createOfflineDiscoveryAckV1(unrelated, index, keys, now + 1));
+    const request = core.createOfflineAckFetchRequestV1({ offlineRequestId: original.requestId, clientLeaseId: index.clientLeaseId, generationId: original.generationId, createdAt: now, expiresAt: now + 30000 }, sender);
+    const identity = loadOrCreateRelayIdentity(dirs[1]);
+    const encrypt = core.createPrivateResponseV1;
+    let changed = 0;
+    const spy = vi.spyOn(core, 'createPrivateResponseV1').mockImplementation((plaintext, responseKey, requestId, destinationRelayId, ...rest) => {
+      const message = core.parseMessage(Buffer.from(plaintext).toString());
+      if ((message.payload as any)?.kind === 'offline-ack-fetch') {
+        changed++;
+        const payload = { requestId: request.requestId, kind: 'offline-ack-fetch', status: 'acknowledged', ackBytes };
+        plaintext = Buffer.from(core.serializeMessage(core.createMessage(message.type, payload, identity)));
+      }
+      return encrypt(plaintext, responseKey, requestId, destinationRelayId, ...rest);
+    });
+    const client = createRelayClient({ relayUrl: DESTINATION, privateEntryUrls: [ENTRY], privateTraffic: { batchWindowMs: 10, jitterMs: 0 } });
+    try {
+      await expect(client.fetchOfflineDiscoveryAck(request)).rejects.toThrow('Offline ACK does not match');
+      expect(changed).toBe(1);
+      expect(events.filter(event => event.frameKind === 'terminal' && event.operationKind === 'mailbox').map(event => event.outcome)).toEqual(['unknown']);
+    } finally { client.disconnect(); spy.mockRestore(); identity.secretKey.fill(0); }
+  });
+
+  it('labels only a verified request-bound negative ACK as rejected', async () => {
+    const events: ClientHeldSemanticEvent[] = [];
+    setClientHeldDiagnosticObserver(event => events.push(event), { digestKey: new Uint8Array(32).fill(21) });
+    const extraDir = `${dirs[0]}-rejected`;
+    const extra = createRelayServer({ host: '::1', port: 0, persistDir: extraDir,
+      admissionVerifier: { verifyAndSpend: () => ({ status: 'rejected' as const }) },
+      relayDiscovery: { endpoints: ['ws://[::1]:0/'], reachability: 'direct', supportedGroups: ['public'], storage: { capacityBytes: 1000000, availableBytes: 900000 } } });
+    await extra.start(); expect(servers[0].observeRelayDescriptor(extra.getRelayDescriptor()!)).toBe('accepted');
+    const client = createRelayClient({ relayUrl: `ws://[::1]:${extra.getListeningPort()}/`, privateEntryUrls: [ENTRY], privateTraffic: { batchWindowMs: 10, jitterMs: 0 } });
+    try {
+      await expect(client.searchV2({ groupId: 'public', fingerprintEpoch: 'pilot-static-v1', fingerprint: new Uint8Array(64), itemType: 'need', k: 5, threshold: 0.9 })).rejects.toThrow();
+      expect(events.filter(event => event.frameKind === 'terminal' && event.operationKind === 'search').map(event => event.outcome)).toEqual(['rejected']);
+    } finally { client.disconnect(); await extra.stop(); rmSync(extraDir, { recursive: true, force: true }); }
+  });
+
+  it.each(['malformed', 'cancelled-after-send'] as const)('captures every raw reply and preserves delivery uncertainty for %s', async fault => {
+    const events: ClientHeldSemanticEvent[] = [];
+    setClientHeldDiagnosticObserver(event => events.push(event), { digestKey: new Uint8Array(32).fill(18) });
+    const original = WebSocket.prototype.send;
+    let client: ReturnType<typeof createRelayClient>;
+    const spy = vi.spyOn(WebSocket.prototype, 'send').mockImplementation(function(this: WebSocket, data: any, ...rest: any[]) {
+      let frame: any; try { frame = JSON.parse(String(data)); } catch {}
+      if ((this as any)._socket?.localAddress === '127.0.0.1' && (this as any)._socket?.localPort === servers[0].getListeningPort() && frame?.type === 'private_response') {
+        if (fault === 'cancelled-after-send') { client.disconnect(); return; }
+        return Reflect.apply(original, this, ['malformed-private-response', ...rest]);
+      }
+      return Reflect.apply(original, this, [data, ...rest]);
+    });
+    client = createRelayClient({ relayUrl: DESTINATION, privateEntryUrls: [ENTRY], privateTraffic: { batchWindowMs: 10, jitterMs: 0 } });
+    try {
+      await expect(client.searchV2({ groupId: 'public', fingerprintEpoch: 'pilot-static-v1', fingerprint: new Uint8Array(64), itemType: 'need', k: 5, threshold: 0.9 })).rejects.toThrow();
+      const terminal = events.filter(event => event.frameKind === 'terminal' && event.operationKind === 'search');
+      expect(terminal.map(event => event.outcome)).toEqual(['unknown']);
+      const responses = events.filter(event => event.frameKind === 'raw' && event.operationKind === 'search' && event.direction === 'relay_to_client');
+      expect(responses).toHaveLength(fault === 'malformed' ? 1 : 0);
+    } finally { client.disconnect(); spy.mockRestore(); }
+  });
+
   it.each(['private_discovery_response', 'private_response'])('rejects a valid encrypted/signed %s sent as a binary frame', async type => {
     const send = WebSocket.prototype.send; let changed = 0;
     const spy = vi.spyOn(WebSocket.prototype, 'send').mockImplementation(function(this: WebSocket, data: any, ...rest: any[]) {
@@ -309,4 +409,39 @@ describe('personal client private transport', () => {
       rmSync(destinationDir, { recursive: true, force: true });
     }
   }, 30_000); // RSA setup, one intentional ten-second timeout, then an independent ten-second retry budget.
+});
+
+it('keeps signed request and decrypted reply observers with each real batched caller', async () => {
+  const context=new AsyncLocalStorage<string>();
+  const seen: {caller:string|undefined;request:number;response:number}[]=[];
+  setClientHeldDiagnosticObserver(event=>{
+    if(event.observerRole==='desktop-client'&&event.frameKind==='inner'&&event.innerLayer==='signed-application')
+      seen.push({caller:context.getStore(),request:event.costs.signedApplicationRequestBytes,response:event.costs.signedApplicationResponseBytes});
+  },{digestKey:new Uint8Array(32).fill(93)});
+  const client=createRelayClient({relayUrl:DESTINATION,privateEntryUrls:[ENTRY],privateTraffic:{batchWindowMs:20,jitterMs:0}});
+  try{
+    await Promise.all(['first','second'].map((caller,index)=>context.run(caller,()=>client.searchV2({
+      groupId:'public',fingerprintEpoch:'pilot-static-v1',fingerprint:new Uint8Array(64).fill(index),itemType:'need',k:5,threshold:0.9,
+    }))));
+    for(const caller of ['first','second']){
+      expect(seen.filter(row=>row.caller===caller&&row.request>0)).toHaveLength(1);
+      expect(seen.filter(row=>row.caller===caller&&row.response>0)).toHaveLength(1);
+    }
+    expect(seen).toHaveLength(4);
+  }finally{client.disconnect();}
+});
+
+it('retains actual close evidence for a real zero-DATA diagnostic socket', async () => {
+  const { ClientSocketDiagnostics } = await import('../client-held-diagnostic-socket.js');
+  const events: ClientHeldSemanticEvent[]=[];
+  setClientHeldDiagnosticObserver(event=>events.push(event),{digestKey:new Uint8Array(32).fill(94)});
+  const socket=new WebSocket(ENTRY);
+  new ClientSocketDiagnostics(socket,'contact-discovery','discovery');
+  await once(socket,'open');
+  const closed=once(socket,'close');socket.close(1000);await closed;
+  const life=events.find(event=>event.frameKind==='lifecycle')?.transportLifecycle;
+  expect(life?.termination).toMatchObject({webSocketCloseCode:1000,closeFrameSent:true,closeFrameReceived:true,transportDestroyed:true});
+  expect(life?.wire?.sent.messages).toBe(0);expect(life?.wire?.received.messages).toBe(0);
+  expect(events.filter(event=>event.frameKind==='raw')).toHaveLength(0);
+  expect(life?.closeBytes).toBeGreaterThan(0);
 });

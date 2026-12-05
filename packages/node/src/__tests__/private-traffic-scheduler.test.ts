@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { randomInt } from 'node:crypto';
 import { createPrivateTrafficScheduler } from '../private-traffic-scheduler.js';
@@ -100,4 +101,24 @@ describe('private traffic scheduling', () => {
     await vi.advanceTimersByTimeAsync(101);
     expect(await fresh).toBe('fresh');
   });
+});
+
+it('keeps each queued caller context through shuffled work, continuations and foreign-context cancellation', async () => {
+  const context=new AsyncLocalStorage<string>();
+  vi.mocked(randomInt).mockImplementation((()=>0) as typeof randomInt);
+  const scheduler=createPrivateTrafficScheduler({batchWindowMs:10,jitterMs:0,maxConcurrent:3});
+  const seen: string[]=[];
+  const calls=['first','second','third'].map(name=>context.run(name,()=>scheduler.schedule(async signal=>{
+    seen.push(`start:${name}:${context.getStore()}`);
+    await Promise.resolve();seen.push(`continue:${name}:${context.getStore()}`);
+    if(name==='third')await new Promise<void>(resolve=>signal.addEventListener('abort',()=>{seen.push(`abort:${name}:${context.getStore()}`);resolve();},{once:true}));
+    return name;
+  })));
+  const settled=Promise.allSettled(calls);
+  await vi.advanceTimersByTimeAsync(11);
+  context.run('unrelated-disconnect',()=>scheduler.cancelAll());
+  expect((await settled).map(value=>value.status)).toEqual(['fulfilled','fulfilled','rejected']);
+  expect(seen).toContain('start:second:second');expect(seen).toContain('continue:second:second');
+  expect(seen).toContain('abort:third:third');
+  expect(vi.getTimerCount()).toBe(0);
 });

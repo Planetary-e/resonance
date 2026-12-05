@@ -1,3 +1,4 @@
+import { setClientHeldDiagnosticObserver, type ClientHeldSemanticEvent } from '@resonance/core';
 import { beforeAll, afterAll, afterEach, expect, it, vi } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -41,7 +42,7 @@ beforeAll(async () => {
   entryUrl = `ws://127.0.0.1:${entry.getListeningPort()}/`; destinationUrl = `ws://[::1]:${destination.getListeningPort()}/`;
   expect(entry.observeRelayDescriptor(destination.getRelayDescriptor()!)).toBe('accepted');
 }, 30000);
-afterEach(() => { clients.splice(0).forEach(c => c.disconnect()); requests.mockClear(); capabilities.mockClear(); wrongGenesis = false; missingPage = false; corruptPage = false; });
+afterEach(() => { setClientHeldDiagnosticObserver(undefined); clients.splice(0).forEach(c => c.disconnect()); requests.mockClear(); capabilities.mockClear(); wrongGenesis = false; missingPage = false; corruptPage = false; });
 afterAll(async () => { await responder?.close(); await destination?.stop({ graceful: false }); await entry?.stop({ graceful: false }); n?.close(); if (directory) rmSync(directory, { recursive: true, force: true }); });
 function client() {
   const value = createRelayClient({ relayUrl: destinationUrl, privateEntryUrls: [entryUrl], privateTraffic: { batchWindowMs: 10, jitterMs: 0 }, admissionCapabilityProvider: capabilities });
@@ -55,12 +56,20 @@ it('returns pinned original genesis and an authenticated two-page composite v3 s
   await expect(c.fetchAdmissionPolicySuccessor!(n.context, n.advance.commitment.next)).rejects.toThrow();
 }, 15000);
 it.each(['missing', 'corrupt'] as const)('refuses %s appended evidence without returning the advance alone', async kind => {
+  const diagnostics: ClientHeldSemanticEvent[] = [];
+  setClientHeldDiagnosticObserver(event => diagnostics.push(event), { digestKey: new Uint8Array(32).fill(19) });
   missingPage = kind === 'missing'; corruptPage = kind === 'corrupt';
   await expect(client().fetchAdmissionPolicyProofStep!(n.context, { head: n.advance.commitment.next, policy: n.second })).rejects.toThrow();
   expect(capabilities).not.toHaveBeenCalled();
+  const outcomes = diagnostics.filter(event => event.frameKind === 'terminal' && event.operationKind === 'admission').map(event => event.outcome);
+  expect(outcomes[0]).toBe('accepted');
+  expect(outcomes).toContain('unknown');
 }, 15000);
 it('refuses wrong genesis, wrong cursor and cancellation without direct personal observer fanout', async () => {
+  const diagnostics: ClientHeldSemanticEvent[] = [];
+  setClientHeldDiagnosticObserver(event => diagnostics.push(event), { digestKey: new Uint8Array(32).fill(20) });
   wrongGenesis = true; await expect(client().fetchAdmissionPolicyGenesis!(n.context)).rejects.toThrow();
+  expect(diagnostics.filter(event => event.frameKind === 'terminal' && event.operationKind === 'admission').map(event => event.outcome)).toEqual(['unknown']);
   requests.mockClear();
   await expect(client().fetchAdmissionPolicyProofStep!(n.context, { head: n.context.genesis, policy: n.second })).rejects.toThrow('cursor');
   expect(requests).not.toHaveBeenCalled();

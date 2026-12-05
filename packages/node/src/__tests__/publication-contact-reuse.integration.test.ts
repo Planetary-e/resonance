@@ -1,0 +1,204 @@
+import * as crypto from 'node:crypto';
+import WebSocket from 'ws';
+import { afterAll, afterEach, expect, it, vi } from 'vitest';
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createRelayServer, RateLimiter } from '@resonance/relay';
+import { createLeasedIndexV1, generateLeasedIndexKeyMaterialV1, createOriginalCommitmentV1,
+  generateOriginalCommitmentKeyV1, createLeasedIndexLookupRequestV1, generateSigningKeyPair,
+  serializeLeasedIndexOperationV1, setClientHeldDiagnosticObserver, type ClientHeldSemanticEvent,
+  type AdmissionCapabilityV2 } from '@resonance/core';
+import { createRelayClient, type AdmissionCapabilityProviderV2 } from '../relay-client.js';
+import { ExperimentalPublicationContactScope } from '../experimental-publication-contact-scope.js';
+import * as dns from '../private-destination-dns.js';
+
+vi.mock('node:crypto', async importOriginal => ({ ...await importOriginal<typeof import('node:crypto')>() }));
+
+const digest = (s: string) => createHash('sha256').update(s).digest('base64url');
+const receipts: unknown[] = [];
+afterEach(() => { vi.restoreAllMocks(); setClientHeldDiagnosticObserver(undefined); });
+
+async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-invalid' | 'binding' | 'ambiguous' | 'redraw' | 'contact-expired' | 'restart' | 'entry-changed' | 'provisional' | 'sibling') {
+  expect(process.env.NODE_TLS_REJECT_UNAUTHORIZED).not.toBe('0');
+  const root = mkdtempSync(join(tmpdir(), 'dec026-contact-'));
+  const relays: ReturnType<typeof createRelayServer>[] = [];
+  const configurations: Parameters<typeof createRelayServer>[0][] = [];
+  const data = { entry: { sockets: 0, socketBytes: 0, dataBytes: 0, phases: {} as Record<string, number>, phaseBytes: {} as Record<string, number> },
+    destination: { sockets: 0, socketBytes: 0, dataBytes: 0, phases: {} as Record<string, number>, phaseBytes: {} as Record<string, number> } };
+  const errors: string[] = [], charges: Record<string, number> = {};
+  const discoveryByHop = { entry: 0, destination: 0, unknown: 0 };
+  let capabilities = 0, active = true;
+  const provider: AdmissionCapabilityProviderV2 = context => {
+    capabilities++;
+    return { version: 2, kind: 'admission-capability', scheme: 'live-test-v1', issuer: 'community:test',
+      token: digest(`token:${context.requestBinding}`), requestProof: digest(context.requestBinding) } as AdmissionCapabilityV2;
+  };
+  const nativeCharge = RateLimiter.prototype.checkMany;
+  vi.spyOn(RateLimiter.prototype, 'checkMany').mockImplementation(function(this: RateLimiter, key, action, count) {
+    const result = nativeCharge.call(this, key, action, count);
+    if (result) {
+      charges[action] = (charges[action] ?? 0) + count;
+      if (action === 'discovery') discoveryByHop[key === 'transport:::1' ? 'destination' : key === 'transport:127.0.0.1' ? 'entry' : 'unknown'] += count;
+    }
+    return result;
+  });
+  setClientHeldDiagnosticObserver(() => {}, { digestKey: randomBytes(32), onError: e => errors.push(String(e)) });
+  const observe = (role: keyof typeof data) => (event: ClientHeldSemanticEvent) => {
+    if (event.observerRole !== 'relay-inbound') return;
+    const row = data[role];
+    if (event.frameKind === 'raw') { row.dataBytes += event.frameBytes; row.phases[event.phase] = (row.phases[event.phase] ?? 0) + 1; row.phaseBytes[event.phase] = (row.phaseBytes[event.phase] ?? 0) + event.frameBytes; }
+    if (event.frameKind === 'lifecycle' && event.transportLifecycle) { row.sockets++; row.socketBytes += event.transportLifecycle.closeBytes; }
+  };
+  let client: ReturnType<typeof createRelayClient> | undefined;
+  let scope: ExperimentalPublicationContactScope | undefined;
+  let sibling: ReturnType<typeof createRelayClient> | undefined;
+  let releaseHeld = () => {};
+  try {
+    for (const [i, role] of (mode === 'redraw' ? ['entry', 'destination', 'entry'] as const : mode === 'sibling' ? ['entry', 'destination', 'destination'] as const : ['entry', 'destination'] as const).entries()) {
+      const configuration: Parameters<typeof createRelayServer>[0] = { port: 0, host: role === 'destination' ? '::1' : '127.0.0.1', persistDir: join(root, `${role}${i}`),
+        identityPassphrase: 'synthetic control fixture', privateEntryMix: false, privateReplyMix: false,
+        tls: { cert: readFileSync(join(__dirname, '../../../relay/src/__tests__/fixtures/tls/localhost.crt')),
+          key: readFileSync(join(__dirname, '../../../relay/src/__tests__/fixtures/tls/localhost.key')) },
+        admissionVerifier: { verifyAndSpend(capability, context) {
+          if (mode === 'sibling' && i === 2) return { status: 'rejected' as const };
+          return { status: capability.requestProof === digest(context.requestBinding) ? 'accepted' as const : 'rejected' as const };
+        } },
+        diagnosticObserver: observe(role), diagnosticObserverError: e => errors.push(String(e)),
+        relayDiscovery: { endpoints: [role === 'destination' ? 'wss://[::1]:0/' : 'wss://127.0.0.1:0/'], reachability: 'direct', supportedGroups: ['public'],
+          storage: { capacityBytes: 1000000, availableBytes: 900000 } },
+      };
+      configurations.push(configuration);
+      const server = createRelayServer(configuration);
+      relays.push(server); await server.start();
+    }
+    expect(relays[0].observeRelayDescriptor(relays[1].getRelayDescriptor()!)).toBe('accepted');
+    if (mode === 'redraw') expect(relays[2].observeRelayDescriptor(relays[1].getRelayDescriptor()!)).toBe('accepted');
+    if (mode === 'sibling') expect(relays[0].observeRelayDescriptor(relays[2].getRelayDescriptor()!)).toBe('accepted');
+    let draws = 0;
+    if (mode === 'redraw') {
+      const original = crypto.randomInt;
+      vi.spyOn(crypto, 'randomInt').mockImplementation(((max: number) => max === 2 && new Error().stack?.includes('discoverRoute') && !new Error().stack?.includes('selectPrivateRouteV1') ? [0, 1, 0][draws++] : original(max)) as typeof crypto.randomInt);
+    }
+    client = createRelayClient({ relayUrl: `wss://[::1]:${relays[1].getListeningPort()}/`,
+      privateEntryUrls: [relays[0], ...(mode === 'redraw' ? [relays[2]] : [])].map(relay => `wss://127.0.0.1:${relay.getListeningPort()}/`), admissionCapabilityProvider: provider,
+      privateTraffic: { batchWindowMs: 10, jitterMs: 0 } });
+    const now = Date.now(), keys = generateLeasedIndexKeyMaterialV1();
+    const index = createLeasedIndexV1({ leaseSequence: 0, semanticRevision: 0, groupId: 'public', itemType: 'need',
+      derivationId: 'contact-control', fingerprintEpoch: 'epoch-1', fingerprint: new Uint8Array(64),
+      originalCommitment: createOriginalCommitmentV1(new Uint8Array(8), generateOriginalCommitmentKeyV1()),
+      createdAt: now, expiresAt: now + 86400000 }, keys);
+    const exact = serializeLeasedIndexOperationV1(index);
+    const lookup = () => createLeasedIndexLookupRequestV1({ publicationId: index.publicationId, createdAt: Date.now(), expiresAt: Date.now() + 10000 }, generateSigningKeyPair());
+    if (mode !== 'baseline') scope = new ExperimentalPublicationContactScope(index.publicationId, () => { if (!active) throw new Error('Stopped'); });
+    if (mode === 'provisional' || mode === 'sibling') {
+      let held!: () => void;
+      const holding = new Promise<void>(resolve => { held = resolve; });
+      const nativeSend = WebSocket.prototype.send;
+      let intercept = true;
+      vi.spyOn(WebSocket.prototype, 'send').mockImplementation(function(this: WebSocket, value: unknown, ...args: unknown[]) {
+        let frame: any; try { frame = JSON.parse(String(value)); } catch {}
+        if (intercept && (this as any)._isServer && (this as any)._socket.localPort === relays[0].getListeningPort() && frame?.type === 'private_response') {
+          intercept = false;
+          releaseHeld = () => { Reflect.apply(nativeSend, this, [value, ...args]); };
+          held(); return;
+        }
+        return Reflect.apply(nativeSend, this, [value, ...args]);
+      });
+      const healthy = client.lookupLeasedIndex(lookup(), scope);
+      void healthy.catch(() => {});
+      await holding;
+      if (mode === 'provisional') {
+        expect(await client.lookupLeasedIndex(lookup(), scope)).toBeNull();
+      } else {
+        sibling = createRelayClient({ relayUrl: `wss://[::1]:${relays[2].getListeningPort()}/`,
+          privateEntryUrls: [`wss://127.0.0.1:${relays[0].getListeningPort()}/`], admissionCapabilityProvider: provider,
+          privateTraffic: { batchWindowMs: 10, jitterMs: 0 } });
+        await expect(sibling.lookupLeasedIndex(lookup(), scope)).rejects.toThrow();
+        expect(scope!.signal.aborted).toBe(false);
+        await expect(sibling.lookupLeasedIndex(lookup(), scope)).rejects.toThrow();
+      }
+      releaseHeld(); releaseHeld = () => {};
+      expect(await healthy).toBeNull();
+    } else expect(await client.lookupLeasedIndex(lookup(), scope)).toBeNull();
+    if (mode === 'restart') {
+      const port = relays[1].getListeningPort()!;
+      await relays[1].stop({ graceful: false });
+      relays[1] = createRelayServer({ ...configurations[1], port });
+      await relays[1].start();
+    }
+    if (mode === 'entry-changed') {
+      const original = WebSocket.prototype.emit;
+      vi.spyOn(WebSocket.prototype, 'emit').mockImplementation(function(this: WebSocket, event: string | symbol, ...args: unknown[]) {
+        const socket = (this as any)._socket;
+        if (event === 'open' && socket?.remotePort === relays[0].getListeningPort()) Object.defineProperty(socket, 'remoteAddress', { value: '127.1.0.1' });
+        return Reflect.apply(original, this, [event, ...args]);
+      });
+    }
+    if (mode === 'stop') active = false;
+    if (mode === 'expired') vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 10001);
+    if (mode === 'dns-invalid') vi.spyOn(dns, 'verifyPrivateDestinationAddressV1').mockRejectedValue(new Error('Invalid DNS'));
+    if (mode === 'contact-expired') vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 8 * 86400000);
+    if (mode === 'ambiguous') {
+      const original = WebSocket.prototype.send;
+      vi.spyOn(WebSocket.prototype, 'send').mockImplementation(function(this: WebSocket, value: unknown, ...args: unknown[]) {
+        let frame: any; try { frame = JSON.parse(String(value)); } catch {}
+        if ((this as any)._isServer && (this as any)._socket.localPort === relays[0].getListeningPort() && frame?.type === 'private_response') { this.terminate(); return; }
+        return Reflect.apply(original, this, [value, ...args]);
+      });
+    }
+    if (mode === 'binding') {
+      await expect(client.lookupLeasedIndex({ ...lookup(), publicationId: 'wrong' }, scope)).rejects.toThrow('binding mismatch');
+    } else if (['stop', 'expired', 'dns-invalid', 'contact-expired', 'ambiguous', 'restart', 'entry-changed'].includes(mode)) {
+      await expect(client.submitLeasedIndexOperation(exact, scope)).rejects.toThrow();
+      expect(scope!.signal.aborted).toBe(['stop', 'expired'].includes(mode));
+      await expect(client.lookupLeasedIndex(lookup(), scope)).rejects.toThrow();
+    } else {
+      expect((await client.submitLeasedIndexOperation(exact, scope)).status).toBe('ok');
+      expect(await client.lookupLeasedIndex(lookup(), scope)).toBe(exact);
+    }
+    scope?.close(); client.disconnect(); sibling?.disconnect();
+    await expect.poll(() => data.entry.sockets).toBe(mode === 'baseline' ? 9 : mode === 'reuse' ? 5 : ['provisional', 'sibling'].includes(mode) ? 8 : mode === 'redraw' ? 7 : ['dns-invalid', 'ambiguous', 'restart', 'entry-changed'].includes(mode) ? 4 : 3);
+    await expect.poll(() => data.destination.sockets).toBe(mode === 'baseline' || ['provisional', 'sibling'].includes(mode) ? 6 : mode === 'reuse' ? 4 : mode === 'redraw' ? 5 : ['ambiguous', 'restart'].includes(mode) ? 3 : 2);
+    expect(errors).toEqual([]);
+    if (mode === 'redraw') { expect(draws).toBe(3); expect(data.destination.sockets).toBe(5); }
+    if (mode === 'ambiguous') expect(capabilities).toBe(2);
+    if (mode === 'baseline' || mode === 'reuse') {
+      expect(capabilities).toBe(3);
+      expect(data.destination.sockets).toBe(mode === 'baseline' ? 6 : 4);
+      expect(data.entry.phases['private-entry-request']).toBe(3);
+    }
+    const result = { mode, data, charges, discoveryByHop, capabilities, observerErrors: errors.length,
+      boundary: 'Relay-inbound decrypted socket API bytes; each hop counted once. Not encrypted TCP or packet bytes.',
+      admission: 'Synthetic deterministic request-bound verifier; capability calls measured, not production wallet or blind spend evidence.' };
+    receipts.push(result);
+    return result;
+  } finally {
+    releaseHeld(); scope?.close(); client?.disconnect(); sibling?.disconnect();
+    for (const relay of relays.reverse()) await relay.stop({ graceful: false });
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+it('compares trusted two-hop WSS three-wave lookup/write/verification with fresh authorization', async () => {
+  const before = await control('baseline'); vi.restoreAllMocks();
+  const after = await control('reuse');
+  expect(after.data.entry.sockets).toBe(5); expect(before.data.entry.sockets).toBe(9);
+  for (const [hop, phase] of [['entry', 'private-entry-request'], ['entry', 'application-response'], ['destination', 'destination-forward'], ['destination', 'application-response']] as const) {
+    expect(after.data[hop].phases[phase]).toBe(3);
+    expect(after.data[hop].phaseBytes[phase]).toBe(before.data[hop].phaseBytes[phase]);
+  }
+
+});
+it.each(['stop', 'expired', 'dns-invalid', 'binding', 'contact-expired', 'ambiguous', 'restart', 'entry-changed'] as const)('fails closed before further application DATA on %s', async mode => { await control(mode); });
+
+it('draws an independent entry for every RPC and hits only an already authenticated pair', async () => { await control('redraw'); });
+
+afterAll(() => {
+  const source = ['packages/node/src/private-relay-client.ts', 'packages/node/src/client-held-runtime.ts', 'packages/node/src/relay-client.ts', 'packages/node/src/index.ts', 'scripts/dec026-publication-contact.config.ts', 'packages/node/src/experimental-publication-contact-scope.ts', 'packages/node/src/__tests__/publication-contact-reuse.integration.test.ts'].map(path => ({ path, sha256: createHash('sha256').update(readFileSync(path)).digest('hex') }));
+  if (process.env.DEC026_CONTACT_OUTPUT) writeFileSync(process.env.DEC026_CONTACT_OUTPUT, JSON.stringify({ receipts, source, qualified: false }, null, 2) + '\n', { flag: 'wx' });
+});
+
+it('keeps new public contacts provisional until the final application response validates', async () => { await control('provisional'); });
+it('preserves a held healthy destination while a separate replica refuses and fences only that replica', async () => { await control('sibling'); });

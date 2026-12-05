@@ -314,3 +314,249 @@
 - **Decision:** Do not adopt the contract or revive RSO7/RSO8/RSO9. First choose the product/deployment direction.
 - **Receipts:** `docs/developers/v0.4-production-resource-rebaseline.md` and `docs/evals/v04-dec018-resource-rebaseline-review-2026-11-21.md`.
 - **Next action:** Owner chooses provisioned-infrastructure evaluation, lightweight-volunteer scope change or suspension. No implementation, campaign or acceptance.
+
+## 2026-11-22T11:20:25Z — DEC-020 client-held discovery exploration reviewed on dedicated branch
+
+- **Architecture:** Original content and exact signed indexes remain client-held; local summary/intent, existing Nomic embeddings and LSH produce leased discovery records; authorized online clients deliver originals; bounded encrypted mailboxes hold requests while recipients are offline. This changes the content plane, not FEAT-001 control-plane recovery.
+- **Independent verdict:** REVISE. Fix refreshed-generation mailbox redeposit/ACK semantics, lease-refresh notification dedup, inclusive 512-KiB quota accounting, conflict/fork retention and complete crash/drain/withdrawal schedules before considering implementation.
+- **Privacy and product gates:** Stable `clientLeaseId` creates a linkability/quota tradeoff requiring an owner decision. Existing K5/K6 failures remain open; local generation, HMAC commitments and encrypted mailboxes do not establish confidentiality. Client offline/loss and discovery-versus-fulfillment denominators must be explicit.
+- **Model evaluation:** Qwen2.5 1.5B/3B/0.5B remain unselected. 3B has separate research/commercial license constraints. Strict JSON validation, exact cache/replay, bilingual quality, faithfulness, cold resource and physical measurements are specified without execution.
+- **Receipts:** `docs/developers/v0.4-client-held-discovery-architecture.md` and `docs/evals/v04-dec020-client-held-discovery-review-2026-11-22.md`.
+- **Branch:** `feature/client-held-discovery` created from `development`; no implementation, model download, campaign or acceptance occurred.
+- **Next action:** Owner decides whether to authorize one bounded specification revision and follow-up review. Any implementation spike needs separate approval.
+
+## 2026-11-22T11:46:07Z — DEC-021 client-held discovery prototype is plausible
+
+- **Final verdict:** ACCEPT FOR BOUNDED PROTOTYPE EVALUATION. Independent follow-up found the revised protocol plausible for implementation evaluation, with no specified duplicate-spend/notice, lost-acknowledgment within the declared two-of-three replica-loss envelope, or stale-resurrection schedule remaining.
+- **Corrections closed:** Generation-scoped mailbox redeposit/ACK, lease-vs-semantic revision notification identity, conflict/quarantine, one-writer reconciliation, exact replay, crash/drain/withdrawal/compaction and client-loss boundaries are specified. Stable lease pseudonymity is an explicit prototype choice; K5/K6 and FEAT-001 remain open.
+- **Inclusive quota:** Both active and draining generations are charged. Per-request 223,232 B plus fixed 53,248 B gives 3,624,960 B for 16 requests, leaving 569,344 B under the independent 4-MiB byte cap. The 17th request and actual byte overflow are rejected; full-quota maintenance remains mandatory.
+- **Prototype boundary:** Fixed derivation/embedding fixtures; no generative model or new queue dependency is required for the first protocol spike. Source changes, staged fault/resource controls and stop criteria are mapped. Model evaluation and licensing remain separate.
+- **Receipt:** `docs/evals/v04-dec021-implementation-feasibility-review-2026-11-22.md`.
+- **Next action:** Owner separately decides whether to authorize the bounded protocol prototype. No production/K/R acceptance or release.
+
+## 2026-11-22T12:22:54Z — DEC-022 prototype stage 1 canonical schemas and quota
+
+- **Authorization and scope:** Owner accepted the bounded protocol prototype. Stage 1 adds real Ed25519-signed leased indexes, HMAC original commitments, stable logical offline-request IDs, generation-scoped storage/ACK identities, exact full-byte replay/conflict handling and the inclusive quota ledger. Fixed fixtures only; no model or new dependency.
+- **Verification:** Twenty-three focused core tests pass, plus core and portable actual-source noEmit. No relay/node integration has occurred yet.
+- **Quota:** Sixteen-request active+draining model remains 3,624,960 B with 569,344 B headroom under 4 MiB. Count/actual-byte overflow refuse independently; full-quota duplicate/ACK/withdrawal maintenance and lowering-refusal are covered.
+- **Files:** New core leased-index/offline-request modules and focused tests; core exports updated.
+- **Next action:** Implement leased-index state and stable notification identity, then the generation-aware mailbox. No production/K/R acceptance.
+
+## 2026-11-22T13:04:34Z — DEC-022 prototype stage 2 lease state and notifications
+
+- **Implemented:** Encrypted atomic client originals/keys/operations/outbox/writer/dedup state; terminal signed withdrawal; one-writer reconciliation; relay exact-byte duplicates, stale refusal, retained conflicts/quarantine, expiry and withdrawal convergence; exact-byte offline replica repair with stable notification dedup evidence.
+- **Refresh semantics:** Lease-only refresh changes no semantic fields and does not re-match or clear dedup. Semantic revisions use a separate controlled path without manufacturing a second logical notification. Legacy replaceAndMatch behavior remains unchanged.
+- **Verification:** Forty-two focused/affected core/relay/node tests and portable actual-source noEmit pass, including restart, atomic-rename failure, repair and notification cases.
+- **Integration boundary:** New stores are not yet wired into relay RPC/CLI; mailbox and original-content delivery are not implemented. Multi-device concurrent writing remains excluded.
+- **Next action:** Implement the generation-aware offline mailbox, receipts, drain/withdrawal, admission evidence and crash/compaction controls. No production/K/R acceptance.
+
+## 2026-11-22T14:14:31Z — DEC-022 prototype stage 3 encrypted generation-aware mailbox
+
+- **Implemented:** Real fixed-padding NaCl envelopes, exact encrypted replay, signed generation/ciphertext receipts, admission replay, refreshed redeposit, active+draining generations, recipient encrypted inbox/dedup before ACK, observed-remove generation ACKs, withdrawal/ACK-before-deposit controls, stored/queued distinction, quota integration, anti-entropy and causal compaction.
+- **Verification:** Implementation agent's 103 affected tests across 15 files pass, including real local-network mailbox replication. Parent then ran the four new focused suites ten consecutive times after fixing a nondeterministic negative fixture; all repetitions and portable actual-source noEmit pass. No process-kill campaign or new three-relay network transport was run.
+- **Integration boundary:** Stores are not wired into relay server RPC/network client; original-content delivery and UI remain absent.
+- **Next action:** Implement scoped online original-content grants and commitment verification, then composed validation and independent code review. No production/K/R acceptance.
+
+## 2026-11-22T14:43:25Z — DEC-022 prototype stage 4 authorized online content delivery
+
+- **Implemented:** Strict signed content request/single-use grant/response records; explicit owner grant separate from relationship consent; real channel encryption; exact original+commitment-key response; recipient signature/channel/sequence/grant/expiry/HMAC verification before durable commit; exact replay, supersession and withdrawal behavior.
+- **Verification:** Twenty-seven focused/affected tests across eight files pass, including loopback private forwarding and relationship replication. Actual-source noEmit and diff checks pass. Closed clients perform no work, and original responses are not journaled as offline content.
+- **Integration boundary:** Content store is not wired into PairwiseChannelManagerV2 or live relay-client methods; tests compose real encrypted operations between in-process client stores. No process-kill campaign, UI, model or external network was added.
+- **Next action:** Run a composed end-to-end prototype, resource evidence and independent code review across all four stages. No production/K/R acceptance.
+
+## 2026-11-22T15:30:20Z — DEC-022 bounded in-process prototype complete and independently accepted
+
+- **Composed evidence:** Actual local/relay stores complete publication, offline-owner repair, refresh without duplicate notice, encrypted refreshed redeposit, three signed queued receipts, recipient restart/inbox-before-ACK, generation-scoped ACK, authorized channel-encrypted original delivery, withdrawal and composed quota checks.
+- **Defects corrected:** Exact replay after withdrawal, foreign-signer withdrawal on direct/sync/restart, and changed-ciphertext-after-ACK conflict handling. A nondeterministic negative fixture was also corrected and repeatedly validated.
+- **Final validation:** 173/173 tests across 29 files, actual-source noEmit, build and diff checks pass. Independent code review returns ACCEPT BOUNDED IN-PROCESS PROTOTYPE.
+- **Local process facts:** Isolated composed run: 2.11 seconds wall, 1.63 seconds user CPU, 0.32 seconds system CPU, 208,257,024 B maximum RSS. These are not physical-power, real-network or K7 qualification.
+- **Boundaries:** No live server RPC/network-client/UI integration, process-kill campaign, relay-global quota, external deployment or model arm. Client-loss, privacy, FEAT-001 recovery and all production/K/R gates remain open.
+- **Receipt:** `docs/evals/v04-dec022-prototype-review-2026-11-22.md`.
+- **Next action:** Owner decides whether to authorize live integration or further qualification; no acceptance is inherited from the in-process prototype.
+
+## 2026-11-22T18:25:26Z — DEC-023 live relay/client integration independently accepted
+
+- **Live scope:** Signed leased-index publication/search/refresh/withdrawal/repair, encrypted offline deposit/fetch/ACK, stored/queued receipts, anti-entropy/restart persistence, direct and two-relay private online content delivery, and disconnect fencing now run over actual relay listeners and Node network clients.
+- **Review corrections:** Repaired terminal withdrawal propagation, exact-publication conflict quarantine, durable live conflict commits without another admission spend, and exact search publication/generation identity were added with direct/repair/restart controls.
+- **Validation:** Seven final live tests and 211/211 affected tests across 32 files pass; actual-source noEmit, build and diff checks pass. Independent final review returns ACCEPT LIVE INTEGRATION.
+- **Qualification boundary:** No packet impairment, process-kill, physical-resource, independent deployment, model, UI or installer evidence. K5/K6, FEAT-001 and K1–K8 remain open; this is not production acceptance.
+- **Receipt:** `docs/evals/v04-dec023-live-integration-review-2026-11-22.md`.
+- **Next action:** Run real-network impairment and actual process-death qualification, then local resource profiles and independent review.
+
+## 2026-11-22T18:52:31Z — DEC-023 local process-death and loopback-fault evidence accepted
+
+- **Process evidence:** Nine tests record 15 actual SIGKILL exits across publication/refresh/withdrawal/repair, mailbox deposit/sync/inbox/ACK, queued-copy loss and online content. Exact reopen/retry produces no duplicate allocation, spend, inbox item or stale resurrection.
+- **Evidence correction:** Independent review caught an earlier 14-exit narrative; the current source and hashed parent log confirm 15. The sanitized record preserves every PID/barrier and the correction.
+- **Network scope:** Two ordered/backpressured TCP tests inject 5 ms forwarding latency and connection resets with actual counts, bytes and timings. They explicitly provide no below-TCP packet-loss/retransmission evidence.
+- **Validation:** Process 9/9, network 2/2, final live 7/7 and composed affected 51/51 tests pass; noEmit/build/diff checks pass. Independent review accepts the reconciled local fault evidence.
+- **Receipts:** `docs/evals/v04-dec023-local-fault-review-2026-11-22.md` and `delivery/results/client-held-local-fault-qualification.json`.
+- **Next action:** Establish packet-impairment capability and complete local resource profiles. External deployment and production/K/R acceptance remain open.
+
+## 2026-11-22T22:55:08Z — DEC-023 local quantitative baseline fails K1/K7
+
+- **Nominal result:** One 10,000-publication/five-replica run submitted 1,002 operations with 455 good (45.41%) and 538 timeouts. All 334 searches timed out. Overall p95 9,315.823 ms exceeds 6 seconds; publish p95 9,354.585 ms and mailbox p95 4,831.385 ms also fail their budgets.
+- **Resource failures:** Per-relay peak RSS 629–683 MB exceeds 512 MiB; aggregate peak 2.899 GB exceeds startup 2 GiB; final aggregate 2.490 GB exceeds sustained 1.5 GiB. Thirty-minute idle CPU is 1.8307% of one core, above 1%. Network traffic is 167,691 B per good operation, within 1 MiB.
+- **Root causes:** Full publication/index serialization per refresh, repeated active-record/history reconstruction during search, and fresh-TCP overhead. Production rate limits are not the cause. Search validation needs exact count/publication/generation checks.
+- **Evidence:** `delivery/results/client-held-local-resource-nominal-run-1.json`, `client-held-local-resource-idle-1800s.json`, and `docs/evals/v04-dec023-failed-local-resource-baseline-2026-11-22.md`.
+- **Next action:** Correct incremental persistence and exact search indexing, obtain independent review and rerun focused correctness before another nominal run. No smaller workload or weakened gate is allowed.
+
+## 2026-11-22T23:15:44Z — DEC-023 scaling corrections accepted for nominal rerun
+
+- **Corrections:** Atomic base migration with bounded incremental operation/dedup logs; committed-prefix recovery; direct exact-publication/generation lookup for search; exact search result validation. Fresh TCP, workload, deadlines, quotas and rate limits are unchanged.
+- **Validation:** Forty-six focused store/matching/live/process/mailbox tests, actual-source noEmit, build and diff checks pass. Independent review accepts a fresh measurement, not production qualification.
+- **Existing failures remain:** Previous nominal success/latency/memory and independent 30-minute idle CPU/startup-memory failures are preserved. New nominal and idle runs must establish the corrected resource result.
+- **Receipt:** `docs/evals/v04-dec023-scaling-corrections-review-2026-11-23.md`.
+- **Next action:** Run corrected nominal and idle measurements with unchanged workload and gates, then independent resource review.
+
+## 2026-11-23T06:00:58Z — DEC-023 quantitative harness accepted after oracle corrections
+
+- **Search validation:** Complete expected top-10 identities/order, complementary need/offer semantics, scope/signature/expiry/current-state checks and false-positive/truncation rejection are enforced; no exact-one-result assumption remains.
+- **Independent relay state:** Definite accepted/duplicate acknowledgments advance only the corresponding relay in settlement order, including partial success. Sticky uncertainty makes dependent validation inconclusive without blaming a correct server or increasing good counts.
+- **Replay and identity:** Replay targets fully acknowledged originals with per-relay reasons retained. Validator code is included in artifact source identity.
+- **Validation:** Eight focused validator/partial-success/uncertainty controls, 6/6 development-smoke operations and 54/54 affected tests pass; noEmit/build/diff checks pass. Independent review accepts a nominal rerun.
+- **Receipt:** `docs/evals/v04-dec023-quantitative-harness-review-2026-11-23.md`.
+- **Next action:** Rerun the unchanged nominal workload and complete independent resource review. No production/K/R acceptance.
+
+## 2026-11-23T06:47:21Z — DEC-023 retry scheduler accepted after shared-window corrections
+
+- **Scheduling:** Attempts aggregate both coordinators within independent relay/source buckets. All five relay windows are awaited; unknown starts use a conservative quiet window. At exact expiry the scheduler waits 1 ms, matching production's strict reset comparison.
+- **Evidence:** Per-relay attempts/results/reasons and actual wait are retained. Offered workload, rate limits, primary/retry latency classification and all targets are unchanged.
+- **Validation:** Fourteen focused controls, 6/6 development-smoke operations and exact duplicate replay on all five relays pass after conservative waiting; noEmit/build/diff checks pass. Independent review accepts a nominal rerun.
+- **Receipt:** `docs/evals/v04-dec023-retry-scheduling-review-2026-11-23.md`.
+- **Next action:** Rerun the unchanged nominal workload and review resource results. No production/K/R acceptance.
+
+## 2026-11-23T08:23:13Z — DEC-023 persisted oracle and outbox corrections accepted
+
+- **Oracle reconstruction:** Each relay restores its current signed state and incremental matching order rather than the original seed or stale Hamming snapshot. Exact generation, expiry, conflict and withdrawal filtering are preserved.
+- **Ordering control:** Raw insertion order is used instead of zero-query similarity ranking. A corrected tied-query control proves order preservation with 96-bit differences for both candidates and rejects reversed results.
+- **Outbox:** Actual retained cardinality drives rotation at 48 entries without changing the production 64-entry cap; a 65-operation control verifies safe rotation.
+- **Validation:** Nineteen focused controls, 6/6 refreshed-state smoke and 57/57 affected tests pass; noEmit/build/diff checks pass. Independent review accepts a nominal rerun.
+- **Receipt:** `docs/evals/v04-dec023-oracle-and-outbox-review-2026-11-23.md`.
+- **Next action:** Rerun the unchanged nominal workload and review resource results. No production/K/R acceptance.
+
+## 2026-11-23T08:23:13Z — DEC-023 nominal protocol behavior clean; resources still fail
+
+- **Measured result:** All 334 searches and 334 mailbox operations validate and exact replay succeeds. Overall good is 807/1002 (80.54%) because 195 publishes hit unchanged production rate limits; no timeout or inconclusive results remain.
+- **Resource gates:** Overall p95 5,602.577 ms and p99 6,301.181 ms are within nominal limits, but mailbox p95 6,051.685 ms exceeds the 3-second protected-decision budget. Relay/aggregate RSS remain above limits and publish refusals keep success below 99.5%.
+- **Next action:** Reduce measured memory and preserve the unchanged rate-limit topology; do not increase limits to manufacture a pass.
+
+## 2026-11-24T18:40:01Z — DEC-023 memory and persistence corrections accepted for measurement
+
+- **Corrections:** Live stats instead of duplicate full-store reads; production/seed and startup-RSS identity; byte-preserved legacy base with empty incremental log; bounded JSON writing; single-parse signed-timestamp validation; streamed journal startup and two-pass bounded compaction.
+- **Validation:** Eighty focused persistence/mailbox/live/process/resource controls and 6/6 development-smoke operations pass; noEmit/build/diff checks pass. Independent review accepts a new nominal measurement.
+- **Resource claim:** Expected memory reductions are not measured claims. Historical offset eviction, full base JSON parsing, leased-log compaction, shared-source publish limits and physical power remain open.
+- **Receipt:** `docs/evals/v04-dec023-memory-corrections-review-2026-11-24.md`.
+- **Next action:** Rerun the unchanged nominal workload and review actual resource results. No production/K/R acceptance.
+
+## 2026-12-02T10:55:20Z — Owner-authorized client-held application integration
+
+- **Scope:** Preparatory R5/FEAT-007 application integration on `feature/client-held-discovery` at `7444e5db089601bd1552c8bb535f512d09e8a5c9`; FEAT-001 remains blocked and FEAT-007 is not marked ready or complete.
+- **Observable result:** Real desktop publish/search, lease renewal, offline request draining, restart recovery, explicit content authorization, relay rebinding, and graceful shutdown must use the client-held stores through configured admission and private transport.
+- **Invariants:** Preserve legacy records/outboxes, exact retries, per-destination admission, all existing quotas/deadlines, explicit owner grants, encrypted original storage, and no-direct-downgrade behavior. No `live-test-v1` or dummy capability may enter production code.
+- **Exclusions:** Packet impairment, stopped recovery/privacy campaigns, independent deployment, production routing, release, and K1–K8 acceptance are outside this block.
+- **Resource checkpoint:** No new resource campaign is authorized. Existing DEC-024 2 GiB application/512 MiB relay limits and thin-headroom risk remain unchanged; measure only the frozen integrated candidate after correctness review if separately warranted.
+- **Next action:** Run the existing client-held characterization baseline, close sender-ACK/content-crash/durable-enumeration/admission-replay gaps with independent protocol review, then implement the session-owned runtime and real application integration.
+
+## 2026-12-02T23:11:11Z — Client-held desktop candidate preserved for final composition
+
+- **Implementation:** Real desktop client-held publish/search/renew/withdraw, offline draining, explicit content grant/deny, restart recovery, relay rebind, owner pause, lock, and graceful shutdown are implemented with configured admission and legacy compatibility. New desktop send operations default to the runtime; the legacy opt-out remains.
+- **Review:** Independent protocol, integrated application, and final evidence reviews returned ACCEPT after distinguishing corrections. No production/K/R acceptance follows.
+- **Evidence:** Trusted WSS with protected four-of-five admission and witness loss/recovery passes. Real configured desktop SIGKILL tests cover publication/deposit/inbox/ACK/content barriers with exact replay and no duplicate logical effect or accepted spend binding.
+- **Validation status:** The final affected composition is still running. Earlier focused runtime/store/app/UI suites and root/app builds pass. Tauri compilation is blocked because cargo/rustc/rustfmt are unavailable.
+- **Receipt:** `docs/evals/v04-client-held-application-integration-2026-12-03.md`.
+- **Next action:** Commit and push the reviewed candidate immediately, then record the final composition and build results without inferring production qualification.
+
+## 2026-12-02T23:46:11Z — Client-held application integration complete locally
+
+- **Final evidence:** Exact implementation commit `fea6617` passed **25/25 files and 114/114 tests** in 716.65 seconds with one worker. Root TypeScript and app Vite builds pass. An earlier 113/114 run and the evidence-only correction are preserved in the receipt.
+- **Independent acceptance:** Protocol, integrated application, and final evidence reviews all returned ACCEPT after corrections. WSS/protected four-of-five and every requested desktop crash barrier are included.
+- **Pushed history:** `1b9fc33` implementation, `fea6617` crash-evidence correction, and `a4a14cb` status documentation on `feature/client-held-discovery`.
+- **Limits:** Tauri compilation is unavailable because Rust tools are missing. Physical power, below-TCP impairment, independent deployment, relay-global capacity, thin memory headroom, FEAT-001 recovery, K4 fairness, K5/K6 privacy, K8, production routing, and release remain open.
+- **Next action:** Preserve this local integration candidate. Resume only a separately authorized remaining production gate; do not infer production qualification or restart deferred packet/recovery work.
+
+## 2026-12-04T02:44:24Z — DEC-025 integrated resource qualification failed
+
+- **Outcome:** The actual desktop integrated development candidate failed K1/K7; the three-nominal/three-burst/30-minute-idle campaign was not started. Work is preserved on `feature/client-held-resource-qualification`, separate from the last green `feature/client-held-discovery` candidate.
+- **Measured failure:** Sanitized frozen smoke evidence records 4/6 good operations, a 13.386-second publish, a 10.256-second mailbox timeout, content 0/4 under discovery rate limiting, and 36,055,286 physical bytes / 4 good = 8.596 MiB per good operation against 1 MiB. RSS, disk reconciliation, exact replay, invalid-admission and protected-decision checks passed in that smoke.
+- **Capacity evidence:** Six operations produced 3,231 short-lived connections, 2,619 on entry edges. Cumulative one-host work repeatedly exhausted the unchanged 60-discovery/60-second per-IP windows. Accurate retry metadata does not create capacity; a genuine 45.406-second retry window exceeded the unchanged observation window. Final composed desktop lifecycle was red at 1/4 passing.
+- **Harness hygiene:** Actual default-on desktop/configured-admission measurement, fail-closed network accounting, fixed-window offered pacing, cleanup, and restored real-model offline/relock checks pass focused tests. Root build passes. The final broad independent review timed out and then failed its connection, so no final acceptance is claimed.
+- **Receipt:** `docs/evals/v04-dec025-integrated-resource-qualification-2026-12-04.md`.
+- **Next action:** Stop this same-design qualification line. A new attempt needs an owner-authorized independently reviewed architecture that reduces fresh private-discovery demand, or a separately justified deployment/topology decision. Do not start the long campaign or relax limits.
+
+## 2026-12-04T19:55:12Z — DEC-026 private-session preflight stopped at evidence gate
+
+- **Outcome:** NO-GO before both-hop session implementation. No DEC-026 smoke or forecast was accepted; the stopped DEC-025 campaign was not rerun.
+- **Instrumentation:** Optional semantic/physical diagnostic support, inner private costs, per-label totals, real HTTP correlation, WSS lifecycle capture, keyed safe digests, bounded isolated observers, and cleanup were implemented. Root build and affected private/relay/eval suites pass 79/79.
+- **Final independent review:** REVISE. Occurrence counters remain coupled to emitters; both missing-frame and paired-duplicate counterexamples pass incorrectly; per-attempt outcome/traffic labels remain wrong; socket residuals cannot substantiate retransmission/packet coverage.
+- **Receipt:** `docs/evals/v04-dec026-private-session-preflight-no-go-2026-12-04.md`.
+- **Next action:** Do not implement private sessions. A future attempt first needs independent occurrence evidence, per-attempt labels, an honest packet/transport measurement boundary, fresh review, and the frozen forecast. Preserve all no-go evidence.
+
+## 2026-12-04T20:18:26Z — Portable Codex handover
+
+- **Handoff:** `CODEX-HANDOVER-2026-12-04.md` records the worktree, current experimental branch `feature/client-held-resource-qualification` at `3588a75`, PR #37 targeting development, last green `feature/client-held-discovery` at `7d4d0e9`, exact evidence, all current review failures, and safe next actions.
+- **State check:** Tracked tree was clean, PR #37 was open and mergeable, and no measurement processes remained. Existing unrelated untracked artifacts remain preserved.
+- **Next action:** Receiving session reads the portable handover before any work and starts only with the independent occurrence/per-attempt/transport evidence blockers. No private sessions, stopped campaigns, or production claim.
+
+## 2026-12-04T20:31:07Z — DEC-026 receiving-session evidence correction started
+
+- **Scope:** Owner requested the portable handover resume. Read AGENTS, HANDOVER, active checkpoint/KPIs, current receipts and DEC-023–026; preserve all unrelated work.
+- **Entry identity:** `b6fd96c7f6d004eb2b4c2072810da44372b98641`, tracked clean; inherited untracked artifacts preserved; no running measurement/test processes.
+- **Deliverable:** Correct independent occurrence evidence, per-attempt outcomes/classes and the socket measurement boundary with distinguishing tests and independent review. The experiment contract is appended to the existing DEC-026 no-go receipt.
+- **Limits:** No sessions, smoke/forecast, campaign, production/K1–K8 acceptance or changed targets. Shared entry usage: five-hour 12%, weekly 2%; older effort remains cumulative/unknown.
+
+## 2026-12-04T22:56:37Z — DEC-026 socket-stream evidence correction accepted
+
+- Independent review accepted the final 18-file candidate after one correction pass and a narrow hook-coverage check. 85/85 tests across 8 files passed in 90.07s. Root build and diff checks passed.
+- The socket measurement excludes packet overhead and retransmissions. The transport forecast and private sessions remain NO-GO. See the updated DEC-026 receipt for commands, source identity and limits.
+
+## 2026-12-04T23:38:37Z — DEC-026 desktop packet smoke timed out
+
+- Independent review accepted the clean and one-drop WSS controls. The revised contract independently captures packets and classifies shutdown tails.
+- One authorized desktop smoke timed out at 600 seconds. The incomplete record has no operation counts or closed-flow ledger. Capture counted 123,578 packets with zero kernel drops. The container stopped.
+- Forecast remains NO-GO. See the updated DEC-026 receipt for source identity, saved limits and the next decision.
+
+## 2026-12-05T00:41:02Z — DEC-026 interruption checkpoints verified
+
+- Added reviewed evaluator interruption evidence and parent-first supervisor. TypeScript build, 36 affected tests, three supervisor subprocess controls and overwrite controls passed.
+- The desktop timeout remains failed. Forecast and private sessions remain NO-GO. A new bounded diagnostic requires separate authorization.
+
+## 2026-12-05T01:10:21Z — DEC-026 instrumented desktop rerun failed at shutdown
+
+- Partial checkpoint: six operations returned, four good, no active operations or scheduler grants.
+- The evaluator encountered missing local HTTP lifecycle data. The packet analyzer stopped at TCP tuple reuse. No reconciled result, forecast or repeat.
+
+## 2026-12-05T06:38:53Z — DEC-026 finalization corrections verified
+
+- Local HTTP lifecycle metadata and TCP tuple lifetime attribution are corrected. Independent review, build, 25 TypeScript tests, 11 Python controls and both isolated WSS controls passed.
+- Prior failed rerun remains intact. No additional desktop workload or forecast ran.
+
+## 2026-12-05T06:56:49Z — DEC-026 corrected-finalization preflight failed
+
+- Evaluator completed. Four of six operations good, both mailboxes outside ten seconds, zero of four content attempts good.
+- Socket stream 25,611,628 B total. Semantic and independent packet reconciliation failed; 90,048 captured packets and zero kernel drops. No forecast or repeat.
+
+## 2026-12-05T07:05:45Z — DEC-026 foreground mailbox deposit optimized
+
+- First deposit now returns a durable receipt-backed state without synchronous sender-ACK probes or target reconciliation. The three-relay fixture went from 12 foreground calls to three.
+- Independent review, root build and 43 focused tests passed. No content or end-to-end qualification, forecast, or desktop repeat followed.
+
+## 2026-12-05T07:11:38Z — DEC-026 content status wait reduced
+
+- Content status can return after its existing shared polls while unrelated maintenance continues. Poll cadence, state fencing, and session drain are preserved.
+- Independent review, root build and 51 affected tests passed. No desktop rerun, content qualification or forecast.
+
+## 2026-12-05T13:16:57Z — DEC-026 bounded attribution and pacing experiments
+
+The integrated evaluator now uses the relay's actual caller window and retains incomplete offers through completion. At source 0f3ed11 the root build and 75 affected tests passed. In one desktop lifecycle, a directly observed destination refusal matched an owner poll. A later content send fell wholly within a 2.058 s gap between owner polls and the retry encountered discovery refusal. The desktop missed its inbox deadline. Separate trusted WSS and native Node controls measured both-hop setup/DATA and distinguished queued from emitted bytes. The historical 380 B gap and full forecast remain open. DEC-026 stays NO-GO. [Evidence, limits and next control](../docs/evals/v04-dec026-private-session-preflight-no-go-2026-12-04.md#both-hop-cost-destination-failure-and-native-socket-controls-on-december-5)
+
+## 2026-12-05T14:09:05Z — DEC-026 recipient handoff
+
+Three isolated worktrees compared successor-poll timing, exact sender replay and destination registration. The baseline at 94dd909 passed the root build and 74 tests in four affected suites. The configured-wallet control observed a refused M2, an admitted successor receive and a successful same-payload replay. Separate single-deadline controls and their counterexamples are in the [handoff receipt](../docs/evals/v04-dec026-recipient-handoff-2026-12-05.md). The decision remains NO-GO.
+
+## 2026-12-05T14:59:24Z — DEC-026 mailbox and restart diagnosis
+
+The killed-sender recovery control passed. A separate lifecycle progressed through lease renewal, pause and withdrawal, then encountered a 49.8-second cooldown before the final 45-second recovery assertion. Targeted replica repairs and complete-page scans are on the evidence branch. The [three desktop traces](../docs/handover/2026-12-05/dec026-mailbox-status/README.md) identify their respective source revisions and limitations. The six-operation forecast remains open.
+
+## 2026-12-05T15:23:32Z — Frozen desktop with both controls
+
+Both requester content sends and the grant response succeeded. The two-desktop lifecycle passed with verified ws 8.23.1, with zero missing or duplicate socket lifecycles. One optional handoff reported an error. The five-replica workload, physical reconciliation and resource forecast remain open. [Desktop traces](../docs/handover/2026-12-05/dec026-mailbox-status/README.md) · [Transport memory](../docs/handover/2026-12-05/dec026-memory/README.md)

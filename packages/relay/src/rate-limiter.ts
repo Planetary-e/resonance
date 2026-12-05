@@ -66,6 +66,17 @@ export class RateLimiter {
     return true;
   }
 
+  /** First millisecond in which a new counter window may begin for this caller. */
+  windowExpiresAt(did: string): number | undefined {
+    const window = this.windows.get(did);
+    return window && window.start + this.config.windowMs + 1;
+  }
+
+  retryAfterMs(did: string, action: 'publish' | 'search' | 'discovery' | 'replica'): number {
+    const expiresAt = this.windowExpiresAt(did);
+    return expiresAt === undefined ? 0 : Math.max(0, expiresAt - Date.now());
+  }
+
   /** Remove expired windows to prevent memory growth. */
   cleanup(): void {
     const now = Date.now();
