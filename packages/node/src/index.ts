@@ -1,3 +1,4 @@
+export { ExperimentalPublicationContactScope } from './experimental-publication-contact-scope.js';
 export {
   openStore,
   openStoreAsync,

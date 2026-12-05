@@ -1,3 +1,4 @@
+import type { ExperimentalPublicationContactScope } from './experimental-publication-contact-scope.js';
 import type { AdmissionPolicyQuery } from '@resonance/core/admission-policy-query';
 /**
  * WebSocket client for connecting a personal node to a relay server.
@@ -233,8 +234,8 @@ export type OfflineAckFetchNetworkResult =
 
 export interface ClientHeldRelayClient extends RelayClient {
   discoverPrivateDestinationId?(endpoint: string, signal?: AbortSignal): Promise<string>;
-  submitLeasedIndexOperation(operationBytes: string): Promise<AckPayload>;
-  lookupLeasedIndex(request: LeasedIndexLookupRequestV1): Promise<string | null>;
+  submitLeasedIndexOperation(operationBytes: string, contactScope?: ExperimentalPublicationContactScope): Promise<AckPayload>;
+  lookupLeasedIndex(request: LeasedIndexLookupRequestV1, contactScope?: ExperimentalPublicationContactScope): Promise<string | null>;
   searchLeasedIndexes(request: LeasedIndexSearchRequestV1): Promise<string[]>;
   depositOfflineDiscovery(depositBytes: string): Promise<OfflineDepositNetworkResult>;
   depositOfflineDiscoveryReserved(
@@ -615,7 +616,8 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
       throw lastError instanceof Error ? lastError : new Error('All relay URLs failed');
     },
 
-    async submitLeasedIndexOperation(operationBytes: string): Promise<AckPayload> {
+    async submitLeasedIndexOperation(operationBytes: string, contactScope?: ExperimentalPublicationContactScope): Promise<AckPayload> {
+      if (contactScope) { contactScope.close(); throw new Error('Experimental publication contacts require private transport'); }
       const operation = parseLeasedIndexOperationV1(operationBytes);
       return clientHeldAck(url => ({
         type: LEASED_INDEX_OPERATION_FRAME_TYPE,
@@ -623,7 +625,8 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
         admission: admissionFor(url, 'publication-write', operation),
       }), operation.publicationId);
     },
-    async lookupLeasedIndex(request: LeasedIndexLookupRequestV1): Promise<string | null> {
+    async lookupLeasedIndex(request: LeasedIndexLookupRequestV1, contactScope?: ExperimentalPublicationContactScope): Promise<string | null> {
+      if (contactScope) { contactScope.close(); throw new Error('Experimental publication contacts require private transport'); }
       const payload = await clientHeldAll(url => ({
         type: LEASED_INDEX_LOOKUP_FRAME_TYPE,
         request,

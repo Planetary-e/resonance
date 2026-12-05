@@ -1,3 +1,4 @@
+import { ExperimentalPublicationContactScope } from './experimental-publication-contact-scope.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import {
@@ -185,6 +186,8 @@ interface ClientHeldRunFlight {
 }
 
 export interface ClientHeldRuntimeOptions {
+  /** Diagnostic opt-in: one publication call, public contacts only, ten-second total ceiling. */
+  experimentalPublicationContactReuse?: boolean;
   directory: string;
   identity: Identity;
   admissionWallet: Pick<ManagedAdmissionWallet, 'provider'>;
@@ -918,6 +921,14 @@ export class ClientHeldRuntime {
   }
 
   private async processPublication(publicationId: string, epoch: number, scheduled = false): Promise<ClientHeldPublicationSummary> {
+    const scope = this.options.experimentalPublicationContactReuse
+      ? new ExperimentalPublicationContactScope(publicationId, () => this.assertActive(epoch)) : undefined;
+    try { return await this.processPublicationWithContacts(publicationId, epoch, scheduled, scope); }
+    finally { scope?.close(); }
+  }
+
+  private async processPublicationWithContacts(publicationId: string, epoch: number, scheduled: boolean,
+    scope?: ExperimentalPublicationContactScope): Promise<ClientHeldPublicationSummary> {
     const opened = this.publication(publicationId);
     const state = opened.store.read();
     const current = opened.store.currentOperation();
@@ -936,7 +947,7 @@ export class ClientHeldRuntime {
     }
     this.lastPublicationAttempts.set(publicationId, this.now());
     this.retainPublication(opened);
-    let result = await this.reconcilePublication(opened, epoch);
+    let result = await this.reconcilePublication(opened, epoch, scope);
     if (result.status === 'withdrawn') {
       this.offlineStore().withdraw(opened.record.clientLeaseId);
       this.contentStore().withdrawPublication(publicationId);
@@ -951,7 +962,7 @@ export class ClientHeldRuntime {
           const successor = opened.store.refresh(writerLeaseId, now, now + opened.record.leaseDurationMs);
           this.publicationStates.set(publicationId, 'waiting');
           this.retainPublication(opened);
-          result = await this.submitAndVerifyPublication(opened, epoch, successor);
+          result = await this.submitAndVerifyPublication(opened, epoch, successor, undefined, scope);
           this.retainPublication(opened);
         }
       }
@@ -966,10 +977,11 @@ export class ClientHeldRuntime {
   private async reconcilePublication(
     opened: OpenedPublication,
     epoch: number,
+    scope?: ExperimentalPublicationContactScope,
   ): Promise<LeaseWriterReconciliationResultV1> {
     const pending = opened.store.pendingOperation();
     const observed = new Map<string, string>();
-    const before = await this.reconcileFromRelays(opened, epoch, observed);
+    const before = await this.reconcileFromRelays(opened, epoch, observed, scope);
     if (this.lookupOutages.has(opened.record.publicationId)) return before;
     const needsPlacement = pending !== null || before.status === 'waiting' || this.forceSubmit.has(opened.record.publicationId);
     if (needsPlacement && before.status !== 'conflict') {
@@ -977,7 +989,7 @@ export class ClientHeldRuntime {
       // superseded pending index after observing that signed terminal state.
       const bytes = opened.store.read().currentBytes;
       const missing = opened.record.selectedRelays.filter(destination => observed.get(destination.relayId) !== bytes);
-      if (missing.length) return this.submitAndVerifyPublication(opened, epoch, bytes, missing);
+      if (missing.length) return this.submitAndVerifyPublication(opened, epoch, bytes, missing, scope);
     }
     if (before.status !== 'waiting') this.forceSubmit.delete(opened.record.publicationId);
     if (before.status === 'ready') this.errors.delete(opened.record.publicationId);
@@ -985,10 +997,10 @@ export class ClientHeldRuntime {
   }
 
   private async submitAndVerifyPublication(
-    opened: OpenedPublication, epoch: number, exactBytes: string, destinations = opened.record.selectedRelays,
+    opened: OpenedPublication, epoch: number, exactBytes: string, destinations = opened.record.selectedRelays, scope?: ExperimentalPublicationContactScope,
   ): Promise<LeaseWriterReconciliationResultV1> {
     const submissions = await Promise.allSettled(destinations.map(async destination => {
-      const ack = await this.request(destination, epoch, client => client.submitLeasedIndexOperation(exactBytes), `publication-submit:${opened.record.publicationId}`);
+      const ack = await this.request(destination, epoch, client => client.submitLeasedIndexOperation(exactBytes, scope), `publication-submit:${opened.record.publicationId}`);
       this.assertActive(epoch);
       if (ack.status !== 'ok' || ack.ref !== opened.record.publicationId) {
         throw new Error(ack.message ?? 'Selected relay rejected the exact leased operation');
@@ -1001,7 +1013,7 @@ export class ClientHeldRuntime {
       this.errors.set(opened.record.publicationId, messages);
       this.retryCounts.set(opened.record.publicationId, Math.min(6, (this.retryCounts.get(opened.record.publicationId) ?? 0) + 1));
     }
-    const result = await this.reconcileFromRelays(opened, epoch);
+    const result = await this.reconcileFromRelays(opened, epoch, undefined, scope);
     this.publicationStates.set(opened.record.publicationId, result.status);
     if (result.status === 'ready' && !this.lookupOutages.has(opened.record.publicationId)) {
       this.errors.delete(opened.record.publicationId);
@@ -1010,7 +1022,7 @@ export class ClientHeldRuntime {
     return result;
   }
 
-  private async reconcileFromRelays(opened: OpenedPublication, epoch: number, observed?: Map<string, string>): Promise<LeaseWriterReconciliationResultV1> {
+  private async reconcileFromRelays(opened: OpenedPublication, epoch: number, observed?: Map<string, string>, scope?: ExperimentalPublicationContactScope): Promise<LeaseWriterReconciliationResultV1> {
     const now = this.now();
     const request = createLeasedIndexLookupRequestV1({
       publicationId: opened.record.publicationId,
@@ -1018,7 +1030,7 @@ export class ClientHeldRuntime {
       expiresAt: now + PRIVATE_OPERATION_DEADLINE_MS,
     }, generateSigningKeyPair());
     const lookups = await Promise.allSettled(opened.record.selectedRelays.map(destination => (
-      this.request(destination, epoch, client => client.lookupLeasedIndex(request), `publication-lookup:${opened.record.publicationId}`)
+      this.request(destination, epoch, client => client.lookupLeasedIndex(request, scope), `publication-lookup:${opened.record.publicationId}`)
     )));
     this.assertActive(epoch);
     const evidence: string[][] = [];

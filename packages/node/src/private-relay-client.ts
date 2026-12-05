@@ -1,3 +1,5 @@
+import type { ExperimentalPublicationContactScope } from './experimental-publication-contact-scope.js';
+import type { Socket } from 'node:net';
 /** Short-lived personal-client transport through two authenticated relay hops. */
 
 import { createHash, randomInt } from 'node:crypto';
@@ -150,6 +152,8 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
   const scheduler = createPrivateTrafficScheduler(config.privateTraffic);
   const proofReservations = new WeakMap<PrivateOperation, (maximumBytes: number) => void>();
   const operations = new Set<PrivateOperation>();
+  const contactOwner = {};
+  const contactScopes = new WeakMap<PrivateOperation, ExperimentalPublicationContactScope>();
   const operationRoutes = new WeakMap<PrivateOperation, Map<string, DiscoveredPrivateRoute>>();
   const operationDiagnostics = new WeakMap<PrivateOperation, Set<ClientSocketDiagnostics>>();
   const evidenceDiagnostics = new WeakMap<Uint8Array, Message[]>();
@@ -172,23 +176,29 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
   }
   let closed = false;
 
-  async function runOperation<T>(work: (operation: PrivateOperation) => Promise<T>): Promise<T> {
+  async function runOperation<T>(work: (operation: PrivateOperation) => Promise<T>, contactScope?: ExperimentalPublicationContactScope): Promise<T> {
     if (closed) throw new PrivateOperationError('PRIVATE_OPERATION_CANCELLED', 'not-sent', new Error('Private client disconnected'));
+    contactScope?.check();
     const operation = createPrivateOperation();
+    const cancelScope = () => operation.cancel(contactScope!.signal.reason);
+    if (contactScope) { contactScopes.set(operation, contactScope); contactScope.signal.addEventListener('abort', cancelScope, { once: true }); }
     operations.add(operation);
     operationRoutes.set(operation, new Map());
     const diagnostics = new Set<ClientSocketDiagnostics>();
     operationDiagnostics.set(operation, diagnostics);
     try {
       const value = await work(operation);
+      contactScope?.check();
       for (const diagnostic of diagnostics) diagnostic.terminal('unknown');
       return value;
     } catch (error) {
+      const failure = operation.failure(error instanceof Error ? error : new Error(String(error)));
+      contactScope?.close(failure);
       const outcome = 'unknown';
       for (const diagnostic of diagnostics) diagnostic.terminal(outcome);
-      throw operation.failure(error instanceof Error ? error : new Error(String(error)));
+      throw failure;
     }
-    finally { operation.dispose(); operations.delete(operation); operationRoutes.delete(operation); operationDiagnostics.delete(operation); proofReservations.delete(operation); }
+    finally { contactScope?.signal.removeEventListener('abort', cancelScope); contactScopes.delete(operation); operation.dispose(); operations.delete(operation); operationRoutes.delete(operation); operationDiagnostics.delete(operation); proofReservations.delete(operation); }
   }
 
   async function admittedRequest(url: string, action: RelayAdmissionActionV2, request: unknown,
@@ -323,7 +333,10 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     operation.check(signal);
     // The nested policy query and its admitted request share the route already
     // selected for this operation. No descriptor, connection or authorization
-    // is reused by another operation; expiry and TLS checks still apply.
+    // is reused by another operation by default. The explicit experimental
+    // publication scope retains public contacts only; every RPC still draws its entry.
+    const scope = contactScopes.get(operation);
+    scope?.check();
     const cached = operationRoutes.get(operation)?.get(destinationUrl);
     if (cached) { assertRouteCurrent(cached); return cached; }
     let lastError: unknown;
@@ -332,6 +345,13 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       operation.check(signal);
       const entryUrl = entryUrls[(start + offset) % entryUrls.length];
       try {
+        const pair = JSON.stringify([entryUrl, destinationUrl]);
+        const retained = scope?.get<DiscoveredPrivateRoute>(contactOwner, pair);
+        if (retained) {
+          assertRouteCurrent(retained);
+          operationRoutes.get(operation)!.set(destinationUrl, retained);
+          return retained;
+        }
         proofReservations.get(operation)?.(MAX_PRIVATE_DISCOVERY_FRAME_BYTES);
         const entry = await discoverEntry(entryUrl, signal);
         operation.check(signal);
@@ -346,9 +366,10 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         );
         operation.check(signal);
         const route = { entry, destination }; assertRouteCurrent(route);
+        scope?.put(contactOwner, pair, route);
         operationRoutes.get(operation)!.set(destinationUrl, route);
         return route;
-      } catch (error) { lastError = error; }
+      } catch (error) { if (scope) throw error; lastError = error; }
     }
     throw lastError instanceof Error ? lastError : new Error('No independent two-relay route is available');
   }
@@ -360,7 +381,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     operation.check(signal);
     valid();
     const prepared = await makeRaw();
-    const check = () => { valid(); assertRouteCurrent({ entry, destination }); if (typeof prepared !== 'string') prepared.valid(); };
+    const check = () => { contactScopes.get(operation)?.check(); valid(); assertRouteCurrent({ entry, destination }); if (typeof prepared !== 'string') prepared.valid(); };
     check();
     const plaintext = decodeUTF8(typeof prepared === 'string' ? prepared : prepared.raw);
     const innerCosts = semanticCosts({ raw: encodeUTF8(plaintext), direction: 'client_to_relay', plaintextBytes: plaintext.byteLength });
@@ -407,16 +428,26 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       }
       signal.addEventListener('abort', onAbort, { once: true });
       socket.on('open', () => {
+        void (async () => {
         if (settled) return;
         try {
           operation.check(signal);
           check();
+          if (contactScopes.has(operation)) {
+            const actual = (socket as WebSocket & { _socket?: Socket })._socket?.remoteAddress;
+            const normalize = (address: string) => address.replace(/^::ffff:/, '');
+            if (!actual || normalize(actual) !== normalize(entry.candidate.remoteAddress)) throw new Error('Connected entry address changed');
+            await verifyPrivateDestinationAddressV1(destinationUrl, destination.candidate.remoteAddress, actual, undefined, signal);
+            operation.check(signal); check();
+            if (settled) return;
+          }
           diagnostics.sent(requestRaw, plaintext.byteLength, encryption, innerCosts);
           // Once handed to the socket, failure cannot prove non-delivery.
           sent = true;
           if (accountDelivery) operation.markSent();
           socket.send(requestRaw);
         } catch (error) { finish(error instanceof Error ? error : new Error(String(error))); }
+        })();
       });
       socket.on('message', (data, binary) => {
         diagnostics.received(binary ? new Uint8Array(data as Buffer) : data.toString('utf8'));
@@ -465,6 +496,8 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         valid();
         try { return await sendTo(url, () => makeRaw(url, signal), operation, signal, () => { valid(); destinationValid(url); }); }
         catch (error) {
+          const scope = contactScopes.get(operation);
+          if (scope) throw error;
           lastError = error;
           if (error instanceof PrivateOperationError && error.outcome === 'unknown') unknownOutcome = error;
         }
@@ -735,9 +768,10 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         return ack;
       });
     },
-    async submitLeasedIndexOperation(operationBytes: string): Promise<AckPayload> {
+    async submitLeasedIndexOperation(operationBytes: string, contactScope?: ExperimentalPublicationContactScope): Promise<AckPayload> {
       return runOperation(async operation => {
         const leased = parseLeasedIndexOperationV1(operationBytes);
+        contactScope?.check(leased.publicationId);
         const reply = await firstReply(operation, (url, signal) => admittedRequest(
           url, 'publication-write', leased,
           admission => JSON.stringify({
@@ -746,17 +780,18 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         ));
         operation.check();
         return expectedAck(reply, leased.publicationId);
-      });
+      }, contactScope);
     },
-    async lookupLeasedIndex(request: LeasedIndexLookupRequestV1): Promise<string | null> {
+    async lookupLeasedIndex(request: LeasedIndexLookupRequestV1, contactScope?: ExperimentalPublicationContactScope): Promise<string | null> {
       return runOperation(async operation => {
+        contactScope?.check(request.publicationId);
         const payload = await clientHeldResponse(operation, request.requestId, 'lookup',
           (url, signal) => admittedRequest(url, 'search', request, admission => JSON.stringify({
             type: LEASED_INDEX_LOOKUP_FRAME_TYPE, request, admission,
           }), operation, signal));
         operation.check();
         return payload.kind === 'lookup' ? payload.operationBytes : null;
-      });
+      }, contactScope);
     },
     async searchLeasedIndexes(request: LeasedIndexSearchRequestV1): Promise<string[]> {
       return runOperation(async operation => {

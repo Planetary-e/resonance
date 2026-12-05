@@ -1845,3 +1845,39 @@ it.each([false,true])('keeps target generation maintenance when a full pass join
   expect(sender.listOfflineRequests()[0].generations[0].acknowledged).toBe(true);
   expect(targetLookups).toBe(5);expect(network.deposits).toHaveLength(10);
 });
+
+
+it('bounds explicit publication contacts to one public runtime process call and closes every scope', async () => {
+  const network = new MemoryClientHeldNetwork(directory('contact-scope'), () => NOW, 5);
+  const scopes: import('../experimental-publication-contact-scope.js').ExperimentalPublicationContactScope[] = [];
+  const calls: string[] = [];
+  const runtime = await start(directory('contact-runtime'), generateIdentity(), network, {
+    experimentalPublicationContactReuse: true,
+    transportFactory(destination, provider) {
+      const client = network.transportFactory(destination, provider);
+      return { ...client,
+        async lookupLeasedIndex(request, scope) {
+          expect(scope).toBeDefined(); scope!.check(request.publicationId);
+          scopes.push(scope!); calls.push('lookup');
+          return client.lookupLeasedIndex(request);
+        },
+        async submitLeasedIndexOperation(bytes, scope) {
+          expect(scope).toBeDefined(); scope!.check();
+          scopes.push(scope!); calls.push('write');
+          return client.submitLeasedIndexOperation(bytes);
+        },
+      };
+    },
+  });
+  const publication = await runtime.publish(publicationInput(network));
+  expect(publication.state).toBe('ready');
+  expect(calls.filter(call => call === 'lookup')).toHaveLength(10);
+  expect(calls.filter(call => call === 'write')).toHaveLength(5);
+  expect(new Set(scopes).size).toBe(1);
+  const first = scopes[0]; expect(first.signal.aborted).toBe(true);
+  scopes.length = 0; calls.length = 0;
+  await runtime.resumePublication(publication.publicationId);
+  expect(calls).toHaveLength(5);
+  expect(new Set(scopes).size).toBe(1);
+  expect(scopes[0]).not.toBe(first); expect(scopes[0].signal.aborted).toBe(true);
+});
