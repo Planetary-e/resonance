@@ -5,7 +5,7 @@ Outputs sanitized numeric diagnostics only; never edits the input receipt.
 """
 if not __debug__:
     raise RuntimeError('Physical audit requires Python assertions enabled')
-import argparse,copy,hashlib,ipaddress,json,sys
+import argparse,copy,gzip,hashlib,ipaddress,json,sys
 from pathlib import Path
 sys.dont_write_bytecode=True
 from native_edge_capture import read_packet_metadata
@@ -13,7 +13,15 @@ from native_edge_reconciliation import reconcile_connection,reconcile_direction
 from run_native_preflight import ExportedLifetimes,take_connection,endpoints,reconcile_export
 
 
-def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+def receipt_bytes(path):
+    if path.is_file():return path.read_bytes()
+    return gzip.decompress(path.with_name(path.name+'.gz').read_bytes())
+
+
+def receipt_json(path):return json.loads(receipt_bytes(path))
+
+
+def digest(path):return hashlib.sha256(receipt_bytes(path)).hexdigest()
 
 
 def audit(export,metadata,stats,expected_edges=None):
@@ -120,7 +128,7 @@ def main():
     if args.self_test:print(json.dumps({'negativeControlsRejected':negative_controls()},indent=2));return
     assert args.receipt,'receipt path required'
     root=Path(args.receipt)
-    export=json.loads((root/'edges.json').read_text());metadata=json.loads((root/'packet-metadata.json').read_text());original=json.loads((root/'result.json').read_text())
+    export=receipt_json(root/'edges.json');metadata=receipt_json(root/'packet-metadata.json');original=receipt_json(root/'result.json')
     report=audit(export,metadata,original['capture'],8)
     report['inputSha256']={name:digest(root/name) for name in ('edges.json','packet-metadata.json','result.json')}
     report['evaluatorExit']=original.get('evaluatorExit');report['originalReconciliationFailure']=original.get('reconciliationFailure')

@@ -11,6 +11,7 @@ from pathlib import Path
 import native_edge_reconciliation as gate
 import run_native_preflight as runner
 from native_edge_capture import read_packet_metadata
+from audit_native_smoke import receipt_json
 from exported_lifetimes import ExportedLifetimes
 from tcp_lifetimes import CaptureAmbiguity
 
@@ -104,6 +105,6 @@ def reconcile_repaired(export,metadata,stats,expected_edges=None):
 
 
 if __name__=='__main__':
-    path=Path(sys.argv[1]);export=json.loads((path/'edges.json').read_text());metadata=json.loads((path/'packet-metadata.json').read_text());result=json.loads((path/'result.json').read_text())
+    path=Path(sys.argv[1]);export=receipt_json(path/'edges.json');metadata=receipt_json(path/'packet-metadata.json');result=receipt_json(path/'result.json')
     assert result['capture']['kernelDrops']==0
     print(json.dumps(reconcile_repaired(export,metadata,result['capture'],8),indent=2))
