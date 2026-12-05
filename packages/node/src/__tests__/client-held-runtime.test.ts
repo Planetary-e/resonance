@@ -440,6 +440,46 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect(network.submits.filter(submit => submit.bytes === JSON.stringify(currentIndex(network, first.publicationId)))).toHaveLength(network.destinations.length);
   });
 
+  it.each(['complete', 'missing', 'withdrawn'])('repairs only the replicas missing exact signed bytes after restart (%s)', async mode => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-placement-recovery'), () => now, 3);
+    const root = directory('placement-recovery'), identity = generateIdentity();
+    const runtime = await start(root, identity, network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async submitLeasedIndexOperation(bytes) {
+          const ack = await client.submitLeasedIndexOperation(bytes);
+          network.failLookups = true;
+          return ack;
+        } };
+      },
+    });
+    const publication = await runtime.publish(publicationInput(network));
+    expect(publication.pending).toBe(true);
+    expect(publication.state).toBe('waiting');
+    await runtime.stop();
+    const before = network.submits.length;
+    expect(before).toBe(3);
+    const index = currentIndex(network, publication.publicationId);
+    let expected = JSON.stringify(index);
+    if (mode === 'missing') network.leased[2] = new LeasedIndexStore();
+    if (mode === 'withdrawn') {
+      const local = localKeys(identity, root, publication.publicationId);
+      expected = JSON.stringify(createLeasedIndexWithdrawalV1(index, local.keys, ++now));
+      local.store.close();
+      expect(network.leased[0].apply(expected, now).status).toBe('accepted');
+    }
+    const lookups = network.lookupCalls;
+    network.failLookups = false;
+    const recovered = await start(root, identity, network);
+    expect(recovered.listPublications()[0].state).toBe(mode === 'withdrawn' ? 'withdrawn' : 'ready');
+    const repairs = mode === 'withdrawn' ? network.destinations.slice(1)
+      : mode === 'missing' ? network.destinations.slice(2) : [];
+    expect(network.submits.slice(before)).toEqual(repairs.map(d => ({ relayId: d.relayId, bytes: expected })));
+    expect(network.lookupCalls - lookups).toBe(mode === 'complete' ? 3 : 6);
+    for (const relay of network.leased) expect(relay.getExactBytes(publication.publicationId)).toBe(expected);
+  });
+
   it('returns partial search operations with exact rejected-route diagnostics', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-search-diagnostics'), () => now);

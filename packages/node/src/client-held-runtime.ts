@@ -950,23 +950,26 @@ export class ClientHeldRuntime {
     epoch: number,
   ): Promise<LeaseWriterReconciliationResultV1> {
     const pending = opened.store.pendingOperation();
-    const before = await this.reconcileFromRelays(opened, epoch);
+    const observed = new Map<string, string>();
+    const before = await this.reconcileFromRelays(opened, epoch, observed);
     if (this.lookupOutages.has(opened.record.publicationId)) return before;
-    const exactBytes = pending ?? ((before.status === 'waiting' || this.forceSubmit.has(opened.record.publicationId))
-      ? opened.store.read().currentBytes
-      : null);
-    if (!exactBytes || before.status === 'conflict') {
-      if (before.status !== 'waiting') this.forceSubmit.delete(opened.record.publicationId);
-      if (before.status === 'ready') this.errors.delete(opened.record.publicationId);
-      return before;
+    const needsPlacement = pending !== null || before.status === 'waiting' || this.forceSubmit.has(opened.record.publicationId);
+    if (needsPlacement && before.status !== 'conflict') {
+      // Reconciliation can adopt a terminal withdrawal. Never replay a
+      // superseded pending index after observing that signed terminal state.
+      const bytes = opened.store.read().currentBytes;
+      const missing = opened.record.selectedRelays.filter(destination => observed.get(destination.relayId) !== bytes);
+      if (missing.length) return this.submitAndVerifyPublication(opened, epoch, bytes, missing);
     }
-    return this.submitAndVerifyPublication(opened, epoch, exactBytes);
+    if (before.status !== 'waiting') this.forceSubmit.delete(opened.record.publicationId);
+    if (before.status === 'ready') this.errors.delete(opened.record.publicationId);
+    return before;
   }
 
   private async submitAndVerifyPublication(
-    opened: OpenedPublication, epoch: number, exactBytes: string,
+    opened: OpenedPublication, epoch: number, exactBytes: string, destinations = opened.record.selectedRelays,
   ): Promise<LeaseWriterReconciliationResultV1> {
-    const submissions = await Promise.allSettled(opened.record.selectedRelays.map(async destination => {
+    const submissions = await Promise.allSettled(destinations.map(async destination => {
       const ack = await this.request(destination, epoch, client => client.submitLeasedIndexOperation(exactBytes), `publication-submit:${opened.record.publicationId}`);
       this.assertActive(epoch);
       if (ack.status !== 'ok' || ack.ref !== opened.record.publicationId) {
@@ -974,7 +977,7 @@ export class ClientHeldRuntime {
       }
     }));
     const messages = submissions.flatMap((result, index) => result.status === 'rejected'
-      ? [`${opened.record.selectedRelays[index].relayId}: ${errorMessage(result.reason)}`]
+      ? [`${destinations[index].relayId}: ${errorMessage(result.reason)}`]
       : []);
     if (messages.length) {
       this.errors.set(opened.record.publicationId, messages);
@@ -989,7 +992,7 @@ export class ClientHeldRuntime {
     return result;
   }
 
-  private async reconcileFromRelays(opened: OpenedPublication, epoch: number): Promise<LeaseWriterReconciliationResultV1> {
+  private async reconcileFromRelays(opened: OpenedPublication, epoch: number, observed?: Map<string, string>): Promise<LeaseWriterReconciliationResultV1> {
     const now = this.now();
     const request = createLeasedIndexLookupRequestV1({
       publicationId: opened.record.publicationId,
@@ -1003,8 +1006,10 @@ export class ClientHeldRuntime {
     const evidence: string[][] = [];
     const messages: string[] = [];
     for (const [index, lookup] of lookups.entries()) {
-      if (lookup.status === 'fulfilled') evidence.push(lookup.value ? [lookup.value] : []);
-      else {
+      if (lookup.status === 'fulfilled') {
+        evidence.push(lookup.value ? [lookup.value] : []);
+        if (lookup.value) observed?.set(opened.record.selectedRelays[index].relayId, lookup.value);
+      } else {
         evidence.push([]);
         messages.push(`${opened.record.selectedRelays[index].relayId}: ${errorMessage(lookup.reason)}`);
       }
