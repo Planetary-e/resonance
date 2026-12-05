@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { ClientSocketDiagnostics, runWithDiagnosticTrafficClass } from '../client-held-diagnostic-socket.js';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -1018,7 +1018,7 @@ describe('ClientHeldRuntime offline orchestration', () => {
     expect(calls).toBe(5);
   });
 
-  it('fails closed on valid t1/t2 ACK conflicts without draining an old generation', async () => {
+  it.each(['runOnce', 'refreshMailboxes'] as const)('fails closed on valid t1/t2 ACK conflicts without draining an old generation (%s)', async mode => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-ack-conflict'), () => now, 5);
     const ownerIdentity = generateIdentity();
@@ -1070,16 +1070,16 @@ describe('ClientHeldRuntime offline orchestration', () => {
 
     now += DAY;
     await owner.runOnce();
-    await sender.runOnce();
+    await sender[mode]();
     expect(sender.listOfflineRequests()[0].generations).toHaveLength(2);
     expect(sender.listOfflineRequests()[0].generations.map(generation => generation.acknowledged)).toEqual([false, false]);
 
     now += DAY;
     await owner.runOnce();
-    const drained = await sender.runOnce();
-    expect(drained.offlineRequests[0].state).toBe('drain_required');
-    expect(drained.offlineRequests[0].generations).toHaveLength(2);
-    expect(drained.offlineRequests[0].generations.map(generation => generation.acknowledged)).toEqual([false, false]);
+    await sender[mode]();
+    expect(sender.listOfflineRequests()[0].state).toBe('drain_required');
+    expect(sender.listOfflineRequests()[0].generations).toHaveLength(2);
+    expect(sender.listOfflineRequests()[0].generations.map(generation => generation.acknowledged)).toEqual([false, false]);
   });
 });
 
@@ -1679,4 +1679,90 @@ describe('operation-local diagnostic retry classes', () => {
     for (const callback of callbacks) callback();
     expect(events.map(event => event.trafficClass)).toEqual(['cold', 'retry', 'cold', 'cold', 'background', 'cold']);
   });
+});
+
+describe('settled-generation mailbox status routes', () => {
+  it('measures settled ACK status and full-maintenance method counts on five replicas', async () => {
+    let now=NOW;
+    const network=new MemoryClientHeldNetwork(directory('settled-status'),()=>now,5);
+    const methods: Record<string,number>={};
+    const factory: NonNullable<ClientHeldRuntimeOptions['transportFactory']>=(destination,provider)=>{
+      const client=network.transportFactory(destination,provider);
+      const counted={...client};
+      for(const name of ['lookupLeasedIndex','depositOfflineDiscoveryReserved','fetchOfflineDiscovery','fetchOfflineDiscoveryAck','acknowledgeOfflineDiscovery'] as const){
+        (counted as any)[name]=(...args: any[])=>{methods[name]=(methods[name]??0)+1;return (client[name] as any)(...args);};
+      }
+      return counted;
+    };
+    const owner=await start(directory('settled-owner'),generateIdentity(),network,{transportFactory:factory});
+    const published=await owner.publish(publicationInput(network));
+    const root=directory('settled-sender'),identity=generateIdentity();
+    const sender=await start(root,identity,network,{transportFactory:factory});
+    const rows: {phase:string;methods:Record<string,number>}[]=[];
+    const phase=async(name:string,work:()=>Promise<unknown>)=>{for(const key of Object.keys(methods))delete methods[key];await work();rows.push({phase:name,methods:{...methods}});};
+    await phase('sender-deposit',()=>sender.requestOfflineDiscovery({index:currentIndex(network,published.publicationId),destinations:network.destinations,payload:'settled status',replyCapability:'reply',createdAt:now,expiresAt:now+6*DAY}));
+    await phase('unacknowledged-status',()=>sender.refreshMailboxes());
+    expect(rows.at(-1)!.methods).toMatchObject({fetchOfflineDiscoveryAck:5,lookupLeasedIndex:5});
+    await phase('owner-durable-receive-and-ACK',()=>owner.refreshMailboxes());
+    expect(owner.listOfflineInbox()).toHaveLength(1);
+    await phase('newly-settled-status',()=>sender.refreshMailboxes());
+    expect(sender.listOfflineRequests()[0].generations[0].acknowledged).toBe(true);
+    const baseline=process.env.RESONANCE_TEST_SETTLED_ACK_BASELINE==='1';
+    expect(rows.at(-1)!.methods.fetchOfflineDiscoveryAck).toBe(5);
+    expect(rows.at(-1)!.methods.lookupLeasedIndex??0).toBe(baseline?5:0);
+    await phase('already-settled-status',()=>sender.refreshMailboxes());
+    expect(rows.at(-1)!.methods.fetchOfflineDiscoveryAck??0).toBe(0);
+    expect(rows.at(-1)!.methods.lookupLeasedIndex??0).toBe(baseline?5:0);
+    await phase('full-maintenance',()=>sender.runOnce());
+    expect(rows.at(-1)!.methods.lookupLeasedIndex).toBe(5);
+    await sender.stop();
+    let restarted!:ClientHeldRuntime;
+    await phase('restart-full-open',async()=>{restarted=await start(root,identity,network,{transportFactory:factory});});
+    expect(restarted.listOfflineRequests()[0].generations[0].acknowledged).toBe(true);
+    await phase('restarted-status',()=>restarted.refreshMailboxes());
+    expect(rows.at(-1)!.methods.lookupLeasedIndex??0).toBe(baseline?5:0);
+    now+=7*DAY;
+    await phase('expired-status',()=>restarted.refreshMailboxes());
+    expect(rows.at(-1)!.methods).toEqual({});
+    if(process.env.RESONANCE_TEST_SETTLED_ACK_OUTPUT)writeFileSync(process.env.RESONANCE_TEST_SETTLED_ACK_OUTPUT,JSON.stringify({
+      kind:'public-runtime-five-replica-method-control',baseline,rows,
+      runtimeSha256:createHash('sha256').update(readFileSync(new URL('../client-held-runtime.ts',import.meta.url))).digest('hex'),
+      transport:'in-memory transport; actual runtime, encrypted local stores and five independent relay stores; fixed-test admission',
+      physicalBytesMeasured:false,qualificationPass:false,
+    },null,2)+'\n');
+  });
+});
+
+
+it.each([false,true])('keeps target generation maintenance when a full pass joins settled status (scheduled:%s)', async scheduled => {
+  let now=NOW;
+  const network=new MemoryClientHeldNetwork(directory('settled-join'),()=>now,5);
+  const owner=await start(directory('settled-join-owner'),generateIdentity(),network);
+  const published=await owner.publish(publicationInput(network));
+  const entered=testGate<void>(),release=testGate<void>(),joined=testGate<void>();
+  let gate=false,inboxCalls=0,targetLookups=0;
+  const sender=await start(directory('settled-join-sender'),generateIdentity(),network,{
+    transportFactory(destination,provider){
+      const client=network.transportFactory(destination,provider);
+      return {...client,
+        async fetchOfflineDiscovery(request){if(gate){if(++inboxCalls===5)entered.resolve();await release.promise;}return client.fetchOfflineDiscovery(request);},
+        async lookupLeasedIndex(request){if(request.publicationId===published.publicationId)targetLookups++;return client.lookupLeasedIndex(request);},
+      };
+    },
+  });
+  await sender.publish({...publicationInput(network),originalBytes:new TextEncoder().encode('sender local publication')});
+  await sender.requestOfflineDiscovery({index:currentIndex(network,published.publicationId),destinations:network.destinations,payload:'settled joined pass',replyCapability:'reply',createdAt:now,expiresAt:now+6*DAY});
+  await owner.refreshMailboxes();await sender.refreshMailboxes();
+  expect(sender.listOfflineRequests()[0].generations[0].acknowledged).toBe(true);
+  now+=DAY;await owner.runOnce();
+  const internal=sender as unknown as {startMailboxPass(...args:any[]):Promise<unknown>};
+  const original=internal.startMailboxPass.bind(sender);
+  const spy=vi.spyOn(internal,'startMailboxPass').mockImplementation((...args)=>{const result=original(...args);if(args[3]!==false)joined.resolve();return result;});
+  gate=true;targetLookups=0;
+  const status=sender.refreshMailboxes();await entered.promise;
+  const full=sender.runOnce({scheduled,manual:!scheduled});await joined.promise;
+  release.resolve();await status;await full;spy.mockRestore();
+  expect(sender.listOfflineRequests()[0].generations).toHaveLength(2);
+  expect(sender.listOfflineRequests()[0].generations[0].acknowledged).toBe(true);
+  expect(targetLookups).toBe(5);expect(network.deposits).toHaveLength(10);
 });

@@ -168,6 +168,7 @@ interface ContentRecovery {
 }
 
 interface MailboxPass {
+  maintenance: boolean;
   inbox: 'undecided' | 'fetching' | 'skipped';
   forceInbox: boolean;
   manual: boolean;
@@ -813,25 +814,31 @@ export class ClientHeldRuntime {
   // due now. They do not force healthy lease lookups or start content polls.
   refreshMailboxes(): Promise<Pick<ClientHeldRunReport, 'errors'>> {
     this.assertUsable();
-    return this.startMailboxPass(this.epoch, true, true, true);
+    return this.startMailboxPass(this.epoch, true, true, 'status');
   }
 
-  private startMailboxPass(epoch: number, forceInbox: boolean, manual: boolean, checkDuePublications = false): Promise<Pick<ClientHeldRunReport, 'errors'>> {
+  private startMailboxPass(epoch: number, forceInbox: boolean, manual: boolean, purpose: 'status' | 'maintenance' = 'maintenance'): Promise<Pick<ClientHeldRunReport, 'errors'>> {
     this.assertActive(epoch);
     const current = this.mailboxPass;
     if (current) {
       current.forceInbox ||= forceInbox;
       current.manual ||= manual;
+      // A full pass cannot inherit the status-only exemption for already ACKed
+      // generations. Its single shared follow-up retains generation maintenance,
+      // even if the foreground pass has already finished scanning its outbox.
+      if (purpose === 'maintenance' && !current.maintenance) {
+        return current.next ??= current.completion.then(() => this.startMailboxPass(epoch, true, true));
+      }
       // A user read can arrive after a maintenance pass skipped inbox polling.
       // Share a single follow-up after the current ACK writes have settled.
       if (current.inbox === 'skipped' && (forceInbox || (manual && this.now() >= this.nextManualOfflineInboxAt))) {
-        return current.next ??= current.completion.then(() => this.startMailboxPass(epoch, true, true, checkDuePublications));
+        return current.next ??= current.completion.then(() => this.startMailboxPass(epoch, true, true));
       }
       return current.completion;
     }
     const pass: MailboxPass = {
-      inbox: 'undecided', forceInbox, manual,
-      completion: this.track(activeEpoch => this.processMailboxes(activeEpoch, pass, checkDuePublications)),
+      inbox: 'undecided', forceInbox, manual, maintenance: purpose === 'maintenance',
+      completion: this.track(activeEpoch => this.processMailboxes(activeEpoch, pass)),
     };
     this.mailboxPass = pass;
     const finished = () => { if (this.mailboxPass === pass) this.mailboxPass = undefined; };
@@ -839,16 +846,16 @@ export class ClientHeldRuntime {
     return pass.completion;
   }
 
-  private async processMailboxes(epoch: number, pass: MailboxPass, checkDuePublications: boolean): Promise<Pick<ClientHeldRunReport, 'errors'>> {
+  private async processMailboxes(epoch: number, pass: MailboxPass): Promise<Pick<ClientHeldRunReport, 'errors'>> {
     const errors: string[] = [];
-    if (checkDuePublications) {
+    if (!pass.maintenance) {
       const publications = await this.processPublications(epoch, true, errors);
       errors.push(...publications.flatMap(publication => publication.errors));
     }
     const requestIds = this.offlineStore().listOutbox().map(entry => entry.requestId).sort();
     for (const requestId of requestIds) {
       await this.serial(`offline:${requestId}`, epoch, async () => {
-        try { await this.processOfflineRequest(requestId, epoch); }
+        try { await this.processOfflineRequest(requestId, epoch, !pass.maintenance); }
         catch (error) {
           this.assertActive(epoch);
           const message = errorMessage(error);
@@ -1066,12 +1073,17 @@ export class ClientHeldRuntime {
     }
   }
 
-  private async processOfflineRequest(requestId: string, epoch: number): Promise<void> {
+  private async processOfflineRequest(requestId: string, epoch: number, statusOnly = false): Promise<void> {
     await this.fetchSenderAcks(requestId, epoch);
     let entry = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId);
     if (!entry) throw new Error('Offline request not found');
     const original = JSON.parse(entry.originalRequestBytes) as OfflineDiscoveryRequestV1;
     if (original.expiresAt <= this.now() || entry.state === 'expired') return;
+    // Status displays an authenticated durable receipt, not current placement.
+    // Never use an older generation's ACK to skip unresolved newer/older work.
+    // Full maintenance still checks target refresh/withdrawal and redeposit/drain.
+    if (statusOnly && entry.state === 'acknowledged'
+      && entry.generations.length > 0 && entry.generations.every(generation => Boolean(generation.ackBytes))) return;
     const latest = entry.generations.at(-1)!;
     if (latest.admission === null && latest.reservations.length < latest.destinations.length) {
       this.offlineStore().resumeReservations(requestId, latest.generationId, reservation => this.provider({
