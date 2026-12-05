@@ -74,6 +74,8 @@ export const INTEGRATED_SOURCE_FILES = [
   'packages/eval/scripts/preupgrade_capture_bounds.py',
   'packages/eval/scripts/native_namespace_census.py',
   'packages/eval/scripts/native_tree_memory.py',
+  'packages/eval/scripts/native_memory_attribution.py',
+  'packages/eval/src/client-held-memory-phases.ts',
   'packages/eval/scripts/run_native_preflight.py',
   'packages/core/src/private-envelope.ts',
   'packages/core/src/private-forward.ts',
