@@ -100,6 +100,7 @@ const { values: args } = parseArgs({
     operations: { type: 'string' },
     'session-preflight': { type: 'boolean', default: false },
     'publication-contacts': { type: 'boolean', default: false },
+    'pair-startup-only': { type: 'boolean', default: false },
     'content-handoff': { type: 'boolean', default: false },
     'idle-seconds': { type: 'string', default: String(INTEGRATED_IDLE_SECONDS) },
   },
@@ -118,6 +119,11 @@ const designControls = {
 };
 if ((designControls.publicationContacts || designControls.contentHandoff) && (!sessionPreflight || mode !== 'smoke')) {
   throw new Error('Experimental design controls require a DEC-026 development smoke');
+}
+const pairStartupOnly = args['pair-startup-only'] === true;
+if (pairStartupOnly && (!sessionPreflight || mode !== 'smoke' || publicationCount !== 12 || operationCount !== 6
+  || !designControls.publicationContacts || !designControls.contentHandoff)) {
+  throw new Error('Pair startup control requires the fixed DEC-026 nominal development fixture and both controls');
 }
 const nativeEdgeExport = process.env.RESONANCE_EVAL_NATIVE_EDGE_EXPORT;
 const nativeObserverPath = process.env.RESONANCE_EVAL_NATIVE_SOCKET_OBSERVER;
@@ -807,6 +813,10 @@ interface ActiveMeasurement {
   pairLimit: number;
   runRoot: string;
   profile: string;
+  warmups: Array<{
+    pair: number; worker: number; role: 'need' | 'offer'; waitMs: number; elapsedMs: number; httpStatus: number;
+    selected: number; exactCommits: number; ready: boolean;
+  }>;
 }
 
 interface StartupAdmission {
@@ -818,10 +828,13 @@ const publicationBuckets = Array.from({ length: INTEGRATED_REPLICAS }, (_, i) =>
 
 async function warmupPublication(
   desktop: DesktopProcess, type: 'need' | 'offer', text: string, runtime: RuntimeContext, admission: StartupAdmission,
+  measurement: ActiveMeasurement, pair: number, worker: number,
 ) {
+  const queued = performance.now();
   const permit = await scheduleIntegratedOffer(admission.publish, publicationBuckets,
     () => admission.discovery.scheduleStartup('first-publication', INTEGRATED_REPLICAS));
   try {
+    const waitMs = performance.now() - queued;
     const window = runtime.evidence.begin('publish', `warmup:${type}:${desktop.child.pid}`);
     const response = await desktop.api('/api/items', { text, type, privacy: 'medium', delivery: 'send' });
     const timing = response.evidenceTiming;
@@ -835,6 +848,8 @@ async function warmupPublication(
     const ready = response.status === 200 && response.body?.status === 'published'
       && state?.publication?.state === 'ready' && state.publication.selectedRelays?.length === INTEGRATED_REPLICAS
       && exact.size === INTEGRATED_REPLICAS && elapsedMs <= INTEGRATED_TARGETS.privateOperationMs;
+    measurement.warmups.push({ pair, worker, role: type, waitMs, elapsedMs, httpStatus: response.status,
+      selected: state?.publication?.selectedRelays?.length ?? 0, exactCommits: exact.size, ready });
     return { response, state, elapsedMs, committedRelays: [...exact], ready };
   } finally { permit.complete(); }
 }
@@ -863,8 +878,8 @@ async function createPair(measurement: ActiveMeasurement, runtime: RuntimeContex
     ]);
     const text = `DEC-025 live ${measurement.profile} run ${runNumber} pair ${index}`;
     const [sourceWarmup, targetWarmup] = await Promise.all([
-      warmupPublication(requester, 'need', text, runtime, admission),
-      warmupPublication(owner, 'offer', text, runtime, admission),
+      warmupPublication(requester, 'need', text, runtime, admission, measurement, index, worker),
+      warmupPublication(owner, 'offer', text, runtime, admission, measurement, index, worker),
     ]);
     const { response: source, state: sourceState } = sourceWarmup;
     const { response: target, state: targetState } = targetWarmup;
@@ -1404,7 +1419,7 @@ async function runLoad(profile: string) {
   const interruption = new AbortController();
   const lifetime = new IntegratedWorkerLifetime<DesktopProcess>(interruption, () => progress?.capture({ kind: 'run-failure', signal: null }));
   const measurement: ActiveMeasurement = {
-    lifetime, pairs: [], stoppedPairs: [], canonical: new Map(), nextPair: 0,
+    lifetime, warmups: [], pairs: [], stoppedPairs: [], canonical: new Map(), nextPair: 0,
     pairLimit: Math.min(INTEGRATED_PAIR_OPERATIONS, Math.max(3, Math.ceil(operationCount / concurrency))),
     runRoot, profile,
   };
@@ -1476,6 +1491,40 @@ async function runLoad(profile: string) {
       sessionPreflight,
     );
     Object.assign(schedulers, { publish: publishScheduler, search: searchScheduler, discovery: discoveryScheduler });
+    if (pairStartupOnly) {
+      phase('pair-startup-control');
+      const started = performance.now();
+      try {
+        await lifetime.group(Array.from({ length: concurrency }, (_, worker) => () =>
+          pairFor(measurement, activeRuntime, worker, { publish: publishScheduler, discovery: discoveryScheduler })));
+      } finally {
+        const rateRows = await Promise.allSettled(activeRuntime.relays.map(relay => relay.request<any[]>('rate-limits')));
+        const sourceWindows = rateRows.map((result, relayIndex) => {
+          if (result.status !== 'fulfilled') return { relayIndex, observed: false };
+          const windows = new Map<string, { action: string; expiresAt: number; accepted: number; rejected: number }>();
+          for (const { action, windowExpiresAt, count, accepted } of result.value) {
+            const key = `${action}/${windowExpiresAt}`;
+            const row = windows.get(key) ?? { action, expiresAt: windowExpiresAt, accepted: 0, rejected: 0 };
+            row[accepted ? 'accepted' : 'rejected'] += count;
+            windows.set(key, row);
+          }
+          return { relayIndex, observed: true, windows: [...windows.values()] };
+        });
+        const allPairsReady = measurement.pairs.filter(Boolean).length === concurrency;
+        const windowsObserved = sourceWindows.every(row => row.observed);
+        const refusedUnits = sourceWindows.reduce((sum, row) => sum + (row.windows ?? []).reduce((n, win) => n + win.rejected, 0), 0);
+        const startupChecksPassed = allPairsReady && measurement.warmups.length === 2 * concurrency
+          && measurement.warmups.every(row => row.ready) && windowsObserved && refusedUnits === 0;
+        if (!startupChecksPassed) process.exitCode = 1;
+        writeIntegratedArtifact(output, 'client-held-session-preflight-pair-startup-control.json', {
+          scope: 'four-desktop initial placement only', qualificationEligible: false, measuredOperations: 0,
+          candidate: identity(), command: command(), environment: integratedEnvironment(), elapsedMs: performance.now() - started,
+          pairCount: concurrency, allPairsReady, startupChecksPassed, windowsObserved, refusedUnits, warmups: measurement.warmups, sourceWindows,
+          publishScheduler: publishScheduler.diagnosticSnapshot(), discoveryScheduler: discoveryScheduler.diagnosticSnapshot(),
+        });
+      }
+      return;
+    }
     const operations: IntegratedOperationRecord[] = [];
     let next = 0;
     phase('load');
@@ -1743,6 +1792,7 @@ async function runLoad(profile: string) {
         startupPeakRssBytes,
         preExecMeasurementAvailable: false,
         startup,
+        warmups: measurement.warmups,
         parent: finalBeforeStop.parent,
         parentRecentSamples: parentSamples,
         desktops: stoppedDesktops.map(desktop => desktop.sample),
