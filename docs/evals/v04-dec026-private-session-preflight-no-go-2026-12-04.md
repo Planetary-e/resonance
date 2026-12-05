@@ -856,3 +856,28 @@ A reverse reply after FIN was lost with the old proxy and delivered with the cor
 The [six-operation result](../handover/2026-12-04/dec026-joined-run/result.json) on e4a90d4 records two good outcomes (one search and one mailbox), two uncertain publishes, one inconclusive search and one refused mailbox. The evaluator reached its 600-second limit while waiting for capacity for the second content attempt. The first attempt received counterparty_offline, which the relay emits when a new delivery has no pending poll for that channel and recipient relationship. Recovery and owner receipt consumed 10.024 seconds without reaching a grant. The trace does not establish why the recipient poll was unavailable or why recovery missed the deadline.
 
 All 10,080 observed TCP directions mapped with zero failed legs, all eight proxy exports balanced across their front and backend counters, and capture reported zero kernel drops across 144,630 packets. Packet-to-socket comparison still failed on 162 edges. On 147 backend edges capture exceeded the socket read count by 24 bytes. On 14 front edges capture was 24 bytes below the socket write count and on one it was 44 bytes below. These remain unexplained. The classifier separately identified 823 shutdown cases. DEC-026 stops on the missing reconciled input. There is no accepted both-hop forecast or prototype GO.
+
+### Retrospective packet check on December 5
+
+All 147 unresolved backend edges in the joined run have the same ordering in the retained tails. The local FIN acknowledges exactly the bytes reported read. A 24-byte peer segment starts at that boundary, acknowledges the FIN and appears after the recorded proxy close. A local RST follows with the sequence number acknowledged by the segment. This identifies a shutdown signature and preserves every captured byte. The original qualification result still stands.
+
+On the other 15 edges the proxy's write counter exceeds observed TCP payload by 380 bytes in total. Every peer sent a reset. The export lacks an independent socket-level record of which writes the kernel accepted, queued or discarded at reset. Inferring those byte counts from the size of the discrepancy would make the check circular. The physical-edge reconciliation remains open.
+
+### Desktop lifecycle iteration on December 5
+
+The sender-restart and wallet-exhaustion cases both passed when run without the preceding clock-advance scenario. Giving each scenario its own relays, fixed windows, wallet fixtures and desktop processes reduced three failures to one. The remaining failure reproduced with fresh state.
+
+Candidate 41411ba preserves stored receipts when retrying individual destinations, propagates an entry's discovery retry time, and waits for the discovery cooldown before scheduling another network pass. A due lease now requires current replica evidence before creating its successor. Renewal uses two lookup rounds per replica with a mandatory post-write verification. The build and all 52 runtime and live relay tests passed, including concurrent withdrawal, conflicting writer, verification outage, legacy reservations and crash recovery.
+
+Three of four desktop lifecycle scenarios passed. In the remaining scenario a content exchange including authorization completed before restart. The following trace records the paused publication after the simulated clock advance. Times are milliseconds relative to the first submission attempt, taken at the runtime transport boundary.
+
+| Operation | Start | Duration | Result |
+| --- | ---: | ---: | --- |
+| Initial submit | 0 | 430 | Relay returned owner_limited while new work was paused |
+| Lookup | 432 | 540 | Completed |
+| Retry lookup | 2,710 | 425 | Completed |
+| Retry submit | 3,144 | 463 | Valid submit acknowledgement |
+| Verification lookup | 3,609 | 558 | Private forwarding failed |
+| Subsequent offline ACK fetch | 4,168 | 365 | Discovery rate limit with 44,912 ms remaining |
+
+The retry reached the relay. The desktop could not establish readiness without a successful verification lookup. The advertised discovery cooldown extended beyond the remaining 45-second test wait. The trace establishes the forwarding failure and subsequent cooldown separately. It does not expose the underlying reason for the forwarding failure. The six-operation workload was not rerun. DEC-026 remains NO-GO.
