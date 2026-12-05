@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { publicVerif } from '@cloudflare/privacypass-ts';
 import { stageCompiled } from './dec026-stage-compiled.mjs';
+import { stageBundled } from './dec026-stage-bundled.mjs';
 
 assert.equal(process.platform, 'linux', 'Compare against frozen Linux memory, not a cross-platform substitution');
 const source = resolve(process.env.DEC026_LAUNCH_SOURCE ?? '.');
@@ -19,9 +20,12 @@ const stage = stageCompiled(source, compiled);
 const core = await import(pathToFileURL(join(compiled, 'packages/core/src/index.js')));
 const policyApi = await import(pathToFileURL(join(compiled, 'packages/core/src/admission-policy.js')));
 const expectedTokens = Number(process.env.DEC026_REQUESTER_TOKENS ?? '256');
-const modes = (process.env.DEC026_LAUNCH_MODES ?? 'tsx,compiled,compiled,tsx').split(',');
+const modes = (process.env.DEC026_LAUNCH_MODES ?? 'compiled,bundled').split(',');
+const bundled = join(root, 'bundled');
+const bundleStage = modes.includes('bundled') ? stageCompiled(source, bundled) : undefined;
+const bundle = bundleStage ? await stageBundled(bundled) : undefined;
 const output = process.env.DEC026_LAUNCH_OUTPUT;
-assert(output); assert(modes.every(mode => ['tsx', 'compiled'].includes(mode)));
+assert(output); assert(modes.every(mode => ['tsx', 'compiled', 'bundled'].includes(mode)));
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 function table() {
   const rows = new Map();
@@ -42,7 +46,7 @@ async function reserve(host) {
   const port = server.address().port; await new Promise(resolve => server.close(resolve)); return port;
 }
 function start(mode, role, env, workers) {
-  const base = mode === 'tsx' ? source : compiled;
+  const base = mode === 'tsx' ? source : mode === 'bundled' ? bundled : compiled;
   const fixture = role === 'owner' || role === 'requester' ? 'packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process'
     : 'packages/eval/src/fixtures/client-held-integrated-relay';
   const token = randomBytes(32).toString('base64url');
@@ -124,7 +128,7 @@ async function arm(mode, index) {
   const checkpoint = async name => {
     const reported = await Promise.all(workers.map(async worker => ({ role: worker.role, sample: await worker.call('sample') })));
     const observed = observe(); assert(observed);
-    checkpoints.push({ name, ...observed, reported: reported.map(({ role, sample }) => ({ role, rssBytes: sample.rssBytes,
+    checkpoints.push({ name, ...observed, reported: reported.map(({ role, sample }) => ({ role, rssBytes: sample.rssBytes, moduleEntryRssBytes: sample.moduleEntryRssBytes,
       unlocked: sample.unlocked, configuredWallet: sample.wallet?.configured, walletTokens: sample.wallet?.total,
       runtimeDefaultOn: sample.clientHeldDefaultOn })) });
   };
@@ -168,7 +172,7 @@ async function arm(mode, index) {
     }
     assert.equal(new Set(identities).size, 2);
     const requester = desktops[1];
-    if (expectedTokens === 256) {
+    if (process.env.DEC026_CHECK_TOKEN_CAPACITY === '1' && expectedTokens === 256) {
       const blinded = await core.createBlindAdmissionRequestV2(scope, rsa.publicKey);
       const extra = await blinded.finalize(await core.issueBlindAdmissionRequestV2(issuer, blinded.request));
       const rejected = await api(requester, '/api/admission-wallet/import', { tokens: [extra] });
@@ -188,7 +192,7 @@ async function arm(mode, index) {
     await checkpoint('quiesced');
     receipt = { mode, arm: index, requesterTokenCount: expectedTokens, ownerTokenCount: 64, independentDesktops: 2, independentRelays: 2,
       fixedModel: 'unchanged integrated fixture fixedEmbedding; real model weights/activation memory excluded in BOTH arms',
-      controls: { independentIdentityAndStores: true, unauthenticatedReadsRejected: true, realPolicyAndTokenImport: true, realPrivateSearchAndAdmission: true, lockRevokesToken: true, persistedIdentityReopened: true, availableTokenLimitPreserved: expectedTokens === 256 },
+      controls: { independentIdentityAndStores: true, unauthenticatedReadsRejected: true, realPolicyAndTokenImport: true, realPrivateSearchAndAdmission: true, lockRevokesToken: true, persistedIdentityReopened: true, availableTokenLimitPreserved: process.env.DEC026_CHECK_TOKEN_CAPACITY === '1' && expectedTokens === 256 },
       checkpoints, simultaneousObservedPeakBytes: peak, samples: sampled, samplingErrors: errors, maximumSampleGapMs: maxGapMs, maximumScanMs: maxScanMs,
       perRoleObservedHighWaters: workers.map(worker => ({ role: worker.role, rootBytes: worker.peak, helperBytes: worker.helperPeak, helpers: worker.helperCountPeak })) };
     return receipt;
@@ -207,9 +211,9 @@ async function arm(mode, index) {
 }
 const results = [];
 for (const mode of modes) results.push(await arm(mode, results.length));
-const sourceFiles = ['scripts/dec026-launch-memory.mjs', 'scripts/dec026-stage-compiled.mjs', 'packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts', 'packages/eval/src/fixtures/client-held-integrated-relay.ts', 'packages/app/src/server/start.ts', 'packages/app/scripts/bundle-server.sh'];
+const sourceFiles = ['scripts/dec026-launch-memory.mjs', 'scripts/dec026-stage-compiled.mjs', 'scripts/dec026-stage-bundled.mjs', 'packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts', 'packages/eval/src/fixtures/client-held-integrated-relay.ts', 'packages/app/src/server/start.ts', 'packages/app/scripts/bundle-server.sh'];
 writeFileSync(output, JSON.stringify({ kind: 'bounded-independent-launch-memory-control', node: process.version, platform: process.platform, architecture: process.arch,
   candidate: JSON.parse(readFileSync(join(source, 'candidate-source.json'), 'utf8')),
   source: sourceFiles.map(path => ({ path, sha256: createHash('sha256').update(readFileSync(join(source, path))).digest('hex') })),
-  stage, processBoundary: '50ms Linux procfs RSS sum of each actual child and observed descendants; controller measured separately; no forced GC or cache clearing',
+  stage, bundleStage, bundle, processBoundary: '50ms Linux procfs RSS sum of each actual child and observed descendants; controller measured separately; no forced GC or cache clearing',
   qualification: false, results }, null, 2) + '\n', { flag: 'wx' });

@@ -1,0 +1,83 @@
+{
+  "qualification": false,
+  "counts": {
+    "entry": 3,
+    "destination": 5,
+    "owner": 8,
+    "requester": 8
+  },
+  "rows": [
+    {
+      "mode": "compiled",
+      "checkpoint": "desktops-ready",
+      "conditional24ProcessBytesExcludingParent": 2515005440,
+      "remaining2GiBMarginExcludingParent": -367521792
+    },
+    {
+      "mode": "compiled",
+      "checkpoint": "owner-unlocked-configured",
+      "conditional24ProcessBytesExcludingParent": 3516755968,
+      "remaining2GiBMarginExcludingParent": -1369272320
+    },
+    {
+      "mode": "compiled",
+      "checkpoint": "requester-unlocked-configured",
+      "conditional24ProcessBytesExcludingParent": 4441563136,
+      "remaining2GiBMarginExcludingParent": -2294079488
+    },
+    {
+      "mode": "compiled",
+      "checkpoint": "after-real-private-search",
+      "conditional24ProcessBytesExcludingParent": 3951136768,
+      "remaining2GiBMarginExcludingParent": -1803653120
+    },
+    {
+      "mode": "compiled",
+      "checkpoint": "after-lock-reunlock",
+      "conditional24ProcessBytesExcludingParent": 4493217792,
+      "remaining2GiBMarginExcludingParent": -2345734144
+    },
+    {
+      "mode": "compiled",
+      "checkpoint": "quiesced",
+      "conditional24ProcessBytesExcludingParent": 4493217792,
+      "remaining2GiBMarginExcludingParent": -2345734144
+    },
+    {
+      "mode": "bundled",
+      "checkpoint": "desktops-ready",
+      "conditional24ProcessBytesExcludingParent": 2035970048,
+      "remaining2GiBMarginExcludingParent": 111513600
+    },
+    {
+      "mode": "bundled",
+      "checkpoint": "owner-unlocked-configured",
+      "conditional24ProcessBytesExcludingParent": 3033993216,
+      "remaining2GiBMarginExcludingParent": -886509568
+    },
+    {
+      "mode": "bundled",
+      "checkpoint": "requester-unlocked-configured",
+      "conditional24ProcessBytesExcludingParent": 3869282304,
+      "remaining2GiBMarginExcludingParent": -1721798656
+    },
+    {
+      "mode": "bundled",
+      "checkpoint": "after-real-private-search",
+      "conditional24ProcessBytesExcludingParent": 3340734464,
+      "remaining2GiBMarginExcludingParent": -1193250816
+    },
+    {
+      "mode": "bundled",
+      "checkpoint": "after-lock-reunlock",
+      "conditional24ProcessBytesExcludingParent": 3879309312,
+      "remaining2GiBMarginExcludingParent": -1731825664
+    },
+    {
+      "mode": "bundled",
+      "checkpoint": "quiesced",
+      "conditional24ProcessBytesExcludingParent": 3879309312,
+      "remaining2GiBMarginExcludingParent": -1731825664
+    }
+  ]
+}
