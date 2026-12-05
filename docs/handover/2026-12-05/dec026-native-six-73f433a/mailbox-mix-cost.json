@@ -1,0 +1,343 @@
+{
+  "kind": "offline-conditional-mailbox-cost",
+  "networkConnections": 0,
+  "qualified": false,
+  "source": [
+    {
+      "path": "docs/handover/2026-12-05/dec026-mailbox-status/composed-8c9b6f8.json",
+      "sha256": "529976f240537eb4585bced5c6ba2a3baa7a4e1675f74f3a007fb618a69477ec"
+    },
+    {
+      "path": "docs/handover/2026-12-05/resident-mailbox-growth/placement-forecast.json",
+      "sha256": "4b2d048a7f379f2785cb27f7148bdbebc50a80daf9d11515cc62c9a49588fa7b"
+    },
+    {
+      "path": "scripts/dec026-mailbox-mix-cost.ts",
+      "sha256": "36c07d2ecdcc00a40cf682c3e172ac41e79ecddc43c9433d326b263749c097f4"
+    },
+    {
+      "path": "scripts/dec026-ciphertext-carrier-control.ts",
+      "sha256": "402f21af750f49c0f832a0c45bae435c7f477b802b193e6b4c506abd1d550db9"
+    },
+    {
+      "path": "packages/core/src/private-envelope.ts",
+      "sha256": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78"
+    },
+    {
+      "path": "packages/core/src/private-forward.ts",
+      "sha256": "e7566635d291b5abe1dd995ebf19f8199ad8984e46ed940d72d1666b8f7611b5"
+    }
+  ],
+  "cases": {
+    "publication-lookup": {
+      "cases": 19,
+      "sizes": {
+        "existing": {
+          "requestAtEntry": 15495,
+          "forwardedAtDestination": 12105,
+          "responseAtEachHop": 11213,
+          "bothHopData": 50026
+        },
+        "fixedPrefix": {
+          "requestAtEntry": 12773,
+          "forwardedAtDestination": 9383,
+          "responseAtEachHop": 8491,
+          "bothHopData": 39138
+        }
+      }
+    },
+    "publication-submit": {
+      "cases": 7,
+      "sizes": {
+        "existing": {
+          "requestAtEntry": 15495,
+          "forwardedAtDestination": 12105,
+          "responseAtEachHop": 11213,
+          "bothHopData": 50026
+        },
+        "fixedPrefix": {
+          "requestAtEntry": 12773,
+          "forwardedAtDestination": 9383,
+          "responseAtEachHop": 8491,
+          "bothHopData": 39138
+        }
+      }
+    },
+    "empty-fetch": {
+      "cases": 10,
+      "sizes": {
+        "existing": {
+          "requestAtEntry": 15495,
+          "forwardedAtDestination": 12105,
+          "responseAtEachHop": 11213,
+          "bothHopData": 50026
+        },
+        "fixedPrefix": {
+          "requestAtEntry": 12773,
+          "forwardedAtDestination": 9383,
+          "responseAtEachHop": 8491,
+          "bothHopData": 39138
+        }
+      }
+    },
+    "search": {
+      "cases": 2,
+      "sizes": {
+        "existing": {
+          "requestAtEntry": 15495,
+          "forwardedAtDestination": 12105,
+          "responseAtEachHop": 11213,
+          "bothHopData": 50026
+        },
+        "fixedPrefix": {
+          "requestAtEntry": 12773,
+          "forwardedAtDestination": 9383,
+          "responseAtEachHop": 8491,
+          "bothHopData": 39138
+        }
+      }
+    },
+    "offline-deposit": {
+      "cases": 4,
+      "sizes": {
+        "existing": {
+          "requestAtEntry": 59183,
+          "forwardedAtDestination": 44873,
+          "responseAtEachHop": 11213,
+          "bothHopData": 126482
+        },
+        "fixedPrefix": {
+          "requestAtEntry": 56461,
+          "forwardedAtDestination": 42151,
+          "responseAtEachHop": 8491,
+          "bothHopData": 115594
+        }
+      }
+    },
+    "nonempty-fetch": {
+      "cases": 3,
+      "sizes": {
+        "existing": {
+          "requestAtEntry": 15495,
+          "forwardedAtDestination": 12105,
+          "responseAtEachHop": 22137,
+          "bothHopData": 71874
+        },
+        "fixedPrefix": {
+          "requestAtEntry": 12773,
+          "forwardedAtDestination": 9383,
+          "responseAtEachHop": 19415,
+          "bothHopData": 60986
+        }
+      }
+    },
+    "offline-ack": {
+      "cases": 3,
+      "sizes": {
+        "existing": {
+          "requestAtEntry": 15495,
+          "forwardedAtDestination": 12105,
+          "responseAtEachHop": 11213,
+          "bothHopData": 50026
+        },
+        "fixedPrefix": {
+          "requestAtEntry": 12773,
+          "forwardedAtDestination": 9383,
+          "responseAtEachHop": 8491,
+          "bothHopData": 39138
+        }
+      }
+    },
+    "offline-ack-fetch": {
+      "cases": 5,
+      "sizes": {
+        "existing": {
+          "requestAtEntry": 15495,
+          "forwardedAtDestination": 12105,
+          "responseAtEachHop": 11213,
+          "bothHopData": 50026
+        },
+        "fixedPrefix": {
+          "requestAtEntry": 12773,
+          "forwardedAtDestination": 9383,
+          "responseAtEachHop": 8491,
+          "bothHopData": 39138
+        }
+      }
+    },
+    "offline-target": {
+      "cases": 13,
+      "sizes": {
+        "existing": {
+          "requestAtEntry": 15495,
+          "forwardedAtDestination": 12105,
+          "responseAtEachHop": 11213,
+          "bothHopData": 50026
+        },
+        "fixedPrefix": {
+          "requestAtEntry": 12773,
+          "forwardedAtDestination": 9383,
+          "responseAtEachHop": 8491,
+          "bothHopData": 39138
+        }
+      }
+    },
+    "content-poll": {
+      "cases": 2,
+      "sizes": {
+        "existing": {
+          "requestAtEntry": 15495,
+          "forwardedAtDestination": 12105,
+          "responseAtEachHop": 11213,
+          "bothHopData": 50026
+        },
+        "fixedPrefix": {
+          "requestAtEntry": 12773,
+          "forwardedAtDestination": 9383,
+          "responseAtEachHop": 8491,
+          "bothHopData": 39138
+        }
+      }
+    },
+    "content-request": {
+      "cases": 2,
+      "sizes": {
+        "existing": {
+          "requestAtEntry": 15495,
+          "forwardedAtDestination": 12105,
+          "responseAtEachHop": 11213,
+          "bothHopData": 50026
+        },
+        "fixedPrefix": {
+          "requestAtEntry": 12773,
+          "forwardedAtDestination": 9383,
+          "responseAtEachHop": 8491,
+          "bothHopData": 39138
+        }
+      }
+    },
+    "content-handoff": {
+      "cases": 1,
+      "sizes": {
+        "existing": {
+          "requestAtEntry": 15495,
+          "forwardedAtDestination": 12105,
+          "responseAtEachHop": 11213,
+          "bothHopData": 50026
+        },
+        "fixedPrefix": {
+          "requestAtEntry": 12773,
+          "forwardedAtDestination": 9383,
+          "responseAtEachHop": 8491,
+          "bothHopData": 39138
+        }
+      }
+    },
+    "content-ack": {
+      "cases": 1,
+      "sizes": {
+        "existing": {
+          "requestAtEntry": 15495,
+          "forwardedAtDestination": 12105,
+          "responseAtEachHop": 11213,
+          "bothHopData": 50026
+        },
+        "fixedPrefix": {
+          "requestAtEntry": 12773,
+          "forwardedAtDestination": 9383,
+          "responseAtEachHop": 8491,
+          "bothHopData": 39138
+        }
+      }
+    },
+    "content-response": {
+      "cases": 1,
+      "sizes": {
+        "existing": {
+          "requestAtEntry": 15495,
+          "forwardedAtDestination": 12105,
+          "responseAtEachHop": 11213,
+          "bothHopData": 50026
+        },
+        "fixedPrefix": {
+          "requestAtEntry": 12773,
+          "forwardedAtDestination": 9383,
+          "responseAtEachHop": 8491,
+          "bothHopData": 39138
+        }
+      }
+    }
+  },
+  "profiles": [
+    {
+      "allocation": "equal-speed stride2 nominal scenario; actual nominal next-free allocation unmeasured",
+      "pairs": 22,
+      "counts": {
+        "publication-lookup": 3780,
+        "publication-submit": 1890,
+        "search": 1670,
+        "offline-deposit": 1670,
+        "nonempty-fetch": 1670,
+        "offline-ack": 334,
+        "offline-ack-fetch": 1670,
+        "empty-fetch": 15550
+      },
+      "costs": [
+        {
+          "format": "existing",
+          "countedDataBytes": 1576601764,
+          "bytesPer997Good": 1581345.8014042126,
+          "marginAt997Good": -531171492,
+          "marginAt1002Good": -525928612,
+          "separatePossibleTargetLookupCost": 83543420
+        },
+        {
+          "format": "fixedPrefix",
+          "countedDataBytes": 1269189972,
+          "bytesPer997Good": 1273008.998996991,
+          "marginAt997Good": -223759700,
+          "marginAt1002Good": -218516820,
+          "separatePossibleTargetLookupCost": 65360460
+        }
+      ]
+    },
+    {
+      "allocation": "exact source burst8 batched worker allocation",
+      "pairs": 24,
+      "counts": {
+        "publication-lookup": 3820,
+        "publication-submit": 1910,
+        "search": 1670,
+        "offline-deposit": 1670,
+        "nonempty-fetch": 1670,
+        "offline-ack": 334,
+        "offline-ack-fetch": 1670,
+        "empty-fetch": 14230
+      },
+      "costs": [
+        {
+          "format": "existing",
+          "countedDataBytes": 1513569004,
+          "bytesPer997Good": 1518123.374122367,
+          "marginAt997Good": -468138732,
+          "marginAt1002Good": -462895852,
+          "separatePossibleTargetLookupCost": 83543420
+        },
+        {
+          "format": "fixedPrefix",
+          "countedDataBytes": 1219876092,
+          "bytesPer997Good": 1223546.7321965897,
+          "marginAt997Good": -174445820,
+          "marginAt1002Good": -169202940,
+          "separatePossibleTargetLookupCost": 65360460
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Completed single-request exchanges in the one-destination desktop trace supply payload sizes; five independent stores supply route counts.",
+    "Assumes 334 successful operations of each type, five-replica publication setup and one status per mailbox. Nominal placement is a scenario.",
+    "Excludes setup bytes, discovery, failure, replay, later replica drains, background, local HTTP, content and any larger or additional replies.",
+    "Destination forward uses the control descriptor. Measured entry frames are verified for every included case. No packet or anonymity claim."
+  ]
+}

@@ -63,13 +63,15 @@ async function runArm(count, active) {
 
 if (process.argv[2] === '--arm') {
   const count = Number(process.argv[3]);
-  assert.ok([0, 8, 32, 64].includes(count));
+  assert.ok([0, 2, 4, 6, 8, 12, 16, 32, 64].includes(count));
   const active = Number(process.argv[4]);
   assert.ok(Number.isInteger(active) && active <= count && (count === 0 ? active === 0 : active > 0));
   console.log(JSON.stringify(await runArm(count, active)));
 } else {
   const runs = [];
-  const configurations = [[0, 0], [8, 8], [32, 8], [32, 32], [64, 2], [64, 8], [64, 64]];
+  const configurations = process.argv[2] === '--small-pool'
+    ? [[0, 0], [2, 2], [4, 2], [4, 4], [6, 2], [6, 4], [8, 2], [8, 4], [8, 8], [12, 2], [16, 2]]
+    : [[0, 0], [8, 8], [32, 8], [32, 32], [64, 2], [64, 8], [64, 64]];
   for (const [count, active] of [...configurations, ...configurations.slice().reverse()]) {
     const child = spawnSync(process.execPath, [source, '--arm', String(count), String(active)], { timeout: 45_000, encoding: 'utf8' });
     if (child.error) throw child.error;

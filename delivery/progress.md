@@ -560,3 +560,7 @@ The killed-sender recovery control passed. A separate lifecycle progressed throu
 ## 2026-12-05T15:23:32Z — Frozen desktop with both controls
 
 Both requester content sends and the grant response succeeded. The two-desktop lifecycle passed with verified ws 8.23.1, with zero missing or duplicate socket lifecycles. One optional handoff reported an error. The five-replica workload, physical reconciliation and resource forecast remain open. [Desktop traces](../docs/handover/2026-12-05/dec026-mailbox-status/README.md) · [Transport memory](../docs/handover/2026-12-05/dec026-memory/README.md)
+
+## 2026-12-05T15:40:00Z — Six-operation measurement and physical diagnosis
+
+Both mailboxes passed within five seconds. The two searches saw four destinations, the two publishes lacked five verified commits, and the reverse channel deposit failed. Independent replay of the retained 56,582 packets reconciled all 3,642 directions. Semantic coverage is still incomplete. Corrected bootstrap recovery and immutable socket close times have targeted regression controls. [Measured outcomes, byte model and memory](../docs/handover/2026-12-05/dec026-native-six-73f433a/README.md)

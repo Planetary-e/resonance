@@ -58,7 +58,21 @@ function page(capacity:number,payloadBytes:number,real:boolean){
  return Buffer.from(JSON.stringify({body,signature:Buffer.from(nacl.sign.detached(Buffer.from(JSON.stringify(body)),signing.secretKey)).toString('base64')}));
 }
 const sizes=[];
-for(const capacity of [16,64,256])for(const payloadBytes of [256,1024,4096]){
+const residentInput = 'docs/handover/2026-12-05/resident-mailbox-growth/control.json';
+const measuredDeposits = process.argv.includes('--resident-deposits');
+const capacities = measuredDeposits ? [1, 2, 4, 8, 16] : [16, 64, 256];
+const payloads: number[] = [];
+if (measuredDeposits) {
+  const input = JSON.parse(readFileSync(residentInput, 'utf8'));
+  for (const receipt of input.receipts) {
+    for (const row of receipt.rows) {
+      // A single returned deposit gives its exact size without relying on an average.
+      if (row.returnedDeposits === 1 && !payloads.includes(row.returnedDepositBytes)) payloads.push(row.returnedDepositBytes);
+    }
+  }
+  assert.ok(payloads.length && payloads.every(bytes => Number.isSafeInteger(bytes) && bytes > 0));
+} else { payloads.push(256, 1024, 4096); }
+for(const capacity of capacities)for(const payloadBytes of payloads){
  const real=page(capacity,payloadBytes,true),cover=page(capacity,payloadBytes,false);
  check(`equal real/cover serialized length C${capacity} P${payloadBytes}`,()=>assert.equal(real.length,cover.length));
  const row:any={capacity,payloadBytes,rawSealedSlotBytes:payloadBytes+136,pageBytes:real.length,
@@ -78,7 +92,7 @@ const budgets=hintSizes.map(x=>({...x,N17FallbackData:x.pageData+17*250130,
  fullFallbackFreshDiscoveryCharges:{entryAggregate:270,minimumBusiestOf3:90,destinationEach:36},
  emptyEntryDiscoveryCapacity3x60:180,
  twoAttemptsOnPageReadDataOnly:2*x.pageData}));
-const source=['scripts/dec026-shared-sealed-page-review.ts','packages/core/src/private-envelope.ts','packages/core/src/private-forward.ts','packages/node/src/client-held-runtime.ts','packages/relay/src/rate-limiter.ts'].map(path=>({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')}));
+const source=[...(measuredDeposits ? [residentInput] : []),'scripts/dec026-shared-sealed-page-review.ts','packages/core/src/private-envelope.ts','packages/core/src/private-forward.ts','packages/node/src/client-held-runtime.ts','packages/relay/src/rate-limiter.ts'].map(path=>({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')}));
 console.log(JSON.stringify({kind:'offline-independent-design-review',networkConnections:0,testsPassed:tests.length,tests,
  observerComparison:'Abstract request-membership counterexamples only; no empirical privacy/AUC proof. Fixed size is necessary, not sufficient.',
  sizes,budgets,source,limits:['No session/live code, traffic, model inference, TLS/packet measurement, CPU benchmark or workload.',

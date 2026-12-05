@@ -1,0 +1,47 @@
+{
+  "prerequisites": {
+    "platform": "Linux-6.12.76-linuxkit-aarch64-with-glibc2.36",
+    "nativeModuleSha256": "769783b1ab17913b98843bc68275769c3309bc9f63d002b32a408f876c42283a",
+    "modelBoundary": "existing quantitative fixed-embedding desktop fixture; no real learned-model inference/cache claim",
+    "normalTelemetry": "disabled unless this entrypoint is explicitly executed",
+    "wsVersion": "8.23.1",
+    "candidate": "73f433a65ddfa6749c9faf28c2e58eb8a893b1b9",
+    "designControls": {
+      "publicationContacts": true,
+      "contentHandoff": true
+    }
+  },
+  "command": [
+    "node",
+    "--import",
+    "tsx",
+    "packages/eval/src/client-held-integrated-resources.ts",
+    "--mode",
+    "smoke",
+    "--session-preflight",
+    "--root",
+    "/tmp/dec026-native-smoke-workload",
+    "--output",
+    "/receipt/artifacts",
+    "--publications",
+    "12",
+    "--operations",
+    "6",
+    "--run",
+    "1",
+    "--publication-contacts",
+    "--content-handoff"
+  ],
+  "evaluatorExit": 1,
+  "capture": {
+    "records": 56582,
+    "kernelDrops": 0,
+    "timestamps": "libpcap-kernel",
+    "bufferKiB": 4096,
+    "stats": "56582 packets captured\n113164 packets received by filter\n0 packets dropped by kernel\n"
+  },
+  "nativeReconciled": false,
+  "scope": "physical-input-diagnostic-only",
+  "qualification": "NO-GO until every independent gate and forecast review passes",
+  "reconciliationFailure": "DispositionMismatch: unexplained_post_close_payload"
+}
