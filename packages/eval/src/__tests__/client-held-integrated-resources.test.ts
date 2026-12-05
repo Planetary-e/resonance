@@ -857,6 +857,33 @@ describe('DEC-025 integrated resource fixtures', () => {
     expect(calls).toBe(3);
   });
 
+  it('delivers backend bytes written after the client half-closes', async () => {
+    const server = createServer({ allowHalfOpen: true }, socket => {
+      socket.resume();
+      socket.once('end', () => socket.end('reply after FIN'));
+    });
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('Loopback listener unavailable');
+    const proxy = await IntegratedEdgeProxy.start(0, address.port, '127.0.0.1');
+    const client = connect(Number(new URL(proxy.endpoint).port), '127.0.0.1');
+    try {
+      const received: Buffer[] = [];
+      client.on('data', chunk => received.push(Buffer.from(chunk)));
+      const closed = once(client, 'close');
+      client.end('request');
+      await closed;
+      expect(Buffer.concat(received).toString()).toBe('reply after FIN');
+      const snapshot = await waitForIntegratedApi(async () => proxy.snapshot(), value => value.complete, Date.now() + 1000, 1);
+      expect(snapshot.connections[0]).toMatchObject({ clientBytesRead: 7, clientBytesWritten: 15 });
+    } finally {
+      client.destroy();
+      await proxy.stop();
+      await closeServer(server);
+    }
+  });
+
   it('retains failed sockets with immutable identity and complete lifecycle evidence', async () => {
     const unavailable = await echoEndpoint();
     await closeServer(unavailable.server);
@@ -891,7 +918,7 @@ describe('DEC-025 integrated resource fixtures', () => {
 it('overlaps both content sends with recipient polls and requires the owner ACK', async () => {
   const outbound = { direction: 'outbound', channelId: 'c', requestId: 'new' };
   const inbound = { ...outbound, direction: 'inbound' };
-  for (const outcome of ['acknowledged', 'pending', 'late']) {
+  for (const outcome of ['acknowledged', 'pending', 'late', 'recovered']) {
     const deadline = Date.now() + 1000;
     let posted = false;
     let ownerListening = false;
@@ -920,7 +947,7 @@ it('overlaps both content sends with recipient polls and requires the owner ACK'
           expect(ownerListening).toBe(true);
           posted = true;
           receiveRequest();
-          return { status: 200, body: { requestId: 'new' } };
+          return outcome === 'recovered' ? { status: 503, body: {} } : { status: 200, body: { requestId: 'new' } };
         }
         requesterListening = true;
         await new Promise<void>(resolve => { receiveResponse = resolve; });
@@ -929,7 +956,7 @@ it('overlaps both content sends with recipient polls and requires the owner ACK'
       async request() { return { requests: posted ? [outbound] : [] }; },
     };
     const exchange = exchangeIntegratedContent(requester, owner, 'c', 'original', deadline, () => {});
-    if (outcome === 'acknowledged') await expect(exchange).resolves.toMatchObject({ requestId: 'new' });
+    if (outcome === 'acknowledged' || outcome === 'recovered') await expect(exchange).resolves.toMatchObject({ requestId: 'new' });
     else if (outcome === 'pending') await expect(exchange).rejects.toThrow('durable acknowledgement');
     else {
       try { await expect(exchange).rejects.toThrow('private_operation_deadline'); }

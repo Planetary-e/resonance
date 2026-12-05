@@ -1,4 +1,4 @@
-import { createServer, connect, type Server, type Socket } from 'node:net';
+import { createServer, Socket, type Server } from 'node:net';
 import { clientHeldDiagnosticDigestKey, occurrenceDigest, emptyOccurrences, type ClientHeldSemanticEvent, type DiagnosticSocketTuple } from '@resonance/core';
 
 export interface IntegratedEdgeConnection {
@@ -424,7 +424,7 @@ export class IntegratedEdgeProxy {
 
   private constructor(readonly relayIndex: number, readonly backendPort: number, host: string) {
     this.endpoint = '';
-    this.server = createServer(front => this.accept(front));
+    this.server = createServer({ allowHalfOpen: true }, front => this.accept(front));
     this.server.listen(0, host);
   }
 
@@ -500,7 +500,7 @@ export class IntegratedEdgeProxy {
         closedBytes: null,
       },
     };
-    const back = connect({ port: this.backendPort, host: hostFor(this.endpoint) });
+    const back = new Socket({ allowHalfOpen: true }).connect({ port: this.backendPort, host: hostFor(this.endpoint) });
     this.connections.set(connectionId, { front, back, record });
     back.once('connect', () => {
       record.backendConnected = true;
@@ -510,11 +510,7 @@ export class IntegratedEdgeProxy {
     front.on('error', () => back.destroy());
     back.on('error', () => front.destroy());
     front.pipe(back).pipe(front);
-    const close = () => {
-      if (!front.destroyed) front.destroy();
-      if (!back.destroyed) back.destroy();
-      if (front.closed || back.closed) this.finish(connectionId);
-    };
+    const close = () => this.finish(connectionId);
     front.once('close', close);
     back.once('close', close);
   }
