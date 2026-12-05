@@ -995,7 +995,8 @@ export class ClientHeldRuntime {
         }
       }
     }
-    if (result.status === 'ready' && !this.lookupOutages.has(publicationId)) {
+    if ((result.status === 'ready' || result.status === 'withdrawn')
+      && !this.lookupOutages.has(publicationId) && !this.forceSubmit.has(publicationId)) {
       this.retryCounts.delete(publicationId);
       this.lastPublicationAttempts.delete(publicationId);
     }
@@ -1007,12 +1008,10 @@ export class ClientHeldRuntime {
     epoch: number,
     scope?: ExperimentalPublicationContactScope,
   ): Promise<LeaseWriterReconciliationResultV1> {
-    const pending = opened.store.pendingOperation();
     const observed = new Map<string, string>();
     const before = await this.reconcileFromRelays(opened, epoch, observed, scope);
     if (this.lookupOutages.has(opened.record.publicationId)) return before;
-    const needsPlacement = pending !== null || before.status === 'waiting' || this.forceSubmit.has(opened.record.publicationId);
-    if (needsPlacement && before.status !== 'conflict') {
+    if (before.status !== 'conflict') {
       // Reconciliation can adopt a terminal withdrawal. Never replay a
       // superseded pending index after observing that signed terminal state.
       const bytes = opened.store.read().currentBytes;
@@ -1020,7 +1019,7 @@ export class ClientHeldRuntime {
       if (missing.length) return this.submitAndVerifyPublication(opened, epoch, bytes, missing, scope);
     }
     if (before.status !== 'waiting') this.forceSubmit.delete(opened.record.publicationId);
-    if (before.status === 'ready') this.errors.delete(opened.record.publicationId);
+    if (before.status === 'ready' || before.status === 'withdrawn') this.errors.delete(opened.record.publicationId);
     return before;
   }
 
@@ -1041,12 +1040,22 @@ export class ClientHeldRuntime {
       this.errors.set(opened.record.publicationId, messages);
       this.retryCounts.set(opened.record.publicationId, Math.min(6, (this.retryCounts.get(opened.record.publicationId) ?? 0) + 1));
     }
-    const result = await this.reconcileFromRelays(opened, epoch, undefined, scope);
-    this.publicationStates.set(opened.record.publicationId, result.status);
-    if (result.status === 'ready' && !this.lookupOutages.has(opened.record.publicationId)) {
-      this.errors.delete(opened.record.publicationId);
+    const observed = new Map<string, string>();
+    const result = await this.reconcileFromRelays(opened, epoch, observed, scope);
+    const publicationId = opened.record.publicationId;
+    this.publicationStates.set(publicationId, result.status);
+    const currentBytes = opened.store.read().currentBytes;
+    // A single valid read can restore the writer. Completion of its placement
+    // requires every selected replica to return the same signed bytes after the writes.
+    const allPlaced = opened.record.selectedRelays.every(relay => observed.get(relay.relayId) === currentBytes);
+    if (result.status === 'conflict' || allPlaced) {
+      this.forceSubmit.delete(publicationId);
+      if (allPlaced) this.errors.delete(publicationId);
+    } else {
+      this.forceSubmit.add(publicationId);
+      if (!this.retryCounts.has(publicationId)) this.retryCounts.set(publicationId, 1);
+      if (!this.errors.has(publicationId)) this.errors.set(publicationId, ['Selected relay placement remains unverified']);
     }
-    if (result.status !== 'waiting') this.forceSubmit.delete(opened.record.publicationId);
     return result;
   }
 
@@ -1490,10 +1499,11 @@ export class ClientHeldRuntime {
     const opened = this.publication(publicationId);
     const state = opened.store.read();
     const operation = opened.store.currentOperation();
+    const writerState = this.publicationStates.get(publicationId) ?? 'waiting';
     return {
       publicationId,
       clientLeaseId: opened.record.clientLeaseId,
-      state: this.publicationStates.get(publicationId) ?? 'waiting',
+      state: writerState === 'ready' && this.forceSubmit.has(publicationId) ? 'waiting' : writerState,
       generationId: operation.kind === 'leased-discovery-index' ? createLeasedIndexGenerationIdV1(operation) : null,
       semanticRevision: state.semanticRevision,
       createdAt: operation.createdAt,

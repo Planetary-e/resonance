@@ -484,6 +484,69 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     for (const relay of network.leased) expect(relay.getExactBytes(publication.publicationId)).toBe(expected);
   });
 
+  it.each([false, true])('keeps an unplaced fifth replica pending and repairs only that replica (restart=%s)', async restart => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-partial-selected'), () => now, 5);
+    const root = directory('partial-selected');
+    const identity = generateIdentity();
+    let unavailable = true;
+    const options = { transportFactory(...args: Parameters<typeof network.transportFactory>) {
+      const [destination, provider] = args;
+      const client = network.transportFactory(destination, provider);
+      return { ...client, async submitLeasedIndexOperation(bytes: string) {
+        if (unavailable && destination.relayId === network.destinations[4].relayId) throw new Error('injected single-relay write outage');
+        return client.submitLeasedIndexOperation(bytes);
+      } };
+    } };
+    const runtime = await start(root, identity, network, options);
+    const partial = await runtime.publish(publicationInput(network));
+    expect(network.leased.filter(relay => relay.getExactBytes(partial.publicationId))).toHaveLength(4);
+    expect(partial.state).toBe('waiting');
+    expect(partial.errors.length).toBeGreaterThan(0);
+    const bytes = network.leased[0].getExactBytes(partial.publicationId);
+    const previous = network.submits.length;
+    unavailable = false;
+    now += 60_000;
+    if (restart) await runtime.stop();
+    const repaired = restart ? await start(root, identity, network, options) : runtime;
+    if (!restart) await repaired.runOnce({ scheduled: true });
+    expect(repaired.listPublications()[0]).toMatchObject({ state: 'ready', errors: [] });
+    expect(network.submits.slice(previous)).toEqual([{ relayId: network.destinations[4].relayId, bytes }]);
+    expect(network.leased.every(relay => relay.getExactBytes(partial.publicationId) === bytes)).toBe(true);
+    const lookups = network.lookupCalls;
+    now += 60_000;
+    await repaired.runOnce({ scheduled: true });
+    expect(network.lookupCalls).toBe(lookups);
+  });
+
+  it('clears a partial withdrawal error when its signed bytes are already on all selected relays', async () => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-withdraw-repair'), () => now, 5);
+    let failWithdrawal = false;
+    const runtime = await start(directory('withdraw-repair'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async submitLeasedIndexOperation(bytes: string) {
+          if (failWithdrawal && destination.relayId === network.destinations[4].relayId) {
+            throw new Error('injected missing withdrawal');
+          }
+          return client.submitLeasedIndexOperation(bytes);
+        } };
+      },
+    });
+    const publication = await runtime.publish(publicationInput(network));
+    failWithdrawal = true;
+    const partial = await runtime.withdraw(publication.publicationId);
+    expect(partial.errors.length).toBeGreaterThan(0);
+    const withdrawal = network.leased[0].getExactBytes(publication.publicationId)!;
+    network.leased[4].apply(withdrawal, now);
+    const previous = network.submits.length;
+    now += 60_000;
+    await runtime.runOnce({ scheduled: true });
+    expect(runtime.listPublications()[0]).toMatchObject({ state: 'withdrawn', errors: [] });
+    expect(network.submits).toHaveLength(previous);
+  });
+
   it('returns partial search operations with exact rejected-route diagnostics', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-search-diagnostics'), () => now);
