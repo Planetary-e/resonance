@@ -92,8 +92,13 @@ def semantic_counts(export,artifact):
         if type(count)is int and count>=0:
             if isinstance(reason,str) and reason in REASONS:counts[reason]+=count
             else:unknown+=count
+    local=[]
+    for ordinal,row in enumerate(mapping(artifact.get('semantic')).get('desktopLocal',[])):
+        reasons=collections.Counter(f.get('reason') for f in row.get('failures',[]) if f.get('reason')in REASONS)
+        local.append({'ownerOrdinal':ordinal,'valid':row.get('valid') if type(row.get('valid'))is bool else None,
+            'physicalCoveragePass':row.get('physicalCoveragePass') if type(row.get('physicalCoveragePass'))is bool else None,'failureReasons':dict(reasons)})
     return {'sourceLedgerValid':body.get('valid') if type(body.get('valid'))is bool else None,
-        'failureReasons':dict(counts),'unexportedReasonEvents':unknown,
+        'failureReasons':dict(counts),'unexportedReasonEvents':unknown,'local':local,
         'completeObservers':partial.get('completeObservers') if type(partial.get('completeObservers'))is bool else None}
 
 def operations(artifact,source_candidate):
@@ -114,15 +119,21 @@ def operations(artifact,source_candidate):
         result['records']=clean;result['recordsObserved']=len(clean)
         result['outcomeCounts']=dict(collections.Counter(r['outcome'] for r in clean))
         result['kindCounts']=dict(collections.Counter(r['kind'] for r in clean))
-        seq=[r.get('sequence') for r in clean]
-        result['sixDistinctRecordsObserved']=len(clean)==6 and set(seq)==set(range(6))
+        primary=[r for r in clean if r['outcome']!='retry']
+        retries=[r for r in clean if r['outcome']=='retry']
+        result['primaryOffersObserved']=len(primary);result['intentionalRetryRecordsObserved']=len(retries)
+        result['primaryOutcomeCounts']=dict(collections.Counter(r['outcome'] for r in primary))
+        result['primaryKindCounts']=dict(collections.Counter(r['kind'] for r in primary))
+        seq=[r.get('sequence') for r in primary]
+        result['sixDistinctPrimaryOffersObserved']=len(primary)==6 and set(seq)==set(range(6))
     source=mapping(artifact.get('operations'))
-    result['sourceOperationCounts']={key:source[key] for key in ('submitted','started','completed','failed','good','refused','uncertain','inconclusive','deadlineExceeded','retried') if numeric(source.get(key))}
+    result['sourceOperationCounts']={key:source[key] for key in ('submitted','started','completed','failed','good','refused','uncertain','inconclusive','deadlineExceeded','retried','retries') if numeric(source.get(key))}
     if isinstance(records,list):
         compared=[]
         for key in ('submitted','good'):
-            if key in result['sourceOperationCounts']:compared.append(result['sourceOperationCounts'][key]==(len(records) if key=='submitted' else result['outcomeCounts'].get('good',0)))
-        result['sourceCountsAgreeWithRecords']=all(compared) if compared else None
+            if key in result['sourceOperationCounts']:compared.append(result['sourceOperationCounts'][key]==(result['primaryOffersObserved'] if key=='submitted' else result['primaryOutcomeCounts'].get('good',0)))
+        result['sourceCountsAgreeWithPrimaryOffers']=all(compared) if compared else None
+        if 'retries'in result['sourceOperationCounts']:result['sourceRetryCountAgrees']=result['sourceOperationCounts']['retries']==result['intentionalRetryRecordsObserved']
         result['countsEvidence']='reported by frozen evaluator; application signatures are not exported or reverified here'
     if artifact.get('measuredOperations')==0:
         result['sourceKind']='startup-only';result['measuredOperations']=0
@@ -168,6 +179,16 @@ def build(raw,out,audits):
     code=source.get('evaluatorExit');summary['sourceEvaluatorExit']=code if type(code)is int and -2**31<code<2**31 else None
     summary['processes']=process_counts(export,source);summary['operations']=operations(artifact,summary['sourceCandidate'])
     summary['semantic']=semantic_counts(export,artifact)
+    summary['contentReportedCounts']={k:v for k,v in mapping(artifact.get('content')).items() if k in ('submitted','good','failures') and numeric(v)}
+    summary['captureOwnershipBoundsStatus']=source.get('captureOwnershipBounds') if source.get('captureOwnershipBounds')in ('complete','incomplete','unavailable') else 'unknown'
+    try:
+        bounds,digest,_=read(raw/'capture-ownership-bounds.json');hashes['capture-ownership-bounds']=digest
+        own=mapping(bounds.get('ownership'));namespace=mapping(bounds.get('namespace'))
+        summary['captureOwnershipSummary']={'complete':own.get('complete') if type(own.get('complete'))is bool else None,
+            'registeredRoots':own.get('registeredRoots') if numeric(own.get('registeredRoots')) else None,
+            'closedRoots':own.get('closedRoots') if numeric(own.get('closedRoots')) else None,
+            'namespaceKernelTasks':{k:mapping(namespace.get(k)).get('kernelTasks') if numeric(mapping(namespace.get(k)).get('kernelTasks')) else None for k in ('beforeEvaluator','afterEvaluator')}}
+    except (OSError,ValueError,TypeError,AttributeError,AssertionError):pass
     products={};report=None
     if not missing:
         try:

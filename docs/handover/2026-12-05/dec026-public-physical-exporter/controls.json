@@ -5,12 +5,12 @@
   "oneRecordNeverBecomesSix": true,
   "tamperedPublicProductRejected": true,
   "retainedPhysicalFailurePreserved": true,
-  "freshIncompleteUnitTestsPassed": 3,
+  "freshIncompleteUnitTestsPassed": 4,
   "priorSixNativeDirections": 3642,
   "priorSixMappedWorkloadIpBytes": 18602990,
   "sourceSha256": {
-    "scripts/dec026-public-physical-receipt.py": "3febb6352cd93572964c1308c3a19161a7c0a6f45e44410ff8309c707b07eca8",
-    "scripts/test_dec026_public_physical_receipt.py": "57bfda27bb80d76a03e88ac94907c4298c9d9d2fbd003fdb4cec3de6675ea1b9",
+    "scripts/dec026-public-physical-receipt.py": "708c2af36639ff31b7b73d78ee4c966e2e75f32f5851933af56d89555629313f",
+    "scripts/test_dec026_public_physical_receipt.py": "636c92d161029715154bfee16ef645d420a679e89b3b1382cfd21cee6a086913",
     "scripts/dec026-physical-projection.py": "da7a0283eebc9bc65eb22493e458cfa814b775c278fab87065fd33661550a104"
   }
 }

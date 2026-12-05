@@ -30,7 +30,7 @@ This physical-only source lacks the private operation artifact and modern proces
 
 ## Controls
 
-Three unit tests cover fresh incomplete/malformed sources, an exit-124 result, no stale trace borrowing and rejection of nonempty output. Retained real-input controls compare original and public strict/native results on `16fa74e`, preserve `290ef71`'s physical failure, and replay `73f433a`'s 3,642 directions / 18,602,990 workload IP bytes. Injection controls put a sensitive sentinel into every unknown edge/event/key field, packet metadata, result and operation artifact; no public product contains it. A single observed record remains a single record, and tampering invalidates public verification. [Controls](controls.json)
+Four unit tests cover fresh incomplete/malformed sources, an exit-124 result, no stale trace borrowing and rejection of nonempty output. Retained real-input controls compare original and public strict/native results on `16fa74e`, preserve `290ef71`'s physical failure, and replay `73f433a`'s 3,642 directions / 18,602,990 workload IP bytes. Injection controls put a sensitive sentinel into every unknown edge/event/key field, packet metadata, result and operation artifact; no public product contains it. A single observed record remains a single record; six offered records plus a separate exact retry keep the original six-offer denominator. Tampering invalidates public verification. [Controls](controls.json)
 
 ```sh
 python3 -B -m unittest discover -s scripts -p 'test_dec026_public_physical_receipt.py' -v

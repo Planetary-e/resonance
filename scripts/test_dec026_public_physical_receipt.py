@@ -20,6 +20,14 @@ class IncompleteTests(unittest.TestCase):
                 root=Path(name);raw=root/'raw';raw.mkdir();(raw/'result.json').write_text(json.dumps(value));out=root/'public'
                 summary=receipt.build(raw,out,AUDITS);self.assertEqual(summary['receiptStatus'],'partial')
                 self.assertIsNone(summary['sourceCandidate']);self.assertFalse(summary['physical']['replayAvailable'])
+    def test_six_offers_and_separate_exact_retry_keep_the_original_denominator(self):
+        rows=[{'sequence':i,'kind':('publish','search','mailbox')[i%3],'outcome':'good'} for i in range(6)]
+        rows.append({'sequence':6,'kind':'publish','outcome':'retry'})
+        summary=receipt.operations({'operationRecords':rows,'operations':{'submitted':6,'good':6,'retries':1}},None)
+        self.assertEqual(summary['recordsObserved'],7);self.assertEqual(summary['primaryOffersObserved'],6)
+        self.assertEqual(summary['intentionalRetryRecordsObserved'],1);self.assertTrue(summary['sixDistinctPrimaryOffersObserved'])
+        self.assertTrue(summary['sourceCountsAgreeWithPrimaryOffers']);self.assertTrue(summary['sourceRetryCountAgrees'])
+
     def test_output_must_be_fresh(self):
         with tempfile.TemporaryDirectory(prefix='dec026-public-output-') as name:
             root=Path(name);(root/'existing').write_text('kept')
@@ -47,7 +55,7 @@ def retained_controls(source,rejected=None):
             'error':marker,'stack':marker,'environment':marker,'evaluation':{'semanticReconciliationPass':False,'privateKey':marker},'operations':{'submitted':1,'good':1,'untrusted':marker}}
         (raw/'artifacts/client-held-session-preflight-bundled-six-nominal-run-1.json').write_text(json.dumps(artifact))
         injected=receipt.build(raw,root/'injected-public',AUDITS);assert injected['physical']['nativeReconciled']
-        assert injected['operations']['recordsObserved']==1 and not injected['operations']['sixDistinctRecordsObserved']
+        assert injected['operations']['recordsObserved']==1 and not injected['operations']['sixDistinctPrimaryOffersObserved']
         assert receipt.verify(root/'injected-public',AUDITS)['physicalReplayReproduced']
         for file in (root/'injected-public').iterdir():
             text=gzip.decompress(file.read_bytes()) if file.suffix=='.gz' else file.read_bytes()
