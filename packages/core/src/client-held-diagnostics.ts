@@ -177,6 +177,19 @@ export function invokeDiagnosticObserver(event: ClientHeldSemanticEvent): void {
   catch (error) { configuration.onError?.(error); }
 }
 
+/** Only fixed labels leave the process. Exceptions can contain private application data. */
+export function classifyDiagnosticObserverFailure(error: unknown) {
+  switch (error instanceof Error ? error.message : undefined) {
+    case 'Diagnostic socket tuple unavailable before upgrade': return 'socket-before-upgrade' as const;
+    case 'Diagnostic TLS connection identity unavailable': return 'tls-identity-unavailable' as const;
+    case 'Diagnostic accepted WebSocket identity unavailable': return 'websocket-identity-unavailable' as const;
+    case 'Local HTTP message has no immutable connection': return 'local-http-identity-unavailable' as const;
+    case 'Diagnostic sockets still open after shutdown': return 'socket-drain-incomplete' as const;
+    case 'Diagnostic digest requires an active run-scoped key': return 'digest-key-unavailable' as const;
+    default: return 'observer' as const;
+  }
+}
+
 export function failDiagnosticObserver(error: unknown): void {
   try { observerConfiguration()?.onError?.(error); } catch {}
 }

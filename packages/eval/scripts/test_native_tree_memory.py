@@ -29,6 +29,7 @@ class TreeMemoryTest(unittest.TestCase):
             result = monitor.finish()
             self.assertEqual(result['samplingErrors'],0)
             self.assertEqual(result['membersAtPeak'],2)
+            self.assertEqual(result['finalLiveMembers'],2)
             self.assertGreaterEqual(result['peakBytes'],64*1024**2)
             self.assertGreaterEqual(result['samples'],2)
         finally:

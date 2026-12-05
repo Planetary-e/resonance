@@ -1,4 +1,5 @@
 import {
+  classifyDiagnosticObserverFailure,
   diagnosticObserverOverheadMicros,
   type ClientHeldSemanticEvent,
 } from '@resonance/core';
@@ -21,7 +22,7 @@ export class IntegratedSemanticEventSink {
   };
 
   readonly recordError = (error: unknown): void => {
-    if (this.errors.length < 128) this.errors.push(error instanceof Error ? error.name : 'Error');
+    if (this.errors.length < 128) this.errors.push(classifyDiagnosticObserverFailure(error));
     else this.overflow = true;
   };
 

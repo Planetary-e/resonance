@@ -415,6 +415,19 @@ describe('DEC-025 integrated resource fixtures', () => {
     expect(sink.snapshot().events).toHaveLength(1);
   });
 
+  it('retains bounded observer failure reasons independently of the failing exception text or name', () => {
+    const sink = new IntegratedSemanticEventSink();
+    const privateError = new Error('an exception containing private application data');
+    privateError.name = 'a private name';
+    sink.recordError(privateError);
+    sink.recordError(new Error('Diagnostic socket tuple unavailable before upgrade'));
+    sink.recordError(new Error('Local HTTP message has no immutable connection'));
+    expect(sink.snapshot()).toMatchObject({
+      evidenceFailed: true,
+      observerErrors: ['observer', 'socket-before-upgrade', 'local-http-identity-unavailable'],
+    });
+  });
+
   it('reconciles valid semantic events to physical bytes and retains transport residual', () => {
     const input = validLedgerInput();
     const inner = {

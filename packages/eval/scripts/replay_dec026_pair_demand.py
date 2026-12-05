@@ -11,6 +11,7 @@ def extract(path):
     candidate = json.loads(source)
     grouped = defaultdict(list)
     discoveries = []
+    private_requests = []
     for observer in candidate['semantic']['observerDiagnostics']:
         for event in observer.get('events', []):
             if event['observerRole'] != 'relay-inbound' or event['frameKind'] != 'raw':
@@ -22,6 +23,8 @@ def extract(path):
                 if direction == 'client_to_relay':
                     discoveries.append([when, relay, event['phase']])
                 continue
+            if direction == 'client_to_relay':
+                private_requests.append([when, relay])
             assert event['exchangeDigest'], 'Private frame lacks exchange key'
             grouped[event['exchangeDigest']].append((relay, event['phase'], direction, when))
     paired = []
@@ -48,11 +51,12 @@ def extract(path):
     origin = min(row[0] for row in paired + incomplete + discoveries) // 1000 * 1000
     for row in paired:
         row[1] -= origin
-    for row in paired + incomplete + discoveries:
+    for row in paired + incomplete + discoveries + private_requests:
         row[0] -= origin
-    return {'schema':1, 'sourceSha256':hashlib.sha256(source).hexdigest(),
+    return {'schema':2, 'sourceSha256':hashlib.sha256(source).hexdigest(),
             'pairColumns':['entryReceivedUs','entryRepliedUs','entrySlot','destinationSlot'],
-            'unjoinedColumns':['entryReceivedUs','entrySlot'],
+            'unjoinedColumns':['entryReceivedUs','entrySlot'], 'privateRequests':sorted(private_requests),
+            'privateRequestColumns':['relayReceivedUs','relaySlot'],
             'discoveryColumns':['relayReceivedUs','relaySlot','phase'],
             'pairs':sorted(paired), 'unjoined':sorted(incomplete), 'discovery':sorted(discoveries)}
 
@@ -135,6 +139,9 @@ def summarize(data):
             'distinctBackendPairs':len({tuple(row[2:]) for row in pairs}),
             'observedDiscoveryRequests':len(data['discovery']),
             'observedPeakDiscoveryRequestsIn60s':peak_by_relay((row[0], row[1]) for row in data['discovery']),
+            'observedPrivateRequestFrames':len(data['privateRequests']),
+            'observedPeakPrivateRequestsIn60s':peak_by_relay(data['privateRequests']),
+            'observedPeakPrivateAndDiscoveryRequestsIn60s':peak_by_relay(data['privateRequests'] + [row[:2] for row in data['discovery']]),
             'scenarios':scenarios}
 
 

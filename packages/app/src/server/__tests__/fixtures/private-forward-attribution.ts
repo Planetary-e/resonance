@@ -2,7 +2,7 @@ import { installForecastTasks, PrivateOperationForecast, type ForecastTask } fro
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { ClientHeldRuntime } from '@resonance/node';
 import {
-  occurrenceDigest, setClientHeldDiagnosticObserver,
+  classifyDiagnosticObserverFailure as classifyDiagnosticError, occurrenceDigest, setClientHeldDiagnosticObserver,
   type ClientHeldSemanticEvent,
 } from '@resonance/core';
 import type { PrivateDestinationDiagnosticEvent, PrivateForwardDiagnosticEvent } from '@resonance/relay';
@@ -16,11 +16,8 @@ type ScopeResult = Scope & { startedAtMs: number; finishedAtMs: number; outcome:
   handoffStatus?: 'delivered' | 'refused' | 'expired' | 'busy' | 'cancelled' | 'attempted' | 'unsupported' | 'unconfirmed' | 'unrecognized';
   handoffAcknowledged?: boolean };
 const HANDOFF_STATUSES = new Set(['delivered', 'refused', 'expired', 'busy', 'cancelled', 'attempted', 'unsupported', 'unconfirmed']);
-type DiagnosticFailure = 'socket-before-upgrade' | 'observer' | 'forecast' | 'collector-limit' | 'duplicate-scope' | 'drain';
-export function classifyDiagnosticError(error: unknown): DiagnosticFailure {
-  return error instanceof Error && error.message === 'Diagnostic socket tuple unavailable before upgrade'
-    ? 'socket-before-upgrade' : 'observer';
-}
+export { classifyDiagnosticError };
+type DiagnosticFailure = ReturnType<typeof classifyDiagnosticError> | 'forecast' | 'collector-limit' | 'duplicate-scope' | 'drain';
 export type AttributionMessage = { kind: 'semantic'; event: Semantic; scope?: Scope }
   | { kind: 'forecast-task'; task: ForecastTask } | { kind: 'runtime'; result: ScopeResult } | { kind: 'observer-error'; category?: DiagnosticFailure };
 const LABELS = new Set(['publication-submit', 'publication-lookup', 'search', 'offline-deposit', 'offline-ack-fetch',

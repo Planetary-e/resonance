@@ -56,7 +56,7 @@ class TreeMemory:
         members = family(table, self.process.pid, self.retained)
         self.retained = {(pid, table[pid][2]) for pid in members}
         if not members:
-            return
+            return 0
         total = sum(table[pid][3] for pid in members) * self.page
         self.samples += 1
         if total > self.peak:
@@ -68,12 +68,18 @@ class TreeMemory:
         self.last = started
         self.max_scan_us = max(self.max_scan_us, (monotonic_ns() - started) // 1000)
 
+        return len(members)
+
+    def _record(self):
+        try:
+            return self._sample()
+        except (OSError, ValueError, IndexError):
+            self.errors += 1
+            return None
+
     def _sample_until_exit(self):
         while True:
-            try:
-                self._sample()
-            except (OSError, ValueError, IndexError):
-                self.errors += 1
+            self._record()
             if self.stopping.wait(self.interval):
                 return
 
@@ -83,8 +89,9 @@ class TreeMemory:
     def finish(self):
         self.stopping.set()
         self.thread.join()
+        final_members = self._record()
         return {'source':'linux-proc-stat-field-24', 'scope':'dedicated evaluator group plus observed descendants',
-                'intervalMs':self.interval * 1000, 'samples':self.samples, 'samplingErrors':self.errors,
+                'intervalMs':self.interval * 1000, 'samples':self.samples, 'finalLiveMembers':final_members, 'samplingErrors':self.errors,
                 'peakBytes':self.peak, 'membersAtPeak':self.peak_members, 'peakRelativeMicros':self.peak_us,
                 'maximumStartGapMicros':self.max_gap_us, 'maximumScanMicros':self.max_scan_us,
                 'observedExcessOver2GiB':max(0,self.peak - 2*1024**3) if self.samples else None}
