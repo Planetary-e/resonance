@@ -20,7 +20,7 @@ const digest = (s: string) => createHash('sha256').update(s).digest('base64url')
 const receipts: unknown[] = [];
 afterEach(() => { vi.restoreAllMocks(); setClientHeldDiagnosticObserver(undefined); });
 
-async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-invalid' | 'binding' | 'ambiguous' | 'redraw' | 'contact-expired' | 'restart' | 'entry-changed') {
+async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-invalid' | 'binding' | 'ambiguous' | 'redraw' | 'contact-expired' | 'restart' | 'entry-changed' | 'provisional' | 'sibling') {
   expect(process.env.NODE_TLS_REJECT_UNAUTHORIZED).not.toBe('0');
   const root = mkdtempSync(join(tmpdir(), 'dec026-contact-'));
   const relays: ReturnType<typeof createRelayServer>[] = [];
@@ -53,13 +53,16 @@ async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-in
   };
   let client: ReturnType<typeof createRelayClient> | undefined;
   let scope: ExperimentalPublicationContactScope | undefined;
+  let sibling: ReturnType<typeof createRelayClient> | undefined;
+  let releaseHeld = () => {};
   try {
-    for (const [i, role] of (mode === 'redraw' ? ['entry', 'destination', 'entry'] as const : ['entry', 'destination'] as const).entries()) {
+    for (const [i, role] of (mode === 'redraw' ? ['entry', 'destination', 'entry'] as const : mode === 'sibling' ? ['entry', 'destination', 'destination'] as const : ['entry', 'destination'] as const).entries()) {
       const configuration: Parameters<typeof createRelayServer>[0] = { port: 0, host: role === 'destination' ? '::1' : '127.0.0.1', persistDir: join(root, `${role}${i}`),
         identityPassphrase: 'synthetic control fixture', privateEntryMix: false, privateReplyMix: false,
         tls: { cert: readFileSync(join(__dirname, '../../../relay/src/__tests__/fixtures/tls/localhost.crt')),
           key: readFileSync(join(__dirname, '../../../relay/src/__tests__/fixtures/tls/localhost.key')) },
         admissionVerifier: { verifyAndSpend(capability, context) {
+          if (mode === 'sibling' && i === 2) return { status: 'rejected' as const };
           return { status: capability.requestProof === digest(context.requestBinding) ? 'accepted' as const : 'rejected' as const };
         } },
         diagnosticObserver: observe(role), diagnosticObserverError: e => errors.push(String(e)),
@@ -72,6 +75,7 @@ async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-in
     }
     expect(relays[0].observeRelayDescriptor(relays[1].getRelayDescriptor()!)).toBe('accepted');
     if (mode === 'redraw') expect(relays[2].observeRelayDescriptor(relays[1].getRelayDescriptor()!)).toBe('accepted');
+    if (mode === 'sibling') expect(relays[0].observeRelayDescriptor(relays[2].getRelayDescriptor()!)).toBe('accepted');
     let draws = 0;
     if (mode === 'redraw') {
       const original = crypto.randomInt;
@@ -88,7 +92,36 @@ async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-in
     const exact = serializeLeasedIndexOperationV1(index);
     const lookup = () => createLeasedIndexLookupRequestV1({ publicationId: index.publicationId, createdAt: Date.now(), expiresAt: Date.now() + 10000 }, generateSigningKeyPair());
     if (mode !== 'baseline') scope = new ExperimentalPublicationContactScope(index.publicationId, () => { if (!active) throw new Error('Stopped'); });
-    expect(await client.lookupLeasedIndex(lookup(), scope)).toBeNull();
+    if (mode === 'provisional' || mode === 'sibling') {
+      let held!: () => void;
+      const holding = new Promise<void>(resolve => { held = resolve; });
+      const nativeSend = WebSocket.prototype.send;
+      let intercept = true;
+      vi.spyOn(WebSocket.prototype, 'send').mockImplementation(function(this: WebSocket, value: unknown, ...args: unknown[]) {
+        let frame: any; try { frame = JSON.parse(String(value)); } catch {}
+        if (intercept && (this as any)._isServer && (this as any)._socket.localPort === relays[0].getListeningPort() && frame?.type === 'private_response') {
+          intercept = false;
+          releaseHeld = () => { Reflect.apply(nativeSend, this, [value, ...args]); };
+          held(); return;
+        }
+        return Reflect.apply(nativeSend, this, [value, ...args]);
+      });
+      const healthy = client.lookupLeasedIndex(lookup(), scope);
+      void healthy.catch(() => {});
+      await holding;
+      if (mode === 'provisional') {
+        expect(await client.lookupLeasedIndex(lookup(), scope)).toBeNull();
+      } else {
+        sibling = createRelayClient({ relayUrl: `wss://[::1]:${relays[2].getListeningPort()}/`,
+          privateEntryUrls: [`wss://127.0.0.1:${relays[0].getListeningPort()}/`], admissionCapabilityProvider: provider,
+          privateTraffic: { batchWindowMs: 10, jitterMs: 0 } });
+        await expect(sibling.lookupLeasedIndex(lookup(), scope)).rejects.toThrow();
+        expect(scope!.signal.aborted).toBe(false);
+        await expect(sibling.lookupLeasedIndex(lookup(), scope)).rejects.toThrow();
+      }
+      releaseHeld(); releaseHeld = () => {};
+      expect(await healthy).toBeNull();
+    } else expect(await client.lookupLeasedIndex(lookup(), scope)).toBeNull();
     if (mode === 'restart') {
       const port = relays[1].getListeningPort()!;
       await relays[1].stop({ graceful: false });
@@ -119,15 +152,15 @@ async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-in
       await expect(client.lookupLeasedIndex({ ...lookup(), publicationId: 'wrong' }, scope)).rejects.toThrow('binding mismatch');
     } else if (['stop', 'expired', 'dns-invalid', 'contact-expired', 'ambiguous', 'restart', 'entry-changed'].includes(mode)) {
       await expect(client.submitLeasedIndexOperation(exact, scope)).rejects.toThrow();
-      expect(scope!.signal.aborted).toBe(true);
+      expect(scope!.signal.aborted).toBe(['stop', 'expired'].includes(mode));
       await expect(client.lookupLeasedIndex(lookup(), scope)).rejects.toThrow();
     } else {
       expect((await client.submitLeasedIndexOperation(exact, scope)).status).toBe('ok');
       expect(await client.lookupLeasedIndex(lookup(), scope)).toBe(exact);
     }
-    scope?.close(); client.disconnect();
-    await expect.poll(() => data.entry.sockets).toBe(mode === 'baseline' ? 9 : mode === 'reuse' ? 5 : mode === 'redraw' ? 7 : ['dns-invalid', 'ambiguous', 'restart', 'entry-changed'].includes(mode) ? 4 : 3);
-    await expect.poll(() => data.destination.sockets).toBe(mode === 'baseline' ? 6 : mode === 'reuse' ? 4 : mode === 'redraw' ? 5 : ['ambiguous', 'restart'].includes(mode) ? 3 : 2);
+    scope?.close(); client.disconnect(); sibling?.disconnect();
+    await expect.poll(() => data.entry.sockets).toBe(mode === 'baseline' ? 9 : mode === 'reuse' ? 5 : ['provisional', 'sibling'].includes(mode) ? 8 : mode === 'redraw' ? 7 : ['dns-invalid', 'ambiguous', 'restart', 'entry-changed'].includes(mode) ? 4 : 3);
+    await expect.poll(() => data.destination.sockets).toBe(mode === 'baseline' || ['provisional', 'sibling'].includes(mode) ? 6 : mode === 'reuse' ? 4 : mode === 'redraw' ? 5 : ['ambiguous', 'restart'].includes(mode) ? 3 : 2);
     expect(errors).toEqual([]);
     if (mode === 'redraw') { expect(draws).toBe(3); expect(data.destination.sockets).toBe(5); }
     if (mode === 'ambiguous') expect(capabilities).toBe(2);
@@ -142,7 +175,7 @@ async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-in
     receipts.push(result);
     return result;
   } finally {
-    scope?.close(); client?.disconnect();
+    releaseHeld(); scope?.close(); client?.disconnect(); sibling?.disconnect();
     for (const relay of relays.reverse()) await relay.stop({ graceful: false });
     rmSync(root, { recursive: true, force: true });
   }
@@ -166,3 +199,6 @@ afterAll(() => {
   const source = ['packages/node/src/private-relay-client.ts', 'packages/node/src/client-held-runtime.ts', 'packages/node/src/relay-client.ts', 'packages/node/src/index.ts', 'scripts/dec026-publication-contact.config.ts', 'packages/node/src/experimental-publication-contact-scope.ts', 'packages/node/src/__tests__/publication-contact-reuse.integration.test.ts'].map(path => ({ path, sha256: createHash('sha256').update(readFileSync(path)).digest('hex') }));
   if (process.env.DEC026_CONTACT_OUTPUT) writeFileSync(process.env.DEC026_CONTACT_OUTPUT, JSON.stringify({ receipts, source, qualified: false }, null, 2) + '\n', { flag: 'wx' });
 });
+
+it('keeps new public contacts provisional until the final application response validates', async () => { await control('provisional'); });
+it('preserves a held healthy destination while a separate replica refuses and fences only that replica', async () => { await control('sibling'); });

@@ -1,9 +1,16 @@
 /** Explicit experimental public-contact lifetime; never a socket or authorization cache. */
+interface DestinationContacts {
+  readonly controller: AbortController;
+  readonly contacts: Map<string, unknown>;
+}
+
 export class ExperimentalPublicationContactScope {
   readonly signal: AbortSignal;
   private readonly controller = new AbortController();
   private readonly deadline = performance.now() + 10_000;
-  private readonly contacts = new Map<object, Map<string, unknown>>();
+  private readonly clients = new Map<object, Map<string, DestinationContacts>>();
+  private destinations = 0;
+  private contactCount = 0;
   private readonly timer: ReturnType<typeof setTimeout>;
 
   constructor(readonly publicationId: string, private readonly assertActive: () => void) {
@@ -19,22 +26,45 @@ export class ExperimentalPublicationContactScope {
       if (publicationId !== this.publicationId) throw new Error('Publication contact scope binding mismatch');
     } catch (error) { this.close(error instanceof Error ? error : new Error(String(error))); throw error; }
   }
-  get<T>(client: object, pair: string): T | undefined {
-    this.check(); return this.contacts.get(client)?.get(pair) as T | undefined;
-  }
-  put(client: object, pair: string, contact: unknown): void {
+  private destination(client: object, destination: string): DestinationContacts {
     this.check();
-    let rows = this.contacts.get(client);
-    if (!rows) { rows = new Map(); this.contacts.set(client, rows); }
-    // Runtime selection has five replicas. Fail closed if used beyond this bounded experiment.
-    if ((!rows.has(pair) && rows.size >= 16) || this.contacts.size > 16) {
-      this.close(); throw new Error('Publication contact scope capacity exceeded');
+    let rows = this.clients.get(client);
+    if (!rows) { rows = new Map(); this.clients.set(client, rows); }
+    let state = rows.get(destination);
+    if (!state) {
+      if (this.destinations >= 16) { this.close(); throw new Error('Publication destination scope capacity exceeded'); }
+      state = { controller: new AbortController(), contacts: new Map() };
+      rows.set(destination, state); this.destinations++;
     }
-    rows.set(pair, contact);
+    state.controller.signal.throwIfAborted();
+    return state;
+  }
+  destinationSignal(client: object, destination: string): AbortSignal {
+    return this.destination(client, destination).controller.signal;
+  }
+  get<T>(client: object, destination: string, entry: string): T | undefined {
+    return this.destination(client, destination).contacts.get(entry) as T | undefined;
+  }
+  /** Call only after the final application response has been authenticated and validated. */
+  put(client: object, destination: string, entry: string, contact: unknown): void {
+    const state = this.destination(client, destination);
+    if (!state.contacts.has(entry)) {
+      if (this.contactCount >= 16) { this.close(); throw new Error('Publication contact scope capacity exceeded'); }
+      this.contactCount++;
+    }
+    state.contacts.set(entry, contact);
+  }
+  /** A failed replica cannot replay in this call; independent healthy replicas retain their budget. */
+  fail(client: object, destination: string, reason: Error): void {
+    const state = this.clients.get(client)?.get(destination);
+    if (!state || state.controller.signal.aborted) return;
+    this.contactCount -= state.contacts.size;
+    state.contacts.clear();
+    state.controller.abort(reason);
   }
   close(reason = new Error('Publication contact scope ended')): void {
     clearTimeout(this.timer);
-    this.contacts.clear();
     if (!this.signal.aborted) this.controller.abort(reason);
+    this.clients.clear(); this.destinations = 0; this.contactCount = 0;
   }
 }

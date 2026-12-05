@@ -5,8 +5,11 @@ publication processing call. It does not reuse sockets or reduce the three signe
 application operations. The trusted local WSS control passes; this is not a
 qualification or packet measurement.
 
-Base: `46004a9`. The numeric receipt and exact measured source hashes are in
-[`control.json`](../handover/2026-12-05/publication-contact-reuse/control.json).
+Base: `46004a9`. The corrected numeric receipt and exact measured source hashes are in
+[`review-control.json`](../handover/2026-12-05/publication-contact-reuse/review-control.json).
+The initial `c6410fa` receipt remains immutable in
+[`control.json`](../handover/2026-12-05/publication-contact-reuse/control.json); its
+global replica-failure cancellation and premature promotion were rejected in review.
 No payloads, stable relay/client identities, keys, message digests, or raw network
 addresses are exported. Source-file hashes identify the candidate.
 
@@ -25,14 +28,21 @@ call guard and must close it. Direct transport rejects this argument. Each scope
 has one original ten-second monotonic ceiling, including scheduler, discovery,
 admission and validation work. Its signal aborts outstanding operations; later
 RPCs cannot extend the ceiling. Ordinary per-operation deadlines still apply.
-Storage is capped at sixteen clients and sixteen selected pairs per client and
-cleared on completion, expiry, binding failure, or any operation failure.
+Storage is capped at sixteen exact client/destination states and sixteen total
+contacts per scope. Completion, expiry, stop and publication-binding failure close
+the whole scope. An ordinary operation failure instead clears and permanently
+fences only its exact client/destination for this call, cancelling its outstanding
+work while healthy siblings keep the original budget. Scoped clients must have
+one exact destination, without fallback destinations.
 
 The retained material is only the previously authenticated public descriptor,
 public transport-key attestation, endpoint and observed address. The key is exact
 client instance, exact destination endpoint and independently selected entry
 endpoint. Every new RPC performs the existing independent random entry draw;
-reuse occurs only when that pair has already been authenticated in this scope.
+reuse occurs only when that pair has already been authenticated in this scope
+and the earlier RPC returned its authenticated, validated final application
+response. Before that return, the route is provisional within that operation only
+(including its policy work); concurrent RPCs cannot reuse it.
 Policy observation and its admitted request retain the existing within-operation
 route behavior, and neither policy proofs nor admission capabilities are cached.
 The control does not cover configured policy-observer/wallet overhead.
@@ -48,8 +58,8 @@ the invalid-DNS control injects failure at this validation function.
 
 A signed contact is **not current destination liveness**. Restart/key rotation,
 expiry, changed entry address, changed/overlapping DNS, validation failure or an
-uncertain response ends the scope. No cached-route refresh or automatic replay is
-attempted after such failure. A later independent processing call must authenticate
+uncertain response fences that exact client/destination for the remainder of the
+scope. No cached-route refresh or automatic replay is attempted after such failure. A later independent processing call must authenticate
 new contacts. Existing acknowledged state remains authoritative; this experiment
 does not turn a missing response into proof of non-delivery.
 
@@ -92,21 +102,33 @@ physical run or a latency/memory/qualification result.
 
 ## Controls and checks
 
-Ten WSS tests pass: baseline/reuse comparison; active-call stop; original monotonic
+Twelve WSS tests pass: baseline/reuse comparison; active-call stop; original monotonic
 expiry; invalid independent destination validation; wrong publication binding;
 expired signed contact; lost response after send; actual destination restart at
 the same endpoint with new transport keys; changed actual entry address injected
-at WebSocket open; independent entry redraw. Each failing scope rejects subsequent
-calls without a discovery refresh or replay. DNS/address rejection may still have
+at WebSocket open; independent entry redraw. Each failing destination rejects subsequent
+calls without a discovery refresh or replay; publication-wide fences still end all
+work. DNS/address rejection may still have
 acquired an admission capability and established an empty TLS socket; the receipt
 retains that cost rather than assigning it zero work.
+
+Two held-response controls specifically address independent review. The first
+holds the initial final application response, then performs a concurrent same-pair
+RPC: it must discover contacts again, proving provisional contacts were not shared.
+The second holds a healthy destination's response while a different destination
+returns an authenticated admission refusal: the refused destination cannot replay,
+but the healthy response completes and its subsequent write/verification succeed.
+Both observe eight entry and six destination sockets across their four RPC attempts.
+Both fail against the original `c6410fa` implementation (premature contact reuse,
+respectively publication-wide cancellation) and pass with the correction.
 
 The public runtime test uses five independent real relay stores over the existing
 in-memory transport: publish calls ten lookups and five writes under one scope,
 then closes it; resumePublication performs five lookups under a distinct scope,
 then closes it. This checks propagation/lifetime, not WSS bytes or wallet spend.
 The full runtime suite passes 51/51. The existing private relay integration file
-passes 17/17 with default behavior. Root `npm run build` passes. Independent review
+passes 17/17 with default behavior. After the review correction, those two files
+passed together 68/68; the twelve WSS controls and root `npm run build` also pass. Independent review
 is still required before integration or enabling the experiment in a desktop run.
 
 Reproduce from repository root with a fresh output destination; never overwrite

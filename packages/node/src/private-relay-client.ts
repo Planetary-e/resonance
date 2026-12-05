@@ -179,8 +179,12 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
   async function runOperation<T>(work: (operation: PrivateOperation) => Promise<T>, contactScope?: ExperimentalPublicationContactScope): Promise<T> {
     if (closed) throw new PrivateOperationError('PRIVATE_OPERATION_CANCELLED', 'not-sent', new Error('Private client disconnected'));
     contactScope?.check();
+    if (contactScope && destinations.length !== 1) throw new Error('Publication contacts require one exact destination per client');
+    const destinationSignal = contactScope?.destinationSignal(contactOwner, config.relayUrl);
     const operation = createPrivateOperation();
     const cancelScope = () => operation.cancel(contactScope!.signal.reason);
+    const cancelDestination = () => operation.cancel(destinationSignal!.reason);
+    destinationSignal?.addEventListener('abort', cancelDestination, { once: true });
     if (contactScope) { contactScopes.set(operation, contactScope); contactScope.signal.addEventListener('abort', cancelScope, { once: true }); }
     operations.add(operation);
     operationRoutes.set(operation, new Map());
@@ -189,16 +193,19 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     try {
       const value = await work(operation);
       contactScope?.check();
+      for (const [destination, route] of operationRoutes.get(operation) ?? []) {
+        contactScope?.put(contactOwner, destination, route.entry.candidate.endpoint, route);
+      }
       for (const diagnostic of diagnostics) diagnostic.terminal('unknown');
       return value;
     } catch (error) {
       const failure = operation.failure(error instanceof Error ? error : new Error(String(error)));
-      contactScope?.close(failure);
+      contactScope?.fail(contactOwner, config.relayUrl, failure);
       const outcome = 'unknown';
       for (const diagnostic of diagnostics) diagnostic.terminal(outcome);
       throw failure;
     }
-    finally { contactScope?.signal.removeEventListener('abort', cancelScope); contactScopes.delete(operation); operation.dispose(); operations.delete(operation); operationRoutes.delete(operation); operationDiagnostics.delete(operation); proofReservations.delete(operation); }
+    finally { destinationSignal?.removeEventListener('abort', cancelDestination); contactScope?.signal.removeEventListener('abort', cancelScope); contactScopes.delete(operation); operation.dispose(); operations.delete(operation); operationRoutes.delete(operation); operationDiagnostics.delete(operation); proofReservations.delete(operation); }
   }
 
   async function admittedRequest(url: string, action: RelayAdmissionActionV2, request: unknown,
@@ -345,8 +352,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       operation.check(signal);
       const entryUrl = entryUrls[(start + offset) % entryUrls.length];
       try {
-        const pair = JSON.stringify([entryUrl, destinationUrl]);
-        const retained = scope?.get<DiscoveredPrivateRoute>(contactOwner, pair);
+        const retained = scope?.get<DiscoveredPrivateRoute>(contactOwner, destinationUrl, entryUrl);
         if (retained) {
           assertRouteCurrent(retained);
           operationRoutes.get(operation)!.set(destinationUrl, retained);
@@ -366,7 +372,6 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         );
         operation.check(signal);
         const route = { entry, destination }; assertRouteCurrent(route);
-        scope?.put(contactOwner, pair, route);
         operationRoutes.get(operation)!.set(destinationUrl, route);
         return route;
       } catch (error) { if (scope) throw error; lastError = error; }
@@ -381,7 +386,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     operation.check(signal);
     valid();
     const prepared = await makeRaw();
-    const check = () => { contactScopes.get(operation)?.check(); valid(); assertRouteCurrent({ entry, destination }); if (typeof prepared !== 'string') prepared.valid(); };
+    const check = () => { contactScopes.get(operation)?.destinationSignal(contactOwner, destinationUrl); valid(); assertRouteCurrent({ entry, destination }); if (typeof prepared !== 'string') prepared.valid(); };
     check();
     const plaintext = decodeUTF8(typeof prepared === 'string' ? prepared : prepared.raw);
     const innerCosts = semanticCosts({ raw: encodeUTF8(plaintext), direction: 'client_to_relay', plaintextBytes: plaintext.byteLength });
