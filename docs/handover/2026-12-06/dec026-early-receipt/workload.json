@@ -1,0 +1,67 @@
+{
+  "qualified": false,
+  "inputs": {
+    "docs/handover/2026-12-06/dec026-feed-budget/signed-result.json": "288c7f9d6f581f28fe7a90f2bb881eeb5ca1f2b450e4ba23e727561eae5f387a",
+    "docs/handover/2026-12-06/dec026-shared-feed-preflight/result.json": "cc769851d84e187433c8985cda157a44cf43c61a01869efc0b356150c66808a6",
+    "docs/handover/2026-12-06/dec026-notification-budget/result.json": "af05a6e30cd6d4e1a1ec5355cce864daa9ebd9563ae700eb3d64c67839183a09",
+    "scripts/dec026-feed-budget.py": "ece8aaa2669ddcac242e5146e5baae687636a26f9c6b1865e185c34e0afeacea",
+    "docs/handover/2026-12-06/dec026-paid-rsc1/early/01-A.json": "810b7a4cf1da18b0f657895cf8a0cb9c1770790b10ad117416b8c2c3546fe88f",
+    "docs/handover/2026-12-06/dec026-paid-rsc1/early/04-A.json": "ffc2726e1455d01533b353f30bf37d2842442c452f25442ea7e079eb2a4dabe6",
+    "docs/handover/2026-12-06/dec026-paid-rsc1/early/02-B.json": "3d4727f4ebf56878edd5c61e82e2199cf5a0307cd08625a078b68507dda31ca9",
+    "docs/handover/2026-12-06/dec026-paid-rsc1/early/03-B.json": "cb0c42bb69a1cdab7c962774feb7b2e336801817320d0f63c0207f0157be0fae"
+  },
+  "budgetBytes": 1568145408,
+  "goodOperations": 997,
+  "stageMedians": {
+    "late": {
+      "medianLastOfFiveAckRepliesFromAdmissionMs": 5330.5,
+      "medianRemainingTimeAfterLastReplyMs": 1206.5
+    },
+    "early": {
+      "medianLastOfFiveAckRepliesFromAdmissionMs": 5607.0,
+      "medianRemainingTimeAfterLastReplyMs": 8.5
+    }
+  },
+  "edgeConnectionDurations": {
+    "clientEntry": {
+      "lateCount": 192,
+      "earlyCount": 192,
+      "lateMaxMs": 1561.5160000000033,
+      "earlyMaxMs": 2868.895042,
+      "earlyAboveLateMaximum": 10
+    },
+    "entryDestination": {
+      "lateCount": 128,
+      "earlyCount": 128,
+      "lateMaxMs": 427.4878329999992,
+      "earlyMaxMs": 1873.8807500000003,
+      "earlyAboveLateMaximum": 6
+    }
+  },
+  "healthyProjectionAvailable": true,
+  "observedMeanRpcBytesPerMailbox": [
+    1674208.0,
+    1674191.0
+  ],
+  "meanUsedForPricing": 1674208.0,
+  "assumedMailboxOffers": 334,
+  "favorableServiceFloorSeconds": 17881,
+  "remainingHealthyBytes": 27102312.0,
+  "peakHealthyRequesterAuthorizations": 676,
+  "peakHealthyOwnerAuthorizations": 100,
+  "remainingAfterModeledMatureGap": -22498328.0,
+  "oneAdditionalReadOnEveryMailbox": {
+    "peakRequesterAuthorizations": 692,
+    "peakOwnerAuthorizations": 100,
+    "additionalServiceSeconds": 360,
+    "additionalFeedBytes": 7403760,
+    "additionalTokenBodyBytes": 157648,
+    "referencePricePerExtraRead": 47878,
+    "remainingAtReferencePrice": 3549652.0,
+    "breakEvenNetExtraRpcBytesPerMailbox": 58505.700598802396
+  },
+  "limits": [
+    "These are projections at the original favorable service floor. Absolute dwell, remote feature opt-in, physical overhead, idle resources and unpriced work are not measured here.",
+    "The fallback sensitivity adds a complete reference-price read to each otherwise healthy chain plus incremental feed dwell and one token body. Actual failed first attempts can have a different size and duration."
+  ]
+}
