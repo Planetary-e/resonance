@@ -1,0 +1,658 @@
+{
+  "candidate": "f10d9fe18c3d5c5dc78fafb63ed58228668d85ea",
+  "qualificationEligible": false,
+  "originalExit": 1,
+  "sourceHashes": {
+    "currentArtifact": "2e398535968d1913e8580513779ef8719536e6f25663a44ac569bc2c3a4de6ef",
+    "previousArtifact": "6b87311368eb43e402a5eaf32bec2f59ec69f54f1573d2719db12296156de7bc",
+    "nativeResult": "cfb614208645cf123b1267dcefd26b23849f7e5be7152a1cfa8bccffd5b36d6d"
+  },
+  "originalEvaluation": {
+    "publicationVectorPlansPass": false,
+    "fixedPairsPass": true,
+    "sixGoodOffersPass": false,
+    "operationShapePass": true,
+    "exactReplayPass": true,
+    "failedAdmissionPass": true,
+    "contentPass": false,
+    "protectedDecisionPass": true,
+    "privateOperationPass": true,
+    "networkCoveragePass": true,
+    "semanticReconciliationPass": true,
+    "diskReconciliationPass": true,
+    "applicationRssPass": true,
+    "aggregateRssPass": true,
+    "startupRssPass": true,
+    "relayRssPass": true
+  },
+  "designControls": {
+    "jitlessWorkers": true,
+    "identityKdfLane": true,
+    "publicationContacts": true,
+    "scopedContentStatus": true,
+    "contentHandoff": true,
+    "publicationVectorSix": true,
+    "singleGrantRecoverySix": true,
+    "contentPollHoldMs": 8000,
+    "privateOperationMs": 10000
+  },
+  "plans": [
+    {
+      "stage": "warmup",
+      "pair": 0,
+      "worker": 0,
+      "role": "need",
+      "phase": "responded",
+      "sourceUnits": [
+        {
+          "source": 0,
+          "units": 6
+        },
+        {
+          "source": 1,
+          "units": 6
+        },
+        {
+          "source": 2,
+          "units": 6
+        },
+        {
+          "source": 3,
+          "units": 6
+        },
+        {
+          "source": 4,
+          "units": 6
+        },
+        {
+          "source": 5,
+          "units": 12
+        },
+        {
+          "source": 7,
+          "units": 18
+        },
+        {
+          "source": 6,
+          "units": 15
+        }
+      ],
+      "status": {
+        "armed": true,
+        "claimed": true,
+        "closed": true,
+        "requested": 15,
+        "begun": 15,
+        "completed": 15,
+        "unknown": 0,
+        "unused": 0,
+        "complete": true
+      }
+    },
+    {
+      "stage": "warmup",
+      "pair": 0,
+      "worker": 0,
+      "role": "offer",
+      "phase": "responded",
+      "sourceUnits": [
+        {
+          "source": 0,
+          "units": 6
+        },
+        {
+          "source": 1,
+          "units": 6
+        },
+        {
+          "source": 2,
+          "units": 6
+        },
+        {
+          "source": 3,
+          "units": 6
+        },
+        {
+          "source": 4,
+          "units": 6
+        },
+        {
+          "source": 7,
+          "units": 18
+        },
+        {
+          "source": 6,
+          "units": 15
+        },
+        {
+          "source": 5,
+          "units": 12
+        }
+      ],
+      "status": {
+        "armed": true,
+        "claimed": true,
+        "closed": true,
+        "requested": 15,
+        "begun": 15,
+        "completed": 15,
+        "unknown": 0,
+        "unused": 0,
+        "complete": true
+      }
+    },
+    {
+      "stage": "operation",
+      "pair": 0,
+      "worker": 0,
+      "role": "need",
+      "sequence": 0,
+      "phase": "responded",
+      "sourceUnits": [
+        {
+          "source": 0,
+          "units": 6
+        },
+        {
+          "source": 1,
+          "units": 6
+        },
+        {
+          "source": 2,
+          "units": 6
+        },
+        {
+          "source": 3,
+          "units": 6
+        },
+        {
+          "source": 4,
+          "units": 6
+        },
+        {
+          "source": 7,
+          "units": 6
+        },
+        {
+          "source": 5,
+          "units": 21
+        },
+        {
+          "source": 6,
+          "units": 18
+        }
+      ],
+      "status": {
+        "armed": true,
+        "claimed": true,
+        "closed": true,
+        "requested": 15,
+        "begun": 5,
+        "completed": 4,
+        "unknown": 1,
+        "unused": 10,
+        "complete": false
+      }
+    },
+    {
+      "stage": "warmup",
+      "pair": 1,
+      "worker": 1,
+      "role": "need",
+      "phase": "responded",
+      "sourceUnits": [
+        {
+          "source": 0,
+          "units": 6
+        },
+        {
+          "source": 1,
+          "units": 6
+        },
+        {
+          "source": 2,
+          "units": 6
+        },
+        {
+          "source": 3,
+          "units": 6
+        },
+        {
+          "source": 4,
+          "units": 6
+        },
+        {
+          "source": 6,
+          "units": 18
+        },
+        {
+          "source": 5,
+          "units": 15
+        },
+        {
+          "source": 7,
+          "units": 12
+        }
+      ],
+      "status": {
+        "armed": true,
+        "claimed": true,
+        "closed": true,
+        "requested": 15,
+        "begun": 15,
+        "completed": 15,
+        "unknown": 0,
+        "unused": 0,
+        "complete": true
+      }
+    },
+    {
+      "stage": "warmup",
+      "pair": 1,
+      "worker": 1,
+      "role": "offer",
+      "phase": "responded",
+      "sourceUnits": [
+        {
+          "source": 0,
+          "units": 6
+        },
+        {
+          "source": 1,
+          "units": 6
+        },
+        {
+          "source": 2,
+          "units": 6
+        },
+        {
+          "source": 3,
+          "units": 6
+        },
+        {
+          "source": 4,
+          "units": 6
+        },
+        {
+          "source": 5,
+          "units": 21
+        },
+        {
+          "source": 7,
+          "units": 9
+        },
+        {
+          "source": 6,
+          "units": 15
+        }
+      ],
+      "status": {
+        "armed": true,
+        "claimed": true,
+        "closed": true,
+        "requested": 15,
+        "begun": 15,
+        "completed": 15,
+        "unknown": 0,
+        "unused": 0,
+        "complete": true
+      }
+    },
+    {
+      "stage": "operation",
+      "pair": 1,
+      "worker": 1,
+      "role": "need",
+      "sequence": 3,
+      "phase": "responded",
+      "sourceUnits": [
+        {
+          "source": 0,
+          "units": 6
+        },
+        {
+          "source": 1,
+          "units": 6
+        },
+        {
+          "source": 2,
+          "units": 6
+        },
+        {
+          "source": 3,
+          "units": 6
+        },
+        {
+          "source": 4,
+          "units": 6
+        },
+        {
+          "source": 7,
+          "units": 12
+        },
+        {
+          "source": 6,
+          "units": 21
+        },
+        {
+          "source": 5,
+          "units": 12
+        }
+      ],
+      "status": {
+        "armed": true,
+        "claimed": true,
+        "closed": true,
+        "requested": 15,
+        "begun": 15,
+        "completed": 15,
+        "unknown": 0,
+        "unused": 0,
+        "complete": true
+      }
+    }
+  ],
+  "warmups": [
+    {
+      "pair": 0,
+      "worker": 0,
+      "role": "offer",
+      "waitMs": 2.675250000000233,
+      "elapsedMs": 3198.132,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    },
+    {
+      "pair": 0,
+      "worker": 0,
+      "role": "need",
+      "waitMs": 2.4635829999988346,
+      "elapsedMs": 3270.147,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    },
+    {
+      "pair": 1,
+      "worker": 1,
+      "role": "need",
+      "waitMs": 104853.856046,
+      "elapsedMs": 2529.295,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    },
+    {
+      "pair": 1,
+      "worker": 1,
+      "role": "offer",
+      "waitMs": 108600.798007,
+      "elapsedMs": 2340.844,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    }
+  ],
+  "primary": [
+    {
+      "sequence": 0,
+      "kind": "publish",
+      "outcome": "refused",
+      "latencyMs": 1613.5234589999982,
+      "offeredWaitMs": 14112.045423
+    },
+    {
+      "sequence": 2,
+      "kind": "mailbox",
+      "outcome": "good",
+      "latencyMs": 7485.137,
+      "offeredWaitMs": 50332.264481
+    },
+    {
+      "sequence": 4,
+      "kind": "search",
+      "outcome": "good",
+      "latencyMs": 941.4847920000029,
+      "offeredWaitMs": 53101.12310699999
+    },
+    {
+      "sequence": 1,
+      "kind": "search",
+      "outcome": "good",
+      "latencyMs": 877.07991700001,
+      "offeredWaitMs": 129003.25709900001
+    },
+    {
+      "sequence": 3,
+      "kind": "publish",
+      "outcome": "good",
+      "latencyMs": 2415.333792999998,
+      "offeredWaitMs": 2.248749999998836
+    },
+    {
+      "sequence": 5,
+      "kind": "mailbox",
+      "outcome": "good",
+      "latencyMs": 6661.917,
+      "offeredWaitMs": 54856.01490000001
+    }
+  ],
+  "content": {
+    "good": 1,
+    "submitted": 4,
+    "setup": "ready",
+    "attempts": [
+      {
+        "attempt": 1,
+        "good": true,
+        "latencyMs": 2865.069083999959,
+        "offeredWaitMs": 55387.73739999998,
+        "ownerRecovery": {
+          "considered": 1,
+          "getAttempts": 1,
+          "disposition": "attempted",
+          "httpStatus": 200
+        },
+        "grantHttp": {
+          "status": 409,
+          "disposition": "counterparty_offline"
+        },
+        "ownerBefore": {
+          "available": 14,
+          "reserved": 50,
+          "total": 64,
+          "allocator": {
+            "presentations": 0,
+            "unconfigured": 0,
+            "otherErrors": 0,
+            "empty": {}
+          }
+        },
+        "ownerAfter": {
+          "available": 11,
+          "reserved": 53,
+          "total": 64,
+          "allocator": {
+            "presentations": 4,
+            "unconfigured": 0,
+            "otherErrors": 0,
+            "empty": {}
+          }
+        },
+        "ownerGrantStatesAtFailure": {}
+      },
+      {
+        "attempt": 2,
+        "good": false,
+        "latencyMs": 10003.597795999958,
+        "offeredWaitMs": 71308.12219999998,
+        "ownerRecovery": {
+          "considered": 0,
+          "getAttempts": 0,
+          "disposition": "not_considered"
+        },
+        "grantHttp": {
+          "status": 409,
+          "disposition": "empty_wallet"
+        },
+        "ownerBefore": {
+          "available": 0,
+          "reserved": 64,
+          "total": 64,
+          "allocator": {
+            "presentations": 15,
+            "unconfigured": 0,
+            "otherErrors": 0,
+            "empty": {}
+          }
+        },
+        "ownerAfter": {
+          "available": 0,
+          "reserved": 64,
+          "total": 64,
+          "allocator": {
+            "presentations": 15,
+            "unconfigured": 0,
+            "otherErrors": 0,
+            "empty": {
+              "mailbox-fetch": 7,
+              "mailbox-deposit": 4
+            }
+          }
+        },
+        "ownerGrantStatesAtFailure": {
+          "used": 1,
+          "outcome-unknown": 1
+        }
+      },
+      {
+        "attempt": 3,
+        "good": false,
+        "latencyMs": 10004.166671000014,
+        "offeredWaitMs": 50527.57235700003,
+        "ownerRecovery": {
+          "considered": 0,
+          "getAttempts": 0,
+          "disposition": "not_considered"
+        },
+        "grantHttp": null,
+        "ownerBefore": {
+          "available": 0,
+          "reserved": 64,
+          "total": 64,
+          "allocator": {
+            "presentations": 15,
+            "unconfigured": 0,
+            "otherErrors": 0,
+            "empty": {
+              "mailbox-fetch": 12,
+              "mailbox-deposit": 10
+            }
+          }
+        },
+        "ownerAfter": {
+          "available": 0,
+          "reserved": 64,
+          "total": 64,
+          "allocator": {
+            "presentations": 15,
+            "unconfigured": 0,
+            "otherErrors": 0,
+            "empty": {
+              "mailbox-fetch": 19,
+              "mailbox-deposit": 10
+            }
+          }
+        },
+        "ownerGrantStatesAtFailure": {
+          "used": 1,
+          "outcome-unknown": 1
+        }
+      },
+      {
+        "attempt": 4,
+        "good": false,
+        "latencyMs": 10008.744754999992,
+        "offeredWaitMs": 110445.03646700003,
+        "ownerRecovery": {
+          "considered": 0,
+          "getAttempts": 0,
+          "disposition": "not_considered"
+        },
+        "grantHttp": null,
+        "ownerBefore": {
+          "available": 0,
+          "reserved": 64,
+          "total": 64,
+          "allocator": {
+            "presentations": 15,
+            "unconfigured": 0,
+            "otherErrors": 0,
+            "empty": {
+              "mailbox-fetch": 44,
+              "mailbox-deposit": 10
+            }
+          }
+        },
+        "ownerAfter": {
+          "available": 0,
+          "reserved": 64,
+          "total": 64,
+          "allocator": {
+            "presentations": 15,
+            "unconfigured": 0,
+            "otherErrors": 0,
+            "empty": {
+              "mailbox-fetch": 46,
+              "mailbox-deposit": 10
+            }
+          }
+        },
+        "ownerGrantStatesAtFailure": {
+          "used": 1,
+          "outcome-unknown": 1
+        }
+      }
+    ]
+  },
+  "replay": {
+    "attempts": 1,
+    "failures": 0,
+    "walletUnchanged": true,
+    "latePromoted": 0
+  },
+  "invalidAdmissionRejected": true,
+  "loadComparison": {
+    "previousCandidate": "65dbe0b9e72a6fbf6c89441a3e43251119acfda7",
+    "previousElapsedMs": 192158.801044,
+    "currentElapsedMs": 193844.72767,
+    "differenceMs": 1685.9266260000004,
+    "reductionFraction": -0.00877361128837384,
+    "scope": "One run each; measured load elapsed including offered waits, not total process lifetime or causal benchmark."
+  },
+  "physical": {
+    "originalStrict": {
+      "nativeReconciled": false,
+      "failure": "DispositionMismatch: unexplained_post_close_payload"
+    },
+    "nativeReconciled": true,
+    "captureDirections": 10352,
+    "consumedDirections": 10352,
+    "mappedWorkloadIpBytes": 47050397,
+    "artificialProxyBackIpBytes": 46599535,
+    "localHttpIpBytes": 623070,
+    "allObservedIpBytes": 93649932
+  },
+  "memory": {
+    "peakBytes": 1051975680,
+    "membersAtPeak": 13,
+    "samples": 2296,
+    "samplingErrors": 0,
+    "finalLiveMembers": 0
+  }
+}
