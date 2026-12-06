@@ -73,7 +73,8 @@ def cleanup(row):
 
 def analyze(root):
     checkpoints = list((root / 'artifacts').glob('*interruption-nominal-run-1.json'))
-    completed = list((root / 'artifacts').glob('*bundled-six-nominal-run-1.json'))
+    completed = [path for variant in ('bundled-six', 'publication-vector-six')
+                 if (path := root / 'artifacts' / f'client-held-session-preflight-{variant}-nominal-run-1.json').is_file()]
     edges = read(root / 'edges.json')
     result = read(root / 'result.json')
     revision = result['prerequisites']['candidate']
