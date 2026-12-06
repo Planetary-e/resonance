@@ -1,0 +1,1001 @@
+{
+  "kind": "paced-signed-packed-feed-real-two-hop",
+  "qualified": false,
+  "pairs": 1,
+  "failure": "routed-reaction-failed",
+  "wholeElapsedMs": 10597,
+  "offeredElapsedMs": 1707,
+  "offers": [
+    {
+      "pair": 0,
+      "offeredMs": 8890,
+      "admittedMs": 8891,
+      "completedMs": 10485,
+      "ok": false
+    }
+  ],
+  "admissionRows": [],
+  "rpcRows": [
+    {
+      "pair": 0,
+      "front": 0,
+      "entry": 0,
+      "method": "deposit",
+      "startedMs": 8989,
+      "finishedMs": 9436,
+      "ok": true,
+      "status": "stored"
+    },
+    {
+      "pair": 0,
+      "front": 1,
+      "entry": 1,
+      "method": "deposit",
+      "startedMs": 8992,
+      "finishedMs": 9446,
+      "ok": true,
+      "status": "stored"
+    },
+    {
+      "pair": 0,
+      "front": 2,
+      "entry": 2,
+      "method": "deposit",
+      "startedMs": 8994,
+      "finishedMs": 9463,
+      "ok": true,
+      "status": "stored"
+    },
+    {
+      "pair": 0,
+      "front": 3,
+      "entry": 0,
+      "method": "deposit",
+      "startedMs": 8996,
+      "finishedMs": 9453,
+      "ok": true,
+      "status": "stored"
+    },
+    {
+      "pair": 0,
+      "front": 4,
+      "entry": 1,
+      "method": "deposit",
+      "startedMs": 8998,
+      "finishedMs": 9469,
+      "ok": true,
+      "status": "stored"
+    },
+    {
+      "pair": 0,
+      "front": 0,
+      "entry": 0,
+      "method": "recipient-fetch",
+      "startedMs": 9909,
+      "finishedMs": 10211,
+      "ok": true
+    },
+    {
+      "pair": 0,
+      "front": 1,
+      "entry": 1,
+      "method": "recipient-fetch",
+      "startedMs": 9911,
+      "finishedMs": 10230,
+      "ok": true
+    },
+    {
+      "pair": 0,
+      "front": 2,
+      "entry": 2,
+      "method": "recipient-fetch",
+      "startedMs": 9913,
+      "finishedMs": 10250,
+      "ok": true
+    },
+    {
+      "pair": 0,
+      "front": 3,
+      "entry": 0,
+      "method": "recipient-fetch",
+      "startedMs": 9915,
+      "finishedMs": 10241,
+      "ok": true
+    },
+    {
+      "pair": 0,
+      "front": 4,
+      "entry": 1,
+      "method": "recipient-fetch",
+      "startedMs": 9916,
+      "finishedMs": 10262,
+      "ok": true
+    },
+    {
+      "pair": 0,
+      "front": 0,
+      "entry": 0,
+      "method": "recipient-ack",
+      "startedMs": 10228,
+      "finishedMs": 10468,
+      "ok": true,
+      "status": "ok"
+    },
+    {
+      "pair": 0,
+      "front": 1,
+      "entry": 1,
+      "method": "recipient-ack",
+      "startedMs": 10239,
+      "finishedMs": 10476,
+      "ok": true,
+      "status": "ok"
+    },
+    {
+      "pair": 0,
+      "front": 3,
+      "entry": 0,
+      "method": "recipient-ack",
+      "startedMs": 10248,
+      "finishedMs": 10477,
+      "ok": true,
+      "status": "ok"
+    },
+    {
+      "pair": 0,
+      "front": 2,
+      "entry": 2,
+      "method": "recipient-ack",
+      "startedMs": 10258,
+      "finishedMs": 10478,
+      "ok": true,
+      "status": "ok"
+    },
+    {
+      "pair": 0,
+      "front": 4,
+      "entry": 1,
+      "method": "recipient-ack",
+      "startedMs": 10270,
+      "finishedMs": 10478,
+      "ok": true,
+      "status": "ok"
+    }
+  ],
+  "rateRows": [
+    {
+      "role": 0,
+      "phase": "setup",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 165,
+      "windowExpiresInMs": 60001
+    },
+    {
+      "role": 1,
+      "phase": "setup",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 234,
+      "windowExpiresInMs": 60001
+    },
+    {
+      "role": 2,
+      "phase": "setup",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 301,
+      "windowExpiresInMs": 60001
+    },
+    {
+      "role": 3,
+      "phase": "setup",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 2020,
+      "windowExpiresInMs": 60001
+    },
+    {
+      "role": 4,
+      "phase": "setup",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 3694,
+      "windowExpiresInMs": 60001
+    },
+    {
+      "role": 5,
+      "phase": "setup",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 5423,
+      "windowExpiresInMs": 60001
+    },
+    {
+      "role": 6,
+      "phase": "setup",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 7125,
+      "windowExpiresInMs": 60001
+    },
+    {
+      "role": 7,
+      "phase": "setup",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 8829,
+      "windowExpiresInMs": 60001
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9019,
+      "windowExpiresInMs": 51147
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9034,
+      "windowExpiresInMs": 51201
+    },
+    {
+      "role": 2,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9046,
+      "windowExpiresInMs": 51255
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9052,
+      "windowExpiresInMs": 51113
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9068,
+      "windowExpiresInMs": 51167
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9082,
+      "windowExpiresInMs": 51084
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9085,
+      "windowExpiresInMs": 51149
+    },
+    {
+      "role": 2,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9088,
+      "windowExpiresInMs": 51214
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9089,
+      "windowExpiresInMs": 51077
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9091,
+      "windowExpiresInMs": 51144
+    },
+    {
+      "role": 3,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9093,
+      "windowExpiresInMs": 52928
+    },
+    {
+      "role": 4,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9097,
+      "windowExpiresInMs": 54598
+    },
+    {
+      "role": 5,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9106,
+      "windowExpiresInMs": 56319
+    },
+    {
+      "role": 6,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9111,
+      "windowExpiresInMs": 58015
+    },
+    {
+      "role": 7,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9116,
+      "windowExpiresInMs": 59713
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9189,
+      "windowExpiresInMs": 50977
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9192,
+      "windowExpiresInMs": 50974
+    },
+    {
+      "role": 2,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9202,
+      "windowExpiresInMs": 51100
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9206,
+      "windowExpiresInMs": 51029
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9209,
+      "windowExpiresInMs": 51026
+    },
+    {
+      "role": 3,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9273,
+      "windowExpiresInMs": 52748
+    },
+    {
+      "role": 6,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9279,
+      "windowExpiresInMs": 57847
+    },
+    {
+      "role": 5,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9286,
+      "windowExpiresInMs": 56138
+    },
+    {
+      "role": 4,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9299,
+      "windowExpiresInMs": 54396
+    },
+    {
+      "role": 7,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9309,
+      "windowExpiresInMs": 59521
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9949,
+      "windowExpiresInMs": 50216
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9957,
+      "windowExpiresInMs": 50278
+    },
+    {
+      "role": 2,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9965,
+      "windowExpiresInMs": 50337
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9982,
+      "windowExpiresInMs": 50184
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 9994,
+      "windowExpiresInMs": 50241
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10017,
+      "windowExpiresInMs": 50149
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10018,
+      "windowExpiresInMs": 50217
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10019,
+      "windowExpiresInMs": 50146
+    },
+    {
+      "role": 2,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10020,
+      "windowExpiresInMs": 50281
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10022,
+      "windowExpiresInMs": 50213
+    },
+    {
+      "role": 3,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10026,
+      "windowExpiresInMs": 51995
+    },
+    {
+      "role": 4,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10027,
+      "windowExpiresInMs": 53667
+    },
+    {
+      "role": 6,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10033,
+      "windowExpiresInMs": 57093
+    },
+    {
+      "role": 5,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10034,
+      "windowExpiresInMs": 55391
+    },
+    {
+      "role": 7,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10056,
+      "windowExpiresInMs": 58774
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10102,
+      "windowExpiresInMs": 50063
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10106,
+      "windowExpiresInMs": 50129
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10108,
+      "windowExpiresInMs": 50058
+    },
+    {
+      "role": 2,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10109,
+      "windowExpiresInMs": 50193
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10110,
+      "windowExpiresInMs": 50125
+    },
+    {
+      "role": 3,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10141,
+      "windowExpiresInMs": 51880
+    },
+    {
+      "role": 4,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10145,
+      "windowExpiresInMs": 53550
+    },
+    {
+      "role": 6,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10147,
+      "windowExpiresInMs": 56979
+    },
+    {
+      "role": 5,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10149,
+      "windowExpiresInMs": 55276
+    },
+    {
+      "role": 7,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10151,
+      "windowExpiresInMs": 58678
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10279,
+      "windowExpiresInMs": 49887
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10293,
+      "windowExpiresInMs": 49942
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10299,
+      "windowExpiresInMs": 49867
+    },
+    {
+      "role": 2,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10309,
+      "windowExpiresInMs": 49992
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10326,
+      "windowExpiresInMs": 49840
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10328,
+      "windowExpiresInMs": 49907
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10339,
+      "windowExpiresInMs": 49895
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10341,
+      "windowExpiresInMs": 49825
+    },
+    {
+      "role": 2,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10342,
+      "windowExpiresInMs": 49959
+    },
+    {
+      "role": 3,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10344,
+      "windowExpiresInMs": 51677
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10350,
+      "windowExpiresInMs": 49884
+    },
+    {
+      "role": 4,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10352,
+      "windowExpiresInMs": 53342
+    },
+    {
+      "role": 6,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10354,
+      "windowExpiresInMs": 56771
+    },
+    {
+      "role": 5,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10358,
+      "windowExpiresInMs": 55067
+    },
+    {
+      "role": 7,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10369,
+      "windowExpiresInMs": 58461
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10383,
+      "windowExpiresInMs": 49783
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10387,
+      "windowExpiresInMs": 49848
+    },
+    {
+      "role": 0,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10389,
+      "windowExpiresInMs": 49777
+    },
+    {
+      "role": 2,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10390,
+      "windowExpiresInMs": 49912
+    },
+    {
+      "role": 1,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10402,
+      "windowExpiresInMs": 49833
+    },
+    {
+      "role": 3,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10416,
+      "windowExpiresInMs": 51605
+    },
+    {
+      "role": 4,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10419,
+      "windowExpiresInMs": 53275
+    },
+    {
+      "role": 6,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10427,
+      "windowExpiresInMs": 56699
+    },
+    {
+      "role": 5,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10430,
+      "windowExpiresInMs": 54995
+    },
+    {
+      "role": 7,
+      "phase": "offered",
+      "action": "discovery",
+      "units": 1,
+      "accepted": true,
+      "atMs": 10443,
+      "windowExpiresInMs": 58387
+    }
+  ],
+  "postCommitCounts": [
+    {
+      "pair": 0,
+      "deposits": 5,
+      "recipientReceives": 5,
+      "relayAcks": 5,
+      "senderAck": 0,
+      "activeMs": null
+    }
+  ],
+  "reopened": [],
+  "feed": {
+    "ticks": 1,
+    "connections": 31,
+    "encryptedTcpBytes": 176465
+  },
+  "admissions": [
+    {
+      "mailbox-deposit:accepted": 1,
+      "mailbox-fetch:accepted": 1
+    },
+    {
+      "mailbox-deposit:accepted": 1,
+      "mailbox-fetch:accepted": 1
+    },
+    {
+      "mailbox-deposit:accepted": 1,
+      "mailbox-fetch:accepted": 1
+    },
+    {
+      "mailbox-deposit:accepted": 1,
+      "mailbox-fetch:accepted": 1
+    },
+    {
+      "mailbox-deposit:accepted": 1,
+      "mailbox-fetch:accepted": 1
+    }
+  ],
+  "reservationPerEntryAndDestination": [
+    21,
+    21,
+    12,
+    8,
+    8,
+    8,
+    8,
+    8
+  ],
+  "source": [
+    {
+      "path": "scripts/dec026-paced-feed-path.ts",
+      "sha256": "7f3e7b88624206bd7829b41faca49183e4c4411ca6989768b84ec74e7f67b433"
+    },
+    {
+      "path": "scripts/dec026-feed-geometry-wire.ts",
+      "sha256": "43d70e2da874e1202c1f2bbf4b4d4a69bc60bb09ecdee0b944dabe7ac9998e81"
+    },
+    {
+      "path": "scripts/dec026-feed-origin-batch.ts",
+      "sha256": "9597a8ff841922f964a122fd1ddaf991ea73786d36e9a43c97123acacf914a9b"
+    },
+    {
+      "path": "packages/relay/src/rate-limiter.ts",
+      "sha256": "ee7a2e701a6c8d5089d2dc6aa7dcab534244759f36b9eaa0e9ac9bb7f900c8a7"
+    },
+    {
+      "path": "packages/relay/src/server.ts",
+      "sha256": "0ae8423002f1e4d5c40df7ca20ba24b72ceb580f806833d38a1a0825167f40f6"
+    },
+    {
+      "path": "packages/node/src/private-relay-client.ts",
+      "sha256": "5114bd999f27a866d340586ec485fa9a240473f6af1a2e3b607bbd0b9f2da759"
+    },
+    {
+      "path": "packages/node/src/relay-client.ts",
+      "sha256": "09ce4e40f890a9a029173463cda5a1f41cdcec6c1b7224ab94be4d80446fb11e"
+    },
+    {
+      "path": "scripts/dec026-feed-tickets.ts",
+      "sha256": "e264d50764cc098d1cad7d71339cbafb163f5602b39d7a3f43e2149b84c38b41"
+    },
+    {
+      "path": "packages/node/src/__tests__/fixtures/dec026-configured-admission.ts",
+      "sha256": "5ebae14e5e6ff02235f4367b16866fec06d108458f64a01458a772675fb06c49"
+    }
+  ],
+  "limits": "Controlled fixed routes f%3, not independent random qualification. One-process real relays/stores/wallets/clients; initial publication and wake grants locally preinstalled. Feed31proxy streams signed and naturally closed; transient DATA socket bytes/packet accounting unavailable. Real rate gate includes calibration. Conservative complete-operation discovery reservation, no rate changes. No full workload, content, lifetime/replay/issuer/physical qualification."
+}
