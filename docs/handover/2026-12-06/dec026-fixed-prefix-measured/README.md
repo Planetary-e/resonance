@@ -10,9 +10,9 @@ The control ran **48 two-hop WSS arms**, 24 matched original/compact pairs: ever
 
 Both endpoints on each hop count actual sent/received DATA; separate transparent TCP proxies count encrypted TLS stream bytes. Each original serialization is restored byte for byte, and the original HPKE opener and signature/parser checks operate on that restored value. The entry forwards the received packed reply unchanged. Assertions distinguish actual wire buffers from restored JSON; restored JSON is never reported as compact on-wire bytes.
 
-The final control passed **3,774 assertions**, including **2,304 eligible length-vector equality/order comparisons**, a legal equal-old-length forward pair with different ciphertext buckets/whitespace, invalid carrier probes and original-AEAD tamper rejection. Each eligible frame saves exactly **2,722 DATA bytes**, hence **10,888 B** for four complete transmissions. Endpoint counts agree for every arm. Actual compact stream residuals are approximately **10.1–10.2 KiB decimal bytes per completed two-hop RPC**, including fresh TLS/HTTP upgrade, WS framing and close in this fixture. They are TCP-stream measurements, not IP/TCP packet counts or a universal deployment bound.
+The final control passed **3,774 assertions**, including **2,304 eligible length-vector equality/order comparisons**, a legal equal-old-length forward pair with different ciphertext buckets/whitespace, invalid carrier probes and original-AEAD tamper rejection. Each eligible frame saves exactly **2,722 DATA bytes**, hence **10,888 B** for four complete transmissions. Endpoint counts agree for every arm. Actual compact stream residuals are approximately **10.1–10.2 kB (decimal) per completed two-hop RPC**, including fresh TLS/HTTP upgrade, WS framing and close in this fixture. They are TCP-stream measurements, not IP/TCP packet counts or a universal deployment bound.
 
-`codec-wire.json` contains only sizes, booleans, source/dependency hashes and scenario labels. No payload, ciphertext, token, signing key or private identifier is retained.
+`codec-wire-formatted.json` contains only sizes, booleans, source/dependency hashes and scenario labels. No payload, ciphertext, token, signing key or private identifier is retained.
 
 ## Frozen full burst forecast with measured remaining costs
 
@@ -21,18 +21,18 @@ The full arithmetic keeps the healthy fresh five-front burst geometry: **26,974 
 | Charged item | Bytes |
 | --- | ---: |
 | Conservative complete DATA templates | 1,220,037,936 |
-| Actual measured fresh DATA-socket residual templates | 273,067,056 |
-| DATA plus measured fresh socket costs | **1,493,104,992** |
+| Actual measured fresh DATA-socket residual templates | 273,045,030 |
+| DATA plus measured fresh socket costs | **1,493,082,966** |
 | Revised 997-good budget at 1.5 MiB | 1,568,145,408 |
-| Remaining before discovery and every other full cost | **75,040,416** |
+| Remaining before discovery and every other full cost | **75,062,442** |
 
 Accepted metadata connections are independently joined to exact proxy tuple lifetimes in two retained native receipts, including the latest baseline. No ambiguous lifetime is assigned. Observed complete cold-route bundles comprise entry contact, indirect request and destination contact, at **24,431–24,510 B per bundle**, including their actual metadata bodies/TLS/HTTP/WS/close. These are observed current-fixture cost templates, not a universal bound.
 
-With every other full-workload cost optimistically zero, the remaining revised margin affords at most **3,071 bundles at the observed minimum**, or **3,061 at the observed maximum**. One more exceeds the available margin. The original budget is already overrun before any bundle. The break-even is an affordability ceiling, not permission to omit other costs.
+With every other full-workload cost optimistically zero, the remaining revised margin affords at most **3,072 bundles at the observed minimum**, or **3,062 at the observed maximum**. One more exceeds the available margin. The original budget is already overrun before any bundle. The break-even is an affordability ceiling, not permission to omit other costs.
 
-The current publication-only contact scope needs at least **23,154 cold bundles**: 21,244 non-publication RPCs with no across-operation contact cache plus at least five fresh destination/entry contacts for each of 382 fresh publications. Independent draws may require all 15 contacts/publication, giving 26,974 bundles. No reroll or average-distribution assumption is used.
+The current publication-only contact scope needs at least **23,154 cold bundles**: 21,244 non-publication RPCs with no across-operation contact cache plus at least five fresh destination/entry contacts for each of 382 fresh publications. Independent draws may require all 15 contacts/publication, giving 26,974 healthy all-cold bundles; failures may require more. No reroll or average-distribution assumption is used.
 
-Even charging the optimistic minimum bundle count at the minimum observed template adds **565,675,374 B**, for **2,058,780,366 B** total: **490,634,958 B over the revised budget**. Extra full-workload policy/reauthorization, failures, background, content, local HTTP, packet overhead and longer-run key/address changes remain additive/unpriced. The forecast therefore supplies no passing margin to implement a product/session carrier. Changing metadata lifetime/authority or reusing a socket would require its own independently reviewed architecture and cost proof.
+Even charging the optimistic minimum bundle count at the minimum observed template adds **565,675,374 B**, for **2,058,758,340 B** total: **490,612,932 B over the revised budget**. Extra full-workload policy/reauthorization, failures, background, content, local HTTP, packet overhead and longer-run key/address changes remain additive/unpriced. The forecast therefore supplies no passing margin to implement a product/session carrier. Changing metadata lifetime/authority or reusing a socket would require its own independently reviewed architecture and cost proof.
 
 ## Bounded-six conditional comparisons
 
@@ -63,3 +63,10 @@ python3 scripts/dec026-fixed-prefix-forecast.py --control /tmp/NEW-codec-wire.js
 ```
 
 TLS signatures/headers can vary slightly, so new stream residuals and template totals may differ. Exact original bytes, fixed2,722-B DATA reduction, endpoint equality, bounded decode and arithmetic identities are the assertions. Input hashes and the measured result pin this receipt. Forecast validation refuses optimized Python; original raw logs and credentials stay outside git.
+
+
+## Final readability and binding pass
+
+The three scripts were formatted without downloads using installed TypeScript/esbuild and Python AST tools; executable-equivalence checks distinguished formatting from logic changes. WSS callbacks/results and forecast categories now occupy separate named sections/fields. The final harness explicitly requires TLS verification and closes owned proxies in a `finally` block even on failure. Its complete 48-arm/3,774-assertion control was rerun, then the forecast and break-even/accounting identities were verified again. All owned host work has stopped.
+
+Final measured inputs are `codec-wire-formatted.json`, `forecast-formatted.json` and `formatted-source.json`. Earlier `codec-wire.json`, `forecast.json` and `source.json` remain unchanged as the preceding measurement at80eb155. Small fresh-TLS differences move the latest affordability ceiling to3,062–3,072 discovery bundles; they do not alter the negative full forecast. This pass introduces no product transport or evaluator change.
