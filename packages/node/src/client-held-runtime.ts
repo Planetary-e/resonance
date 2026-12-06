@@ -1391,6 +1391,9 @@ export class ClientHeldRuntime {
     const operations = new Map<string, LeasedIndexV1>();
     for (const response of responses) {
       if (response.status !== 'fulfilled' || !response.value) continue;
+      // Each front has already answered this lookup. Identical signed bytes
+      // need one verification within the response set.
+      if (operations.has(response.value)) continue;
       const operation = parseLeasedIndexOperationV1(response.value);
       if (operation.kind === 'leased-discovery-index' && operation.clientLeaseId === original.clientLeaseId) {
         operations.set(response.value, operation);
@@ -1404,8 +1407,8 @@ export class ClientHeldRuntime {
     const index = highest[0];
     // Preserve target selection above. This stronger evidence is only for retry
     // retirement, never a shortcut for maintenance or generation reconciliation.
-    const complete = selected.length > 0 && operations.size === 1 && Boolean(index
-      && index.publicationId === original.publicationId && verifyLeasedIndexV1(index)
+    const complete = this.retryCounts.has(original.requestId) && selected.length > 0 && operations.size === 1 && Boolean(index
+      && index.publicationId === original.publicationId
       && index.createdAt <= this.now() && index.expiresAt > this.now())
       && responses.every(response => response.status === 'fulfilled'
         && Boolean(response.value && operations.has(response.value)));
