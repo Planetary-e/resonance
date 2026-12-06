@@ -4,6 +4,7 @@
   "checks": [
     "invalid coupon and non-owner grant cannot install a route",
     "dedicated blind wake coupon and exact owner grant install one bounded route",
+    "owner signatures cannot extend the current lease or increase the emission budget",
     "same bearer coupon cannot buy a second route",
     "watch remains armed beyond fetch-grant lifetime with no idle job or network query",
     "silently discarded WSS hint recovered on the same connection from durable pending state",
@@ -13,13 +14,13 @@
     "exhaustion terminates emissions and transport closure triggers one authorized catch-up",
     "client detects the retired route and commits the stranded deposit without polling",
     "revocation blocks retry of authenticated grant and hint",
-    "wake authority expires at equality even on original connection"
+    "retired grant cannot be registered again at its expiry boundary"
   ],
   "counts": {
     "wakeDebits": 1,
     "registrationLocalChecks": 1,
     "pendingChecksAfterWork": 9,
-    "ignoredFrames": 5,
+    "ignoredFrames": 4,
     "acceptedFrames": 2,
     "capStops": 1
   },
@@ -38,7 +39,7 @@
   "targetedPaidReads": 3,
   "idleWallMs": 250,
   "idleAdditionalSimulatedMs": 15000,
-  "authorizedMs": 120000,
+  "authorizedMs": 596513,
   "fundedWakeCoupons": 1,
   "ordinaryOwnerTokensIssued": 7,
   "connectionRecovery": "one direct loopback TLS socket through silent loss recovery and the next arrival; cap closes route and triggers one scoped fetch; no replacement route installed",

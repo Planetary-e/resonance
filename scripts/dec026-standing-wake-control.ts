@@ -24,7 +24,7 @@ export async function exerciseStandingWake(f: Fixture) {
   const holder = { ...f.ownerKey, did: publicKeyToDid(f.ownerKey.publicKey) };
   const grant = { publication: f.index.publicationId, generation: createLeasedIndexGenerationIdV1(f.index),
     mailbox: f.index.mailbox.id, front: f.relay.did, route: randomBytes(24).toString('base64url'),
-    start: f.now(), end: Math.min(f.now() + 120_000, f.index.expiresAt), attempts: MAX_ATTEMPTS, couponHash: hash(coupon.coupon) };
+    start: f.now(), end: f.index.expiresAt, attempts: MAX_ATTEMPTS, couponHash: hash(coupon.coupon) };
   const signed = createMessage('fixture-wake-only-grant', grant, holder);
   type Signed = Message<typeof grant>;
   type Row = { receipt: string; attempts: number };
@@ -41,7 +41,7 @@ export async function exerciseStandingWake(f: Fixture) {
       && verifyMessage(msg) && p.mailbox === f.index.mailbox.id && p.publication === f.index.publicationId
       && p.generation === createLeasedIndexGenerationIdV1(f.index) && p.front === f.relay.did && f.current() && !revoked
       && Number.isSafeInteger(p.start) && Number.isSafeInteger(p.end) && f.now() >= p.start && f.now() < p.end
-      && p.end <= Math.min(p.start + 120_000, f.index.expiresAt) && p.attempts === MAX_ATTEMPTS
+      && p.end <= f.index.expiresAt && p.attempts === MAX_ATTEMPTS
       && /^[A-Za-z0-9_-]{32}$/.test(p.route);
   }
   let debits = 0;
@@ -58,23 +58,31 @@ export async function exerciseStandingWake(f: Fixture) {
   assert(allowed(signed), 'original grant scope and signature');
   assert(await coupon.verify(coupon.coupon), 'original blind coupon verifies against designated issuer');
   check(await register(signed, coupon.coupon), 'dedicated blind wake coupon and exact owner grant install one bounded route');
+  const overlong = createMessage(signed.type, { ...grant, end: f.index.expiresAt + 1 }, holder);
+  const larger = createMessage(signed.type, { ...grant, attempts: MAX_ATTEMPTS + 1 }, holder);
+  check(!allowed(overlong) && !allowed(larger), 'owner signatures cannot extend the current lease or increase the emission budget');
   const rebound = createMessage(signed.type, { ...grant, route: randomBytes(24).toString('base64url') }, holder);
   check(!await register(rebound, coupon.coupon), 'same bearer coupon cannot buy a second route');
   const gc = { wakeDebits: debits, registrationLocalChecks: 0, pendingChecksAfterWork: 0,
     ignoredFrames: 0, acceptedFrames: 0, capStops: 0 };
   let discard = 0, highWater = 0, lastAccepted = '', clientError: unknown;
   let handling = Promise.resolve();
+  function eligibleSequence(raw: string): number | undefined {
+    const m = parseMessage(raw);
+    const p = m.payload as { receipt: string; sequence: number };
+    if (!allowed(signed) || m.type !== 'fixture-wake-ready' || !verifyMessage(m) || m.from !== f.relay.did
+      || !p || Object.keys(p).sort().join() !== 'receipt,sequence' || p.receipt !== hash(serializeMessage(signed))
+      || !Number.isSafeInteger(p.sequence) || p.sequence <= highWater || p.sequence > grant.attempts) return;
+    return p.sequence;
+  }
   function accept(raw: string): Promise<boolean> {
     let accepted = false;
     handling = handling.then(async () => {
       if (discard > 0) { discard--; gc.ignoredFrames++; return; }
-      const m = parseMessage(raw);
-      const p = m.payload as { receipt: string; sequence: number };
-      if (!allowed(signed) || m.type !== 'fixture-wake-ready' || !verifyMessage(m) || m.from !== f.relay.did
-        || !p || Object.keys(p).sort().join() !== 'receipt,sequence' || p.receipt !== hash(serializeMessage(signed))
-        || !Number.isSafeInteger(p.sequence) || p.sequence <= highWater || p.sequence > grant.attempts) return;
+      const sequence = eligibleSequence(raw);
+      if (sequence === undefined) return;
       await f.receive();
-      highWater = p.sequence;
+      highWater = sequence;
       lastAccepted = raw;
       gc.acceptedFrames++;
       accepted = true;
@@ -90,7 +98,9 @@ export async function exerciseStandingWake(f: Fixture) {
     // The verified TLS peer closed this particular wake route. Reconcile this
     // scope once with an ordinary paid fetch. The route stays disconnected.
     closeReconciliations++;
-    reconciliation = f.receive();
+    reconciliation = handling.then(async () => {
+      if (allowed(signed)) await f.receive();
+    });
     void reconciliation.catch(error => { clientError = error; });
   });
   let active: Promise<void> | undefined;
@@ -153,11 +163,16 @@ export async function exerciseStandingWake(f: Fixture) {
   check(row.attempts === MAX_ATTEMPTS && !f.pending() && gc.capStops === 1 && frames === f.wire.counts.serverPushFrames,
     'exhaustion terminates emissions and transport closure triggers one authorized catch-up');
   check(disconnected && closeReconciliations === 1 && f.inbox() === start + 3, 'client detects the retired route and commits the stranded deposit without polling');
+  discard = 0;
+  const lateHint = serializeMessage(createMessage('fixture-wake-ready', {
+    receipt: hash(serializeMessage(signed)), sequence: MAX_ATTEMPTS }, f.relay));
+  const readsAfterCatchup = f.paidReads();
+  assert.equal(eligibleSequence(lateHint), MAX_ATTEMPTS);
   revoked = true;
-  check(!await register(signed, coupon.coupon) && !await accept(lastAccepted), 'revocation blocks retry of authenticated grant and hint');
+  check(!await register(signed, coupon.coupon) && !await accept(lateHint) && f.paidReads() === readsAfterCatchup, 'revocation blocks retry of authenticated grant and hint');
   revoked = false;
   f.advance(grant.end - f.now());
-  check(!allowed(signed) && !await register(signed, coupon.coupon), 'wake authority expires at equality even on original connection');
+  check(!allowed(signed) && !await register(signed, coupon.coupon), 'retired grant cannot be registered again at its expiry boundary');
   return { kind: 'isolated-standing-mailbox-wake', qualified: false, checks, counts: gc, attempts: row.attempts, wire: f.wire.counts,
     durableInboxDeliveries: f.inbox() - start, closeReconciliations, routeDisconnected: disconnected, targetedPaidReads: f.paidReads() - before.reads, idleWallMs: 250,
     idleAdditionalSimulatedMs: 15000, authorizedMs: grant.end-grant.start, fundedWakeCoupons: 1, ordinaryOwnerTokensIssued: 7,
