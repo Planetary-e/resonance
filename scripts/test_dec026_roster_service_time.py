@@ -19,6 +19,8 @@ class RosterServiceTimeTest(unittest.TestCase):
     def test_worker_lifetime_and_boundary_counts_reconcile(self):
         rows = model['main']()['cases']
         self.assertEqual([r['cadence'][0]['minimumDownloads'] for r in rows], [20832, 22208, 9232, 9848])
+        self.assertEqual([r['staticSchema']['minimumImportedTokensForHealthyWork'] for r in rows], [27682, 29352, 28716, 30386])
+        self.assertEqual(rows[-1]['staticSchema']['remainingAfterTokenCharacters'], 9057440)
         for r in rows:
             self.assertEqual(sum(r['pairRPCs']), r['healthyRPCs'])
             self.assertGreater(r['entryMinimumSpanMs'], r['destinationMinimumSpanMs'])

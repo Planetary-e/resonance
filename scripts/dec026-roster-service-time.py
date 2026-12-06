@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FORECAST = 'docs/handover/2026-12-06/dec026-joint-preflight/forecast.json'
 ROSTER = 'docs/handover/2026-12-06/dec026-public-roster-control/result-tls-stream.json'
 STATIC = 'docs/evals/dec026-static-metadata/control.json'
+REPEAT = 'docs/handover/2026-12-06/dec026-roster-service-time/extended-repeat.json'
 STRICT = 'docs/handover/2026-12-06/dec026-fixed-prefix-measured/forecast-strict-three.json'
 MIN_WINDOW_START_SPACING_MS = 60_001
 LIMIT = 60
@@ -65,6 +66,12 @@ def main():
     assert static['staticSchemaDictionary'] and static['publicSnapshotRows'] == 0
     joint_cost = runpy.run_path(str(ROOT / 'scripts/dec026-joint-preflight.py'))['joint_cost']
     static_delta, static_setup = joint_cost(static, metadata_ce=4800, metadata_ed=1344)
+    repeat = json.loads((ROOT / REPEAT).read_bytes())
+    assert repeat['extendedSchema'] and repeat['assertions'] >= 655
+    standard_repeat = {**repeat, 'rows': [r for r in repeat['rows'] if r['success'] and not r['wideRoster']]}
+    repeat_delta, repeat_setup = joint_cost(standard_repeat, metadata_ce=4800, metadata_ed=1344)
+    static_delta = max(static_delta, repeat_delta)
+    static_setup = max(static_setup, repeat_setup)
     reference = next(row for row in static['rows'] if row['success'] and row['mode'] == 'data-reference')
     prices = forecast['methodPrices']
     descriptor_extra = max(0, reference['data']['total'] - prices['publication-lookup']['data'])
@@ -81,12 +88,18 @@ def main():
             desktop_spans = [service_ms(count, 3, 3) for count in interior]
         placement = runpy.run_path(str(ROOT / 'scripts/dec026-resident-mailbox-forecast.py'))['allocated_profile'](8 if burst else 2)
         pair_counts = []
+        minimum_imported = 0
         for pair in placement['pairRows']:
             pub, mail = pair['publishes'], pair['mailboxes']
             searches = pair['operations'] - pub - mail
             paid = (30 + 15 * pub + 5 * searches + mail * (16 + 5 * int(case['extraFiveFrontTargetSearchPerMailbox']))
                     + pair['requesterEmptyInboxFetches'])
             pair_counts.append(paid)
+            # One uncharged recipient ACK per mailbox. All remaining RPCs
+            # require a distinct original admission in this healthy schedule.
+            owner_admissions = 15 + 5 * mail
+            requester_admissions = paid - mail - owner_admissions
+            minimum_imported += max(128, owner_admissions) + max(256, requester_admissions)
         assert sum(pair_counts) == rpcs
         pair_spans = [service_ms(count, 3, 3) for count in pair_counts]
         subtotal = case['allColdSameOperationDictionary']['subtotal']
@@ -98,6 +111,10 @@ def main():
         static_data = case['data'] + rpcs * descriptor_extra
         static_residual = sum(n * max(prices[k]['chargedResidual'], static_setup) for k, n in counts.items())
         static_total = static_data + static_residual + rpcs * static_delta
+        # The managed wallet accepts exactly 472 base64url characters/token.
+        # Its HTTP import is a separate socket from both measured relay edges.
+        # Exclude JSON framing, unused later imports and all other local API work.
+        import_body_floor = 472 * minimum_imported
 
         def downloads(period_ms):
             # The two desktops of each pair are initialized before their warmups
@@ -121,12 +138,18 @@ def main():
                        'entryMinimumSpanMs': lower, 'destinationMinimumSpanMs': destination_lower,
                        'interiorBurstRPCs': interior if burst else [], 'interiorAllDesktopSpansMs': desktop_spans,
                        'smallestIntegerPeriodNotRuledOutByCountSeconds': affordable, 'cadence': samples,
-                       'staticSchema': {'rosterDownloads': 0, 'data': static_data, 'transportResidual': static_residual,
+                       'staticSchema': {'rosterDownloads': 0,
+                                        'minimumImportedTokensForHealthyWork': minimum_imported,
+                                        'localHTTPTokenCharacters': import_body_floor,
+                                        'corePlusTokenCharactersMiBPerGood': (static_total + import_body_floor) / (997 * 2**20),
+                                        'remainingAfterTokenCharacters': forecast['budget'] - static_total - import_body_floor,
+                                        'data': static_data, 'transportResidual': static_residual,
                                         'discoveryStream': rpcs * static_delta, 'subtotal': static_total,
                                         'MiBPerGood': static_total / (997 * 2**20), 'remaining': forecast['budget'] - static_total}})
-    paths = [FORECAST, ROSTER, STATIC, STRICT, 'scripts/dec026-joint-preflight.py', 'packages/eval/src/client-held-integrated-network.ts',
+    paths = [FORECAST, ROSTER, STATIC, REPEAT, STRICT, 'scripts/dec026-joint-preflight.py', 'packages/eval/src/client-held-integrated-network.ts',
              'packages/eval/src/client-held-integrated-resources.ts', 'packages/relay/src/rate-limiter.ts',
-             'packages/relay/src/server.ts', 'scripts/dec026-resident-mailbox-forecast.py', 'scripts/dec026-roster-service-time.py']
+             'packages/relay/src/server.ts', 'packages/node/src/blind-admission-wallet.ts',
+             'packages/eval/src/client-held-integrated-fixtures.ts', 'scripts/dec026-resident-mailbox-forecast.py', 'scripts/dec026-roster-service-time.py']
     return {'qualified': False, 'cases': output, 'downloadTemplateBytes': download_bytes,
             'assumptions': ['All-cold original paid RPC workload, one source address per backend entry, unchanged three entry and two destination charges.',
                             'Uniform periodic full-roster refresh by each active process, regardless of demand; no bootstrap or extra fetch counted.',

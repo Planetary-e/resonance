@@ -78,12 +78,16 @@
       ],
       "staticSchema": {
         "rosterDownloads": 0,
+        "minimumImportedTokensForHealthyWork": 27682,
+        "localHTTPTokenCharacters": 13065904,
+        "corePlusTokenCharactersMiBPerGood": 1.3559261176626805,
+        "remainingAfterTokenCharacters": 150619198,
         "data": 959983750,
         "transportResidual": 274162720,
-        "discoveryStream": 170286862,
-        "subtotal": 1404433332,
-        "MiBPerGood": 1.3434022044465916,
-        "remaining": 163712076
+        "discoveryStream": 170313836,
+        "subtotal": 1404460306,
+        "MiBPerGood": 1.343428006263052,
+        "remaining": 163685102
       }
     },
     {
@@ -163,12 +167,16 @@
       ],
       "staticSchema": {
         "rosterDownloads": 0,
+        "minimumImportedTokensForHealthyWork": 29352,
+        "localHTTPTokenCharacters": 13854144,
+        "corePlusTokenCharactersMiBPerGood": 1.4331633779206272,
+        "remainingAfterTokenCharacters": 69873028,
         "data": 1012430100,
         "transportResidual": 291129920,
-        "discoveryStream": 180829572,
-        "subtotal": 1484389592,
-        "MiBPerGood": 1.4198838810743755,
-        "remaining": 83755816
+        "discoveryStream": 180858216,
+        "subtotal": 1484418236,
+        "MiBPerGood": 1.419911280319229,
+        "remaining": 83727172
       }
     },
     {
@@ -238,12 +246,16 @@
       ],
       "staticSchema": {
         "rosterDownloads": 0,
+        "minimumImportedTokensForHealthyWork": 28716,
+        "localHTTPTokenCharacters": 13553952,
+        "corePlusTokenCharactersMiBPerGood": 1.4140989003234068,
+        "remainingAfterTokenCharacters": 89803610,
         "data": 999554050,
         "transportResidual": 286964320,
-        "discoveryStream": 178241242,
-        "subtotal": 1464759612,
-        "MiBPerGood": 1.4011069425010871,
-        "remaining": 103385796
+        "discoveryStream": 178269476,
+        "subtotal": 1464787846,
+        "MiBPerGood": 1.4011339495629223,
+        "remaining": 103357562
       }
     },
     {
@@ -313,12 +325,16 @@
       ],
       "staticSchema": {
         "rosterDownloads": 0,
+        "minimumImportedTokensForHealthyWork": 30386,
+        "localHTTPTokenCharacters": 14342192,
+        "corePlusTokenCharactersMiBPerGood": 1.4913361605813535,
+        "remainingAfterTokenCharacters": 9057440,
         "data": 1052000400,
         "transportResidual": 303931520,
-        "discoveryStream": 188783952,
-        "subtotal": 1544715872,
-        "MiBPerGood": 1.477588619128871,
-        "remaining": 23429536
+        "discoveryStream": 188813856,
+        "subtotal": 1544745776,
+        "MiBPerGood": 1.4776172236190994,
+        "remaining": 23399632
       }
     }
   ],
@@ -333,13 +349,16 @@
     "docs/handover/2026-12-06/dec026-joint-preflight/forecast.json": "fedc189f1f5faa75cd2c18e4c7b1d5794f72b100c8f7492c5100ca949ace211d",
     "docs/handover/2026-12-06/dec026-public-roster-control/result-tls-stream.json": "9ae3bc2bb4a763615defdfba91227878985f4999553619df648a0a73ececc59a",
     "docs/evals/dec026-static-metadata/control.json": "546be5d7773582c63796cdbab87f9ddd289163fb3e33d933d6ee1548dafadb6f",
+    "docs/handover/2026-12-06/dec026-roster-service-time/extended-repeat.json": "2ade35d0f3eb8d99d0c5a758dacb30131d9056db13db127e799e19373444131e",
     "docs/handover/2026-12-06/dec026-fixed-prefix-measured/forecast-strict-three.json": "7bd8a8828b050d04771b8c65184a7ebaf273ad8cb5ba5f740fa32fe643c8d5c8",
     "scripts/dec026-joint-preflight.py": "d8650a15ac1137241e0e557067e8ef601d0f7670f0f2a15f0bac1155e4b0816b",
     "packages/eval/src/client-held-integrated-network.ts": "9a92d569380ee92e2c8eed27d31debf592de4f7a758db1aa0ff1bd6acec5c324",
     "packages/eval/src/client-held-integrated-resources.ts": "bf9766759d4d800765a67d1862bbeaa870cd6f4522225fd6b5b8cf6222822086",
     "packages/relay/src/rate-limiter.ts": "ee7a2e701a6c8d5089d2dc6aa7dcab534244759f36b9eaa0e9ac9bb7f900c8a7",
     "packages/relay/src/server.ts": "0ae8423002f1e4d5c40df7ca20ba24b72ceb580f806833d38a1a0825167f40f6",
+    "packages/node/src/blind-admission-wallet.ts": "990762de475accbbe652cb753893bc5b16b2c026bf1ac191128e99b5d3c7be34",
+    "packages/eval/src/client-held-integrated-fixtures.ts": "5eb193a76c01552607606d21a4449909103298cab2fb7466642a9eb8a6f19e98",
     "scripts/dec026-resident-mailbox-forecast.py": "1417265d00d96ea83d280210b413825472521561b04e1854f1704d39a44eaafb",
-    "scripts/dec026-roster-service-time.py": "dfda99ad2d7aab6fd425da571064fded99d2a3436a2c32f26580a169c2f506b9"
+    "scripts/dec026-roster-service-time.py": "530520ada58d9d01d97d8d8f59621573277f964d0a1493617c307fcbd067405e"
   }
 }

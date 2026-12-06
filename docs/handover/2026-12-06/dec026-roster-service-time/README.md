@@ -1,6 +1,6 @@
 # Service time and headroom at 1.5 MiB/good
 
-DEC-026 remains **NO-GO**. A static schema dictionary removes recurring roster downloads and puts the modeled healthy core below the revised byte limit. In the tightest scenario it leaves 23,429,536 bytes across 997 good operations for all unpriced work. The native guarded comparator measured 4.721 MiB/good and completed three of four content exchanges. The static carrier has only been exercised on isolated paid lookups. [Decision](../../../../delivery/decisions/DEC-026.md) · [Native runs](../dec026-revised-budget/README.md) · [Reproducible calculation](result.json)
+DEC-026 remains **NO-GO**. A static schema dictionary removes recurring roster downloads and puts the modeled healthy core below the revised byte limit. In the tightest scenario it leaves 23,399,632 bytes across 997 good operations. Charging only the characters of the tokens that would have to enter the managed wallets leaves **9,057,440 bytes**, about 0.58% of the budget. The native guarded comparator measured 4.721 MiB/good and completed three of four content exchanges. The static carrier has only been exercised on isolated paid lookups. [Decision](../../../../delivery/decisions/DEC-026.md) · [Native runs](../dec026-revised-budget/README.md) · [Reproducible calculation](result.json)
 
 ## Wall clock and the cost of a periodically refreshed roster
 
@@ -19,14 +19,16 @@ If each live process periodically downloads a full roster every 30 seconds, the 
 
 ## Static schema with fresh authorization
 
-A 931-byte compiled dictionary contains public protocol vocabulary. It carries no current relay identities, keys or permissions. Across five destinations, paid lookups with fresh signed metadata and compact DATA used 47,867–47,870 encrypted TCP bytes for a whole exchange. Every passing operation retained independent entry/destination eligibility, all three entry and two destination charges, and one genuine application admission. The reducer checks both proxy sides through natural closure and charges the largest paired marginal of 6,313 bytes on each RPC. It retains the higher sampled setup allowance per method and the measured descriptor-length adjustment. The control includes 15 completed arms and five rejected fault arms. [Static carrier and receipt](../../../evals/dec026-static-metadata/README.md)
+A 931-byte compiled dictionary contains public protocol vocabulary. It carries no current relay identities, keys or permissions. Across five destinations, paid lookups with fresh signed metadata and compact DATA used 47,867–47,870 encrypted TCP bytes for a whole exchange. Every passing operation retained independent entry/destination eligibility, all three entry and two destination charges, and one genuine application admission. The reducer checks both proxy sides through natural closure and charges the largest paired marginal of 6,314 bytes on each RPC across the initial static capture and an independent 655-assertion extended-carrier repeat. It retains the higher sampled setup allowance per method and the measured descriptor-length adjustment. The control includes 15 completed arms and five rejected fault arms. [Independent repeat](extended-repeat.json) · [Static carrier and receipt](../../../evals/dec026-static-metadata/README.md)
 
 | Placement | Additional target searches | Projected core MiB/good | Bytes available for everything else |
 | --- | --- | ---: | ---: |
-| Burst | None | 1.343 | 163,712,076 |
-| Burst | All 334 | 1.420 | 83,755,816 |
-| Nominal, equal speed | None | 1.401 | 103,385,796 |
-| Nominal, equal speed | All 334 | 1.478 | 23,429,536 |
+| Burst | None | 1.343 | 163,685,102 |
+| Burst | All 334 | 1.420 | 83,727,172 |
+| Nominal, equal speed | None | 1.401 | 103,357,562 |
+| Nominal, equal speed | All 334 | 1.478 | 23,399,632 |
+
+The desktop API is a separate network edge. Every imported genuine token contributes 472 ASCII bytes in its HTTP request body. Each fresh owner initially imports 128 and each requester 256. For each identity we take the larger of that initial import and its necessary distinct admissions. We exclude recipient ACK writes from the paid count. This assumes sufficient per-identity issuance for the modeled work and charges neither JSON framing nor unused later top-ups. The minimum token bytes for the four rows are 13,065,904, 13,854,144, 13,553,952 and 14,342,192. Including them raises the four subtotals to **1.356, 1.433, 1.414 and 1.491 MiB/good** respectively. The last row has about 8.87 KiB per good left for every remaining cost. [Initial and subsequent HTTP imports](../../../../packages/eval/src/client-held-integrated-resources.ts) · [Refill sizes](../../../../packages/eval/src/client-held-integrated-fixtures.ts) · [Token format](../../../../packages/node/src/blind-admission-wallet.ts)
 
 These four figures use 997 good operations and zero roster transfers. They still require measurements of background and failed operations, content, process and policy traffic, and any larger metadata classes. The original fixed-slot control rejected a valid oversized signed response. Five destinations with the configured descriptors give a measured price for those shapes only. A follow-up selects an extended raw slot solely by phase and original length. The previous oversized signed response completed in 69,393 TCP bytes. Two equally long valid small responses compressed to 848 and 3,910 bytes, and only the former fit its fixed slot. Shape-dependent availability and the frequency of extended responses still need pricing. [Extended carrier](../../../evals/dec026-extended-metadata/README.md)
 
