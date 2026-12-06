@@ -255,7 +255,7 @@ export interface ClientHeldRelayClient extends RelayClient {
   acknowledgeOfflineDiscovery(ackBytes: string): Promise<AckPayload>;
   repairClientHeld(request: ClientHeldRepairRequestV1): Promise<AckPayload>;
   syncOfflineDiscovery(request: OfflineSyncRequestV1): Promise<OfflineSyncNetworkResult>;
-  sendContentOperation(operationBytes: string): Promise<AckPayload>;
+  sendContentOperation(operationBytes: string, valid?: () => void): Promise<AckPayload>;
   pollContent(request: ContentPollRequestV1): Promise<string>;
   acknowledgeContentOperation(request: ContentDeliveryAckV1): Promise<AckPayload>;
   handoffContentOperation?(ack: ContentDeliveryAckV1, poll: ContentPollRequestV1, signal?: AbortSignal): Promise<ContentHandoffResultV1>;
@@ -434,12 +434,13 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
     frame: (url: string) => unknown,
     ref: string,
     deadline = directDeadline(),
+    valid = () => {},
   ): Promise<AckPayload> {
     let lastError: unknown;
     for (const url of allUrls) {
       try {
         return await exchange(url, () => JSON.stringify(frame(url)),
-          message => expectedAck(message, ref, true), deadline);
+          message => expectedAck(message, ref, true), deadline, valid);
       } catch (error) { lastError = rememberFailure(error); }
     }
     throw lastError instanceof Error ? lastError : new Error('All relay URLs failed');
@@ -705,12 +706,13 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
       if (payload.kind !== 'sync') throw new Error('Invalid offline sync response');
       return { events: payload.events, nextCursor: payload.nextCursor };
     },
-    async sendContentOperation(operationBytes: string): Promise<AckPayload> {
+    async sendContentOperation(operationBytes: string, valid = () => {}): Promise<AckPayload> {
+      valid();
       const operation = parseContentChannelOperationV2(operationBytes);
       if (!config.experimentalContentHandoff) return clientHeldAck(url => ({
         type: CONTENT_SEND_FRAME_TYPE, operationBytes,
         admission: admissionFor(url, 'mailbox-deposit', operation),
-      }), operation.channelId);
+      }), operation.channelId, directDeadline(), valid);
       const deadline = directDeadline();
       const remainingMs = Math.max(0, deadline - performance.now());
       const releaseBy = Date.now() + Math.floor(remainingMs);
@@ -718,10 +720,10 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
       const frame = { type: CONTENT_SEND_FRAME_TYPE, operationBytes,
         admission: admissionFor(config.relayUrl, 'mailbox-deposit', operation) };
       try { return await exchange(config.relayUrl, () => JSON.stringify({ ...frame, releaseBy }),
-        message => expectedAck(message, operation.channelId, true), deadline); }
+        message => expectedAck(message, operation.channelId, true), deadline, valid); }
       catch (error) {
         if (!(error instanceof RelayOperationError) || error.message !== 'content_handoff_unsupported') throw error;
-        return exchange(config.relayUrl, () => JSON.stringify(frame), message => expectedAck(message, operation.channelId, true), deadline);
+        return exchange(config.relayUrl, () => JSON.stringify(frame), message => expectedAck(message, operation.channelId, true), deadline, valid);
       }
     },
     async pollContent(request: ContentPollRequestV1): Promise<string> {

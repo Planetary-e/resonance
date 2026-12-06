@@ -915,10 +915,10 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     syncOfflineDiscovery(): Promise<OfflineSyncNetworkResult> {
       return Promise.reject(new Error('Relay sync uses an authenticated infrastructure link, not private client mode'));
     },
-    async sendContentOperation(operationBytes: string): Promise<AckPayload> {
+    async sendContentOperation(operationBytes: string, requestValid = () => {}): Promise<AckPayload> {
       return runOperation(async operation => {
         const content = parseContentChannelOperationV2(operationBytes);
-        const valid = () => checkContentLifetime(content);
+        const valid = () => { checkContentLifetime(content); requestValid(); };
         valid();
         if (!config.experimentalContentHandoff) {
           const reply = await firstReply(operation, (url, signal) => admittedRequest(url, 'mailbox-deposit', content,

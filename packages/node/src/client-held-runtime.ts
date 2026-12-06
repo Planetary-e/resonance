@@ -1515,12 +1515,21 @@ export class ClientHeldRuntime {
     }
   }
 
+  private assertPendingContentDispatch(operationBytes: string, epoch: number): void {
+    this.assertActive(epoch);
+    // The durable outbox is authoritative for consent, original signed expiry,
+    // grant withdrawal and exact retained ciphertext. Never prepare a new grant.
+    const pending = this.contentStore().listPendingOperations().find(operation => operation.operationBytes === operationBytes);
+    if (!pending) throw new Error('Pending content authorization is no longer active');
+    this.assertContentConsent(pending.channelId);
+  }
+
   private async sendContentRequest(requestId: string, epoch: number): Promise<void> {
     const destination = this.contentDestinationForRequest(requestId);
     this.assertContentConsent(this.contentStore().listRequests().find(request => request.requestId === requestId)!.channelId);
     const prepared = this.contentStore().prepareRequest(requestId);
     try {
-      const result = await this.request(destination, epoch, client => client.sendContentOperation(prepared.operationBytes), `content-request:${requestId}`);
+      const result = await this.request(destination, epoch, client => client.sendContentOperation(prepared.operationBytes, () => this.assertPendingContentDispatch(prepared.operationBytes, epoch)), `content-request:${requestId}`);
       this.assertActive(epoch);
       const operation = parseContentChannelOperationV2(prepared.operationBytes);
       if (result.status !== 'ok' || result.ref !== operation.channelId) throw new Error(result.message ?? 'Content request was not accepted');
@@ -1538,7 +1547,7 @@ export class ClientHeldRuntime {
     this.assertContentConsent(this.contentStore().listGrants().find(grant => grant.grantId === grantId)!.channelId);
     const prepared = this.contentStore().prepareResponse(grantId);
     try {
-      const result = await this.request(destination, epoch, client => client.sendContentOperation(prepared.operationBytes), `content-response:${grantId}`);
+      const result = await this.request(destination, epoch, client => client.sendContentOperation(prepared.operationBytes, () => this.assertPendingContentDispatch(prepared.operationBytes, epoch)), `content-response:${grantId}`);
       this.assertActive(epoch);
       const operation = parseContentChannelOperationV2(prepared.operationBytes);
       if (result.status !== 'ok' || result.ref !== operation.channelId) throw new Error(result.message ?? 'Content response was not accepted');
@@ -1546,7 +1555,10 @@ export class ClientHeldRuntime {
       this.errors.delete(`content:channel:${operation.channelId}`);
       this.retryCounts.delete(`content:channel:${operation.channelId}`);
     } catch (error) {
-      this.contentStore().markResponseOutcomeUnknown(grantId);
+      // Withdrawal may already have denied and cleared this exact grant while
+      // asynchronous transport preparation was waiting. Never revive it.
+      if (this.contentStore().listGrants().some(grant => grant.grantId === grantId
+        && ['sending', 'outcome-unknown'].includes(grant.state))) this.contentStore().markResponseOutcomeUnknown(grantId);
       throw error;
     }
   }

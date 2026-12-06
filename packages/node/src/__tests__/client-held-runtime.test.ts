@@ -298,6 +298,106 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect(network.deposits).toHaveLength(5);
   });
 
+  it.each(['healthy', 'expired', 'withdrawn', 'consent-revoked', 'stopped'] as const)(
+    'checks retained response authorization after asynchronous preparation (%s)', async mode => {
+      let now = NOW;
+      const network = new MemoryClientHeldNetwork(directory('response-dispatch-network'), () => now, 1);
+      const entered = testGate<void>(), release = testGate<void>();
+      let hold = false, delivered = 0;
+      const attempted: string[] = [];
+      const owner = await start(directory('response-dispatch-owner'), generateIdentity(), network, {
+        transportFactory(destination, provider) {
+          const client = network.transportFactory(destination, provider);
+          return { ...client, async sendContentOperation(bytes, valid) {
+            attempted.push(bytes);
+            if (hold) { entered.resolve(); await release.promise; }
+            // Same final validity convention as the private/direct transport.
+            valid?.();
+            const result = await client.sendContentOperation(bytes, valid);
+            delivered++;
+            return result;
+          } };
+        },
+      });
+      const requester = await start(directory('response-dispatch-requester'), generateIdentity(), network);
+      const pub = await owner.publish(publicationInput(network));
+      const peerPub = await requester.publish({ ...publicationInput(network), itemType: 'offer' });
+      const a = generateRelationshipKeyMaterial(), b = generateRelationshipKeyMaterial();
+      const channelId = createPairwiseChannelId(`match_${'D'.repeat(43)}`, a.relationshipId, b.relationshipId);
+      await owner.registerContentChannel({ channelId, localPublicationId: pub.publicationId,
+        partnerPublicationId: peerPub.publicationId, localRelationshipKeys: a,
+        partnerRelationshipId: b.relationshipId, partnerRelationshipKey: Buffer.from(b.signingKeyPair.publicKey).toString('base64'),
+        sharedKey: deriveSharedSecret(a.channelKeyPair.secretKey, b.channelKeyPair.publicKey) });
+      await requester.registerContentChannel({ channelId, localPublicationId: peerPub.publicationId,
+        partnerPublicationId: pub.publicationId, localRelationshipKeys: b,
+        partnerRelationshipId: a.relationshipId, partnerRelationshipKey: Buffer.from(a.signingKeyPair.publicKey).toString('base64'),
+        sharedKey: deriveSharedSecret(b.channelKeyPair.secretKey, a.channelKeyPair.publicKey) });
+      const requestId = await requester.requestContent({ channelId, index: currentIndex(network, pub.publicationId),
+        createdAt: now, expiresAt: now + 60000 });
+      await owner.runOnce();
+      hold = true;
+      const granting = owner.grantContent({ requestId, createdAt: now, expiresAt: now + 60000 });
+      const result = granting.then(value => ({ value, error: undefined }), error => ({ value: undefined, error }));
+      let stopping: Promise<void> | undefined;
+      try {
+        await entered.promise;
+        expect(owner.listContentGrants()).toHaveLength(1);
+        expect(owner.listContentPendingOperations()[0].operationBytes).toBe(attempted[0]);
+        if (mode === 'expired') now += 60000;
+        // Unit-level durable authorization change; the public consent method
+        // itself retains its existing channel-lock ordering with active sends.
+        if (mode === 'consent-revoked') (owner as unknown as {
+          contentStore(): { setConsent(channelId: string, active: boolean): void };
+        }).contentStore().setConsent(channelId, false);
+        if (mode === 'withdrawn') await owner.withdraw(pub.publicationId);
+        if (mode === 'stopped') stopping = owner.stop();
+      } finally { release.resolve(); }
+      const settled = await result; await stopping;
+      expect(attempted).toHaveLength(1);
+      expect(delivered).toBe(mode === 'healthy' ? 1 : 0);
+      if (mode === 'healthy') {
+        expect(settled.error).toBeUndefined();
+        await requester.runOnce();
+        expect(new TextDecoder().decode(requester.receivedContent(requestId))).toBe('runtime exact original');
+      } else expect(settled.error).toBeInstanceOf(Error);
+      if (mode !== 'stopped') expect(owner.listContentGrants()).toHaveLength(1);
+      if (mode === 'withdrawn') expect(owner.listContentGrants()[0].state).toBe('denied');
+    });
+
+  it.each(['expired', 'stopped'] as const)('fences retained request dispatch after preparation (%s)', async mode => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('request-dispatch-network'), () => now, 1);
+    const entered = testGate<void>(), release = testGate<void>();
+    let delivered = 0;
+    const runtime = await start(directory('request-dispatch'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async sendContentOperation(bytes, valid) {
+          entered.resolve(); await release.promise; valid?.();
+          const result = await client.sendContentOperation(bytes, valid); delivered++; return result;
+        } };
+      },
+    });
+    const pub = await runtime.publish(publicationInput(network));
+    const a = generateRelationshipKeyMaterial(), b = generateRelationshipKeyMaterial();
+    const channelId = createPairwiseChannelId(`match_${'E'.repeat(43)}`, a.relationshipId, b.relationshipId);
+    await runtime.registerContentChannel({ channelId, localPublicationId: pub.publicationId,
+      partnerPublicationId: pub.publicationId, localRelationshipKeys: a,
+      partnerRelationshipId: b.relationshipId, partnerRelationshipKey: Buffer.from(b.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(a.channelKeyPair.secretKey, b.channelKeyPair.publicKey) });
+    const sending = runtime.requestContent({ channelId, index: currentIndex(network, pub.publicationId),
+      createdAt: now, expiresAt: now + 60000 });
+    const result = expect(sending).rejects.toThrow();
+    let stopping: Promise<void> | undefined;
+    try {
+      await entered.promise;
+      if (mode === 'expired') now += 60000;
+      else stopping = runtime.stop();
+    } finally { release.resolve(); }
+    await result; await stopping;
+    expect(delivered).toBe(0);
+  });
+
   it('recovers ready, waiting, conflict, and withdrawn writer states without caller-held IDs', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-states'), () => now);

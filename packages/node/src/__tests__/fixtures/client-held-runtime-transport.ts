@@ -145,8 +145,8 @@ export class MemoryClientHeldNetwork {
           ? { ref: ack.ackId, status: 'ok' }
           : { ref: ack.ackId, status: 'error', message: result.status };
       },
-      sendContentOperation: async (bytes: string): Promise<AckPayload> => {
-        usable();
+      sendContentOperation: async (bytes: string, valid?: () => void): Promise<AckPayload> => {
+        usable(); valid?.();
         this.contentSendWhilePollWaiting.push(this.contentPollWaiting);
         if (this.failNextContentSend) {
           this.failNextContentSend = false;
