@@ -1,3 +1,4 @@
+import { singleGrantRecovery, type SingleGrantRecoveryReceipt } from './client-held-single-grant-recovery.js';
 import { requirePublicationVectorSix, sixPublicationVectorsComplete, publicationVectorBuckets, type PublicationVectorRow } from './client-held-publication-vector-control.js';
 import { IntegratedIdentityLane } from './client-held-identity-lane.js';
 import { IntegratedMemoryPhases } from './client-held-memory-phases.js';
@@ -109,6 +110,7 @@ const { values: args } = parseArgs({
     operations: { type: 'string' },
     'session-preflight': { type: 'boolean', default: false },
     'publication-vector-six': { type: 'boolean', default: false },
+    'single-grant-recovery-six': { type: 'boolean', default: false },
     'publication-contacts': { type: 'boolean', default: false },
     'bundled-native': { type: 'boolean', default: false },
     'jitless-workers': { type: 'boolean', default: false },
@@ -153,6 +155,9 @@ if ((designControls.jitlessWorkers || designControls.identityKdfLane) && (!bundl
   throw new Error('Memory controls require the fixed bundled native nominal six');
 }
 const publicationVectorSix = args['publication-vector-six'] === true;
+const singleGrantRecoverySix = args['single-grant-recovery-six'] === true;
+if (singleGrantRecoverySix && !publicationVectorSix) throw new Error('Single grant recovery requires the publication-vector six comparator');
+const boundedControlName = singleGrantRecoverySix ? 'single-grant-recovery-six' : publicationVectorSix ? 'publication-vector-six' : 'bundled-six';
 requirePublicationVectorSix(publicationVectorSix, { sessionPreflight, bundledNative, pairStartupOnly, mode, profile: args.profile!, publications: publicationCount, operations: operationCount, publicationContacts: designControls.publicationContacts, contentHandoff: designControls.contentHandoff });
 const identityLane = designControls.identityKdfLane ? new IntegratedIdentityLane() : undefined;
 const nativeEdgeExport = process.env.RESONANCE_EVAL_NATIVE_EDGE_EXPORT;
@@ -315,7 +320,7 @@ function seed(): boolean {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
-      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
+      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), ...(singleGrantRecoverySix ? { singleGrantRecoverySix: true } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
       qualification: qualification ? 'integrated-reference-seed' : 'development-smoke-not-qualification',
       command: command(),
       candidate: identity(),
@@ -614,6 +619,7 @@ class DesktopProcess extends ForkedProcess {
   constructor(readonly dataDir: string, route: string[], entryUrl: string, scope: unknown) {
     super(`integrated-desktop-${dataDir.split('/').pop()}`, fileURLToPath(new URL('../../app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts', import.meta.url)), {
       RESONANCE_DATA_DIR: dataDir,
+      RESONANCE_EXPERIMENTAL_SINGLE_GRANT_RECOVERY: singleGrantRecoverySix ? '1' : '0',
       RESONANCE_BOUNDED_MAINTENANCE_EVIDENCE: boundedPollHeadroom && args.profile === 'nominal' ? '1' : '0',
       RESONANCE_PORT: '0',
       RESONANCE_RELAY: route[0],
@@ -1416,6 +1422,7 @@ interface BoundedContentAttempt {
   status: 'waiting-for-capacity' | 'active' | 'good' | 'failed';
   latencyMs?: number;
   grantHttp?: IntegratedGrantObservation;
+  ownerRecovery?: SingleGrantRecoveryReceipt;
   walletBefore?: Awaited<ReturnType<typeof contentWalletCounts>>;
   walletAfter?: Awaited<ReturnType<typeof contentWalletCounts>>;
 }
@@ -1463,6 +1470,8 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
       const phases: Record<string, number> = {};
       const attempt: any = { iteration, phases, good: false, offeredWaitMs: offered.waitedMs };
       attempts.push(attempt);
+      const recovery = singleGrantRecoverySix ? singleGrantRecovery(deadlineContentPeer(pair.owner, deadline), deadline) : undefined;
+      if (recovery) checkpoint.ownerRecovery = attempt.ownerRecovery = recovery.receipt;
       const mark = (name: string) => {
         phases[name] = performance.now() - phaseStarted;
         phaseStarted = performance.now();
@@ -1475,7 +1484,7 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
             mark(phase);
             phase = next;
             trace?.(`attempt-${iteration + 1}-${next}`);
-          }, checkpoints ? result => { checkpoint.grantHttp = attempt.grantHttp = result; } : undefined);
+          }, checkpoints ? result => { checkpoint.grantHttp = attempt.grantHttp = result; } : undefined, recovery?.recover);
         mark(phase);
         Object.assign(attempt, exchange);
         const latencyMs = performance.now() - started;
@@ -1597,7 +1606,7 @@ async function runLoad(profile: string) {
     contentAttempts: [] as BoundedContentAttempt[],
   };
   const progress = sessionPreflight ? new IntegratedInterruptionEvidence(
-    join(output, `client-held-session-preflight-${publicationVectorSix ? 'publication-vector-six-' : ''}interruption-${profile}-run-${runNumber}.json`), profile, runNumber,
+    join(output, `client-held-session-preflight-${publicationVectorSix ? boundedControlName + '-' : ''}interruption-${profile}-run-${runNumber}.json`), profile, runNumber,
     () => ({ schedulers: Object.fromEntries(Object.entries(schedulers).map(([purpose, scheduler]) => [purpose, scheduler.diagnosticSnapshot()])),
       edges: runtime?.proxies.map(proxy => proxy.interruptionSnapshot()) ?? [],
       ...(boundedSix ? { boundedResults, warmups: measurement.warmups, ...(publicationVectorSix ? { publicationVectorAttempts: measurement.publicationVectorAttempts } : {}) } : {}) }),
@@ -1859,7 +1868,7 @@ async function runLoad(profile: string) {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
-      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
+      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), ...(singleGrantRecoverySix ? { singleGrantRecoverySix: true } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
       qualification: qualification ? 'integrated-local-quantitative-run' : 'development-smoke-not-qualification',
       profile,
       run: runNumber,
@@ -1899,7 +1908,9 @@ async function runLoad(profile: string) {
           activeWork: 'operation and content deadlines start only after capacity is reserved; no deadline is reset after active work starts',
           backgroundAndRetries: 'actual accepted checkMany counts are read from every relay before each reservation; completed offer reservations yield to those observed counts',
           ...(publicationVectorSix ? { publication: 'all four fresh warmups and two primary publications require a local frozen15-RPC vector; unsupported preparation refuses without fallback; every attempt/status retained; background remains independently charged' } : {}),
-          content: 'channel setup and each content attempt use the existing 105-unit mailbox-class upper bound; no content traffic is suppressed',
+          content: singleGrantRecoverySix
+            ? 'The same 105-unit offer reservation precedes each attempt. A single ordinary owner GET can incur additional work at the existing gates, including after the HTTP deadline. Its cost is measured and its upper bound is unverified.'
+            : 'channel setup and each content attempt use the existing 105-unit mailbox-class upper bound; no content traffic is suppressed',
           quietWindows: 'full offered-work completion quiet windows are retained before replay; continuously observed background demand constrains reservations but cannot postpone quiet indefinitely',
         },
         ...replay,
@@ -1990,7 +2001,7 @@ async function runLoad(profile: string) {
       ],
     };
     const name = sessionPreflight
-      ? `client-held-session-preflight-${publicationVectorSix ? 'publication-vector-six' : boundedSix ? 'bundled-six' : 'development-smoke'}-${profile}-run-${runNumber}.json`
+      ? `client-held-session-preflight-${boundedSix ? boundedControlName : 'development-smoke'}-${profile}-run-${runNumber}.json`
       : qualification
         ? `client-held-integrated-${profile}-run-${runNumber}.json`
         : `client-held-integrated-development-smoke-${profile}-run-${runNumber}.json`;
@@ -2139,7 +2150,7 @@ async function idle() {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
-      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
+      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), ...(singleGrantRecoverySix ? { singleGrantRecoverySix: true } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
       qualification: qualification ? 'integrated-bounded-30-minute-idle' : 'development-idle-not-qualification',
       command: command(),
       candidate: identity(),
