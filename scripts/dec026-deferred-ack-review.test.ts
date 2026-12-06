@@ -5,7 +5,8 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createLeasedIndexV1,createLeasedIndexWithdrawalV1,generateLeasedIndexKeyMaterialV1,createOriginalCommitmentV1,generateOriginalCommitmentKeyV1,generateSigningKeyPair,createOfflineDiscoveryRequestV1,createOfflineDiscoveryAckV1,serializeOfflineDiscoveryAckV1,createOfflineAckFetchRequestV1,serializeLeasedIndexOperationV1,verifyOfflineAckFetchRequestV1 } from '../packages/core/src/index.js';
 import { LeasedIndexStore } from '../packages/relay/src/leased-index-store.js';
-const {EvaluationDeferredAckController:Controller}=await import(pathToFileURL(resolve(process.env.DEFERRED_ACK_REVIEW_SOURCE??'scripts/dec026-deferred-ack.ts')).href);
+const moduleUrl = pathToFileURL(resolve(process.env.DEFERRED_ACK_REVIEW_SOURCE ?? 'scripts/dec026-deferred-ack.ts'));
+const { EvaluationDeferredAckController: Controller }: typeof import('./dec026-deferred-ack.js') = await import(moduleUrl.href);
 type Result={status:'pending'|'not_found'}|{status:'acknowledged';ackBytes:string};
 function fixture(lifetime=1000){
  const time=Date.now(),keys=generateLeasedIndexKeyMaterialV1(),sender=generateSigningKeyPair();
