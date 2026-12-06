@@ -1,0 +1,28 @@
+{
+  "base": "cd8ef59f92e02f5e29652b85616ead5836fecf8c",
+  "files": {
+    "docs/handover/2026-12-04/dec026-desktop-packet-smoke/prepare_next_runner.py": "d37dfce00da9e57e872f3e8c3a8747233d53749545da25177a14df41b54d23b3",
+    "docs/handover/2026-12-04/dec026-desktop-packet-smoke/tcp_lifetimes.py": "bf0a364c0635758d73296485d6498784a6db605b81f2be16ca6cd7b6f8595766",
+    "docs/handover/2026-12-04/dec026-desktop-packet-smoke/tcp_packet_capture.py": "f86268b882fc5932a5bdc4dd54ccac747eed1dd813c79fb1d4c7c526b43cd7c2",
+    "docs/handover/2026-12-04/dec026-desktop-packet-smoke/test_tcp_lifetimes.py": "82dbf251abd0a41fdbc9526a48df935b8837783b82bfc92668dbb036fb704817",
+    "packages/eval/src/__tests__/client-held-integrated-resources.test.ts": "764a89e91a88b12b31aac8cc80ecee85f9e7af0dc8b278af86bb1a5af7a709d0",
+    "packages/eval/src/client-held-integrated-network.ts": "92d5492b555a67f7bf34e0e3a5f21a2f689b603bc70dc390d840394eb9674a45",
+    "packages/node/src/client-held-local-http-telemetry.ts": "8ded1b2f8a5bfa06a0afa6d56bbcdceeb80eb02a3b1a70518dd91c45be33145c"
+  },
+  "wss_controls": {
+    "baseline": {
+      "captured_packets": 290,
+      "intentional_drops": 0,
+      "kernel_drops": 0,
+      "repeated_front_payload": 0,
+      "raw_log_sha256": "ff7f232279c4979f8d8ff8842956b2dba4b750ae24a73fa7e8a4eec252fa2284"
+    },
+    "one-drop": {
+      "captured_packets": 291,
+      "intentional_drops": 1,
+      "kernel_drops": 0,
+      "repeated_front_payload": 1448,
+      "raw_log_sha256": "f80f53aa0210fca347c420ba0f2596551ff664f8b59f7fad0c85a541011e4be9"
+    }
+  }
+}

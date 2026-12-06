@@ -1,0 +1,2397 @@
+{
+  "output_sha256": "615a37ea94ccf5643ba7fc6a6e70105ca093c5eeb875e561d9ec81be4af2864e",
+  "runner_exit": 1,
+  "captured": 106198,
+  "kernel_drops": 0,
+  "evaluator_exit": 1,
+  "semantic_failure": [
+    {
+      "scope": "relay",
+      "reason": "missing_terminal_lifecycle",
+      "edge_or_pid": null,
+      "connection": null,
+      "events": null,
+      "socket_bytes": null
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 0,
+      "connection": 1,
+      "events": 0,
+      "socket_bytes": 5552
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 0,
+      "connection": 2,
+      "events": 0,
+      "socket_bytes": 5552
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 0,
+      "connection": 3,
+      "events": 0,
+      "socket_bytes": 5551
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 0,
+      "connection": 4,
+      "events": 0,
+      "socket_bytes": 5553
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 1,
+      "connection": 1,
+      "events": 0,
+      "socket_bytes": 5552
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 1,
+      "connection": 2,
+      "events": 0,
+      "socket_bytes": 5553
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 1,
+      "connection": 3,
+      "events": 0,
+      "socket_bytes": 5552
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 1,
+      "connection": 4,
+      "events": 0,
+      "socket_bytes": 5551
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 2,
+      "connection": 1,
+      "events": 0,
+      "socket_bytes": 5552
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 2,
+      "connection": 2,
+      "events": 0,
+      "socket_bytes": 5552
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 2,
+      "connection": 3,
+      "events": 0,
+      "socket_bytes": 5551
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 2,
+      "connection": 4,
+      "events": 0,
+      "socket_bytes": 5552
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 3,
+      "connection": 1,
+      "events": 0,
+      "socket_bytes": 5552
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 3,
+      "connection": 2,
+      "events": 0,
+      "socket_bytes": 5551
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 3,
+      "connection": 3,
+      "events": 0,
+      "socket_bytes": 5551
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 3,
+      "connection": 4,
+      "events": 0,
+      "socket_bytes": 5551
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 4,
+      "connection": 1,
+      "events": 0,
+      "socket_bytes": 5552
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 4,
+      "connection": 2,
+      "events": 0,
+      "socket_bytes": 5553
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 4,
+      "connection": 3,
+      "events": 0,
+      "socket_bytes": 5552
+    },
+    {
+      "scope": "relay",
+      "reason": "missing_semantic_events",
+      "edge_or_pid": 4,
+      "connection": 4,
+      "events": 0,
+      "socket_bytes": 5552
+    }
+  ],
+  "forecast_evidence": [
+    {
+      "operations": [
+        {
+          "sequence": 1,
+          "kind": "search",
+          "outcome": "good",
+          "latencyMs": 569.9111670000129,
+          "offeredWaitMs": 1.7985420000040904,
+          "errorClass": null
+        },
+        {
+          "sequence": 0,
+          "kind": "publish",
+          "outcome": "good",
+          "latencyMs": 1595.448583999998,
+          "offeredWaitMs": 6.617957999987993,
+          "errorClass": null
+        },
+        {
+          "sequence": 3,
+          "kind": "publish",
+          "outcome": "good",
+          "latencyMs": 1682.8280010000453,
+          "offeredWaitMs": 60008.01802700001,
+          "errorClass": null
+        },
+        {
+          "sequence": 2,
+          "kind": "mailbox",
+          "outcome": "good",
+          "latencyMs": 3716.0518769999617,
+          "offeredWaitMs": 60995.992192999984,
+          "errorClass": null
+        },
+        {
+          "sequence": 4,
+          "kind": "search",
+          "outcome": "good",
+          "latencyMs": 561.607583999983,
+          "offeredWaitMs": 62038.868403,
+          "errorClass": null
+        },
+        {
+          "sequence": 5,
+          "kind": "mailbox",
+          "outcome": "good",
+          "latencyMs": 5752.754503000004,
+          "offeredWaitMs": 60015.63490299997,
+          "errorClass": null
+        },
+        {
+          "sequence": 6,
+          "kind": "publish",
+          "outcome": "retry",
+          "latencyMs": 505.1830000000191,
+          "offeredWaitMs": 0.17950000014388934,
+          "errorClass": null
+        }
+      ],
+      "semantic_failure_counts": {
+        "missing_terminal_lifecycle": 1,
+        "missing_semantic_events": 20
+      },
+      "semantic_valid": false,
+      "semantic_totals": {
+        "byPhase": {
+          "contact-discovery": 2418909,
+          "destination-forward": 4311525,
+          "application-response": 3826726,
+          "indirect-discovery": 794520,
+          "private-entry-request": 9595396,
+          "application-request": 0
+        },
+        "costsByPhase": {
+          "contact-discovery": {
+            "signedApplicationRequestBytes": 0,
+            "signedApplicationResponseBytes": 0,
+            "admissionCapabilityBytes": 0,
+            "policyRequestBytes": 0,
+            "policyCertificateBytes": 0,
+            "policyProofBytes": 0,
+            "issuanceBytes": 0,
+            "ackBytes": 0,
+            "jsonSyntaxBytes": 362054,
+            "base64ExpansionBytes": 273102,
+            "hpkeFramingBytes": 0,
+            "paddingExpansionBytes": 0
+          },
+          "destination-forward": {
+            "signedApplicationRequestBytes": 0,
+            "signedApplicationResponseBytes": 0,
+            "admissionCapabilityBytes": 0,
+            "policyRequestBytes": 0,
+            "policyCertificateBytes": 0,
+            "policyProofBytes": 0,
+            "issuanceBytes": 0,
+            "ackBytes": 0,
+            "jsonSyntaxBytes": 56385,
+            "base64ExpansionBytes": 1023465,
+            "hpkeFramingBytes": 0,
+            "paddingExpansionBytes": 0
+          },
+          "application-response": {
+            "signedApplicationRequestBytes": 0,
+            "signedApplicationResponseBytes": 544182,
+            "admissionCapabilityBytes": 0,
+            "policyRequestBytes": 0,
+            "policyCertificateBytes": 0,
+            "policyProofBytes": 0,
+            "issuanceBytes": 0,
+            "ackBytes": 0,
+            "jsonSyntaxBytes": 41016,
+            "base64ExpansionBytes": 960405,
+            "hpkeFramingBytes": 25434,
+            "paddingExpansionBytes": 2257482
+          },
+          "indirect-discovery": {
+            "signedApplicationRequestBytes": 0,
+            "signedApplicationResponseBytes": 0,
+            "admissionCapabilityBytes": 0,
+            "policyRequestBytes": 0,
+            "policyCertificateBytes": 0,
+            "policyProofBytes": 0,
+            "issuanceBytes": 0,
+            "ackBytes": 0,
+            "jsonSyntaxBytes": 111120,
+            "base64ExpansionBytes": 91650,
+            "hpkeFramingBytes": 0,
+            "paddingExpansionBytes": 0
+          },
+          "private-entry-request": {
+            "signedApplicationRequestBytes": 0,
+            "signedApplicationResponseBytes": 0,
+            "admissionCapabilityBytes": 0,
+            "policyRequestBytes": 0,
+            "policyCertificateBytes": 0,
+            "policyProofBytes": 0,
+            "issuanceBytes": 0,
+            "ackBytes": 0,
+            "jsonSyntaxBytes": 25840,
+            "base64ExpansionBytes": 2374954,
+            "hpkeFramingBytes": 53460,
+            "paddingExpansionBytes": 2204076
+          },
+          "application-request": {
+            "signedApplicationRequestBytes": 597234,
+            "signedApplicationResponseBytes": 0,
+            "admissionCapabilityBytes": 165957,
+            "policyRequestBytes": 0,
+            "policyCertificateBytes": 0,
+            "policyProofBytes": 0,
+            "issuanceBytes": 0,
+            "ackBytes": 6831,
+            "jsonSyntaxBytes": 34050,
+            "base64ExpansionBytes": 68812,
+            "hpkeFramingBytes": 0,
+            "paddingExpansionBytes": 0
+          }
+        },
+        "costsByOperationKind": {
+          "discovery": {
+            "signedApplicationRequestBytes": 0,
+            "signedApplicationResponseBytes": 0,
+            "admissionCapabilityBytes": 0,
+            "policyRequestBytes": 0,
+            "policyCertificateBytes": 0,
+            "policyProofBytes": 0,
+            "issuanceBytes": 0,
+            "ackBytes": 0,
+            "jsonSyntaxBytes": 473174,
+            "base64ExpansionBytes": 364752,
+            "hpkeFramingBytes": 0,
+            "paddingExpansionBytes": 0
+          },
+          "private-operation": {
+            "signedApplicationRequestBytes": 0,
+            "signedApplicationResponseBytes": 0,
+            "admissionCapabilityBytes": 0,
+            "policyRequestBytes": 0,
+            "policyCertificateBytes": 0,
+            "policyProofBytes": 0,
+            "issuanceBytes": 0,
+            "ackBytes": 0,
+            "jsonSyntaxBytes": 67375,
+            "base64ExpansionBytes": 1969399,
+            "hpkeFramingBytes": 0,
+            "paddingExpansionBytes": 0
+          },
+          "search": {
+            "signedApplicationRequestBytes": 230435,
+            "signedApplicationResponseBytes": 226634,
+            "admissionCapabilityBytes": 102883,
+            "policyRequestBytes": 0,
+            "policyCertificateBytes": 0,
+            "policyProofBytes": 0,
+            "issuanceBytes": 0,
+            "ackBytes": 0,
+            "jsonSyntaxBytes": 55258,
+            "base64ExpansionBytes": 1334911,
+            "hpkeFramingBytes": 47466,
+            "paddingExpansionBytes": 2593194
+          },
+          "publish": {
+            "signedApplicationRequestBytes": 63500,
+            "signedApplicationResponseBytes": 10925,
+            "admissionCapabilityBytes": 18095,
+            "policyRequestBytes": 0,
+            "policyCertificateBytes": 0,
+            "policyProofBytes": 0,
+            "issuanceBytes": 0,
+            "ackBytes": 0,
+            "jsonSyntaxBytes": 8960,
+            "base64ExpansionBytes": 237850,
+            "hpkeFramingBytes": 8505,
+            "paddingExpansionBytes": 470255
+          },
+          "mailbox": {
+            "signedApplicationRequestBytes": 302082,
+            "signedApplicationResponseBytes": 306623,
+            "admissionCapabilityBytes": 44462,
+            "policyRequestBytes": 0,
+            "policyCertificateBytes": 0,
+            "policyProofBytes": 0,
+            "issuanceBytes": 0,
+            "ackBytes": 6831,
+            "jsonSyntaxBytes": 25554,
+            "base64ExpansionBytes": 881415,
+            "hpkeFramingBytes": 22761,
+            "paddingExpansionBytes": 1391757
+          },
+          "content": {
+            "signedApplicationRequestBytes": 1217,
+            "signedApplicationResponseBytes": 0,
+            "admissionCapabilityBytes": 517,
+            "policyRequestBytes": 0,
+            "policyCertificateBytes": 0,
+            "policyProofBytes": 0,
+            "issuanceBytes": 0,
+            "ackBytes": 0,
+            "jsonSyntaxBytes": 144,
+            "base64ExpansionBytes": 4061,
+            "hpkeFramingBytes": 162,
+            "paddingExpansionBytes": 6352
+          }
+        },
+        "costsByTrafficClass": {
+          "cold": {
+            "signedApplicationRequestBytes": 349734,
+            "signedApplicationResponseBytes": 340584,
+            "admissionCapabilityBytes": 88407,
+            "policyRequestBytes": 0,
+            "policyCertificateBytes": 0,
+            "policyProofBytes": 0,
+            "issuanceBytes": 0,
+            "ackBytes": 6072,
+            "jsonSyntaxBytes": 406036,
+            "base64ExpansionBytes": 3566661,
+            "hpkeFramingBytes": 42687,
+            "paddingExpansionBytes": 2439236
+          },
+          "background": {
+            "signedApplicationRequestBytes": 197153,
+            "signedApplicationResponseBytes": 114052,
+            "admissionCapabilityBytes": 58421,
+            "policyRequestBytes": 0,
+            "policyCertificateBytes": 0,
+            "policyProofBytes": 0,
+            "issuanceBytes": 0,
+            "ackBytes": 0,
+            "jsonSyntaxBytes": 171121,
+            "base64ExpansionBytes": 922161,
+            "hpkeFramingBytes": 27054,
+            "paddingExpansionBytes": 1531872
+          },
+          "retry": {
+            "signedApplicationRequestBytes": 50347,
+            "signedApplicationResponseBytes": 89546,
+            "admissionCapabilityBytes": 19129,
+            "policyRequestBytes": 0,
+            "policyCertificateBytes": 0,
+            "policyProofBytes": 0,
+            "issuanceBytes": 0,
+            "ackBytes": 759,
+            "jsonSyntaxBytes": 53308,
+            "base64ExpansionBytes": 303566,
+            "hpkeFramingBytes": 9153,
+            "paddingExpansionBytes": 490450
+          }
+        }
+      },
+      "admission": {
+        "configured": true,
+        "scheme": "real blind RSA configured policy; no witness quorum enrolled in this resource path",
+        "decisions": 300,
+        "latency": {
+          "count": 300,
+          "p50Ms": 0.9924590000300668,
+          "p95Ms": 3.2904170000110753,
+          "p99Ms": 6.229916000011144,
+          "maximumMs": 9.681333999993512
+        },
+        "maximumMs": 9.681333999993512,
+        "rejectedProbeIncluded": true
+      },
+      "elapsedMs": 343752.999656,
+      "memory": {
+        "peakApplicationRssBytes": 1021919232,
+        "peakAggregateRssBytes": 2038730752,
+        "startupPeakRssBytes": 2038730752
+      },
+      "network": {
+        "relayEdgeBytes": 30057156,
+        "desktopLocalApiBytes": 373357,
+        "totalPhysicalBytes": 30430513,
+        "bytesPerGoodOperation": 5071752.166666667
+      },
+      "content": {
+        "good": 0,
+        "submitted": 4,
+        "failures": 4,
+        "errors": [
+          "timeout"
+        ],
+        "setup": {
+          "status": "failed",
+          "offeredWaitMs": 50696.005273999996,
+          "error": "timeout"
+        },
+        "attempts": []
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "artifact": "client-held-session-preflight-development-smoke-nominal-run-1.json",
+      "evaluation": {
+        "operationShapePass": true,
+        "exactReplayPass": true,
+        "failedAdmissionPass": true,
+        "contentPass": false,
+        "protectedDecisionPass": true,
+        "privateOperationPass": true,
+        "networkCoveragePass": true,
+        "semanticReconciliationPass": false,
+        "diskReconciliationPass": true,
+        "applicationRssPass": true,
+        "aggregateRssPass": true,
+        "startupRssPass": true,
+        "relayRssPass": true
+      },
+      "pass": false,
+      "operation_counts": {
+        "submitted": 6,
+        "good": 6,
+        "inconclusive": 0
+      },
+      "stage": null,
+      "failureClass": null,
+      "candidate": {
+        "head": "271b4f3442c1e7bfa50d09792c4ce6497666d9de",
+        "tree": "754ce6c9cf75617626a7190e5dc0b09f423d0484",
+        "integratedImplementationBase": "fea6617",
+        "relevantStatus": "M packages/eval/src/client-held-integrated-network.ts\n M packages/eval/src/client-held-integrated-resources.ts",
+        "relevantDiffSha256": "1fae9d724aa45b1d3a36381dca552d4bf98c831c5afe2f612c4b2f13d8639a2c",
+        "source": [
+          {
+            "path": "packages/eval/src/client-held-integrated-resources.ts",
+            "sha256": "21fcc51b9f7ddd2e37c8d5537315d2ca27f3b8317c4cd5a66786ab5a90a77640"
+          },
+          {
+            "path": "packages/eval/src/client-held-integrated-fixtures.ts",
+            "sha256": "ce3003ef79cb86c59d990075470417cf7203970f9ac488f6bc12bfeb2e7d062d"
+          },
+          {
+            "path": "packages/eval/src/client-held-integrated-scheduler.ts",
+            "sha256": "19784985129dfa6c0367c3245759196383a198124419bed624e643e0898392cb"
+          },
+          {
+            "path": "packages/eval/src/client-held-interruption-evidence.ts",
+            "sha256": "8b05c6403a392f2a2c255053e2e7658496a3f94c25c0d45c2604c1442d2cf785"
+          },
+          {
+            "path": "packages/eval/src/client-held-integrated-network.ts",
+            "sha256": "83a49192a43ab030643b81d0b5ebfdadb8bebdcb6e0fed4aa88c9075cc492011"
+          },
+          {
+            "path": "packages/eval/src/fixtures/client-held-integrated-process-telemetry.ts",
+            "sha256": "f2dc1e96933d049bcc55d4bb8a4e8f90bbc641b3aef380df754893e5e8670f59"
+          },
+          {
+            "path": "packages/eval/src/fixtures/client-held-integrated-relay.ts",
+            "sha256": "c102863fc689df3fc73547ca71505fdf4779697201b0a0cf46e7452edaf9f5f2"
+          },
+          {
+            "path": "packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts",
+            "sha256": "fc2f244c37806153a16b3a9736bd088d99a3243253c9dfced69b6f716be19a14"
+          },
+          {
+            "path": "packages/eval/src/client-held-search-validation.ts",
+            "sha256": "cc779a6cc689e5cb47f0cedc5522399b2ae39b6e8457aa582c0a9c660f49a890"
+          },
+          {
+            "path": "packages/eval/src/client-held-retry-capacity.ts",
+            "sha256": "55ae1d84db96af44ab1ae94c7b725d5897da117eb2708da07ce48f2bff536eed"
+          },
+          {
+            "path": "packages/eval/src/client-held-disk-accounting.ts",
+            "sha256": "9cf12a11e673d9fd4c6a71d96cc23d63e2425e60a81c687fa0faa254de8d358c"
+          },
+          {
+            "path": "packages/eval/src/client-held-runtime-telemetry.ts",
+            "sha256": "1c7090c53218ffd6ed1e71dbe808535463c2dc61980bb041c055039c214fe662"
+          },
+          {
+            "path": "packages/app/src/server/start.ts",
+            "sha256": "457681d64bed86ab3a1e2fe1ff051d08fee32d7da57eaad6d1a426d85db06d90"
+          },
+          {
+            "path": "packages/app/src/server/server.ts",
+            "sha256": "2f8ce1009c496a1d4eb159a85d36788ebeb77e5b7a3d7c403afb4a6bd99c19d8"
+          },
+          {
+            "path": "packages/app/src/server/api.ts",
+            "sha256": "dbd6be9b8975387860c2f002ba1a2a0cd394fced04447b33026e20fe0820b40b"
+          },
+          {
+            "path": "packages/app/src/server/session.ts",
+            "sha256": "2f5e845e636a949f6971fe31c865d0f0cc9c093c46f040ca27e4f24e92bf138d"
+          },
+          {
+            "path": "packages/app/src/server/client-held-session.ts",
+            "sha256": "b0f6f1d783bf4a8264672fc2bfb92adc562e639c8f84edf887b2e50cbbbb0599"
+          },
+          {
+            "path": "packages/core/src/index.ts",
+            "sha256": "d76bde21e9085f326a117b6bbb1f8844c12fb51dbd4d8691800ec99c95b63a04"
+          },
+          {
+            "path": "packages/core/src/crypto.ts",
+            "sha256": "153e0862b22ee0ca8783e20d6f51dba2911c7aac13583544698ffa1078d85fb7"
+          },
+          {
+            "path": "packages/core/src/client-held-diagnostics.ts",
+            "sha256": "a021cd7bff439817c0f19e7dce199ebf1c2c2c252a164a73f93cc8dcb82948ff"
+          },
+          {
+            "path": "packages/core/src/private-envelope.ts",
+            "sha256": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78"
+          },
+          {
+            "path": "packages/core/src/private-forward.ts",
+            "sha256": "e7566635d291b5abe1dd995ebf19f8199ad8984e46ed940d72d1666b8f7611b5"
+          },
+          {
+            "path": "packages/core/src/private-discovery.ts",
+            "sha256": "38490489a3ab3c060fb0f00749f1ba6626c889d92b1bb06bca22e8bb1a643e4b"
+          },
+          {
+            "path": "packages/core/src/relay-discovery.ts",
+            "sha256": "8d9e558e63e0c33721f7fd3bdb4733e9e57c944582a66aa6f23f2dc90b732b34"
+          },
+          {
+            "path": "packages/core/src/relay-link.ts",
+            "sha256": "8d4fc36889b0cedf75a69736c254063c35b611564bc0f85a673bd7fd75db6d38"
+          },
+          {
+            "path": "packages/core/src/admission-policy-query.ts",
+            "sha256": "c1163c56128ce06c4a33813113b0c8f7592a3afa26faf1e221430590943403a9"
+          },
+          {
+            "path": "packages/core/src/admission-policy-transfer.ts",
+            "sha256": "4b2b5a3018b7c6152c617920c3801cf9e7bcdacbbcb47494a3aa44cea7d5ab3d"
+          },
+          {
+            "path": "packages/core/src/client-held-rpc-v1.ts",
+            "sha256": "2ca2e6036835f35618b24f1e7b47cd5f1f29efe13033f4ea3a4934a3136c45a0"
+          },
+          {
+            "path": "packages/core/src/protocol-v2.ts",
+            "sha256": "719c0c7adb3592e95003d4ea27016ff1c581f0531fc57937001f953c57d00eda"
+          },
+          {
+            "path": "packages/core/src/search-v2.ts",
+            "sha256": "d7c0bbff2b34bbff29167b4cba43502d8d0663f659113cb0142c5f81e87157e6"
+          },
+          {
+            "path": "packages/node/src/client-held-diagnostic-socket.ts",
+            "sha256": "9e3ecb3f27f51d7096119faa6283d537655ac31b744b21330781186f64543eee"
+          },
+          {
+            "path": "packages/node/src/client-held-semantic-event-sink.ts",
+            "sha256": "bdedb3fa626f9c35e3b93d62b3bc7f0fcfd5092bc5fe8f655ba7c953d17a26e4"
+          },
+          {
+            "path": "packages/node/src/client-held-local-http-telemetry.ts",
+            "sha256": "8ded1b2f8a5bfa06a0afa6d56bbcdceeb80eb02a3b1a70518dd91c45be33145c"
+          },
+          {
+            "path": "packages/node/src/index.ts",
+            "sha256": "62ea2a56893282fe468668c2f5c373708661279443107d33677d6eb0eb562a4b"
+          },
+          {
+            "path": "packages/node/src/relay-discovery-client.ts",
+            "sha256": "3fceb0b321cd60f739f4b1e92ee2f059bb7676ca0f50b71013397d487ccf90a9"
+          },
+          {
+            "path": "packages/node/src/client-held-runtime.ts",
+            "sha256": "818775f79365d1c04c8618e32e8cae0c4866cbd5caa15674f114c54f16d7d3ee"
+          },
+          {
+            "path": "packages/node/src/relay-client.ts",
+            "sha256": "28cdaafb83a6361d1e983a47ec76b14483e943f46ad35d27884b351b36e2213a"
+          },
+          {
+            "path": "packages/node/src/private-relay-client.ts",
+            "sha256": "021ebf4faef9c75ca16e4681312bc9be335c2788895b33cfead11b77d6f6fa31"
+          },
+          {
+            "path": "packages/node/src/managed-admission-wallet.ts",
+            "sha256": "2108caf78703f8e17221c5f1dd60e80e949335a343202c5302d84d0ab56f803a"
+          },
+          {
+            "path": "packages/node/src/offline-request-store.ts",
+            "sha256": "4dbcfb5a79083b277c21eef45634d702160834cbf9c50e80585c0ce9b58959ad"
+          },
+          {
+            "path": "packages/relay/src/server.ts",
+            "sha256": "72bb26cedb67386870c898604a678f04100ed1b7acc244e1d7506f376bf1dd6a"
+          },
+          {
+            "path": "packages/relay/src/client-held-diagnostic-socket.ts",
+            "sha256": "e748a78ed5a5ffdff5baac9870f9793558e0257b37f9a2caeb8d4410f2ab078c"
+          },
+          {
+            "path": "packages/relay/src/relay-link-client.ts",
+            "sha256": "9b120d48a9b14178ac508af3bc826c2fc1ef4b1b30c2ebe5ef1753abe714b266"
+          },
+          {
+            "path": "packages/relay/src/relay-discovery-client.ts",
+            "sha256": "ede62ebfc96f25d2f84cca120cfffebff8942d5c1615730fda1024d2fd3c9015"
+          },
+          {
+            "path": "packages/relay/src/rate-limiter.ts",
+            "sha256": "cfb1b3f0bcb666515ded0b77f34fc3064d63d5ae540fe782dbc09875841916ea"
+          },
+          {
+            "path": "packages/relay/src/leased-index-store.ts",
+            "sha256": "4f0f584829a91d25dec67d2790d268f057a90a61f79242ece5850750a8e2bac9"
+          },
+          {
+            "path": "packages/relay/src/matching-engine.ts",
+            "sha256": "5974929c29029f04f6e383aeb5e2acd41a8734f46ba14d4d909a0c8a2988129f"
+          },
+          {
+            "path": "packages/relay/src/mailbox-generation-store.ts",
+            "sha256": "db2eea91887301875e56000386bef0cc64e24cdf4bb1bde8382022996993331e"
+          },
+          {
+            "path": "packages/relay/src/configured-admission-verifier.ts",
+            "sha256": "65f51866b799770cc3c07ffb5d5eb0642263ab0c0b39b47c7e5ed00361d8fa89"
+          }
+        ]
+      }
+    }
+  ],
+  "proxy_counter_gap": [
+    {
+      "relay": 1,
+      "connection": 12,
+      "front_read": 14055,
+      "front_written": 14409,
+      "back_read": 14409,
+      "back_written": 14031
+    },
+    {
+      "relay": 2,
+      "connection": 36,
+      "front_read": 14055,
+      "front_written": 14411,
+      "back_read": 14411,
+      "back_written": 14031
+    },
+    {
+      "relay": 5,
+      "connection": 65,
+      "front_read": 17427,
+      "front_written": 3152,
+      "back_read": 3176,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 66,
+      "front_read": 2319,
+      "front_written": 3146,
+      "back_read": 3170,
+      "back_written": 2319
+    },
+    {
+      "relay": 5,
+      "connection": 80,
+      "front_read": 2319,
+      "front_written": 3144,
+      "back_read": 3168,
+      "back_written": 2319
+    },
+    {
+      "relay": 5,
+      "connection": 115,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 166,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 179,
+      "front_read": 17427,
+      "front_written": 3151,
+      "back_read": 3175,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 184,
+      "front_read": 2319,
+      "front_written": 3168,
+      "back_read": 3168,
+      "back_written": 2295
+    },
+    {
+      "relay": 5,
+      "connection": 200,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 234,
+      "front_read": 17427,
+      "front_written": 14414,
+      "back_read": 14414,
+      "back_written": 17403
+    },
+    {
+      "relay": 5,
+      "connection": 242,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 248,
+      "front_read": 2319,
+      "front_written": 3144,
+      "back_read": 3168,
+      "back_written": 2319
+    },
+    {
+      "relay": 5,
+      "connection": 260,
+      "front_read": 17427,
+      "front_written": 14415,
+      "back_read": 14415,
+      "back_written": 17403
+    },
+    {
+      "relay": 5,
+      "connection": 312,
+      "front_read": 2319,
+      "front_written": 3145,
+      "back_read": 3169,
+      "back_written": 2319
+    },
+    {
+      "relay": 5,
+      "connection": 318,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 336,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 366,
+      "front_read": 17427,
+      "front_written": 14414,
+      "back_read": 14414,
+      "back_written": 17403
+    },
+    {
+      "relay": 5,
+      "connection": 373,
+      "front_read": 2479,
+      "front_written": 3155,
+      "back_read": 3179,
+      "back_written": 2479
+    },
+    {
+      "relay": 5,
+      "connection": 374,
+      "front_read": 17427,
+      "front_written": 3152,
+      "back_read": 3176,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 375,
+      "front_read": 2319,
+      "front_written": 3145,
+      "back_read": 3169,
+      "back_written": 2319
+    },
+    {
+      "relay": 6,
+      "connection": 45,
+      "front_read": 17427,
+      "front_written": 14413,
+      "back_read": 14413,
+      "back_written": 17403
+    },
+    {
+      "relay": 6,
+      "connection": 54,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 71,
+      "front_read": 2319,
+      "front_written": 3170,
+      "back_read": 3170,
+      "back_written": 2295
+    },
+    {
+      "relay": 6,
+      "connection": 84,
+      "front_read": 17427,
+      "front_written": 14389,
+      "back_read": 14413,
+      "back_written": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 119,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 140,
+      "front_read": 17427,
+      "front_written": 14414,
+      "back_read": 14414,
+      "back_written": 17403
+    },
+    {
+      "relay": 6,
+      "connection": 186,
+      "front_read": 2319,
+      "front_written": 3144,
+      "back_read": 3168,
+      "back_written": 2319
+    },
+    {
+      "relay": 6,
+      "connection": 192,
+      "front_read": 17427,
+      "front_written": 14389,
+      "back_read": 14413,
+      "back_written": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 216,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 255,
+      "front_read": 17427,
+      "front_written": 14389,
+      "back_read": 14413,
+      "back_written": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 329,
+      "front_read": 17427,
+      "front_written": 47203,
+      "back_read": 47227,
+      "back_written": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 354,
+      "front_read": 17427,
+      "front_written": 14414,
+      "back_read": 14414,
+      "back_written": 17403
+    },
+    {
+      "relay": 7,
+      "connection": 68,
+      "front_read": 2319,
+      "front_written": 3145,
+      "back_read": 3169,
+      "back_written": 2319
+    },
+    {
+      "relay": 7,
+      "connection": 78,
+      "front_read": 2319,
+      "front_written": 3145,
+      "back_read": 3169,
+      "back_written": 2319
+    },
+    {
+      "relay": 7,
+      "connection": 105,
+      "front_read": 17427,
+      "front_written": 14414,
+      "back_read": 14414,
+      "back_written": 17403
+    },
+    {
+      "relay": 7,
+      "connection": 114,
+      "front_read": 17427,
+      "front_written": 14391,
+      "back_read": 14415,
+      "back_written": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 169,
+      "front_read": 2319,
+      "front_written": 3146,
+      "back_read": 3170,
+      "back_written": 2319
+    },
+    {
+      "relay": 7,
+      "connection": 204,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 213,
+      "front_read": 17427,
+      "front_written": 14391,
+      "back_read": 14415,
+      "back_written": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 236,
+      "front_read": 2319,
+      "front_written": 3146,
+      "back_read": 3170,
+      "back_written": 2319
+    },
+    {
+      "relay": 7,
+      "connection": 257,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 260,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 263,
+      "front_read": 17427,
+      "front_written": 14389,
+      "back_read": 14413,
+      "back_written": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 281,
+      "front_read": 17427,
+      "front_written": 14391,
+      "back_read": 14415,
+      "back_written": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 299,
+      "front_read": 17427,
+      "front_written": 14414,
+      "back_read": 14414,
+      "back_written": 17403
+    },
+    {
+      "relay": 7,
+      "connection": 306,
+      "front_read": 2319,
+      "front_written": 3168,
+      "back_read": 3168,
+      "back_written": 2295
+    },
+    {
+      "relay": 7,
+      "connection": 321,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 328,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 355,
+      "front_read": 17427,
+      "front_written": 14415,
+      "back_read": 14415,
+      "back_written": 17403
+    },
+    {
+      "relay": 7,
+      "connection": 367,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    }
+  ],
+  "proxy_counter_gap_leg": [
+    {
+      "relay": 1,
+      "connection": 12,
+      "leg": "front",
+      "captured_unique_sent": 14409,
+      "captured_unique_received": 14055
+    },
+    {
+      "relay": 1,
+      "connection": 12,
+      "leg": "back",
+      "captured_unique_sent": 14031,
+      "captured_unique_received": 14409
+    },
+    {
+      "relay": 2,
+      "connection": 36,
+      "leg": "front",
+      "captured_unique_sent": 14411,
+      "captured_unique_received": 14055
+    },
+    {
+      "relay": 2,
+      "connection": 36,
+      "leg": "back",
+      "captured_unique_sent": 14031,
+      "captured_unique_received": 14411
+    },
+    {
+      "relay": 5,
+      "connection": 65,
+      "leg": "front",
+      "captured_unique_sent": 3152,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 65,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 3176
+    },
+    {
+      "relay": 5,
+      "connection": 66,
+      "leg": "front",
+      "captured_unique_sent": 3146,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 5,
+      "connection": 66,
+      "leg": "back",
+      "captured_unique_sent": 2319,
+      "captured_unique_received": 3170
+    },
+    {
+      "relay": 5,
+      "connection": 80,
+      "leg": "front",
+      "captured_unique_sent": 3144,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 5,
+      "connection": 80,
+      "leg": "back",
+      "captured_unique_sent": 2319,
+      "captured_unique_received": 3168
+    },
+    {
+      "relay": 5,
+      "connection": 115,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 115,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 5,
+      "connection": 166,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 166,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 5,
+      "connection": 179,
+      "leg": "front",
+      "captured_unique_sent": 3151,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 179,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 3175
+    },
+    {
+      "relay": 5,
+      "connection": 184,
+      "leg": "front",
+      "captured_unique_sent": 3168,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 5,
+      "connection": 184,
+      "leg": "back",
+      "captured_unique_sent": 2295,
+      "captured_unique_received": 3168
+    },
+    {
+      "relay": 5,
+      "connection": 200,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 200,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 5,
+      "connection": 234,
+      "leg": "front",
+      "captured_unique_sent": 14414,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 234,
+      "leg": "back",
+      "captured_unique_sent": 17403,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 5,
+      "connection": 242,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 242,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 5,
+      "connection": 248,
+      "leg": "front",
+      "captured_unique_sent": 3144,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 5,
+      "connection": 248,
+      "leg": "back",
+      "captured_unique_sent": 2319,
+      "captured_unique_received": 3168
+    },
+    {
+      "relay": 5,
+      "connection": 260,
+      "leg": "front",
+      "captured_unique_sent": 14415,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 260,
+      "leg": "back",
+      "captured_unique_sent": 17403,
+      "captured_unique_received": 14415
+    },
+    {
+      "relay": 5,
+      "connection": 312,
+      "leg": "front",
+      "captured_unique_sent": 3145,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 5,
+      "connection": 312,
+      "leg": "back",
+      "captured_unique_sent": 2319,
+      "captured_unique_received": 3169
+    },
+    {
+      "relay": 5,
+      "connection": 318,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 318,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 5,
+      "connection": 336,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 336,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 5,
+      "connection": 366,
+      "leg": "front",
+      "captured_unique_sent": 14414,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 366,
+      "leg": "back",
+      "captured_unique_sent": 17403,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 5,
+      "connection": 373,
+      "leg": "front",
+      "captured_unique_sent": 3155,
+      "captured_unique_received": 2479
+    },
+    {
+      "relay": 5,
+      "connection": 373,
+      "leg": "back",
+      "captured_unique_sent": 2479,
+      "captured_unique_received": 3179
+    },
+    {
+      "relay": 5,
+      "connection": 374,
+      "leg": "front",
+      "captured_unique_sent": 3152,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 374,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 3176
+    },
+    {
+      "relay": 6,
+      "connection": 45,
+      "leg": "front",
+      "captured_unique_sent": 14413,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 45,
+      "leg": "back",
+      "captured_unique_sent": 17403,
+      "captured_unique_received": 14413
+    },
+    {
+      "relay": 6,
+      "connection": 54,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 54,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 6,
+      "connection": 71,
+      "leg": "front",
+      "captured_unique_sent": 3170,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 6,
+      "connection": 71,
+      "leg": "back",
+      "captured_unique_sent": 2295,
+      "captured_unique_received": 3170
+    },
+    {
+      "relay": 6,
+      "connection": 84,
+      "leg": "front",
+      "captured_unique_sent": 14389,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 84,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14413
+    },
+    {
+      "relay": 6,
+      "connection": 119,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 119,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 6,
+      "connection": 140,
+      "leg": "front",
+      "captured_unique_sent": 14414,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 140,
+      "leg": "back",
+      "captured_unique_sent": 17403,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 6,
+      "connection": 186,
+      "leg": "front",
+      "captured_unique_sent": 3144,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 6,
+      "connection": 186,
+      "leg": "back",
+      "captured_unique_sent": 2319,
+      "captured_unique_received": 3168
+    },
+    {
+      "relay": 6,
+      "connection": 192,
+      "leg": "front",
+      "captured_unique_sent": 14389,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 192,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14413
+    },
+    {
+      "relay": 6,
+      "connection": 216,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 216,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 6,
+      "connection": 255,
+      "leg": "front",
+      "captured_unique_sent": 14389,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 255,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14413
+    },
+    {
+      "relay": 6,
+      "connection": 329,
+      "leg": "front",
+      "captured_unique_sent": 47203,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 329,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 47227
+    },
+    {
+      "relay": 6,
+      "connection": 354,
+      "leg": "front",
+      "captured_unique_sent": 14414,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 354,
+      "leg": "back",
+      "captured_unique_sent": 17403,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 7,
+      "connection": 68,
+      "leg": "front",
+      "captured_unique_sent": 3145,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 7,
+      "connection": 68,
+      "leg": "back",
+      "captured_unique_sent": 2319,
+      "captured_unique_received": 3169
+    },
+    {
+      "relay": 7,
+      "connection": 78,
+      "leg": "front",
+      "captured_unique_sent": 3145,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 7,
+      "connection": 78,
+      "leg": "back",
+      "captured_unique_sent": 2319,
+      "captured_unique_received": 3169
+    },
+    {
+      "relay": 7,
+      "connection": 105,
+      "leg": "front",
+      "captured_unique_sent": 14414,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 105,
+      "leg": "back",
+      "captured_unique_sent": 17403,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 7,
+      "connection": 114,
+      "leg": "front",
+      "captured_unique_sent": 14391,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 114,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14415
+    },
+    {
+      "relay": 7,
+      "connection": 169,
+      "leg": "front",
+      "captured_unique_sent": 3146,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 7,
+      "connection": 169,
+      "leg": "back",
+      "captured_unique_sent": 2319,
+      "captured_unique_received": 3170
+    },
+    {
+      "relay": 7,
+      "connection": 204,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 204,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 7,
+      "connection": 213,
+      "leg": "front",
+      "captured_unique_sent": 14391,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 213,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14415
+    },
+    {
+      "relay": 7,
+      "connection": 236,
+      "leg": "front",
+      "captured_unique_sent": 3146,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 7,
+      "connection": 236,
+      "leg": "back",
+      "captured_unique_sent": 2319,
+      "captured_unique_received": 3170
+    },
+    {
+      "relay": 7,
+      "connection": 257,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 257,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 7,
+      "connection": 260,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 260,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 7,
+      "connection": 263,
+      "leg": "front",
+      "captured_unique_sent": 14389,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 263,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14413
+    },
+    {
+      "relay": 7,
+      "connection": 281,
+      "leg": "front",
+      "captured_unique_sent": 14391,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 281,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14415
+    },
+    {
+      "relay": 7,
+      "connection": 299,
+      "leg": "front",
+      "captured_unique_sent": 14414,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 299,
+      "leg": "back",
+      "captured_unique_sent": 17403,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 7,
+      "connection": 306,
+      "leg": "front",
+      "captured_unique_sent": 3168,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 7,
+      "connection": 306,
+      "leg": "back",
+      "captured_unique_sent": 2295,
+      "captured_unique_received": 3168
+    },
+    {
+      "relay": 7,
+      "connection": 321,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 321,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 7,
+      "connection": 328,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 328,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 7,
+      "connection": 355,
+      "leg": "front",
+      "captured_unique_sent": 14415,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 355,
+      "leg": "back",
+      "captured_unique_sent": 17403,
+      "captured_unique_received": 14415
+    },
+    {
+      "relay": 7,
+      "connection": 367,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 367,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    }
+  ],
+  "packet_mapping_failure": [
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "back",
+      "connection": 247,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2982,
+          "last_minus_socket_us": -3
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "front",
+      "connection": 249,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3023,
+          "last_minus_socket_us": -942
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "back",
+      "connection": 249,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2991,
+          "last_minus_socket_us": -1008
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "front",
+      "connection": 250,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3000,
+          "last_minus_socket_us": -1134
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "back",
+      "connection": 250,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2981,
+          "last_minus_socket_us": -1148
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "front",
+      "connection": 251,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3004,
+          "last_minus_socket_us": -1037
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "back",
+      "connection": 251,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2992,
+          "last_minus_socket_us": -1081
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "front",
+      "connection": 375,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2834,
+          "last_minus_socket_us": -321
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "back",
+      "connection": 375,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2808,
+          "last_minus_socket_us": -353
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "front",
+      "connection": 380,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2823,
+          "last_minus_socket_us": -443
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "back",
+      "connection": 380,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3017,
+          "last_minus_socket_us": -715
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "front",
+      "connection": 247,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3003,
+          "last_minus_socket_us": -1148
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "back",
+      "connection": 247,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2983,
+          "last_minus_socket_us": -1175
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "front",
+      "connection": 248,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3000,
+          "last_minus_socket_us": -1177
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "back",
+      "connection": 248,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2982,
+          "last_minus_socket_us": -1196
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "front",
+      "connection": 249,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2998,
+          "last_minus_socket_us": -1031
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "back",
+      "connection": 249,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2984,
+          "last_minus_socket_us": -1086
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "front",
+      "connection": 312,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3071,
+          "last_minus_socket_us": -826
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "back",
+      "connection": 312,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3038,
+          "last_minus_socket_us": -888
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "front",
+      "connection": 377,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2817,
+          "last_minus_socket_us": -120
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "back",
+      "connection": 377,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2802,
+          "last_minus_socket_us": -165
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "front",
+      "connection": 378,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2830,
+          "last_minus_socket_us": -577
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "back",
+      "connection": 378,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2807,
+          "last_minus_socket_us": -628
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "front",
+      "connection": 379,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2864,
+          "last_minus_socket_us": -160
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "back",
+      "connection": 379,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2813,
+          "last_minus_socket_us": -260
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "front",
+      "connection": 239,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3053,
+          "last_minus_socket_us": -777
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "back",
+      "connection": 239,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2989,
+          "last_minus_socket_us": -849
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "front",
+      "connection": 240,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3006,
+          "last_minus_socket_us": -1073
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "back",
+      "connection": 240,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2987,
+          "last_minus_socket_us": -1101
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "front",
+      "connection": 241,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3006,
+          "last_minus_socket_us": -1169
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "back",
+      "connection": 241,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2983,
+          "last_minus_socket_us": -1205
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "front",
+      "connection": 305,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3071,
+          "last_minus_socket_us": -429
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "back",
+      "connection": 305,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3046,
+          "last_minus_socket_us": -507
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "back",
+      "connection": 369,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2807,
+          "last_minus_socket_us": -53
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "front",
+      "connection": 372,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2830,
+          "last_minus_socket_us": -767
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "back",
+      "connection": 372,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2806,
+          "last_minus_socket_us": -822
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "front",
+      "connection": 373,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2828,
+          "last_minus_socket_us": -571
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "back",
+      "connection": 373,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -2806,
+          "last_minus_socket_us": -629
+        }
+      ]
+    }
+  ],
+  "packet_mapping_summary": [
+    {
+      "failed_legs": 38,
+      "matched_directions": 7166,
+      "captured_directions": 7242
+    }
+  ],
+  "runner_stop": " (most recent call last):\n  File \"/control/desktop.py\", line 278, in <module>\n    assert pairs['front']['expected_read'] == pairs['back']['expected_written']\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+}

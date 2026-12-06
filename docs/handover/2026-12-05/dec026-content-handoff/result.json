@@ -1,0 +1,3283 @@
+{
+  "schemaVersion": 1,
+  "qualifiedCoverage": false,
+  "defaultActivation": false,
+  "persistentSessions": false,
+  "base": "9d757e3887c52570792041c407f3d3d3a2d8c9af",
+  "finalSourceSha256": {
+    "packages/core/src/client-held-rpc-v1.ts": "f36ea65c8d642c9de0d21e847930edc4202f6a8aee29b9d8b127d28775938148",
+    "packages/core/src/client-held-diagnostics.ts": "ecb8797888c8f904ec9e0e191e5f8e905db9c5af5a32e15043c20f56e4f9b9a2",
+    "packages/core/src/index.ts": "c2eb59f8fd44438130e7d6bfd3c7429ec0fd9e8e4a2034fb78eb508ee8becf8e",
+    "packages/node/src/private-operation.ts": "4d7ef7a8220c47c0548517d9ffafbb12d07aa24793403df882581fca6879288e",
+    "packages/node/src/private-relay-client.ts": "8fcf2bf4f6699dc91c84f3aab027aed7d20b7c2d68737f47ad1ae492058ef30e",
+    "packages/node/src/relay-client.ts": "eb2426527df696603581f60b9a0722afd9a399e9b1a5ba7f2d8a3aedcd240b22",
+    "packages/node/src/client-held-runtime.ts": "4d0c0d7123e48cd2cd48506ffb98fe776979b6728f338b453759a7f942e0781f",
+    "packages/relay/src/server.ts": "a7a3e920fad22ee972f03ad9151f2941d60f802350c387ef0e47df4cb2845364",
+    "packages/core/src/__tests__/content-handoff-rpc.test.ts": "eaf3abe2fa9e951956811e64bcced312caf365c361913da53e97e6c3243df1bc",
+    "packages/node/src/__tests__/private-content-handoff.integration.test.ts": "827d4f20a6035c854cd2f6ec0861354053fbefe1426362f45290f47cc9e4f8eb",
+    "package-lock.json": "dd0c98cd79b9e7266c618498e2ab15289cac460da7829c87c8cede9f1a454041"
+  },
+  "phase1FrozenSource": {
+    "base": "9d757e3887c52570792041c407f3d3d3a2d8c9af",
+    "sha256": {
+      "packages/core/src/client-held-rpc-v1.ts": "f36ea65c8d642c9de0d21e847930edc4202f6a8aee29b9d8b127d28775938148",
+      "packages/core/src/client-held-diagnostics.ts": "ecb8797888c8f904ec9e0e191e5f8e905db9c5af5a32e15043c20f56e4f9b9a2",
+      "packages/core/src/index.ts": "c2eb59f8fd44438130e7d6bfd3c7429ec0fd9e8e4a2034fb78eb508ee8becf8e",
+      "packages/node/src/private-operation.ts": "4d7ef7a8220c47c0548517d9ffafbb12d07aa24793403df882581fca6879288e",
+      "packages/node/src/private-relay-client.ts": "8fcf2bf4f6699dc91c84f3aab027aed7d20b7c2d68737f47ad1ae492058ef30e",
+      "packages/node/src/relay-client.ts": "eb2426527df696603581f60b9a0722afd9a399e9b1a5ba7f2d8a3aedcd240b22",
+      "packages/node/src/client-held-runtime.ts": "4d0c0d7123e48cd2cd48506ffb98fe776979b6728f338b453759a7f942e0781f",
+      "packages/relay/src/server.ts": "a7a3e920fad22ee972f03ad9151f2941d60f802350c387ef0e47df4cb2845364",
+      "packages/core/src/__tests__/content-handoff-rpc.test.ts": "eaf3abe2fa9e951956811e64bcced312caf365c361913da53e97e6c3243df1bc",
+      "packages/node/src/__tests__/private-content-handoff.integration.test.ts": "cb65bf33dc785aea3d624e68d62b6f600d49602c5c468f47ccbec8def0be49bd",
+      "package-lock.json": "dd0c98cd79b9e7266c618498e2ab15289cac460da7829c87c8cede9f1a454041"
+    }
+  },
+  "phase1TestSourceDelta": "phase1-test-source.patch",
+  "environment": {
+    "node": "v24.19.0",
+    "os": "macOS",
+    "fixtureCA": "trusted repository test CA"
+  },
+  "validation": {
+    "build": "PASS",
+    "reviewedAffectedSuite": {
+      "files": 7,
+      "passed": 103,
+      "durationSeconds": 98.66
+    },
+    "additionalConfiguredBlindControls": {
+      "passed": 2,
+      "durationSeconds": 15.27
+    },
+    "realControlReceipts": 27,
+    "review": "Independent review of pre-server policy preparation corrected; final commit review pending"
+  },
+  "limits": {
+    "senderOperationMs": 10000,
+    "senderWallSkewAllowanceMs": 1000,
+    "transportMarginMs": 100,
+    "serverAdmissionWaitMs": 500,
+    "maxActuallyUnsettledVerifierJobs": 8,
+    "measuredLocalPreparationCutoffMs": 100,
+    "localPreparation": "Retrospective cutoff; trusted bounded synchronous providers only; no preemption of process stalls",
+    "networkBackedPolicyPreparation": "Unsupported handoff; safe old ACK only, no query/preparation invoked"
+  },
+  "interpretation": [
+    "Actual P2 registration precedes M1 sender success in admitted traces",
+    "M1 is independently confirmed on successor refusal, cancellation, lost reply and local preparation failure",
+    "No automatic sender retry or original deadline reset",
+    "Known-ACK exact replay is a separately invoked operation, not a same-deadline retry",
+    "Fixed-ciphertext sessions remain unimplemented; no resource or production qualification",
+    "Byte counters are observed DATA/TLS-plaintext API totals; not independent packet evidence or a workload denominator"
+  ],
+  "cases": [
+    {
+      "name": "admitted-order",
+      "M1": {
+        "outcome": "ok",
+        "elapsedMs": 401.8382079999999
+      },
+      "M2": "ok",
+      "actualRegistrationBeforeM1Release": true,
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 2,
+      "durableRequestsAfterReopen": 2,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 605.948
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 666.568
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 666.624
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 731.357
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 732.02
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 732.021
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 786.9
+        },
+        {
+          "event": "P2-admission-grant",
+          "elapsedMs": 1039.253
+        },
+        {
+          "event": "P2-registered",
+          "elapsedMs": 1039.893
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 1068.449
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 1068.783
+        },
+        {
+          "event": "handoff-delivered",
+          "elapsedMs": 1152.645
+        },
+        {
+          "event": "M2-durable-received",
+          "elapsedMs": 1157.794
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 1158.24
+        },
+        {
+          "event": "recipient-ACK-complete",
+          "elapsedMs": 1222.854
+        },
+        {
+          "event": "M2-sender-ok",
+          "elapsedMs": 1231.436
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 252928,
+          "socket": 260936,
+          "sockets": 24
+        },
+        "destination": {
+          "data": 201832,
+          "socket": 207136,
+          "sockets": 16
+        }
+      },
+      "handoffStatuses": [
+        "delivered"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.75075,
+          "transportMarginMs": 100
+        },
+        {
+          "remainingMs": 9999.455625,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.7751250000001164,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 40,
+          "chargedUnits": 40,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 2,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "admission-reject",
+      "M1": {
+        "outcome": "ok",
+        "elapsedMs": 146.6616670000003
+      },
+      "M2": {
+        "outcome": "counterparty_offline",
+        "elapsedMs": 59.16283300000032
+      },
+      "lateGrantCreatedNoPoll": true,
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 576.291
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 637.227
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 637.232
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 707.303
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 707.969
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 707.97
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 768.451
+        },
+        {
+          "event": "handoff-refused",
+          "elapsedMs": 775.65
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 783.883
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 784.1
+        },
+        {
+          "event": "M2-sender-counterparty_offline",
+          "elapsedMs": 843.261
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 221312,
+          "socket": 228319,
+          "sockets": 21
+        },
+        "destination": {
+          "data": 176603,
+          "socket": 181245,
+          "sockets": 14
+        }
+      },
+      "handoffStatuses": [
+        "refused"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.834875,
+          "transportMarginMs": 100
+        },
+        {
+          "remainingMs": 9999.747083,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.7700420000001031,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 35,
+          "chargedUnits": 35,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 1,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "admission-never",
+      "M1": {
+        "outcome": "ok",
+        "elapsedMs": 655.4571249999999
+      },
+      "M2": {
+        "outcome": "counterparty_offline",
+        "elapsedMs": 76.96491600000036
+      },
+      "lateGrantCreatedNoPoll": true,
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 552.672
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 612.601
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 612.606
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 678.387
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 678.968
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 678.968
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 735.766
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 1268.058
+        },
+        {
+          "event": "handoff-refused",
+          "elapsedMs": 1269.273
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 1269.382
+        },
+        {
+          "event": "M2-sender-counterparty_offline",
+          "elapsedMs": 1346.345
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 221312,
+          "socket": 228319,
+          "sockets": 21
+        },
+        "destination": {
+          "data": 176603,
+          "socket": 181245,
+          "sockets": 14
+        }
+      },
+      "handoffStatuses": [
+        "refused"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.841416000001,
+          "transportMarginMs": 100
+        },
+        {
+          "remainingMs": 9999.682042,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.7499160000002121,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 35,
+          "chargedUnits": 35,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 1,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "admission-late",
+      "M1": {
+        "outcome": "ok",
+        "elapsedMs": 654.148083
+      },
+      "M2": {
+        "outcome": "counterparty_offline",
+        "elapsedMs": 81.95587500000056
+      },
+      "lateGrantCreatedNoPoll": true,
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 557.749
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 611.472
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 611.479
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 676.535
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 677.063
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 677.064
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 729.9
+        },
+        {
+          "event": "handoff-refused",
+          "elapsedMs": 1255.129
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 1265.616
+        },
+        {
+          "event": "P2-admission-grant",
+          "elapsedMs": 1265.793
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 1297.933
+        },
+        {
+          "event": "M2-sender-counterparty_offline",
+          "elapsedMs": 1379.888
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 221312,
+          "socket": 228319,
+          "sockets": 21
+        },
+        "destination": {
+          "data": 176603,
+          "socket": 181245,
+          "sockets": 14
+        }
+      },
+      "handoffStatuses": [
+        "refused"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.859875,
+          "transportMarginMs": 100
+        },
+        {
+          "remainingMs": 9999.44675,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.7374589999999444,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 35,
+          "chargedUnits": 35,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 2,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "pending-duplicates",
+      "duplicateM1": "handoff_pending",
+      "duplicateACK": "ok",
+      "repeatedHandoff": "attempted",
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 2,
+      "durableRequestsAfterReopen": 2,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 588.49
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 652.394
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 652.402
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 720.126
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 720.706
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 720.706
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 775.32
+        },
+        {
+          "event": "P2-admission-grant",
+          "elapsedMs": 780.039
+        },
+        {
+          "event": "P2-registered",
+          "elapsedMs": 780.058
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 792.101
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 792.136
+        },
+        {
+          "event": "handoff-delivered",
+          "elapsedMs": 850.646
+        },
+        {
+          "event": "M2-durable-received",
+          "elapsedMs": 859.12
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 859.479
+        },
+        {
+          "event": "recipient-ACK-complete",
+          "elapsedMs": 916.957
+        },
+        {
+          "event": "M2-sender-ok",
+          "elapsedMs": 923.971
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 252928,
+          "socket": 260936,
+          "sockets": 24
+        },
+        "destination": {
+          "data": 206895,
+          "socket": 213140,
+          "sockets": 19
+        }
+      },
+      "handoffStatuses": [
+        "delivered"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.835458000001,
+          "transportMarginMs": 100
+        },
+        {
+          "remainingMs": 9999.853917,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.7547919999997248,
+          "limitMs": 100
+        },
+        {
+          "elapsedMs": 0.2102500000000873,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 7,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 40,
+          "chargedUnits": 40,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 2,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "cancel-consent",
+      "cancellation": "consent",
+      "M1": "ok",
+      "P2": "not-registered",
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 590.093
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 653.075
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 653.083
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 718.653
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 719.236
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 719.236
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 779.189
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 795.749
+        },
+        {
+          "event": "P2-admission-grant",
+          "elapsedMs": 795.773
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 817.916
+        },
+        {
+          "event": "M2-sender-counterparty_offline",
+          "elapsedMs": 880.271
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 210099,
+          "socket": 217042,
+          "sockets": 21
+        },
+        "destination": {
+          "data": 165390,
+          "socket": 170032,
+          "sockets": 14
+        }
+      },
+      "handoffStatuses": [],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.816667,
+          "transportMarginMs": 100
+        },
+        {
+          "remainingMs": 9999.819042000003,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.7467090000000098,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 35,
+          "chargedUnits": 35,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 2,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "cancel-stop",
+      "cancellation": "stop",
+      "M1": "ok",
+      "P2": "not-registered",
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 574.901
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 636.589
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 636.612
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 703.403
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 703.984
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 703.984
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 762.769
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 773.464
+        },
+        {
+          "event": "P2-admission-grant",
+          "elapsedMs": 773.483
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 795.621
+        },
+        {
+          "event": "M2-sender-counterparty_offline",
+          "elapsedMs": 856.842
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 210099,
+          "socket": 217042,
+          "sockets": 21
+        },
+        "destination": {
+          "data": 165390,
+          "socket": 170032,
+          "sockets": 14
+        }
+      },
+      "handoffStatuses": [],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.813833,
+          "transportMarginMs": 100
+        },
+        {
+          "remainingMs": 9999.816209000002,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.7638340000003154,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 35,
+          "chargedUnits": 35,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 2,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "retained-capacity",
+      "injectedAcknowledgedMetadata": true,
+      "M1": "ok",
+      "M2": "ok",
+      "retainedLimit": 256,
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 2,
+      "durableRequestsAfterReopen": 2,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 548.279
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 605.513
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 605.52
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 678.52
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 679.211
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 679.211
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 735.057
+        },
+        {
+          "event": "P2-admission-grant",
+          "elapsedMs": 735.058
+        },
+        {
+          "event": "P2-registered",
+          "elapsedMs": 735.08
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 744.672
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 745.154
+        },
+        {
+          "event": "handoff-delivered",
+          "elapsedMs": 806.173
+        },
+        {
+          "event": "M2-durable-received",
+          "elapsedMs": 814.577
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 815.029
+        },
+        {
+          "event": "M2-sender-ok",
+          "elapsedMs": 886.556
+        },
+        {
+          "event": "recipient-ACK-complete",
+          "elapsedMs": 887.354
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 252928,
+          "socket": 260936,
+          "sockets": 24
+        },
+        "destination": {
+          "data": 201832,
+          "socket": 207136,
+          "sockets": 16
+        }
+      },
+      "handoffStatuses": [
+        "delivered"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.817083000002,
+          "transportMarginMs": 100
+        },
+        {
+          "remainingMs": 9999.837083999999,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.9016670000000886,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 40,
+          "chargedUnits": 40,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 2,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "unsupported",
+      "M1": "ok",
+      "successor": "unsupported",
+      "scalarDowngrade": "signed-explicit-refusal",
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 592.331
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 654.13
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 654.137
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 773.463
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 774.166
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 774.166
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 890.572
+        },
+        {
+          "event": "handoff-unsupported",
+          "elapsedMs": 891.454
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 891.766
+        },
+        {
+          "event": "M2-sender-counterparty_offline",
+          "elapsedMs": 995.595
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 301436,
+          "socket": 309508,
+          "sockets": 24
+        },
+        "destination": {
+          "data": 246614,
+          "socket": 252289,
+          "sockets": 17
+        }
+      },
+      "handoffStatuses": [
+        "unsupported"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.815917000004,
+          "transportMarginMs": 100
+        },
+        {
+          "remainingMs": 9999.817374999999,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.8170000000009168,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 41,
+          "chargedUnits": 41,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 1,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "competing-poll",
+      "M1": "ok",
+      "successor": "busy",
+      "competingPollActuallyRegistered": true,
+      "sendCalls": 1,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 568.386
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 625.799
+        },
+        {
+          "event": "P99-registered",
+          "elapsedMs": 629.052
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 679.197
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 759.072
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 759.805
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 759.805
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 830.009
+        },
+        {
+          "event": "handoff-busy",
+          "elapsedMs": 830.577
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 189696,
+          "socket": 195702,
+          "sockets": 18
+        },
+        "destination": {
+          "data": 152092,
+          "socket": 156359,
+          "sockets": 13
+        }
+      },
+      "handoffStatuses": [
+        "busy"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.753875,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.8085419999988517,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 30,
+          "chargedUnits": 30,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 2,
+        "mailbox-deposit": 1
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "expired-successor",
+      "M1": "ok",
+      "successor": "not-registered",
+      "signedPollLifetimeMs": 150,
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 566.216
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 624.235
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 624.246
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 695.909
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 697
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 697
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 753.371
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 861.174
+        },
+        {
+          "event": "handoff-expired",
+          "elapsedMs": 861.82
+        },
+        {
+          "event": "P2-admission-grant",
+          "elapsedMs": 1004.901
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 1124.23
+        },
+        {
+          "event": "M2-sender-counterparty_offline",
+          "elapsedMs": 1187.261
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 221312,
+          "socket": 228319,
+          "sockets": 21
+        },
+        "destination": {
+          "data": 176603,
+          "socket": 181245,
+          "sockets": 14
+        }
+      },
+      "handoffStatuses": [
+        "expired"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.829291000002,
+          "transportMarginMs": 100
+        },
+        {
+          "remainingMs": 9999.761166,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.8054590000010649,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 35,
+          "chargedUnits": 35,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 2,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "legacy-sender",
+      "M1": "ok",
+      "successor": "no-sender-release-ceiling",
+      "sendCalls": 1,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 595.899
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 660.537
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 660.545
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 729.239
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 729.962
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 729.963
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 802.299
+        },
+        {
+          "event": "handoff-refused",
+          "elapsedMs": 803.092
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 189696,
+          "socket": 195702,
+          "sockets": 18
+        },
+        "destination": {
+          "data": 151374,
+          "socket": 155354,
+          "sockets": 12
+        }
+      },
+      "handoffStatuses": [
+        "refused"
+      ],
+      "senderBudgets": [],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.7782500000012078,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 30,
+          "chargedUnits": 30,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 1,
+        "mailbox-deposit": 1
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "lost-response",
+      "M1": "ok",
+      "successor": "unconfirmed",
+      "fault": "lost-response",
+      "successorRetry": false,
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 619.591
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 674.665
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 674.672
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 745.243
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 745.837
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 745.837
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 797.883
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 808.46
+        },
+        {
+          "event": "handoff-unconfirmed",
+          "elapsedMs": 830.874
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 830.964
+        },
+        {
+          "event": "M2-sender-counterparty_offline",
+          "elapsedMs": 884.883
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 236807,
+          "socket": 244161,
+          "sockets": 22
+        },
+        "destination": {
+          "data": 188727,
+          "socket": 193712,
+          "sockets": 15
+        }
+      },
+      "handoffStatuses": [
+        "unconfirmed"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.825584,
+          "transportMarginMs": 100
+        },
+        {
+          "remainingMs": 9999.854,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.7191249999996217,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 37,
+          "chargedUnits": 37,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 1,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "wrong-ack",
+      "M1": "ok",
+      "successor": "unconfirmed",
+      "fault": "wrong-ack",
+      "successorRetry": false,
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 652.239
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 704.738
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 704.743
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 768.724
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 769.259
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 769.26
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 823.184
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 837.705
+        },
+        {
+          "event": "handoff-unconfirmed",
+          "elapsedMs": 863.82
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 863.884
+        },
+        {
+          "event": "M2-sender-counterparty_offline",
+          "elapsedMs": 918.444
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 248020,
+          "socket": 255382,
+          "sockets": 22
+        },
+        "destination": {
+          "data": 199940,
+          "socket": 204927,
+          "sockets": 15
+        }
+      },
+      "handoffStatuses": [
+        "unconfirmed"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.834250000002,
+          "transportMarginMs": 100
+        },
+        {
+          "remainingMs": 9999.854042,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.7612500000013824,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 37,
+          "chargedUnits": 37,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 1,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "bounded-verifier-jobs",
+      "directResourceControl": true,
+      "actualUnsettledVerifierJobs": 8,
+      "ninthSuccessor": "busy",
+      "independentM1Successes": 9,
+      "sendCalls": 0,
+      "recipientPollInvocations": 0,
+      "receiveCalls": 9,
+      "durableRequestsAfterReopen": 9,
+      "events": [
+        {
+          "event": "bound-P0-registered",
+          "elapsedMs": 576.344
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 640.932
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 642.001
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 645.699
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 1154.096
+        },
+        {
+          "event": "bound-P1-registered",
+          "elapsedMs": 1166.045
+        },
+        {
+          "event": "M2-durable-received",
+          "elapsedMs": 1231.876
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 1233.397
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 1238.667
+        },
+        {
+          "event": "M2-sender-ok",
+          "elapsedMs": 1746.085
+        },
+        {
+          "event": "bound-P2-registered",
+          "elapsedMs": 1814.827
+        },
+        {
+          "event": "M3-durable-received",
+          "elapsedMs": 1891.281
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 1892.791
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 1898.625
+        },
+        {
+          "event": "M3-sender-ok",
+          "elapsedMs": 2404.33
+        },
+        {
+          "event": "bound-P3-registered",
+          "elapsedMs": 2469.832
+        },
+        {
+          "event": "M4-durable-received",
+          "elapsedMs": 2551.884
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 2553.228
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 2559.339
+        },
+        {
+          "event": "M4-sender-ok",
+          "elapsedMs": 3066.258
+        },
+        {
+          "event": "bound-P4-registered",
+          "elapsedMs": 3100.563
+        },
+        {
+          "event": "M5-durable-received",
+          "elapsedMs": 3166.815
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 3168.117
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 3173.621
+        },
+        {
+          "event": "M5-sender-ok",
+          "elapsedMs": 3680.58
+        },
+        {
+          "event": "bound-P5-registered",
+          "elapsedMs": 3713.772
+        },
+        {
+          "event": "M6-durable-received",
+          "elapsedMs": 3781.211
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 3782.871
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 3788.8
+        },
+        {
+          "event": "M6-sender-ok",
+          "elapsedMs": 4296.651
+        },
+        {
+          "event": "bound-P6-registered",
+          "elapsedMs": 4328.94
+        },
+        {
+          "event": "M7-durable-received",
+          "elapsedMs": 4395.247
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 4396.807
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 4401.83
+        },
+        {
+          "event": "M7-sender-ok",
+          "elapsedMs": 4908.999
+        },
+        {
+          "event": "bound-P7-registered",
+          "elapsedMs": 4942.968
+        },
+        {
+          "event": "M8-durable-received",
+          "elapsedMs": 5006.092
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 5007.769
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 5012.986
+        },
+        {
+          "event": "M8-sender-ok",
+          "elapsedMs": 5514.344
+        },
+        {
+          "event": "bound-P8-registered",
+          "elapsedMs": 5543.577
+        },
+        {
+          "event": "M9-durable-received",
+          "elapsedMs": 5603.576
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 5604.358
+        },
+        {
+          "event": "M9-sender-ok",
+          "elapsedMs": 5608.103
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 94848,
+          "socket": 97851,
+          "sockets": 9
+        },
+        "destination": {
+          "data": 139224,
+          "socket": 149701,
+          "sockets": 33
+        }
+      },
+      "handoffStatuses": [],
+      "senderBudgets": [],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.4038749999999709,
+          "limitMs": 100
+        },
+        {
+          "elapsedMs": 0.5640409999996336,
+          "limitMs": 100
+        },
+        {
+          "elapsedMs": 0.5857079999987036,
+          "limitMs": 100
+        },
+        {
+          "elapsedMs": 0.4649170000011509,
+          "limitMs": 100
+        },
+        {
+          "elapsedMs": 0.4319580000010319,
+          "limitMs": 100
+        },
+        {
+          "elapsedMs": 0.570332999999664,
+          "limitMs": 100
+        },
+        {
+          "elapsedMs": 0.5782090000029712,
+          "limitMs": 100
+        },
+        {
+          "elapsedMs": 0.5788750000028813,
+          "limitMs": 100
+        },
+        {
+          "elapsedMs": 0.292250000002241,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 12,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 15,
+          "chargedUnits": 15,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 9,
+        "mailbox-deposit": 9
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "ceiling-guards",
+      "invalidCeilingsRejectedBeforeEffect": 2,
+      "M1": "ok",
+      "M2": "ok",
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 2,
+      "durableRequestsAfterReopen": 2,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 575.812
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 636.72
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 643.179
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 714.371
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 714.94
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 714.94
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 767.763
+        },
+        {
+          "event": "P2-admission-grant",
+          "elapsedMs": 767.764
+        },
+        {
+          "event": "P2-registered",
+          "elapsedMs": 767.778
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 777.277
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 777.3
+        },
+        {
+          "event": "handoff-delivered",
+          "elapsedMs": 834.943
+        },
+        {
+          "event": "M2-durable-received",
+          "elapsedMs": 841.259
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 841.637
+        },
+        {
+          "event": "M2-sender-ok",
+          "elapsedMs": 907.337
+        },
+        {
+          "event": "recipient-ACK-complete",
+          "elapsedMs": 907.814
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 252928,
+          "socket": 260936,
+          "sockets": 24
+        },
+        "destination": {
+          "data": 206740,
+          "socket": 212822,
+          "sockets": 18
+        }
+      },
+      "handoffStatuses": [
+        "delivered"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.855125000002,
+          "transportMarginMs": 100
+        },
+        {
+          "remainingMs": 9999.846916999999,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.7398329999996349,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 40,
+          "chargedUnits": 40,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 2,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "malformed-successor",
+      "M1": "ok",
+      "invalidSuccessor": true,
+      "repeatedAttempt": "attempted",
+      "sendCalls": 1,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 571.947
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 629.269
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 629.274
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 698.637
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 699.298
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 699.298
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 712.351
+        },
+        {
+          "event": "handoff-attempted",
+          "elapsedMs": 773.588
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 189696,
+          "socket": 195702,
+          "sockets": 18
+        },
+        "destination": {
+          "data": 152480,
+          "socket": 156851,
+          "sockets": 13
+        }
+      },
+      "handoffStatuses": [
+        "attempted"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.836750000002,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.7964580000007118,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 30,
+          "chargedUnits": 30,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 1,
+        "mailbox-deposit": 1
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "invalid-successor-admission",
+      "M1": "ok",
+      "invalidSuccessor": true,
+      "repeatedAttempt": "attempted",
+      "sendCalls": 1,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 574.603
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 636.179
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 636.185
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 718.163
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 719.04
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 719.041
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 737.197
+        },
+        {
+          "event": "handoff-attempted",
+          "elapsedMs": 806.421
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 189696,
+          "socket": 195702,
+          "sockets": 18
+        },
+        "destination": {
+          "data": 152917,
+          "socket": 157288,
+          "sockets": 13
+        }
+      },
+      "handoffStatuses": [
+        "attempted"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.796999999999,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.8233340000006137,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 30,
+          "chargedUnits": 30,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 1,
+        "mailbox-deposit": 1
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "policy-prepare-delay",
+      "M1": {
+        "outcome": "ok",
+        "elapsedMs": 145.78845799999908
+      },
+      "localPolicyPreparationGuard": true,
+      "avoidedNetworkPolicyMode": "delay",
+      "sendCalls": 1,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 857.634
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 915.181
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 915.186
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 983.053
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 983.697
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 983.697
+        },
+        {
+          "event": "handoff-unsupported",
+          "elapsedMs": 1048.652
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 1060.975
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 189696,
+          "socket": 195702,
+          "sockets": 18
+        },
+        "destination": {
+          "data": 151374,
+          "socket": 155352,
+          "sockets": 12
+        }
+      },
+      "handoffStatuses": [
+        "unsupported"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.836958,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [],
+      "policyPreparation": {
+        "contextReads": 5,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 30,
+          "chargedUnits": 30,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 1,
+        "mailbox-deposit": 1
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "policy-prepare-never",
+      "M1": {
+        "outcome": "ok",
+        "elapsedMs": 140.60954200000197
+      },
+      "localPolicyPreparationGuard": true,
+      "avoidedNetworkPolicyMode": "never",
+      "sendCalls": 1,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 929.457
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 988.391
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 988.396
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 1057.566
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 1058.2
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 1058.2
+        },
+        {
+          "event": "handoff-unsupported",
+          "elapsedMs": 1117.687
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 1129.006
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 189696,
+          "socket": 195702,
+          "sockets": 18
+        },
+        "destination": {
+          "data": 151374,
+          "socket": 155352,
+          "sockets": 12
+        }
+      },
+      "handoffStatuses": [
+        "unsupported"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.8265,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [],
+      "policyPreparation": {
+        "contextReads": 5,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 30,
+          "chargedUnits": 30,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 1,
+        "mailbox-deposit": 1
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "policy-prepare-context-race",
+      "M1": "ok",
+      "contextRecheckedBeforePolicyNetworkWork": true,
+      "sendCalls": 1,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 824.707
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 881.867
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 881.872
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 955.628
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 956.266
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 956.266
+        },
+        {
+          "event": "handoff-unsupported",
+          "elapsedMs": 1029.554
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 1041.65
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 189696,
+          "socket": 195702,
+          "sockets": 18
+        },
+        "destination": {
+          "data": 151374,
+          "socket": 155352,
+          "sockets": 12
+        }
+      },
+      "handoffStatuses": [
+        "unsupported"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.819125000002,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 30,
+          "chargedUnits": 30,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 1,
+        "mailbox-deposit": 1
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "local-prepare-budget",
+      "M1": "ok",
+      "localPreparationCutoffMs": 100,
+      "injectedLocalDelayMs": 150,
+      "sendCalls": 1,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 897.225
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 957.092
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 957.1
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 1039.663
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 1040.286
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 1040.286
+        },
+        {
+          "event": "handoff-unsupported",
+          "elapsedMs": 1284.177
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 1299.937
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 189696,
+          "socket": 195702,
+          "sockets": 18
+        },
+        "destination": {
+          "data": 151374,
+          "socket": 155352,
+          "sockets": 12
+        }
+      },
+      "handoffStatuses": [
+        "unsupported"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.814875000004,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 160.9673330000005,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 30,
+          "chargedUnits": 30,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 1,
+        "mailbox-deposit": 1
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "local-prepare-failed-private",
+      "M1": "ok",
+      "localCapabilityFailure": true,
+      "client": "private",
+      "sendCalls": 1,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 798.744
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 872.443
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 872.451
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 952.211
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 953.012
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 953.012
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 1047.288
+        },
+        {
+          "event": "handoff-unconfirmed",
+          "elapsedMs": 1048.047
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 189696,
+          "socket": 195702,
+          "sockets": 18
+        },
+        "destination": {
+          "data": 151374,
+          "socket": 155352,
+          "sockets": 12
+        }
+      },
+      "handoffStatuses": [
+        "unconfirmed"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.807624999998,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 30,
+          "chargedUnits": 30,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 1,
+        "mailbox-deposit": 1
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "local-prepare-failed-direct",
+      "M1": "ok",
+      "localCapabilityFailure": true,
+      "client": "direct",
+      "sendCalls": 1,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 796.492
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 858.937
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 858.943
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 933.026
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 933.621
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 933.622
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 954.231
+        },
+        {
+          "event": "handoff-unconfirmed",
+          "elapsedMs": 1012.961
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 189696,
+          "socket": 195702,
+          "sockets": 18
+        },
+        "destination": {
+          "data": 152247,
+          "socket": 156538,
+          "sockets": 13
+        }
+      },
+      "handoffStatuses": [
+        "unconfirmed"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.808540999999,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [],
+      "policyPreparation": {
+        "contextReads": 7,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 30,
+          "chargedUnits": 30,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 1,
+        "mailbox-deposit": 1
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "wrong-successor-channel",
+      "M1": "ok",
+      "M2": "not-acknowledged",
+      "wrongChannelRejectedBeforeStore": true,
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 884.037
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 949.045
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 949.052
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 1020.506
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 1021.318
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 1021.318
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 1083.143
+        },
+        {
+          "event": "P2-admission-grant",
+          "elapsedMs": 1083.144
+        },
+        {
+          "event": "P2-registered",
+          "elapsedMs": 1083.164
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 1098.868
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 1098.909
+        },
+        {
+          "event": "handoff-unconfirmed",
+          "elapsedMs": 1213.852
+        },
+        {
+          "event": "M2-sender-disconnected",
+          "elapsedMs": 1238.815
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 236807,
+          "socket": 244105,
+          "sockets": 22
+        },
+        "destination": {
+          "data": 188727,
+          "socket": 193716,
+          "sockets": 15
+        }
+      },
+      "handoffStatuses": [
+        "unconfirmed"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.812375000001,
+          "transportMarginMs": 100
+        },
+        {
+          "remainingMs": 9999.792792000004,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 0.8257499999999709,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 37,
+          "chargedUnits": 37,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 2,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "configured-admitted-order",
+      "M1": "ok",
+      "M2": "ok",
+      "configuredBlindAdmission": true,
+      "actualRegistrationBeforeM1Release": true,
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 2,
+      "durableRequestsAfterReopen": 2,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 6481.339
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 6562.365
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 6562.463
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 6640.512
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 6641.173
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 6641.174
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 6706.114
+        },
+        {
+          "event": "P2-admission-grant",
+          "elapsedMs": 6958.392
+        },
+        {
+          "event": "P2-registered",
+          "elapsedMs": 6969.58
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 6995.526
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 6995.79
+        },
+        {
+          "event": "handoff-delivered",
+          "elapsedMs": 7079.702
+        },
+        {
+          "event": "M2-durable-received",
+          "elapsedMs": 7086.618
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 7087.035
+        },
+        {
+          "event": "M2-sender-ok",
+          "elapsedMs": 7153.62
+        },
+        {
+          "event": "recipient-ACK-complete",
+          "elapsedMs": 7154.314
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 252928,
+          "socket": 260936,
+          "sockets": 24
+        },
+        "destination": {
+          "data": 201832,
+          "socket": 207136,
+          "sockets": 16
+        }
+      },
+      "handoffStatuses": [
+        "delivered"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.710416000002,
+          "transportMarginMs": 100
+        },
+        {
+          "remainingMs": 9999.526875000001,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 8.244915999999648,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 40,
+          "chargedUnits": 40,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 2,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0,
+      "configuredAdmission": {
+        "search:accepted": 2,
+        "publication-write:accepted": 1,
+        "mailbox-fetch:accepted": 2,
+        "mailbox-deposit:accepted": 2
+      }
+    },
+    {
+      "name": "configured-acknowledged-exact-replay",
+      "M1": "ok",
+      "M2": "ok",
+      "acknowledgedExactReplayCalls": 1,
+      "sameOriginalSenderDeadline": false,
+      "automaticSenderRetries": 0,
+      "additionalBlindSpend": 0,
+      "sendCalls": 3,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 2,
+      "durableRequestsAfterReopen": 2,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 6487.423
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 6571.392
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 6571.421
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 6668.154
+        },
+        {
+          "event": "P2-handoff-dispatched",
+          "elapsedMs": 6668.786
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 6668.787
+        },
+        {
+          "event": "P2-admission-start",
+          "elapsedMs": 6731.759
+        },
+        {
+          "event": "P2-admission-grant",
+          "elapsedMs": 6731.761
+        },
+        {
+          "event": "P2-registered",
+          "elapsedMs": 6737.34
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 6747.285
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 6747.311
+        },
+        {
+          "event": "handoff-delivered",
+          "elapsedMs": 6821.143
+        },
+        {
+          "event": "M2-durable-received",
+          "elapsedMs": 6829.267
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 6829.638
+        },
+        {
+          "event": "M2-sender-ok",
+          "elapsedMs": 6900.29
+        },
+        {
+          "event": "recipient-ACK-complete",
+          "elapsedMs": 6900.967
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 6901.016
+        },
+        {
+          "event": "M2-sender-ok",
+          "elapsedMs": 6968.292
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 284544,
+          "socket": 293553,
+          "sockets": 27
+        },
+        "destination": {
+          "data": 227061,
+          "socket": 233027,
+          "sockets": 18
+        }
+      },
+      "handoffStatuses": [
+        "delivered"
+      ],
+      "senderBudgets": [
+        {
+          "remainingMs": 9999.723207999998,
+          "transportMarginMs": 100
+        },
+        {
+          "remainingMs": 9999.829833,
+          "transportMarginMs": 100
+        },
+        {
+          "remainingMs": 9999.843375000002,
+          "transportMarginMs": 100
+        }
+      ],
+      "localPreparation": [
+        {
+          "elapsedMs": 5.358124999998836,
+          "limitMs": 100
+        }
+      ],
+      "policyPreparation": {
+        "contextReads": 6,
+        "queryPrepares": 0,
+        "networkQueries": 0
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 45,
+          "chargedUnits": 45,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 2,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0,
+      "configuredAdmission": {
+        "search:accepted": 2,
+        "publication-write:accepted": 1,
+        "mailbox-fetch:accepted": 2,
+        "mailbox-deposit:accepted": 2
+      }
+    }
+  ]
+}

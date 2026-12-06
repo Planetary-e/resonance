@@ -1,0 +1,307 @@
+{
+  "kind": "isolated-public-roster-candidate-WSS",
+  "qualified": false,
+  "productionChanges": 0,
+  "stableApplicationClientIdentifier": false,
+  "requestOperationFields": 0,
+  "configuredRows": 8,
+  "maximumLocalCandidateAgeMs": 30000,
+  "authoritativeFreshRouteContactsRemoved": 0,
+  "perCallRandomSelectionChanged": false,
+  "authorizationOrAdmissionExercised": false,
+  "originalNonceBoundProofHandler": "fixture using unchanged core APIs; not relay admission/application integration",
+  "checks": [
+    "initial-public-roster: fresh TLS handshake, no session reuse",
+    "initial-public-roster: independent DATA counts equal",
+    "initial-public-roster: independent endpoint wire counts equal",
+    "initial-public-roster: actual socket increments equal text WS frames (no TLS cost claim)",
+    "all configured rows validate atomically",
+    "local age boundary requires refresh",
+    "clock rollback refuses candidate",
+    "original-fresh-proof: fresh TLS handshake, no session reuse",
+    "original-fresh-proof: independent DATA counts equal",
+    "original-fresh-proof: independent endpoint wire counts equal",
+    "original-fresh-proof: actual socket increments equal text WS frames (no TLS cost claim)",
+    "fresh fixture responder matches configured identity",
+    "original nonce-bound response verifies",
+    "old proof cannot answer another fresh request",
+    "unobserved-change-mirror-replay: fresh TLS handshake, no session reuse",
+    "unobserved-change-mirror-replay: independent DATA counts equal",
+    "unobserved-change-mirror-replay: independent endpoint wire counts equal",
+    "unobserved-change-mirror-replay: actual socket increments equal text WS frames (no TLS cost claim)",
+    "fresh mirror fetch accepts signed old candidate despite unseen storage/key changes",
+    "original-proof-after-rotation: fresh TLS handshake, no session reuse",
+    "original-proof-after-rotation: independent DATA counts equal",
+    "original-proof-after-rotation: independent endpoint wire counts equal",
+    "original-proof-after-rotation: actual socket increments equal text WS frames (no TLS cost claim)",
+    "fresh original proof observes responder update; roster does not replace it",
+    "published-refresh: fresh TLS handshake, no session reuse",
+    "published-refresh: independent DATA counts equal",
+    "published-refresh: independent endpoint wire counts equal",
+    "published-refresh: actual socket increments equal text WS frames (no TLS cost claim)",
+    "published refresh accepts authentic newer signed metadata",
+    "observed sequence/key rollback refuses replay",
+    "expired original transport metadata rejected",
+    "missing row fails closed",
+    "extra row fails closed",
+    "duplicate row fails closed",
+    "role change fails closed",
+    "endpoint replacement fails closed",
+    "wrong signing identity fails closed",
+    "descriptor tampering fails closed",
+    "key replacement fails closed",
+    "oversized snapshot refused before parse",
+    "pre-cancel dispatches no connection",
+    "cancelled-inflight: fresh TLS handshake, no session reuse",
+    "inflight cancellation installs no snapshot",
+    "timeout: fresh TLS handshake, no session reuse",
+    "withheld mirror response times out without candidate insertion",
+    "failed refresh cannot mutate prior accepted snapshot",
+    "whole-roster-closed-TLS-stream: fresh TLS handshake, no session reuse",
+    "whole-roster-closed-TLS-stream: independent DATA counts equal",
+    "whole-roster-closed-TLS-stream: independent endpoint wire counts equal",
+    "whole-roster-closed-TLS-stream: actual socket increments equal text WS frames (no TLS cost claim)",
+    "TLS proxy transfer preserves exact original controlled roster payload",
+    "Closed stream separately charges TLS HTTP WS and teardown",
+    "closed stream gate rejects missing FIN",
+    "closed stream gate rejects missing close",
+    "closed stream gate rejects read counter mismatch",
+    "closed stream gate rejects relay write mismatch",
+    "closed stream gate rejects forced cleanup",
+    "closed stream gate rejects socket error/reset",
+    "closed stream gate rejects buffered residue",
+    "every successful, cancelled and timed-out fixture socket joined closed"
+  ],
+  "wire": [
+    {
+      "label": "initial-public-roster",
+      "requestData": 54,
+      "responseData": 9475,
+      "clientWritten": 60,
+      "clientRead": 9479,
+      "serverRead": 60,
+      "serverWritten": 9479
+    },
+    {
+      "label": "original-fresh-proof",
+      "requestData": 352,
+      "responseData": 1452,
+      "clientWritten": 360,
+      "clientRead": 1456,
+      "serverRead": 360,
+      "serverWritten": 1456
+    },
+    {
+      "label": "unobserved-change-mirror-replay",
+      "requestData": 54,
+      "responseData": 9475,
+      "clientWritten": 60,
+      "clientRead": 9479,
+      "serverRead": 60,
+      "serverWritten": 9479
+    },
+    {
+      "label": "original-proof-after-rotation",
+      "requestData": 352,
+      "responseData": 1447,
+      "clientWritten": 360,
+      "clientRead": 1451,
+      "serverRead": 360,
+      "serverWritten": 1451
+    },
+    {
+      "label": "published-refresh",
+      "requestData": 54,
+      "responseData": 9470,
+      "clientWritten": 60,
+      "clientRead": 9474,
+      "serverRead": 60,
+      "serverWritten": 9474
+    },
+    {
+      "label": "whole-roster-closed-TLS-stream",
+      "requestData": 54,
+      "responseData": 9475,
+      "clientWritten": 60,
+      "clientRead": 9479,
+      "serverRead": 60,
+      "serverWritten": 9479
+    }
+  ],
+  "connections": 8,
+  "attempts": [
+    {
+      "label": "initial-public-roster",
+      "outcome": "response-received",
+      "socketApiRead": 9610,
+      "socketApiWritten": 220
+    },
+    {
+      "label": "original-fresh-proof",
+      "outcome": "response-received",
+      "socketApiRead": 1587,
+      "socketApiWritten": 520
+    },
+    {
+      "label": "unobserved-change-mirror-replay",
+      "outcome": "response-received",
+      "socketApiRead": 9610,
+      "socketApiWritten": 220
+    },
+    {
+      "label": "original-proof-after-rotation",
+      "outcome": "response-received",
+      "socketApiRead": 1582,
+      "socketApiWritten": 520
+    },
+    {
+      "label": "published-refresh",
+      "outcome": "response-received",
+      "socketApiRead": 9605,
+      "socketApiWritten": 220
+    },
+    {
+      "label": "cancelled-inflight",
+      "outcome": "failed-or-cancelled",
+      "socketApiRead": 129,
+      "socketApiWritten": 214
+    },
+    {
+      "label": "timeout",
+      "outcome": "failed-or-cancelled",
+      "socketApiRead": 129,
+      "socketApiWritten": 214
+    },
+    {
+      "label": "whole-roster-closed-TLS-stream",
+      "outcome": "response-received",
+      "socketApiRead": 9610,
+      "socketApiWritten": 220
+    }
+  ],
+  "serverTerminals": [
+    {
+      "receivedData": 54,
+      "emittedData": 9475,
+      "socketApiRead": 220,
+      "socketApiWritten": 9610
+    },
+    {
+      "receivedData": 352,
+      "emittedData": 1452,
+      "socketApiRead": 520,
+      "socketApiWritten": 1587
+    },
+    {
+      "receivedData": 54,
+      "emittedData": 9475,
+      "socketApiRead": 220,
+      "socketApiWritten": 9610
+    },
+    {
+      "receivedData": 352,
+      "emittedData": 1447,
+      "socketApiRead": 520,
+      "socketApiWritten": 1582
+    },
+    {
+      "receivedData": 54,
+      "emittedData": 9470,
+      "socketApiRead": 220,
+      "socketApiWritten": 9605
+    },
+    {
+      "receivedData": 54,
+      "emittedData": 0,
+      "socketApiRead": 214,
+      "socketApiWritten": 129
+    },
+    {
+      "receivedData": 54,
+      "emittedData": 0,
+      "socketApiRead": 214,
+      "socketApiWritten": 129
+    },
+    {
+      "receivedData": 54,
+      "emittedData": 9475,
+      "socketApiRead": 220,
+      "socketApiWritten": 9610
+    }
+  ],
+  "tlsStream": {
+    "connections": 1,
+    "forcedCleanup": false,
+    "errors": 0,
+    "frontend": {
+      "dataBytes": 1958,
+      "endObserved": true,
+      "closed": true,
+      "closeHadError": false,
+      "apiRead": 1958,
+      "apiWritten": 12203,
+      "readableResidue": 0,
+      "writableResidue": 0
+    },
+    "backend": {
+      "dataBytes": 12203,
+      "endObserved": true,
+      "closed": true,
+      "closeHadError": false,
+      "apiRead": 12203,
+      "apiWritten": 1958,
+      "readableResidue": 0,
+      "writableResidue": 0
+    },
+    "tlsSessionReused": false,
+    "dataBytes": 9529,
+    "wsBytes": 9539,
+    "streamBytes": 14161,
+    "nonDataBytes": 4632,
+    "nonWsBytes": 4622,
+    "boundary": "Both-direction encrypted TCP payload at one proxy boundary, both FIN/end and close events before sampling, zero errors/forced cleanup/residue; no packet headers/retransmission/native audit."
+  },
+  "hypotheticalFetchCadenceScenario": {
+    "windowSeconds": 1800,
+    "fetchesAtStartAndEvery30Seconds": 61,
+    "maximumSampledRosterWsBytesPerFetch": 9539,
+    "transportResidualOrFailureOverheadIncluded": false,
+    "authorizedFreshContactsRemoved": 0
+  },
+  "costBoundary": "Endpoint WS counters exclude TLS. tlsStream adds one closed whole-roster encrypted TCP payload measurement with natural teardown. Packet headers/retransmissions and native audit remain outside; no compact/native savings credited.",
+  "result": "Roster authenticates signed public candidates only. Fixed cadence cannot prove unobserved latest descriptor/key, actual entry/destination path or fresh per-operation authorization. Original proof retained; roster is added cost.",
+  "source": [
+    {
+      "path": "scripts/dec026-public-roster.ts",
+      "sha256": "397cbc14d812246842efe42a91f5aed5f0e6dd3ab5fc5c19d01c9276fd20deda"
+    },
+    {
+      "path": "scripts/dec026-public-roster-control.ts",
+      "sha256": "7a4a0690760b9e0e0c8787ec13602477a81b934b29fd507a85f78756256ebac3"
+    },
+    {
+      "path": "scripts/dec026-closed-stream-proxy.ts",
+      "sha256": "30ec9ad29d5060bf628fadb0b2269dd3505b8ba1aee823995b4efd96f99955f9"
+    },
+    {
+      "path": "packages/core/src/relay-discovery.ts",
+      "sha256": "8d9e558e63e0c33721f7fd3bdb4733e9e57c944582a66aa6f23f2dc90b732b34"
+    },
+    {
+      "path": "packages/core/src/private-discovery.ts",
+      "sha256": "38490489a3ab3c060fb0f00749f1ba6626c889d92b1bb06bca22e8bb1a643e4b"
+    },
+    {
+      "path": "packages/core/src/private-route.ts",
+      "sha256": "3ae282133d70c3652a0daa8084ced06a28409fc1eb6948f09fc7d1e051e70fbb"
+    },
+    {
+      "path": "packages/node/src/private-relay-client.ts",
+      "sha256": "5114bd999f27a866d340586ec485fa9a240473f6af1a2e3b607bbd0b9f2da759"
+    },
+    {
+      "path": "packages/relay/src/server.ts",
+      "sha256": "0ae8423002f1e4d5c40df7ca20ba24b72ceb580f806833d38a1a0825167f40f6"
+    }
+  ]
+}

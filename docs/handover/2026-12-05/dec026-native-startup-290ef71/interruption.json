@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "authorization_id": "DEC-026",
+  "status": "partial-interrupted",
+  "complete": false,
+  "pass": false,
+  "qualificationEligible": false,
+  "cause": {
+    "kind": "run-failure",
+    "signal": null
+  },
+  "profile": "nominal",
+  "run": 1,
+  "capturedAtMicros": 1796488869029459,
+  "capturedBeforeAbort": true,
+  "capturedBeforeCleanup": true,
+  "stage": "load",
+  "substage": "load",
+  "phaseElapsedMs": 157461.465739,
+  "phaseHistory": [
+    {
+      "stage": "initialization",
+      "substage": "initialization",
+      "elapsedMs": 0.09550000000001546
+    },
+    {
+      "stage": "relay-startup",
+      "substage": "relay-startup",
+      "elapsedMs": 2951.278209
+    }
+  ],
+  "operations": {
+    "started": 2,
+    "completed": 0,
+    "failed": 1,
+    "good": 0,
+    "recent": [
+      {
+        "sequence": 0,
+        "kind": "publish",
+        "worker": 0,
+        "substage": "pair-startup",
+        "outcome": "failed",
+        "latencyMs": null
+      }
+    ],
+    "current": [
+      {
+        "sequence": 1,
+        "kind": "search",
+        "worker": 1,
+        "substage": "pair-startup"
+      }
+    ]
+  },
+  "schedulers": {
+    "publish": {
+      "queuedRequests": 0,
+      "reservingRequests": 0,
+      "quietRequests": 0,
+      "capacityWaiters": 0,
+      "completionWaiters": 0,
+      "grantedPendingOperations": 0,
+      "reservationUnits": 0,
+      "completedRequests": 0,
+      "completionBucketEntries": 0,
+      "cachedKnownAttempts": 0,
+      "cachedKnownBuckets": 0,
+      "cachedKnownUpdatedAt": null,
+      "refreshingKnown": 0
+    },
+    "search": {
+      "queuedRequests": 0,
+      "reservingRequests": 0,
+      "quietRequests": 0,
+      "capacityWaiters": 0,
+      "completionWaiters": 0,
+      "grantedPendingOperations": 0,
+      "reservationUnits": 0,
+      "completedRequests": 0,
+      "completionBucketEntries": 0,
+      "cachedKnownAttempts": 0,
+      "cachedKnownBuckets": 0,
+      "cachedKnownUpdatedAt": null,
+      "refreshingKnown": 0
+    },
+    "discovery": {
+      "queuedRequests": 0,
+      "reservingRequests": 0,
+      "quietRequests": 0,
+      "capacityWaiters": 0,
+      "completionWaiters": 0,
+      "grantedPendingOperations": 0,
+      "reservationUnits": 0,
+      "completedRequests": 0,
+      "completionBucketEntries": 0,
+      "cachedKnownAttempts": 0,
+      "cachedKnownBuckets": 0,
+      "cachedKnownUpdatedAt": null,
+      "refreshingKnown": 0
+    }
+  },
+  "edges": [
+    {
+      "relayIndex": 0,
+      "status": "partial-unreconciled",
+      "complete": false,
+      "connections": 28,
+      "closedConnections": 28,
+      "openConnections": 0,
+      "socketStreamBytes": {
+        "frontRead": 216345,
+        "frontWritten": 257609,
+        "backRead": 257609,
+        "backWritten": 216345
+      },
+      "packetCoverage": "not-established"
+    },
+    {
+      "relayIndex": 1,
+      "status": "partial-unreconciled",
+      "complete": false,
+      "connections": 27,
+      "closedConnections": 27,
+      "openConnections": 0,
+      "socketStreamBytes": {
+        "frontRead": 225916,
+        "frontWritten": 262761,
+        "backRead": 262761,
+        "backWritten": 225916
+      },
+      "packetCoverage": "not-established"
+    },
+    {
+      "relayIndex": 2,
+      "status": "partial-unreconciled",
+      "complete": false,
+      "connections": 28,
+      "closedConnections": 28,
+      "openConnections": 0,
+      "socketStreamBytes": {
+        "frontRead": 216345,
+        "frontWritten": 257686,
+        "backRead": 257686,
+        "backWritten": 216345
+      },
+      "packetCoverage": "not-established"
+    },
+    {
+      "relayIndex": 3,
+      "status": "partial-unreconciled",
+      "complete": false,
+      "connections": 28,
+      "closedConnections": 28,
+      "openConnections": 0,
+      "socketStreamBytes": {
+        "frontRead": 216345,
+        "frontWritten": 257704,
+        "backRead": 257704,
+        "backWritten": 216345
+      },
+      "packetCoverage": "not-established"
+    },
+    {
+      "relayIndex": 4,
+      "status": "partial-unreconciled",
+      "complete": false,
+      "connections": 28,
+      "closedConnections": 28,
+      "openConnections": 0,
+      "socketStreamBytes": {
+        "frontRead": 216345,
+        "frontWritten": 257690,
+        "backRead": 257690,
+        "backWritten": 216345
+      },
+      "packetCoverage": "not-established"
+    },
+    {
+      "relayIndex": 5,
+      "status": "partial-unreconciled",
+      "complete": false,
+      "connections": 79,
+      "closedConnections": 79,
+      "openConnections": 0,
+      "socketStreamBytes": {
+        "frontRead": 545773,
+        "frontWritten": 672757,
+        "backRead": 672757,
+        "backWritten": 545773
+      },
+      "packetCoverage": "not-established"
+    },
+    {
+      "relayIndex": 6,
+      "status": "partial-unreconciled",
+      "complete": false,
+      "connections": 63,
+      "closedConnections": 63,
+      "openConnections": 0,
+      "socketStreamBytes": {
+        "frontRead": 477822,
+        "frontWritten": 577264,
+        "backRead": 577264,
+        "backWritten": 477822
+      },
+      "packetCoverage": "not-established"
+    },
+    {
+      "relayIndex": 7,
+      "status": "partial-unreconciled",
+      "complete": false,
+      "connections": 78,
+      "closedConnections": 78,
+      "openConnections": 0,
+      "socketStreamBytes": {
+        "frontRead": 528273,
+        "frontWritten": 676177,
+        "backRead": 676177,
+        "backWritten": 528273
+      },
+      "packetCoverage": "not-established"
+    }
+  ],
+  "limitations": "Partial unreconciled socket-stream observations only; no closed-flow, packet-coverage, forecast or qualification result."
+}

@@ -644,11 +644,11 @@ async function preparePrivateBoundary(n: ReturnType<typeof fixture>) {
     } finally { unlocking = false; }
   };
   expect((await request('/api/init', { password: 'catalogue-private-password' })).status).toBe(200); await unlock();
-  n.options.encryptionKey = Buffer.from(deriveAdmissionWalletKey(session.getSession()!.identity)); session.lockSession();
+  n.options.encryptionKey = Buffer.from(deriveAdmissionWalletKey(session.getSession()!.identity)); await session.closeSession();
   const existing = [{ path: n.options.directory, scope: 'directory' as const }]; n.funding.adoptExisting(existing, n.funding.reviewExisting(existing).approvalDigest);
   const fresh = [{ path: n.proofDirectory, scope: 'directory' as const }]; n.funding.approveNewScopes(fresh, n.funding.reviewNewScopes(fresh).approvalDigest);
   cleanup.push(() => vi.unstubAllEnvs());
-  async function close() { session.lockSession(); await app.stop(); await responder.close(); await destination.stop({ graceful: false }); await entry.stop({ graceful: false }); systemNow.mockRestore(); }
+  async function close() { await session.closeSession(); await app.stop(); await responder.close(); await destination.stop({ graceful: false }); await entry.stop({ graceful: false }); systemNow.mockRestore(); }
   return { close, async update() {
     const authorityId = n.options.proofStorage.authorityId; n.funding.close();
     const selection = join(n.root, 'selection.json');
@@ -668,7 +668,7 @@ async function preparePrivateBoundary(n: ReturnType<typeof fixture>) {
       expect((await request('/api/admission-wallet?cursor=' + encodeURIComponent(before.body.nextCursor))).status).toBe(409);
       const first = await request('/api/admission-wallet'); expect(first.body.archived).toHaveLength(72); expect(first.body.archivedTotal).toBe(100);
       const second = await request('/api/admission-wallet?cursor=' + encodeURIComponent(first.body.nextCursor)); expect(second.status).toBe(200); expect(second.body.archived).toHaveLength(28);
-      session.lockSession();
+      await session.closeSession();
       const funding = openStorageReservationAuthority({ directory: join(n.root, 'authority'), mode: 'open-existing', authorityId });
       cleanup.push(() => funding.close()); n.options.proofStorage.authority = funding;
       return elapsedMs;

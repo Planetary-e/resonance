@@ -1,0 +1,855 @@
+{
+  "platform": "Linux-6.12.76-linuxkit-aarch64-with-musl1",
+  "capture_command": [
+    "tcpdump",
+    "--immediate-mode",
+    "-p",
+    "-U",
+    "-i",
+    "lo",
+    "-s",
+    "128",
+    "-w",
+    "/tmp/socket-control.pcap",
+    "ip and tcp and src host 127.0.0.1 and dst host 127.0.0.1 and port 49189"
+  ],
+  "capture_stats": "65 packets captured\n130 packets received by filter\n0 packets dropped by kernel\n",
+  "controls": [
+    {
+      "name": "drained-24",
+      "port": 39356,
+      "requested": 24,
+      "disposition": "drain",
+      "initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "writes": [
+        {
+          "requested": 24,
+          "accepted": 24
+        }
+      ],
+      "accepted": 24,
+      "before_disposition": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 25,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 24,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_before": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 24,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 25,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 24,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 24,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "application_received": 24,
+      "after_graceful": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 26,
+        "tcp_bytes_received": 1,
+        "tcp_bytes_sent": 24,
+        "tcp_bytes_retrans": 0
+      },
+      "final": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 26,
+        "tcp_bytes_received": 1,
+        "tcp_bytes_sent": 24,
+        "tcp_bytes_retrans": 0
+      },
+      "packet": {
+        "send": {
+          "packets": 5,
+          "unique": 24,
+          "payload": 24,
+          "repeat": 0,
+          "reset_packets": 0
+        },
+        "receive": {
+          "packets": 3,
+          "unique": 0,
+          "payload": 0,
+          "repeat": 0,
+          "reset_packets": 0
+        }
+      },
+      "verified": {
+        "accepted": 24,
+        "wire_unique": 24,
+        "never_emitted": 0,
+        "before_unsent": 0,
+        "before_outstanding": 0,
+        "before_emitted_unacked": 0
+      }
+    },
+    {
+      "name": "drained-44",
+      "port": 39368,
+      "requested": 44,
+      "disposition": "drain",
+      "initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "writes": [
+        {
+          "requested": 44,
+          "accepted": 44
+        }
+      ],
+      "accepted": 44,
+      "before_disposition": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 45,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_before": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 44,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 45,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 44,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "application_received": 44,
+      "after_graceful": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 46,
+        "tcp_bytes_received": 1,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "final": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 46,
+        "tcp_bytes_received": 1,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "packet": {
+        "send": {
+          "packets": 5,
+          "unique": 44,
+          "payload": 44,
+          "repeat": 0,
+          "reset_packets": 0
+        },
+        "receive": {
+          "packets": 3,
+          "unique": 0,
+          "payload": 0,
+          "repeat": 0,
+          "reset_packets": 0
+        }
+      },
+      "verified": {
+        "accepted": 44,
+        "wire_unique": 44,
+        "never_emitted": 0,
+        "before_unsent": 0,
+        "before_outstanding": 0,
+        "before_emitted_unacked": 0
+      }
+    },
+    {
+      "name": "pending-drain",
+      "port": 39374,
+      "requested": 1048576,
+      "disposition": "drain",
+      "initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "writes": [
+        {
+          "requested": 1048576,
+          "accepted": 12144
+        },
+        {
+          "requested": 1036432,
+          "accepted": 2024
+        },
+        {
+          "requested": 1034408,
+          "accepted": 0,
+          "errno": 11
+        }
+      ],
+      "accepted": 14168,
+      "before_disposition": {
+        "state": 1,
+        "outq": 9108,
+        "unsent": 9108,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 9108,
+        "tcp_bytes_acked": 5061,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 6072,
+        "tcp_bytes_retrans": 1012
+      },
+      "receiver_before": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 5060,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 14169,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 15180,
+        "tcp_bytes_retrans": 1012
+      },
+      "receiver_drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 14168,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "application_received": 14168,
+      "after_graceful": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 14170,
+        "tcp_bytes_received": 1,
+        "tcp_bytes_sent": 15180,
+        "tcp_bytes_retrans": 1012
+      },
+      "final": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 14170,
+        "tcp_bytes_received": 1,
+        "tcp_bytes_sent": 15180,
+        "tcp_bytes_retrans": 1012
+      },
+      "packet": {
+        "send": {
+          "packets": 11,
+          "unique": 14168,
+          "payload": 15180,
+          "repeat": 1012,
+          "reset_packets": 0
+        },
+        "receive": {
+          "packets": 8,
+          "unique": 0,
+          "payload": 0,
+          "repeat": 0,
+          "reset_packets": 0
+        }
+      },
+      "verified": {
+        "accepted": 14168,
+        "wire_unique": 14168,
+        "never_emitted": 0,
+        "before_unsent": 9108,
+        "before_outstanding": 9108,
+        "before_emitted_unacked": 0
+      }
+    },
+    {
+      "name": "pending-reset",
+      "port": 39390,
+      "requested": 1048576,
+      "disposition": "reset-pending",
+      "initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "writes": [
+        {
+          "requested": 1048576,
+          "accepted": 12144
+        },
+        {
+          "requested": 1036432,
+          "accepted": 2024
+        },
+        {
+          "requested": 1034408,
+          "accepted": 0,
+          "errno": 11
+        }
+      ],
+      "accepted": 14168,
+      "before_disposition": {
+        "state": 1,
+        "outq": 9108,
+        "unsent": 9108,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 9108,
+        "tcp_bytes_acked": 5061,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 6072,
+        "tcp_bytes_retrans": 1012
+      },
+      "receiver_before": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 5060,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "application_received": 0,
+      "after_reset": {
+        "state": 7,
+        "outq": 9108,
+        "unsent": 9108,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 9108,
+        "tcp_bytes_acked": 5061,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 6072,
+        "tcp_bytes_retrans": 1012
+      },
+      "post_reset_write": {
+        "accepted": 0,
+        "errno": 104
+      },
+      "final": {
+        "state": 7,
+        "outq": 9108,
+        "unsent": 9108,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 9108,
+        "tcp_bytes_acked": 5061,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 6072,
+        "tcp_bytes_retrans": 1012
+      },
+      "packet": {
+        "send": {
+          "packets": 6,
+          "unique": 5060,
+          "payload": 6072,
+          "repeat": 1012,
+          "reset_packets": 0
+        },
+        "receive": {
+          "packets": 4,
+          "unique": 0,
+          "payload": 0,
+          "repeat": 0,
+          "reset_packets": 1
+        }
+      },
+      "verified": {
+        "accepted": 14168,
+        "wire_unique": 5060,
+        "never_emitted": 9108,
+        "before_unsent": 9108,
+        "before_outstanding": 9108,
+        "before_emitted_unacked": 0
+      }
+    },
+    {
+      "name": "pending-reset-other-size",
+      "port": 39396,
+      "requested": 524288,
+      "disposition": "reset-pending",
+      "initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "writes": [
+        {
+          "requested": 524288,
+          "accepted": 12144
+        },
+        {
+          "requested": 512144,
+          "accepted": 2024
+        },
+        {
+          "requested": 510120,
+          "accepted": 0,
+          "errno": 11
+        }
+      ],
+      "accepted": 14168,
+      "before_disposition": {
+        "state": 1,
+        "outq": 9108,
+        "unsent": 9108,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 9108,
+        "tcp_bytes_acked": 5061,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 6072,
+        "tcp_bytes_retrans": 1012
+      },
+      "receiver_before": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 5060,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "application_received": 0,
+      "after_reset": {
+        "state": 7,
+        "outq": 9108,
+        "unsent": 9108,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 9108,
+        "tcp_bytes_acked": 5061,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 6072,
+        "tcp_bytes_retrans": 1012
+      },
+      "post_reset_write": {
+        "accepted": 0,
+        "errno": 104
+      },
+      "final": {
+        "state": 7,
+        "outq": 9108,
+        "unsent": 9108,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 9108,
+        "tcp_bytes_acked": 5061,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 6072,
+        "tcp_bytes_retrans": 1012
+      },
+      "packet": {
+        "send": {
+          "packets": 6,
+          "unique": 5060,
+          "payload": 6072,
+          "repeat": 1012,
+          "reset_packets": 0
+        },
+        "receive": {
+          "packets": 4,
+          "unique": 0,
+          "payload": 0,
+          "repeat": 0,
+          "reset_packets": 1
+        }
+      },
+      "verified": {
+        "accepted": 14168,
+        "wire_unique": 5060,
+        "never_emitted": 9108,
+        "before_unsent": 9108,
+        "before_outstanding": 9108,
+        "before_emitted_unacked": 0
+      }
+    },
+    {
+      "name": "reset-before-write",
+      "port": 39400,
+      "requested": 44,
+      "disposition": "reset-before",
+      "initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "writes": [
+        {
+          "requested": 44,
+          "accepted": 0,
+          "errno": 104
+        }
+      ],
+      "accepted": 0,
+      "before_disposition": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_before": null,
+      "application_received": 0,
+      "final": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "packet": {
+        "send": {
+          "packets": 2,
+          "unique": 0,
+          "payload": 0,
+          "repeat": 0,
+          "reset_packets": 0
+        },
+        "receive": {
+          "packets": 2,
+          "unique": 0,
+          "payload": 0,
+          "repeat": 0,
+          "reset_packets": 1
+        }
+      },
+      "verified": {
+        "accepted": 0,
+        "wire_unique": 0,
+        "never_emitted": 0,
+        "before_unsent": 0,
+        "before_outstanding": 0,
+        "before_emitted_unacked": 0
+      }
+    },
+    {
+      "name": "reset-after-emission",
+      "port": 39408,
+      "requested": 44,
+      "disposition": "reset-after",
+      "initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "writes": [
+        {
+          "requested": 44,
+          "accepted": 44
+        }
+      ],
+      "accepted": 44,
+      "before_disposition": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 45,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_before": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 44,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 45,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 44,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "application_received": 44,
+      "after_reset": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 45,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "post_reset_write": {
+        "accepted": 0,
+        "errno": 104
+      },
+      "final": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 45,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "packet": {
+        "send": {
+          "packets": 3,
+          "unique": 44,
+          "payload": 44,
+          "repeat": 0,
+          "reset_packets": 0
+        },
+        "receive": {
+          "packets": 3,
+          "unique": 0,
+          "payload": 0,
+          "repeat": 0,
+          "reset_packets": 1
+        }
+      },
+      "verified": {
+        "accepted": 44,
+        "wire_unique": 44,
+        "never_emitted": 0,
+        "before_unsent": 0,
+        "before_outstanding": 0,
+        "before_emitted_unacked": 0
+      }
+    }
+  ],
+  "qualification": "synthetic socket accounting only; historical 380 bytes remain unknown"
+}

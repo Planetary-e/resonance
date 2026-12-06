@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "authorization_id": "DEC-023",
+  "qualification": "reference-seed",
+  "command": [
+    "node",
+    "--import",
+    "tsx",
+    "packages/eval/src/client-held-local-resources.ts",
+    "--mode",
+    "seed",
+    "--root",
+    "/tmp/resonance-client-held-local-resources-dec025-final-burst3-42c343a"
+  ],
+  "source": [
+    {
+      "path": "packages/eval/src/client-held-local-resources.ts",
+      "sha256": "0a5743f029d1df74ff6201a1615e4e147c72d4a002a9b5e989f302d826c4eb58"
+    },
+    {
+      "path": "packages/eval/src/client-held-search-validation.ts",
+      "sha256": "cc779a6cc689e5cb47f0cedc5522399b2ae39b6e8457aa582c0a9c660f49a890"
+    },
+    {
+      "path": "packages/eval/src/client-held-retry-capacity.ts",
+      "sha256": "62db4c4a5b203237b5dcc9e13f1f3f09a10d169126f492654e8d9fce84e9ef00"
+    },
+    {
+      "path": "packages/eval/src/client-held-disk-accounting.ts",
+      "sha256": "9cf12a11e673d9fd4c6a71d96cc23d63e2425e60a81c687fa0faa254de8d358c"
+    },
+    {
+      "path": "packages/eval/src/client-held-mailbox-rotation.ts",
+      "sha256": "d32ba4dc218ab964f48f36ff15a9b07c7fc52b06bffdb554d6c2a5a8f3f4b5a0"
+    },
+    {
+      "path": "packages/eval/src/client-held-oracle-reconstruction.ts",
+      "sha256": "9f682daef446d488b3a3ff11d08f28c585426ea54d2e5722db834ec9d18e32f9"
+    },
+    {
+      "path": "packages/eval/src/client-held-runtime-telemetry.ts",
+      "sha256": "1c7090c53218ffd6ed1e71dbe808535463c2dc61980bb041c055039c214fe662"
+    },
+    {
+      "path": "packages/eval/src/fixtures/client-held-resource-relay.ts",
+      "sha256": "7ae4ac470cb7d5b01bce6ed3ee2675f74e77fb741460f4971e3ca26e4819c3dc"
+    },
+    {
+      "path": "packages/relay/src/atomic-file.ts",
+      "sha256": "d85204f7e88db63c08fc6f9ebb6acbd71eb40d3af2b88c13e94f76fa1e099a2a"
+    },
+    {
+      "path": "packages/relay/src/leased-index-store.ts",
+      "sha256": "4f0f584829a91d25dec67d2790d268f057a90a61f79242ece5850750a8e2bac9"
+    },
+    {
+      "path": "packages/relay/src/matching-engine.ts",
+      "sha256": "5974929c29029f04f6e383aeb5e2acd41a8734f46ba14d4d909a0c8a2988129f"
+    },
+    {
+      "path": "packages/relay/src/hamming-index.ts",
+      "sha256": "ff184ed955d9b0dcee2094698a61bc1f00565510fd791f8429fa822b554a6097"
+    },
+    {
+      "path": "packages/relay/src/mailbox-generation-store.ts",
+      "sha256": "013a465c6ba56dc0e881906a9fe8c3fefd6cd909db46517ab8aea00b57652e3e"
+    },
+    {
+      "path": "packages/relay/src/server.ts",
+      "sha256": "8bed120657b7299ef444cb9f264d60fb6599f0249ade43291788724bc153d1ab"
+    },
+    {
+      "path": "packages/node/src/offline-request-store.ts",
+      "sha256": "fdec058b2254f9f52ec256f4210a4b8fa7bf20d63c46c74f43c3523a026ac2a4"
+    },
+    {
+      "path": "packages/node/src/content-grant-store.ts",
+      "sha256": "34ec111a64d6966a23f6973d0aa7f40002a298388be1769cc88eb74487e6e660"
+    },
+    {
+      "path": "packages/node/src/relay-client.ts",
+      "sha256": "c3d0bac3e80638f3cd29615d19d8bc15bb9b9fd041f0eaf92f16d1ec8753226a"
+    }
+  ],
+  "seedData": [
+    {
+      "name": "seed-manifest.json",
+      "sha256": "cfd0356e4985373fa80a991d5a45bb91065e544179c5699ae05f7a9d2d369dfa"
+    },
+    {
+      "name": "seed-records.json",
+      "sha256": "175a3f52614afdb1cca4d556850c58e6f053b18a3ee4e3ab41c5188b68b11673"
+    }
+  ],
+  "environment": {
+    "platform": "darwin",
+    "architecture": "arm64",
+    "node": "v24.19.0",
+    "cpuModel": "Apple M3 Pro",
+    "logicalCpuCount": 11,
+    "totalMemoryBytes": 19327352832,
+    "freeMemoryAtStartBytes": 117899264,
+    "tls": "WSS with NODE_EXTRA_CA_CERTS; certificate verification enabled; no external network",
+    "modelRuntime": "none; fixed derivation and deterministic 64-byte fingerprint fixtures"
+  },
+  "requestedPublications": 10000,
+  "acceptedPublications": 10000,
+  "activeRecords": 10000,
+  "replicasMaterialized": 5,
+  "elapsedMs": 131262.40470900002,
+  "referenceBytes": 55849061,
+  "allReplicaBytes": 360154511,
+  "disk": {
+    "method": "synchronous filesystem-event deltas with final real-walk reconciliation",
+    "baselineBytes": 0,
+    "finalBytes": 360154511,
+    "actualFinalBytes": 360154511,
+    "finalReconciliationPass": true,
+    "eventOrderedPeakBytes": 360154511,
+    "peakLowerBoundBytes": 360154511,
+    "peakUpperBoundBytes": 360154511,
+    "eventCount": 3270096,
+    "operationCounts": {
+      "mkdirSync": 6,
+      "openSync": 20018,
+      "writeFileSync": 3230048,
+      "renameSync": 10009,
+      "rmSync": 10010,
+      "cpSync": 5
+    }
+  },
+  "initializationNetworkBytes": 0,
+  "method": "One real LeasedIndexStore persisted once, then exact signed-state copies materialized in five relay directories. Every measured operation uses actual WSS listeners and Node clients."
+}

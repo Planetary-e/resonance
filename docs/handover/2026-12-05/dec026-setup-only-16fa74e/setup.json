@@ -1,0 +1,423 @@
+{
+  "scope": "four-desktop initial placement only",
+  "qualificationEligible": false,
+  "measuredOperations": 0,
+  "elapsedMs": 342278.323696,
+  "pairCount": 2,
+  "allPairsReady": true,
+  "startupChecksPassed": true,
+  "windowsObserved": true,
+  "refusedUnits": 0,
+  "warmups": [
+    {
+      "pair": 0,
+      "worker": 0,
+      "role": "need",
+      "waitMs": 1.9640829999989364,
+      "elapsedMs": 2010.841,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    },
+    {
+      "pair": 0,
+      "worker": 0,
+      "role": "offer",
+      "waitMs": 62029.556904,
+      "elapsedMs": 1754.096,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    },
+    {
+      "pair": 1,
+      "worker": 1,
+      "role": "need",
+      "waitMs": 63780.944155000005,
+      "elapsedMs": 2506.347,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    },
+    {
+      "pair": 1,
+      "worker": 1,
+      "role": "offer",
+      "waitMs": 126300.20726599998,
+      "elapsedMs": 2135.848,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    }
+  ],
+  "sourceWindows": [
+    {
+      "relayIndex": 0,
+      "observed": true,
+      "windows": [
+        {
+          "action": "discovery",
+          "expiresAt": 1796489803288,
+          "accepted": 4,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796489956355,
+          "accepted": 7,
+          "rejected": 0
+        },
+        {
+          "action": "publish",
+          "expiresAt": 1796489956355,
+          "accepted": 1,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796490018033,
+          "accepted": 14,
+          "rejected": 0
+        },
+        {
+          "action": "publish",
+          "expiresAt": 1796490018033,
+          "accepted": 2,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796490082786,
+          "accepted": 7,
+          "rejected": 0
+        },
+        {
+          "action": "publish",
+          "expiresAt": 1796490082786,
+          "accepted": 1,
+          "rejected": 0
+        }
+      ]
+    },
+    {
+      "relayIndex": 1,
+      "observed": true,
+      "windows": [
+        {
+          "action": "discovery",
+          "expiresAt": 1796489803601,
+          "accepted": 4,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796489956231,
+          "accepted": 8,
+          "rejected": 0
+        },
+        {
+          "action": "publish",
+          "expiresAt": 1796489956231,
+          "accepted": 1,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796490018031,
+          "accepted": 15,
+          "rejected": 0
+        },
+        {
+          "action": "publish",
+          "expiresAt": 1796490018031,
+          "accepted": 2,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796490082761,
+          "accepted": 8,
+          "rejected": 0
+        },
+        {
+          "action": "publish",
+          "expiresAt": 1796490082761,
+          "accepted": 1,
+          "rejected": 0
+        }
+      ]
+    },
+    {
+      "relayIndex": 2,
+      "observed": true,
+      "windows": [
+        {
+          "action": "discovery",
+          "expiresAt": 1796489804099,
+          "accepted": 4,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796489956303,
+          "accepted": 7,
+          "rejected": 0
+        },
+        {
+          "action": "publish",
+          "expiresAt": 1796489956303,
+          "accepted": 1,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796490017942,
+          "accepted": 15,
+          "rejected": 0
+        },
+        {
+          "action": "publish",
+          "expiresAt": 1796490017942,
+          "accepted": 2,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796490082761,
+          "accepted": 8,
+          "rejected": 0
+        },
+        {
+          "action": "publish",
+          "expiresAt": 1796490082761,
+          "accepted": 1,
+          "rejected": 0
+        }
+      ]
+    },
+    {
+      "relayIndex": 3,
+      "observed": true,
+      "windows": [
+        {
+          "action": "discovery",
+          "expiresAt": 1796489804465,
+          "accepted": 3,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796489956239,
+          "accepted": 7,
+          "rejected": 0
+        },
+        {
+          "action": "publish",
+          "expiresAt": 1796489956239,
+          "accepted": 1,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796490018031,
+          "accepted": 16,
+          "rejected": 0
+        },
+        {
+          "action": "publish",
+          "expiresAt": 1796490018031,
+          "accepted": 2,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796490082669,
+          "accepted": 8,
+          "rejected": 0
+        },
+        {
+          "action": "publish",
+          "expiresAt": 1796490082669,
+          "accepted": 1,
+          "rejected": 0
+        }
+      ]
+    },
+    {
+      "relayIndex": 4,
+      "observed": true,
+      "windows": [
+        {
+          "action": "discovery",
+          "expiresAt": 1796489804867,
+          "accepted": 1,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796489955831,
+          "accepted": 9,
+          "rejected": 0
+        },
+        {
+          "action": "publish",
+          "expiresAt": 1796489955831,
+          "accepted": 1,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796490017949,
+          "accepted": 16,
+          "rejected": 0
+        },
+        {
+          "action": "publish",
+          "expiresAt": 1796490017949,
+          "accepted": 2,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796490082315,
+          "accepted": 9,
+          "rejected": 0
+        },
+        {
+          "action": "publish",
+          "expiresAt": 1796490082315,
+          "accepted": 1,
+          "rejected": 0
+        }
+      ]
+    },
+    {
+      "relayIndex": 5,
+      "observed": true,
+      "windows": [
+        {
+          "action": "discovery",
+          "expiresAt": 1796489803678,
+          "accepted": 10,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796489955795,
+          "accepted": 22,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796490018479,
+          "accepted": 43,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796490082282,
+          "accepted": 23,
+          "rejected": 0
+        }
+      ]
+    },
+    {
+      "relayIndex": 6,
+      "observed": true,
+      "windows": [
+        {
+          "action": "discovery",
+          "expiresAt": 1796489803251,
+          "accepted": 8,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796489956182,
+          "accepted": 15,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796490018000,
+          "accepted": 42,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796490082634,
+          "accepted": 12,
+          "rejected": 0
+        }
+      ]
+    },
+    {
+      "relayIndex": 7,
+      "observed": true,
+      "windows": [
+        {
+          "action": "discovery",
+          "expiresAt": 1796489803244,
+          "accepted": 14,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796489956327,
+          "accepted": 19,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796490017892,
+          "accepted": 27,
+          "rejected": 0
+        },
+        {
+          "action": "discovery",
+          "expiresAt": 1796490082732,
+          "accepted": 25,
+          "rejected": 0
+        }
+      ]
+    }
+  ],
+  "publishScheduler": {
+    "queuedRequests": 0,
+    "reservingRequests": 0,
+    "quietRequests": 0,
+    "capacityWaiters": 0,
+    "completionWaiters": 0,
+    "grantedPendingOperations": 0,
+    "reservationUnits": 0,
+    "completedRequests": 4,
+    "completionBucketEntries": 20,
+    "cachedKnownAttempts": 0,
+    "cachedKnownBuckets": 0,
+    "cachedKnownUpdatedAt": 1796489895456,
+    "refreshingKnown": 0
+  },
+  "discoveryScheduler": {
+    "queuedRequests": 0,
+    "reservingRequests": 0,
+    "quietRequests": 0,
+    "capacityWaiters": 0,
+    "completionWaiters": 0,
+    "grantedPendingOperations": 0,
+    "reservationUnits": 0,
+    "completedRequests": 8,
+    "completionBucketEntries": 64,
+    "cachedKnownAttempts": 330,
+    "cachedKnownBuckets": 8,
+    "cachedKnownUpdatedAt": 1796490021754,
+    "refreshingKnown": 0
+  },
+  "candidate": {
+    "head": "16fa74eb0158519d51cf4c8d630cfe37aeb75ab0",
+    "relevantStatus": ""
+  }
+}

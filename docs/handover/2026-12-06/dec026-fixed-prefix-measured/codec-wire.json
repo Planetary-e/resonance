@@ -1,0 +1,898 @@
+{
+  "kind": "isolated-two-hop-WSS-codec-only",
+  "qualified": false,
+  "nativeRun": false,
+  "originalCapturedPayloadsAvailable": false,
+  "assertions": 3774,
+  "applicationAdmissionNotExercised": true,
+  "eligibleLengthComparisons": 2304,
+  "observableScope": "eligible frame length vectors only; no cross-cohort or timing privacy proof",
+  "rows": [
+    {
+      "label": "genuine-signed-lookup",
+      "compact": false,
+      "signedApplication": true,
+      "plaintextRequestBytes": 428,
+      "plaintextResponseBytes": 351,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60146,
+      "remainingStreamBytes": 10114,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "genuine-signed-lookup",
+      "compact": true,
+      "signedApplication": true,
+      "plaintextRequestBytes": 428,
+      "plaintextResponseBytes": 351,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49257,
+      "remainingStreamBytes": 10113,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1150/338",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1150,
+      "plaintextResponseBytes": 338,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60147,
+      "remainingStreamBytes": 10115,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1150/338",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1150,
+      "plaintextResponseBytes": 338,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49258,
+      "remainingStreamBytes": 10114,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1816/312",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1816,
+      "plaintextResponseBytes": 312,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60145,
+      "remainingStreamBytes": 10113,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1816/312",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1816,
+      "plaintextResponseBytes": 312,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49259,
+      "remainingStreamBytes": 10115,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1817/312",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1817,
+      "plaintextResponseBytes": 312,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60144,
+      "remainingStreamBytes": 10112,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1817/312",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1817,
+      "plaintextResponseBytes": 312,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49258,
+      "remainingStreamBytes": 10114,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1150/1377",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1150,
+      "plaintextResponseBytes": 1377,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60146,
+      "remainingStreamBytes": 10114,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1150/1377",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1150,
+      "plaintextResponseBytes": 1377,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49259,
+      "remainingStreamBytes": 10115,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1150/1378",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1150,
+      "plaintextResponseBytes": 1378,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60146,
+      "remainingStreamBytes": 10114,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1150/1378",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1150,
+      "plaintextResponseBytes": 1378,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49259,
+      "remainingStreamBytes": 10115,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1355/341",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1355,
+      "plaintextResponseBytes": 341,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60148,
+      "remainingStreamBytes": 10116,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1355/341",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1355,
+      "plaintextResponseBytes": 341,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49257,
+      "remainingStreamBytes": 10113,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1274/1380",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1274,
+      "plaintextResponseBytes": 1380,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60145,
+      "remainingStreamBytes": 10113,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1274/1380",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1274,
+      "plaintextResponseBytes": 1380,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49258,
+      "remainingStreamBytes": 10114,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-13290/1090",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 13290,
+      "plaintextResponseBytes": 1090,
+      "wireFrameBytes": [
+        59183,
+        44879,
+        11213,
+        11213
+      ],
+      "dataBytes": 126488,
+      "encryptedStreamBytes": 136712,
+      "remainingStreamBytes": 10224,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-13290/1090",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 13290,
+      "plaintextResponseBytes": 1090,
+      "wireFrameBytes": [
+        56461,
+        42157,
+        8491,
+        8491
+      ],
+      "dataBytes": 115600,
+      "encryptedStreamBytes": 125825,
+      "remainingStreamBytes": 10225,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1355/12857",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1355,
+      "plaintextResponseBytes": 12857,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        22137,
+        22137
+      ],
+      "dataBytes": 71880,
+      "encryptedStreamBytes": 82038,
+      "remainingStreamBytes": 10158,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1355/12857",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1355,
+      "plaintextResponseBytes": 12857,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        19415,
+        19415
+      ],
+      "dataBytes": 60992,
+      "encryptedStreamBytes": 71149,
+      "remainingStreamBytes": 10157,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-851/317",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 851,
+      "plaintextResponseBytes": 317,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60147,
+      "remainingStreamBytes": 10115,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-851/317",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 851,
+      "plaintextResponseBytes": 317,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49258,
+      "remainingStreamBytes": 10114,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1307/1170",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1307,
+      "plaintextResponseBytes": 1170,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60145,
+      "remainingStreamBytes": 10113,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1307/1170",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1307,
+      "plaintextResponseBytes": 1170,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49258,
+      "remainingStreamBytes": 10114,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1219/2162",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1219,
+      "plaintextResponseBytes": 2162,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60144,
+      "remainingStreamBytes": 10112,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1219/2162",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1219,
+      "plaintextResponseBytes": 2162,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49259,
+      "remainingStreamBytes": 10115,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-2626/320",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 2626,
+      "plaintextResponseBytes": 320,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60145,
+      "remainingStreamBytes": 10113,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-2626/320",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 2626,
+      "plaintextResponseBytes": 320,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49259,
+      "remainingStreamBytes": 10115,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1814/2269",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1814,
+      "plaintextResponseBytes": 2269,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60147,
+      "remainingStreamBytes": 10115,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1814/2269",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1814,
+      "plaintextResponseBytes": 2269,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49257,
+      "remainingStreamBytes": 10113,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-557/316",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 557,
+      "plaintextResponseBytes": 316,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60147,
+      "remainingStreamBytes": 10115,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-557/316",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 557,
+      "plaintextResponseBytes": 316,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49259,
+      "remainingStreamBytes": 10115,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1219/4050",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1219,
+      "plaintextResponseBytes": 4050,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60144,
+      "remainingStreamBytes": 10112,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1219/4050",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1219,
+      "plaintextResponseBytes": 4050,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49257,
+      "remainingStreamBytes": 10113,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-4514/320",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 4514,
+      "plaintextResponseBytes": 320,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60146,
+      "remainingStreamBytes": 10114,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-4514/320",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 4514,
+      "plaintextResponseBytes": 320,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49258,
+      "remainingStreamBytes": 10114,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-13485/351",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 13485,
+      "plaintextResponseBytes": 351,
+      "wireFrameBytes": [
+        59183,
+        44879,
+        11213,
+        11213
+      ],
+      "dataBytes": 126488,
+      "encryptedStreamBytes": 136712,
+      "remainingStreamBytes": 10224,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-13485/351",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 13485,
+      "plaintextResponseBytes": 351,
+      "wireFrameBytes": [
+        56461,
+        42157,
+        8491,
+        8491
+      ],
+      "dataBytes": 115600,
+      "encryptedStreamBytes": 125823,
+      "remainingStreamBytes": 10223,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-13485/1090",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 13485,
+      "plaintextResponseBytes": 1090,
+      "wireFrameBytes": [
+        59183,
+        44879,
+        11213,
+        11213
+      ],
+      "dataBytes": 126488,
+      "encryptedStreamBytes": 136711,
+      "remainingStreamBytes": 10223,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-13485/1090",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 13485,
+      "plaintextResponseBytes": 1090,
+      "wireFrameBytes": [
+        56461,
+        42157,
+        8491,
+        8491
+      ],
+      "dataBytes": 115600,
+      "encryptedStreamBytes": 125824,
+      "remainingStreamBytes": 10224,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1307/346",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1307,
+      "plaintextResponseBytes": 346,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60148,
+      "remainingStreamBytes": 10116,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1307/346",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1307,
+      "plaintextResponseBytes": 346,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49258,
+      "remainingStreamBytes": 10114,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1219/312",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1219,
+      "plaintextResponseBytes": 312,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60146,
+      "remainingStreamBytes": 10114,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1219/312",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1219,
+      "plaintextResponseBytes": 312,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49259,
+      "remainingStreamBytes": 10115,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1150/780",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1150,
+      "plaintextResponseBytes": 780,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        11213,
+        11213
+      ],
+      "dataBytes": 50032,
+      "encryptedStreamBytes": 60121,
+      "remainingStreamBytes": 10089,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1150/780",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1150,
+      "plaintextResponseBytes": 780,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        8491,
+        8491
+      ],
+      "dataBytes": 39144,
+      "encryptedStreamBytes": 49257,
+      "remainingStreamBytes": 10113,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1355/13052",
+      "compact": false,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1355,
+      "plaintextResponseBytes": 13052,
+      "wireFrameBytes": [
+        15495,
+        12111,
+        22137,
+        22137
+      ],
+      "dataBytes": 71880,
+      "encryptedStreamBytes": 82037,
+      "remainingStreamBytes": 10157,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    },
+    {
+      "label": "frozen-size-1355/13052",
+      "compact": true,
+      "signedApplication": false,
+      "plaintextRequestBytes": 1355,
+      "plaintextResponseBytes": 13052,
+      "wireFrameBytes": [
+        12773,
+        9389,
+        19415,
+        19415
+      ],
+      "dataBytes": 60992,
+      "encryptedStreamBytes": 71151,
+      "remainingStreamBytes": 10159,
+      "pairedEndpointBytesAgree": true,
+      "exactOriginalRoundtrip": true
+    }
+  ],
+  "source": [
+    {
+      "path": "scripts/dec026-fixed-prefix-codec.ts",
+      "sha256": "5a50f215f4b0c8e7e0c3d76931ceb54ef64cd43218567a16d293def155dbfe30"
+    },
+    {
+      "path": "scripts/dec026-fixed-prefix-wire-control.ts",
+      "sha256": "53c6fdef16af8321a87e356520474c49e71d632b035e8352352413b505a7b933"
+    },
+    {
+      "path": "packages/core/src/private-envelope.ts",
+      "sha256": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78"
+    },
+    {
+      "path": "packages/core/src/private-forward.ts",
+      "sha256": "e7566635d291b5abe1dd995ebf19f8199ad8984e46ed940d72d1666b8f7611b5"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "2645d9a600971095a28cb7d4ad13100d051ce81ae29a286b6e0876a9b3a40987"
+    }
+  ]
+}

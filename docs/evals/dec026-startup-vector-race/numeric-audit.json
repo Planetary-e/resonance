@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "frozenHead": "9d06d157a6cd3f0bce7ae64de9af008e3c9127a4",
+  "scope": "offline startup foreground/background numeric audit",
+  "qualificationEligible": false,
+  "originalResultUnchanged": true,
+  "evidence": {
+    "nativeReconciled": true,
+    "nativeProof": "native-brackets-fin-ack-reset-v1",
+    "originalStrictNativeReconciled": false,
+    "captureOwnershipBoundsComplete": true,
+    "captureDirections": 850,
+    "consumedDirections": 850,
+    "partialSemanticValid": true,
+    "allFourLocalByteLedgersValid": true,
+    "uniquePrivateFrameJoins": true,
+    "rawPrivateValuesExported": false
+  },
+  "outcomes": {
+    "warmups": [
+      {
+        "role": "need",
+        "completedSteps": 15,
+        "unknownSteps": 0,
+        "httpStatus": 200,
+        "elapsedMs": 3223.832,
+        "exactCommits": 5,
+        "ready": true
+      },
+      {
+        "role": "offer",
+        "completedSteps": 13,
+        "unknownSteps": 2,
+        "httpStatus": 200,
+        "elapsedMs": 3066.357,
+        "exactCommits": 5,
+        "ready": false
+      }
+    ],
+    "secondPublicationStatus": "pending",
+    "secondRuntimeState": "waiting",
+    "primaryOperationsCompleted": 0,
+    "contentAttempts": 0,
+    "recoveryGets": 0
+  },
+  "sources": [
+    {
+      "source": 0,
+      "role": "destination",
+      "discoveryAccepted": 16,
+      "discoveryRefused": 0,
+      "publishAccepted": 2,
+      "knownDiscoveryAtOfferSnapshot": 9
+    },
+    {
+      "source": 1,
+      "role": "destination",
+      "discoveryAccepted": 15,
+      "discoveryRefused": 0,
+      "publishAccepted": 2,
+      "knownDiscoveryAtOfferSnapshot": 9
+    },
+    {
+      "source": 2,
+      "role": "destination",
+      "discoveryAccepted": 17,
+      "discoveryRefused": 0,
+      "publishAccepted": 2,
+      "knownDiscoveryAtOfferSnapshot": 10
+    },
+    {
+      "source": 3,
+      "role": "destination",
+      "discoveryAccepted": 16,
+      "discoveryRefused": 0,
+      "publishAccepted": 2,
+      "knownDiscoveryAtOfferSnapshot": 9
+    },
+    {
+      "source": 4,
+      "role": "destination",
+      "discoveryAccepted": 15,
+      "discoveryRefused": 0,
+      "publishAccepted": 2,
+      "knownDiscoveryAtOfferSnapshot": 9
+    },
+    {
+      "source": 5,
+      "role": "entry",
+      "discoveryAccepted": 34,
+      "discoveryRefused": 0,
+      "publishAccepted": 0,
+      "knownDiscoveryAtOfferSnapshot": 18
+    },
+    {
+      "source": 6,
+      "role": "entry",
+      "discoveryAccepted": 32,
+      "discoveryRefused": 0,
+      "publishAccepted": 0,
+      "knownDiscoveryAtOfferSnapshot": 15
+    },
+    {
+      "source": 7,
+      "role": "entry",
+      "discoveryAccepted": 60,
+      "discoveryRefused": 2,
+      "publishAccepted": 0,
+      "knownDiscoveryAtOfferSnapshot": 44
+    }
+  ],
+  "entryDemand": [
+    {
+      "source": 5,
+      "pre_publication": 6,
+      "first_foreground": 12,
+      "background": 6,
+      "second_foreground": 10
+    },
+    {
+      "source": 6,
+      "pre_publication": 8,
+      "first_foreground": 7,
+      "second_foreground": 17
+    },
+    {
+      "source": 7,
+      "pre_publication": 26,
+      "first_foreground": 18,
+      "second_foreground": 9,
+      "background": 9
+    }
+  ],
+  "saturatedEntry": {
+    "source": 7,
+    "limit": 60,
+    "knownAtOffer": 44,
+    "foregroundReservedCeiling": 12,
+    "knownPlusForegroundCeiling": 56,
+    "snapshotSeconds": 13.209,
+    "secondPublishHttpStartedSeconds": 13.230848,
+    "backgroundRequestsAfterSnapshot": 9,
+    "backgroundIntervalSeconds": [
+      13.776548,
+      14.213346
+    ],
+    "foregroundActualIncludingRefused": 9,
+    "totalObservedRequests": 62,
+    "refusalSeconds": [
+      16.104,
+      16.145
+    ],
+    "windowExpiresSeconds": [
+      60.001,
+      60.001
+    ],
+    "lastObservedRequestPhases": [
+      "indirect-discovery",
+      "private-entry-request"
+    ]
+  },
+  "interpretation": {
+    "foregroundVectorUnderestimate": false,
+    "backgroundAfterOfferCapacityRaceObserved": true,
+    "ownerDepletionOrContentFailureEstablished": false,
+    "alternateScheduleWouldPass": "unknown",
+    "twoUnknownStepsMatchRateRefusalSequence": true
+  },
+  "privateInputSha256": {
+    "edges": "240b70867999ad354cd6afa62d46e5cc4a00c290546e4d9eb2a52a3828e4aee4",
+    "supervisor": "a81ed26f1982c481d101ea10aaeba075dc257837bb7bc2d42c2856f074e29d30",
+    "interruption": "2e2c1aa789c6b65b5b770bca77283e55ea490f00de382c35f580e08ec3cc53b6",
+    "failure": "040980308a6baa04bc0862805f75272d75b4a8fde2df26d361fa922c99d4a90b"
+  },
+  "offlineControls": {
+    "positive": 1,
+    "negative": 8,
+    "passed": true
+  }
+}

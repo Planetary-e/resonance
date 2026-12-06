@@ -1,0 +1,262 @@
+{
+  "kind": "offline-only-exact-signed-metadata-representation",
+  "sockets": 0,
+  "qualified": false,
+  "checks": [
+    "all original descriptor fields and signature reconstructed exactly",
+    "descriptor tamper offset 0 rejected",
+    "descriptor tamper offset 1 rejected",
+    "descriptor tamper offset 33 rejected",
+    "descriptor tamper offset 41 rejected",
+    "descriptor tamper offset 49 rejected",
+    "descriptor tamper offset 57 rejected",
+    "descriptor tamper offset 65 rejected",
+    "descriptor tamper offset 73 rejected",
+    "descriptor tamper offset 74 rejected",
+    "descriptor tamper offset 75 rejected",
+    "descriptor tamper offset 138 rejected",
+    "trailing descriptor byte rejected",
+    "truncated descriptor rejected",
+    "cancelled owner scope rejected",
+    "original deadline exact boundary rejected",
+    "signed descriptor expiry rejected independently",
+    "known sequence rollback rejected",
+    "different scoped endpoint rejected",
+    "different scoped relay rejected",
+    "changed static fields require separately authenticated anchor",
+    "changed static fields require separately authenticated anchor",
+    "current full-storage transition preserved, not inherited from cached anchor",
+    "storage transition has identical representation length",
+    "withdrawn required role fails before acceptance",
+    "validly signed current role withdrawal rejected by receiver",
+    "wall clock before signed issuance rejected independently",
+    "all original signed transport key fields reconstructed exactly",
+    "key tamper offset 0 rejected",
+    "key tamper offset 1 rejected",
+    "key tamper offset 66 rejected",
+    "key tamper offset 82 rejected",
+    "key tamper offset 90 rejected",
+    "key tamper offset 98 rejected",
+    "key tamper offset 161 rejected",
+    "signed key exact expiry rejected",
+    "key identity substitution rejected",
+    "trailing key byte rejected",
+    "counterexample: prior signed key remains time-active after new key generated",
+    "fresh HPKE challenge proves possession of reconstructed current key",
+    "still-active prior private key cannot answer rotated-key challenge",
+    "rotation cannot reset original deadline",
+    "reconstructed exact metadata bound to fresh nonce/abstract socket/original deadline and live-key secret",
+    "old signed metadata proof cannot satisfy fresh challenge",
+    "other abstract socket cannot consume metadata proof",
+    "valid newer storage descriptor cannot be spliced into old proof",
+    "valid old key cannot be spliced into current possession proof",
+    "permission withdrawn after proof rejects acceptance",
+    "proof cannot extend original monotonic budget",
+    "source-limit eight2048B endpoints and64 escaped128B groups roundtrip"
+  ],
+  "sizes": {
+    "descriptorBinary": 139,
+    "descriptorJsonCarrier": 192,
+    "descriptorInlineWsIncrement": 193,
+    "keyBinary": 162,
+    "keyJsonCarrier": 222,
+    "keyInlineWsIncrement": 223,
+    "illustrativeStaticAnchorJson": 234,
+    "sourceLimitStressStaticAnchorJson": 32992
+  },
+  "sourceGeometry": {
+    "keyLifetimeMs": 900000,
+    "proactiveKeyRefreshBelowRemainingMs": 35000,
+    "descriptorDefaultLifetimeMs": 3600000,
+    "descriptorRefreshWindowMs": 60000,
+    "storageBucketBytes": 65536,
+    "ordinaryStorageRefreshMs": 60000,
+    "becameFullImmediate": true
+  },
+  "scenarios": [
+    {
+      "workers": 2,
+      "rpcs": 16244,
+      "ownerLifetimes": 22,
+      "metadataScopes": 44,
+      "maximumResidentRelayAnchorsPerScope": 8,
+      "distinctAnchorsAcrossLifetimes": 352,
+      "oldMargin": 6525520,
+      "availableReplacingOriginalCold": 21011200,
+      "descriptorIncrementPerCopy": 193,
+      "allRpcDescriptorCopies": 48732,
+      "descriptorBytes": 9405276,
+      "illustrativeFixedFixtureAnchorCopies": 572,
+      "illustrativeAnchorBytes": 136136,
+      "sourceLimitStressAnchorBytes": 18873712,
+      "marginWithStressAnchorsBeforeAnyKeysOrNewTransport": -7267788,
+      "uniformKeyEpochFrontierBeforeAnyNewTransport": 89,
+      "currentShapeWallet": {
+        "fixedTokens": 1408,
+        "minimalWarmupAnd334Scans": 2000,
+        "maxHealthyScansBeforeOtherWork": 198
+      },
+      "uniformKeyEpochSensitivity": [
+        {
+          "epochsPerScope": 1,
+          "keyCopies": 572,
+          "illustrativeNewMetadataEntryCharges": 352,
+          "illustrativeNewMetadataDestinationCharges": 220,
+          "atLeastOneEntryFixedWindowsIfOneExtraQueryPerRelayEpoch": 273,
+          "favorableInterveningWindowSecondsWithThoseExtraQueries": 16260,
+          "keyRepresentationBytes": 127556,
+          "remainingBeforeAllNewMetadataRequestsTransportFailure": 11342232
+        },
+        {
+          "epochsPerScope": 2,
+          "keyCopies": 1144,
+          "illustrativeNewMetadataEntryCharges": 704,
+          "illustrativeNewMetadataDestinationCharges": 440,
+          "atLeastOneEntryFixedWindowsIfOneExtraQueryPerRelayEpoch": 275,
+          "favorableInterveningWindowSecondsWithThoseExtraQueries": 16380,
+          "keyRepresentationBytes": 255112,
+          "remainingBeforeAllNewMetadataRequestsTransportFailure": 11214676
+        },
+        {
+          "epochsPerScope": 4,
+          "keyCopies": 2288,
+          "illustrativeNewMetadataEntryCharges": 1408,
+          "illustrativeNewMetadataDestinationCharges": 880,
+          "atLeastOneEntryFixedWindowsIfOneExtraQueryPerRelayEpoch": 279,
+          "favorableInterveningWindowSecondsWithThoseExtraQueries": 16620,
+          "keyRepresentationBytes": 510224,
+          "remainingBeforeAllNewMetadataRequestsTransportFailure": 10959564
+        },
+        {
+          "epochsPerScope": 8,
+          "keyCopies": 4576,
+          "illustrativeNewMetadataEntryCharges": 2816,
+          "illustrativeNewMetadataDestinationCharges": 1760,
+          "atLeastOneEntryFixedWindowsIfOneExtraQueryPerRelayEpoch": 287,
+          "favorableInterveningWindowSecondsWithThoseExtraQueries": 17100,
+          "keyRepresentationBytes": 1020448,
+          "remainingBeforeAllNewMetadataRequestsTransportFailure": 10449340
+        },
+        {
+          "epochsPerScope": 19,
+          "keyCopies": 10868,
+          "illustrativeNewMetadataEntryCharges": 6688,
+          "illustrativeNewMetadataDestinationCharges": 4180,
+          "atLeastOneEntryFixedWindowsIfOneExtraQueryPerRelayEpoch": 308,
+          "favorableInterveningWindowSecondsWithThoseExtraQueries": 18360,
+          "keyRepresentationBytes": 2423564,
+          "remainingBeforeAllNewMetadataRequestsTransportFailure": 9046224
+        }
+      ],
+      "standaloneDescriptorFrameSensitivity": {
+        "bytesPerRpc": 1006,
+        "note": "three response frames/records, IPv4 twice and IPv6 once, one plain ACK per segment; excludes new request and extra segmentation"
+      },
+      "allKeysEveryRpcBytes": 10867236,
+      "additionalOldColdBundlesBreakpoint": 297
+    },
+    {
+      "workers": 8,
+      "rpcs": 16324,
+      "ownerLifetimes": 24,
+      "metadataScopes": 48,
+      "maximumResidentRelayAnchorsPerScope": 8,
+      "distinctAnchorsAcrossLifetimes": 384,
+      "oldMargin": 3114560,
+      "availableReplacingOriginalCold": 18917120,
+      "descriptorIncrementPerCopy": 193,
+      "allRpcDescriptorCopies": 48972,
+      "descriptorBytes": 9451596,
+      "illustrativeFixedFixtureAnchorCopies": 624,
+      "illustrativeAnchorBytes": 148512,
+      "sourceLimitStressAnchorBytes": 20589504,
+      "marginWithStressAnchorsBeforeAnyKeysOrNewTransport": -11123980,
+      "uniformKeyEpochFrontierBeforeAnyNewTransport": 66,
+      "currentShapeWallet": {
+        "fixedTokens": 1536,
+        "minimalWarmupAnd334Scans": 2030,
+        "maxHealthyScansBeforeOtherWork": 216
+      },
+      "uniformKeyEpochSensitivity": [
+        {
+          "epochsPerScope": 1,
+          "keyCopies": 624,
+          "illustrativeNewMetadataEntryCharges": 384,
+          "illustrativeNewMetadataDestinationCharges": 240,
+          "atLeastOneEntryFixedWindowsIfOneExtraQueryPerRelayEpoch": 275,
+          "favorableInterveningWindowSecondsWithThoseExtraQueries": 16380,
+          "keyRepresentationBytes": 139152,
+          "remainingBeforeAllNewMetadataRequestsTransportFailure": 9177860
+        },
+        {
+          "epochsPerScope": 2,
+          "keyCopies": 1248,
+          "illustrativeNewMetadataEntryCharges": 768,
+          "illustrativeNewMetadataDestinationCharges": 480,
+          "atLeastOneEntryFixedWindowsIfOneExtraQueryPerRelayEpoch": 277,
+          "favorableInterveningWindowSecondsWithThoseExtraQueries": 16500,
+          "keyRepresentationBytes": 278304,
+          "remainingBeforeAllNewMetadataRequestsTransportFailure": 9038708
+        },
+        {
+          "epochsPerScope": 4,
+          "keyCopies": 2496,
+          "illustrativeNewMetadataEntryCharges": 1536,
+          "illustrativeNewMetadataDestinationCharges": 960,
+          "atLeastOneEntryFixedWindowsIfOneExtraQueryPerRelayEpoch": 281,
+          "favorableInterveningWindowSecondsWithThoseExtraQueries": 16740,
+          "keyRepresentationBytes": 556608,
+          "remainingBeforeAllNewMetadataRequestsTransportFailure": 8760404
+        },
+        {
+          "epochsPerScope": 8,
+          "keyCopies": 4992,
+          "illustrativeNewMetadataEntryCharges": 3072,
+          "illustrativeNewMetadataDestinationCharges": 1920,
+          "atLeastOneEntryFixedWindowsIfOneExtraQueryPerRelayEpoch": 290,
+          "favorableInterveningWindowSecondsWithThoseExtraQueries": 17280,
+          "keyRepresentationBytes": 1113216,
+          "remainingBeforeAllNewMetadataRequestsTransportFailure": 8203796
+        },
+        {
+          "epochsPerScope": 19,
+          "keyCopies": 11856,
+          "illustrativeNewMetadataEntryCharges": 7296,
+          "illustrativeNewMetadataDestinationCharges": 4560,
+          "atLeastOneEntryFixedWindowsIfOneExtraQueryPerRelayEpoch": 313,
+          "favorableInterveningWindowSecondsWithThoseExtraQueries": 18660,
+          "keyRepresentationBytes": 2643888,
+          "remainingBeforeAllNewMetadataRequestsTransportFailure": 6673124
+        }
+      ],
+      "standaloneDescriptorFrameSensitivity": {
+        "bytesPerRpc": 1006,
+        "note": "three response frames/records, IPv4 twice and IPv6 once, one plain ACK per segment; excludes new request and extra segmentation"
+      },
+      "allKeysEveryRpcBytes": 10920756,
+      "additionalOldColdBundlesBreakpoint": 141
+    }
+  ],
+  "limits": [
+    "No protocol handlers, no sockets, no admission grants, no connection possession binding implemented. HPKE control proves cryptographic possession only.",
+    "Original signed descriptor/key objects reconstruct exactly. Fixed-width numeric representation and original signature retain source verification. Static-anchor changes require paid authenticated replacement; no delta authorization substitutes for full verification.",
+    "Anchor sizes use one configured short endpoint and public group. Source-supported long/multiple endpoints/groups need separate budget; no maximum-size claim.",
+    "Uniform key-epoch rows price an explicit scenario with one extra query per exact relay per owner epoch: entry3+5routed queries, destination5. It is not a measured request schedule. Longer gate-limited elapsed time can cause further epochs; actual per-relay duty/lifetime trace is required to close that feedback.",
+    "Inline increments assume existing proof frames/records absorb growth. Extra TLS/IP segmentation, metadata requests, nonce/grant binding, routing wrappers, cold round trips, failures and descriptor-anchor changes are not measured or free.",
+    "Every RPC still needs fresh actual-connection proof, active scope/consent, original monotonic deadline, independent entry draw/address checks and ordinary admission. A new key requires a new possession challenge, at most one recovery before app dispatch, and extra rate charges.",
+    "Repeated descriptor fields are public relay state, not client cache identifiers. Missing-key/anchor request timing can disclose cache history; malicious state churn/selective failure require observer review. No K6 equality inferred.",
+    "Finite cache proposal: at most8 exact authorized relay anchors and at most2 still-active keys per relay per owner scope; erase at owner stop/rebind/age bound. Cache is not a session or authorization. Additional owner age epochs are charged independently.",
+    "Source keeps prior transport keys until expiry and accepts keyId-addressed material, so latest-key-only acceptance is not a baseline requirement. Concurrent async refresh calls are not visibly singleflight; two retained keys is a candidate cache cap, not a proven server invariant.",
+    "Clock-driven expiry predicts validity cutoff, not current role/storage/key possession. Restart, early rotation, full-storage and anchor changes can occur between observations. Arbitrary adversarial churn admits no finite traffic/success guarantee.",
+    "Fixed64 owner funding already fails full334-mailbox geometry; metadata representation does not fix that separate constraint."
+  ],
+  "hashes": {
+    "docs/handover/2026-12-05/dec026-route-confirmation-baseline-review/packet-cost.json": "b70dbe947517f5c9c79bb3761bd5d1cedbc1a8a653e23126d7ca47e0a955953f",
+    "scripts/dec026-metadata-representation.ts": "5493d5eefa89c00d0d48604282d8ee631a699779834c7a3e3b1e26c43661a613",
+    "scripts/dec026-metadata-representation-control.ts": "da28e21c447c8c8d33e2843924e6c20c5e7d289ba98bcbdbdf76fe152a24fd60",
+    "packages/core/src/relay-discovery.ts": "8d9e558e63e0c33721f7fd3bdb4733e9e57c944582a66aa6f23f2dc90b732b34",
+    "packages/core/src/private-envelope.ts": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78",
+    "packages/relay/src/server.ts": "aea61d2976d05ce5ae4b5f5e6b623fea1a5603bf51d4ab6c52ed6b8298d6cb59",
+    "package-lock.json": "2645d9a600971095a28cb7d4ad13100d051ce81ae29a286b6e0876a9b3a40987"
+  }
+}

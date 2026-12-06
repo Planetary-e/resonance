@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "scope": "public-physical-receipt-only",
+  "qualificationEligible": false,
+  "overallPass": false,
+  "receiptStatus": "physical-closed",
+  "sourceResultAvailable": true,
+  "missingOrInvalidPhysicalInputs": [],
+  "physical": {
+    "replayAvailable": true,
+    "projectionReplayIdentical": true,
+    "strictReconciled": false,
+    "nativeReconciled": true,
+    "strictCaptureDirections": 7316,
+    "strictUnconsumedDirections": 8,
+    "nativeCaptureDirections": 7316,
+    "nativeConsumedDirections": 7316,
+    "nativeUnconsumedDirections": 0,
+    "mappedWorkloadIpBytes": 35654038,
+    "nativeFailure": null,
+    "agreesWithSourceNativeReport": true
+  },
+  "privateApplicationDataPublished": false,
+  "sourceReportedNativeReconciled": true,
+  "sourceReportedStrictReconciled": false,
+  "sourceCandidate": "0791a0be3b4978581b7794f0bc9ae2d6367af061",
+  "sourceEvaluatorExit": 124,
+  "processes": {
+    "roots": {
+      "desktop": {
+        "rootsReported": 4,
+        "stopped": 4,
+        "closureStatusUnknown": 0,
+        "evidenceAvailable": 4,
+        "evidenceStatusUnknown": 0
+      },
+      "relay": {
+        "rootsReported": 8,
+        "stopped": 8,
+        "closureStatusUnknown": 0,
+        "evidenceAvailable": 8,
+        "evidenceStatusUnknown": 0
+      }
+    },
+    "independentMemory": {
+      "peakBytes": 1041059840,
+      "membersAtPeak": 13,
+      "samples": 2353,
+      "finalLiveMembers": 0,
+      "samplingErrors": 0,
+      "peakRelativeMicros": 370764048,
+      "maximumStartGapMicros": 263943,
+      "maximumScanMicros": 4580,
+      "observedExcessOver2GiB": 0,
+      "observedRssWithin2GiB": true,
+      "attributionConsistent": true,
+      "aggregateHighWater": {
+        "totalBytes": 1041059840,
+        "byRoleBytes": {
+          "parent": 122454016,
+          "desktop": 0,
+          "relay": 0,
+          "loader-helper": 0,
+          "unknown": 918605824
+        },
+        "phase": "foreground",
+        "unallocatedBytes": 0
+      },
+      "attributionOverflow": false,
+      "phaseJournalAccepted": true
+    }
+  },
+  "operations": {
+    "artifactAvailable": true,
+    "recordsAvailable": false,
+    "artifactCandidateMatches": true,
+    "sourceArtifactPass": false,
+    "evaluation": {},
+    "sourceOperationCounts": {}
+  },
+  "semantic": {
+    "sourceLedgerValid": true,
+    "failureReasons": {},
+    "unexportedReasonEvents": 0,
+    "local": [],
+    "completeObservers": true
+  },
+  "contentReportedCounts": {},
+  "captureOwnershipBoundsStatus": "incomplete",
+  "captureOwnershipSummary": {
+    "complete": false,
+    "registeredRoots": 13,
+    "closedRoots": 13,
+    "namespaceKernelTasks": {
+      "beforeEvaluator": 3,
+      "afterEvaluator": 3
+    }
+  }
+}

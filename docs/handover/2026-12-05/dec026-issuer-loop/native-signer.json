@@ -1,0 +1,64 @@
+{
+  "node": "v24.19.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "uniqueVerified": 8,
+  "rows": [
+    {
+      "first": "sdk",
+      "blindMs": 25.927750000000003,
+      "sdkIssueMs": 214.04841599999997,
+      "nativeIssueMs": 1.875,
+      "finalizeMs": 4.128624999999943
+    },
+    {
+      "first": "native",
+      "blindMs": 16.770958000000064,
+      "nativeIssueMs": 0.5912909999999556,
+      "sdkIssueMs": 212.315834,
+      "finalizeMs": 3.833541000000082
+    },
+    {
+      "first": "sdk",
+      "blindMs": 16.72620900000004,
+      "sdkIssueMs": 213.8829159999999,
+      "nativeIssueMs": 0.7188750000000255,
+      "finalizeMs": 3.6610410000000684
+    },
+    {
+      "first": "native",
+      "blindMs": 16.600167000000056,
+      "nativeIssueMs": 0.52800000000002,
+      "sdkIssueMs": 211.79908299999988,
+      "finalizeMs": 3.7630830000000515
+    },
+    {
+      "first": "sdk",
+      "blindMs": 16.57570799999985,
+      "sdkIssueMs": 210.98262499999987,
+      "nativeIssueMs": 0.7473340000001372,
+      "finalizeMs": 3.4232500000000528
+    },
+    {
+      "first": "native",
+      "blindMs": 15.950917000000118,
+      "nativeIssueMs": 0.5219170000000304,
+      "sdkIssueMs": 210.47875,
+      "finalizeMs": 3.5087499999999636
+    },
+    {
+      "first": "sdk",
+      "blindMs": 15.962125000000015,
+      "sdkIssueMs": 210.65600000000018,
+      "nativeIssueMs": 0.7928340000003118,
+      "finalizeMs": 3.399417000000085
+    },
+    {
+      "first": "native",
+      "blindMs": 16.03754200000003,
+      "nativeIssueMs": 0.536916999999903,
+      "sdkIssueMs": 210.61808299999984,
+      "finalizeMs": 3.469875000000229
+    }
+  ]
+}

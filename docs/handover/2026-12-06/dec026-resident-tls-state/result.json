@@ -1,0 +1,1204 @@
+{
+  "kind": "isolated-warm-resident-two-leg-WSS-sensitivity",
+  "qualified": false,
+  "productChanges": 0,
+  "logicalScopes": [
+    1,
+    8,
+    16,
+    32,
+    64
+  ],
+  "cleanSequentialChildReplicates": 3,
+  "conditionalPriorSlackBytes": 99315712,
+  "boundary": "Both ends of two independent verified fresh TLS/WSS connections per logical scope in one host process, two reused HTTPS listeners,64B echo warmup only. No private routing, application state, admission, bytes-per-operation or packet work.",
+  "biases": [
+    "Warm baseline retains allocator/TLS caches from one closed scope; incremental RSS is path-dependent, not marginal allocation proof.",
+    "Open points are cumulative and sampled with/without explicit GC; peak timer can miss transient work. Closing FDs does not require RSS to fall.",
+    "One process reuses listeners/certificates/CA/module heaps; actual distributed processes, distinct identities, Linux/JITless profile, buffers, churn and useful-work RSS differ.",
+    "The prior99315712B is conditional replication slack from another run, not available memory attestation. No linear extrapolation, hard peak bound or full workload pass."
+  ],
+  "replicates": [
+    {
+      "replicate": 1,
+      "platform": "darwin",
+      "arch": "arm64",
+      "node": "v24.19.0",
+      "openssl": "3.5.7",
+      "fdBoundary": "/dev/fd enumeration + fstat socket classification. Total FD drift is retained separately; listing can include a vanished transient directory FD.",
+      "cold": {
+        "label": "cold-before-listeners",
+        "logicalScopes": 0,
+        "tcpConnections": 0,
+        "retainedSocketEnds": 0,
+        "memory": {
+          "rss": 88326144,
+          "heapTotal": 14450688,
+          "heapUsed": 10559432,
+          "external": 5325044,
+          "arrayBuffers": 2509451
+        },
+        "fdCount": {
+          "total": 21,
+          "sockets": 7,
+          "nonSockets": 13,
+          "vanishedDuringScan": 1
+        },
+        "cumulativeResourceMaxRSSKiB": 86272
+      },
+      "baseline": {
+        "label": "warm-baseline-after-one-scope-close-and-GC",
+        "logicalScopes": 0,
+        "tcpConnections": 0,
+        "retainedSocketEnds": 0,
+        "memory": {
+          "rss": 92979200,
+          "heapTotal": 19628032,
+          "heapUsed": 9222840,
+          "external": 5360396,
+          "arrayBuffers": 2382583
+        },
+        "fdCount": {
+          "total": 21,
+          "sockets": 7,
+          "nonSockets": 13,
+          "vanishedDuringScan": 1
+        },
+        "cumulativeResourceMaxRSSKiB": 90800
+      },
+      "rows": [
+        {
+          "point": 1,
+          "beforeGC": {
+            "label": "open-before-GC",
+            "logicalScopes": 1,
+            "tcpConnections": 2,
+            "retainedSocketEnds": 4,
+            "memory": {
+              "rss": 93093888,
+              "heapTotal": 19628032,
+              "heapUsed": 10441344,
+              "external": 5366907,
+              "arrayBuffers": 2387270
+            },
+            "fdCount": {
+              "total": 25,
+              "sockets": 11,
+              "nonSockets": 13,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 90912
+          },
+          "steady": {
+            "label": "open-after-GC",
+            "logicalScopes": 1,
+            "tcpConnections": 2,
+            "retainedSocketEnds": 4,
+            "memory": {
+              "rss": 93159424,
+              "heapTotal": 19628032,
+              "heapUsed": 9444872,
+              "external": 5360602,
+              "arrayBuffers": 2382723
+            },
+            "fdCount": {
+              "total": 25,
+              "sockets": 11,
+              "nonSockets": 13,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 90976
+          },
+          "rssDeltaFromWarmBaseline": 180224,
+          "heapUsedDelta": 222032,
+          "externalDelta": 206,
+          "fdDelta": 4,
+          "socketFDDelta": 4,
+          "nonSocketFDDelta": 0,
+          "conditionalSlackBytes": 99315712,
+          "deltaMinusConditionalSlackBytes": -99135488
+        },
+        {
+          "point": 8,
+          "beforeGC": {
+            "label": "open-before-GC",
+            "logicalScopes": 8,
+            "tcpConnections": 16,
+            "retainedSocketEnds": 32,
+            "memory": {
+              "rss": 96894976,
+              "heapTotal": 19890176,
+              "heapUsed": 12090664,
+              "external": 5383867,
+              "arrayBuffers": 2399670
+            },
+            "fdCount": {
+              "total": 52,
+              "sockets": 39,
+              "nonSockets": 12,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 94704
+          },
+          "steady": {
+            "label": "open-after-GC",
+            "logicalScopes": 8,
+            "tcpConnections": 16,
+            "retainedSocketEnds": 32,
+            "memory": {
+              "rss": 97255424,
+              "heapTotal": 20152320,
+              "heapUsed": 10209880,
+              "external": 5361582,
+              "arrayBuffers": 2383703
+            },
+            "fdCount": {
+              "total": 52,
+              "sockets": 39,
+              "nonSockets": 12,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 94976
+          },
+          "rssDeltaFromWarmBaseline": 4276224,
+          "heapUsedDelta": 987040,
+          "externalDelta": 1186,
+          "fdDelta": 31,
+          "socketFDDelta": 32,
+          "nonSocketFDDelta": -1,
+          "conditionalSlackBytes": 99315712,
+          "deltaMinusConditionalSlackBytes": -95039488
+        },
+        {
+          "point": 16,
+          "beforeGC": {
+            "label": "open-before-GC",
+            "logicalScopes": 16,
+            "tcpConnections": 32,
+            "retainedSocketEnds": 64,
+            "memory": {
+              "rss": 99434496,
+              "heapTotal": 20152320,
+              "heapUsed": 12328456,
+              "external": 5479146,
+              "arrayBuffers": 2486741
+            },
+            "fdCount": {
+              "total": 84,
+              "sockets": 71,
+              "nonSockets": 12,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 97120
+          },
+          "steady": {
+            "label": "open-after-GC",
+            "logicalScopes": 16,
+            "tcpConnections": 32,
+            "retainedSocketEnds": 64,
+            "memory": {
+              "rss": 99827712,
+              "heapTotal": 20676608,
+              "heapUsed": 10599568,
+              "external": 5428238,
+              "arrayBuffers": 2450359
+            },
+            "fdCount": {
+              "total": 84,
+              "sockets": 71,
+              "nonSockets": 12,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 97488
+          },
+          "rssDeltaFromWarmBaseline": 6848512,
+          "heapUsedDelta": 1376728,
+          "externalDelta": 67842,
+          "fdDelta": 63,
+          "socketFDDelta": 64,
+          "nonSocketFDDelta": -1,
+          "conditionalSlackBytes": 99315712,
+          "deltaMinusConditionalSlackBytes": -92467200
+        },
+        {
+          "point": 32,
+          "beforeGC": {
+            "label": "open-before-GC",
+            "logicalScopes": 32,
+            "tcpConnections": 64,
+            "retainedSocketEnds": 128,
+            "memory": {
+              "rss": 105529344,
+              "heapTotal": 20676608,
+              "heapUsed": 11931304,
+              "external": 5511926,
+              "arrayBuffers": 2529553
+            },
+            "fdCount": {
+              "total": 148,
+              "sockets": 135,
+              "nonSockets": 12,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 103072
+          },
+          "steady": {
+            "label": "open-after-GC",
+            "logicalScopes": 32,
+            "tcpConnections": 64,
+            "retainedSocketEnds": 128,
+            "memory": {
+              "rss": 105824256,
+              "heapTotal": 21463040,
+              "heapUsed": 11339440,
+              "external": 5496014,
+              "arrayBuffers": 2518135
+            },
+            "fdCount": {
+              "total": 148,
+              "sockets": 135,
+              "nonSockets": 12,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 103344
+          },
+          "rssDeltaFromWarmBaseline": 12845056,
+          "heapUsedDelta": 2116600,
+          "externalDelta": 135618,
+          "fdDelta": 127,
+          "socketFDDelta": 128,
+          "nonSocketFDDelta": -1,
+          "conditionalSlackBytes": 99315712,
+          "deltaMinusConditionalSlackBytes": -86470656
+        },
+        {
+          "point": 64,
+          "beforeGC": {
+            "label": "open-before-GC",
+            "logicalScopes": 64,
+            "tcpConnections": 128,
+            "retainedSocketEnds": 256,
+            "memory": {
+              "rss": 116473856,
+              "heapTotal": 30638080,
+              "heapUsed": 15611752,
+              "external": 5723940,
+              "arrayBuffers": 2719679
+            },
+            "fdCount": {
+              "total": 276,
+              "sockets": 263,
+              "nonSockets": 12,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 113792
+          },
+          "steady": {
+            "label": "open-after-GC",
+            "logicalScopes": 64,
+            "tcpConnections": 128,
+            "retainedSocketEnds": 256,
+            "memory": {
+              "rss": 117030912,
+              "heapTotal": 31162368,
+              "heapUsed": 12785608,
+              "external": 5631566,
+              "arrayBuffers": 2653687
+            },
+            "fdCount": {
+              "total": 276,
+              "sockets": 263,
+              "nonSockets": 12,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 114288
+          },
+          "rssDeltaFromWarmBaseline": 24051712,
+          "heapUsedDelta": 3562768,
+          "externalDelta": 271170,
+          "fdDelta": 255,
+          "socketFDDelta": 256,
+          "nonSocketFDDelta": -1,
+          "conditionalSlackBytes": 99315712,
+          "deltaMinusConditionalSlackBytes": -75264000
+        }
+      ],
+      "afterCloseWithReferences": {
+        "label": "all-network-ends-closed-references-retained",
+        "logicalScopes": 0,
+        "tcpConnections": 0,
+        "retainedSocketEnds": 0,
+        "memory": {
+          "rss": 119488512,
+          "heapTotal": 31162368,
+          "heapUsed": 16523952,
+          "external": 5633036,
+          "arrayBuffers": 2655223
+        },
+        "fdCount": {
+          "total": 20,
+          "sockets": 7,
+          "nonSockets": 12,
+          "vanishedDuringScan": 1
+        },
+        "cumulativeResourceMaxRSSKiB": 116704
+      },
+      "afterDropGC": {
+        "label": "all-network-ends-closed-after-dropping-references-and-GC",
+        "logicalScopes": 0,
+        "tcpConnections": 0,
+        "retainedSocketEnds": 0,
+        "memory": {
+          "rss": 119554048,
+          "heapTotal": 28278784,
+          "heapUsed": 10167200,
+          "external": 5622540,
+          "arrayBuffers": 2382583
+        },
+        "fdCount": {
+          "total": 20,
+          "sockets": 7,
+          "nonSockets": 12,
+          "vanishedDuringScan": 1
+        },
+        "cumulativeResourceMaxRSSKiB": 116752
+      },
+      "final": {
+        "label": "listeners-and-sockets-closed",
+        "logicalScopes": 0,
+        "tcpConnections": 0,
+        "retainedSocketEnds": 0,
+        "memory": {
+          "rss": 119554048,
+          "heapTotal": 28278784,
+          "heapUsed": 10145576,
+          "external": 5360396,
+          "arrayBuffers": 2382583
+        },
+        "fdCount": {
+          "total": 18,
+          "sockets": 5,
+          "nonSockets": 12,
+          "vanishedDuringScan": 1
+        },
+        "cumulativeResourceMaxRSSKiB": 116752
+      },
+      "createdConnections": 130,
+      "closedSocketEnds": 260,
+      "liveSocketEnds": 0,
+      "remainingLogicalScopes": 0,
+      "watchdogFired": false,
+      "closeCodes": {
+        "1000": 260
+      },
+      "sampledPeakRss": 119554048,
+      "samples": 33,
+      "maxSampleGapMs": 12.874165999999988,
+      "phasePeaks": {
+        "cold": 88326144,
+        "one-scope-warmup": 92979200,
+        "allocate-1": 93159424,
+        "allocate-8": 97255424,
+        "allocate-16": 99827712,
+        "allocate-32": 105824256,
+        "allocate-64": 117030912,
+        "natural-close-retaining-js-references": 119488512,
+        "drop-references-and-GC": 119554048,
+        "listeners-closed": 119554048
+      },
+      "peakMinusWarmBaseline": 26574848
+    },
+    {
+      "replicate": 2,
+      "platform": "darwin",
+      "arch": "arm64",
+      "node": "v24.19.0",
+      "openssl": "3.5.7",
+      "fdBoundary": "/dev/fd enumeration + fstat socket classification. Total FD drift is retained separately; listing can include a vanished transient directory FD.",
+      "cold": {
+        "label": "cold-before-listeners",
+        "logicalScopes": 0,
+        "tcpConnections": 0,
+        "retainedSocketEnds": 0,
+        "memory": {
+          "rss": 73515008,
+          "heapTotal": 13402112,
+          "heapUsed": 10001296,
+          "external": 5324836,
+          "arrayBuffers": 2509235
+        },
+        "fdCount": {
+          "total": 15,
+          "sockets": 5,
+          "nonSockets": 9,
+          "vanishedDuringScan": 1
+        },
+        "cumulativeResourceMaxRSSKiB": 71808
+      },
+      "baseline": {
+        "label": "warm-baseline-after-one-scope-close-and-GC",
+        "logicalScopes": 0,
+        "tcpConnections": 0,
+        "retainedSocketEnds": 0,
+        "memory": {
+          "rss": 78315520,
+          "heapTotal": 19103744,
+          "heapUsed": 9025464,
+          "external": 5294860,
+          "arrayBuffers": 2317039
+        },
+        "fdCount": {
+          "total": 15,
+          "sockets": 5,
+          "nonSockets": 9,
+          "vanishedDuringScan": 1
+        },
+        "cumulativeResourceMaxRSSKiB": 76784
+      },
+      "rows": [
+        {
+          "point": 1,
+          "beforeGC": {
+            "label": "open-before-GC",
+            "logicalScopes": 1,
+            "tcpConnections": 2,
+            "retainedSocketEnds": 4,
+            "memory": {
+              "rss": 78315520,
+              "heapTotal": 19103744,
+              "heapUsed": 9590760,
+              "external": 5301373,
+              "arrayBuffers": 2321728
+            },
+            "fdCount": {
+              "total": 19,
+              "sockets": 9,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 76784
+          },
+          "steady": {
+            "label": "open-after-GC",
+            "logicalScopes": 1,
+            "tcpConnections": 2,
+            "retainedSocketEnds": 4,
+            "memory": {
+              "rss": 78413824,
+              "heapTotal": 19365888,
+              "heapUsed": 9242712,
+              "external": 5295066,
+              "arrayBuffers": 2317179
+            },
+            "fdCount": {
+              "total": 19,
+              "sockets": 9,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 76784
+          },
+          "rssDeltaFromWarmBaseline": 98304,
+          "heapUsedDelta": 217248,
+          "externalDelta": 206,
+          "fdDelta": 4,
+          "socketFDDelta": 4,
+          "nonSocketFDDelta": 0,
+          "conditionalSlackBytes": 99315712,
+          "deltaMinusConditionalSlackBytes": -99217408
+        },
+        {
+          "point": 8,
+          "beforeGC": {
+            "label": "open-before-GC",
+            "logicalScopes": 8,
+            "tcpConnections": 16,
+            "retainedSocketEnds": 32,
+            "memory": {
+              "rss": 80822272,
+              "heapTotal": 19365888,
+              "heapUsed": 11567640,
+              "external": 5406120,
+              "arrayBuffers": 2415531
+            },
+            "fdCount": {
+              "total": 47,
+              "sockets": 37,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 78976
+          },
+          "steady": {
+            "label": "open-after-GC",
+            "logicalScopes": 8,
+            "tcpConnections": 16,
+            "retainedSocketEnds": 32,
+            "memory": {
+              "rss": 81182720,
+              "heapTotal": 19628032,
+              "heapUsed": 10040960,
+              "external": 5361582,
+              "arrayBuffers": 2383695
+            },
+            "fdCount": {
+              "total": 47,
+              "sockets": 37,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 79280
+          },
+          "rssDeltaFromWarmBaseline": 2867200,
+          "heapUsedDelta": 1015496,
+          "externalDelta": 66722,
+          "fdDelta": 32,
+          "socketFDDelta": 32,
+          "nonSocketFDDelta": 0,
+          "conditionalSlackBytes": 99315712,
+          "deltaMinusConditionalSlackBytes": -96448512
+        },
+        {
+          "point": 16,
+          "beforeGC": {
+            "label": "open-before-GC",
+            "logicalScopes": 16,
+            "tcpConnections": 32,
+            "retainedSocketEnds": 64,
+            "memory": {
+              "rss": 83509248,
+              "heapTotal": 19628032,
+              "heapUsed": 12147520,
+              "external": 5413613,
+              "arrayBuffers": 2421200
+            },
+            "fdCount": {
+              "total": 79,
+              "sockets": 69,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 81632
+          },
+          "steady": {
+            "label": "open-after-GC",
+            "logicalScopes": 16,
+            "tcpConnections": 32,
+            "retainedSocketEnds": 64,
+            "memory": {
+              "rss": 83984384,
+              "heapTotal": 20152320,
+              "heapUsed": 10406760,
+              "external": 5362702,
+              "arrayBuffers": 2384815
+            },
+            "fdCount": {
+              "total": 79,
+              "sockets": 69,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 82016
+          },
+          "rssDeltaFromWarmBaseline": 5668864,
+          "heapUsedDelta": 1381296,
+          "externalDelta": 67842,
+          "fdDelta": 64,
+          "socketFDDelta": 64,
+          "nonSocketFDDelta": 0,
+          "conditionalSlackBytes": 99315712,
+          "deltaMinusConditionalSlackBytes": -93646848
+        },
+        {
+          "point": 32,
+          "beforeGC": {
+            "label": "open-before-GC",
+            "logicalScopes": 32,
+            "tcpConnections": 64,
+            "retainedSocketEnds": 128,
+            "memory": {
+              "rss": 89767936,
+              "heapTotal": 20938752,
+              "heapUsed": 11787224,
+              "external": 5446392,
+              "arrayBuffers": 2464011
+            },
+            "fdCount": {
+              "total": 143,
+              "sockets": 133,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 87680
+          },
+          "steady": {
+            "label": "open-after-GC",
+            "logicalScopes": 32,
+            "tcpConnections": 64,
+            "retainedSocketEnds": 128,
+            "memory": {
+              "rss": 90210304,
+              "heapTotal": 21463040,
+              "heapUsed": 11803416,
+              "external": 5430478,
+              "arrayBuffers": 2452591
+            },
+            "fdCount": {
+              "total": 143,
+              "sockets": 133,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 88112
+          },
+          "rssDeltaFromWarmBaseline": 11894784,
+          "heapUsedDelta": 2777952,
+          "externalDelta": 135618,
+          "fdDelta": 128,
+          "socketFDDelta": 128,
+          "nonSocketFDDelta": 0,
+          "conditionalSlackBytes": 99315712,
+          "deltaMinusConditionalSlackBytes": -87420928
+        },
+        {
+          "point": 64,
+          "beforeGC": {
+            "label": "open-before-GC",
+            "logicalScopes": 64,
+            "tcpConnections": 128,
+            "retainedSocketEnds": 256,
+            "memory": {
+              "rss": 101629952,
+              "heapTotal": 22773760,
+              "heapUsed": 15439272,
+              "external": 5657364,
+              "arrayBuffers": 2654007
+            },
+            "fdCount": {
+              "total": 271,
+              "sockets": 261,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 99264
+          },
+          "steady": {
+            "label": "open-after-GC",
+            "logicalScopes": 64,
+            "tcpConnections": 128,
+            "retainedSocketEnds": 256,
+            "memory": {
+              "rss": 102973440,
+              "heapTotal": 31162368,
+              "heapUsed": 12616456,
+              "external": 5566030,
+              "arrayBuffers": 2588143
+            },
+            "fdCount": {
+              "total": 271,
+              "sockets": 261,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 100560
+          },
+          "rssDeltaFromWarmBaseline": 24657920,
+          "heapUsedDelta": 3590992,
+          "externalDelta": 271170,
+          "fdDelta": 256,
+          "socketFDDelta": 256,
+          "nonSocketFDDelta": 0,
+          "conditionalSlackBytes": 99315712,
+          "deltaMinusConditionalSlackBytes": -74657792
+        }
+      ],
+      "afterCloseWithReferences": {
+        "label": "all-network-ends-closed-references-retained",
+        "logicalScopes": 0,
+        "tcpConnections": 0,
+        "retainedSocketEnds": 0,
+        "memory": {
+          "rss": 105496576,
+          "heapTotal": 32210944,
+          "heapUsed": 16353744,
+          "external": 5567500,
+          "arrayBuffers": 2589679
+        },
+        "fdCount": {
+          "total": 15,
+          "sockets": 5,
+          "nonSockets": 9,
+          "vanishedDuringScan": 1
+        },
+        "cumulativeResourceMaxRSSKiB": 103024
+      },
+      "afterDropGC": {
+        "label": "all-network-ends-closed-after-dropping-references-and-GC",
+        "logicalScopes": 0,
+        "tcpConnections": 0,
+        "retainedSocketEnds": 0,
+        "memory": {
+          "rss": 105496576,
+          "heapTotal": 28540928,
+          "heapUsed": 9995080,
+          "external": 5557004,
+          "arrayBuffers": 2382575
+        },
+        "fdCount": {
+          "total": 15,
+          "sockets": 5,
+          "nonSockets": 9,
+          "vanishedDuringScan": 1
+        },
+        "cumulativeResourceMaxRSSKiB": 103056
+      },
+      "final": {
+        "label": "listeners-and-sockets-closed",
+        "logicalScopes": 0,
+        "tcpConnections": 0,
+        "retainedSocketEnds": 0,
+        "memory": {
+          "rss": 105496576,
+          "heapTotal": 28540928,
+          "heapUsed": 9966304,
+          "external": 5360396,
+          "arrayBuffers": 2382575
+        },
+        "fdCount": {
+          "total": 13,
+          "sockets": 3,
+          "nonSockets": 9,
+          "vanishedDuringScan": 1
+        },
+        "cumulativeResourceMaxRSSKiB": 103056
+      },
+      "createdConnections": 130,
+      "closedSocketEnds": 260,
+      "liveSocketEnds": 0,
+      "remainingLogicalScopes": 0,
+      "watchdogFired": false,
+      "closeCodes": {
+        "1000": 260
+      },
+      "sampledPeakRss": 105496576,
+      "samples": 34,
+      "maxSampleGapMs": 12.480124999999987,
+      "phasePeaks": {
+        "cold": 73515008,
+        "one-scope-warmup": 78315520,
+        "allocate-1": 78413824,
+        "allocate-8": 81182720,
+        "allocate-16": 83984384,
+        "allocate-32": 90210304,
+        "allocate-64": 102973440,
+        "natural-close-retaining-js-references": 105496576,
+        "drop-references-and-GC": 105496576,
+        "listeners-closed": 105496576
+      },
+      "peakMinusWarmBaseline": 27181056
+    },
+    {
+      "replicate": 3,
+      "platform": "darwin",
+      "arch": "arm64",
+      "node": "v24.19.0",
+      "openssl": "3.5.7",
+      "fdBoundary": "/dev/fd enumeration + fstat socket classification. Total FD drift is retained separately; listing can include a vanished transient directory FD.",
+      "cold": {
+        "label": "cold-before-listeners",
+        "logicalScopes": 0,
+        "tcpConnections": 0,
+        "retainedSocketEnds": 0,
+        "memory": {
+          "rss": 73940992,
+          "heapTotal": 13926400,
+          "heapUsed": 9976416,
+          "external": 5324836,
+          "arrayBuffers": 2509235
+        },
+        "fdCount": {
+          "total": 15,
+          "sockets": 5,
+          "nonSockets": 9,
+          "vanishedDuringScan": 1
+        },
+        "cumulativeResourceMaxRSSKiB": 72224
+      },
+      "baseline": {
+        "label": "warm-baseline-after-one-scope-close-and-GC",
+        "logicalScopes": 0,
+        "tcpConnections": 0,
+        "retainedSocketEnds": 0,
+        "memory": {
+          "rss": 79118336,
+          "heapTotal": 19628032,
+          "heapUsed": 9028312,
+          "external": 5294860,
+          "arrayBuffers": 2317039
+        },
+        "fdCount": {
+          "total": 15,
+          "sockets": 5,
+          "nonSockets": 9,
+          "vanishedDuringScan": 1
+        },
+        "cumulativeResourceMaxRSSKiB": 77264
+      },
+      "rows": [
+        {
+          "point": 1,
+          "beforeGC": {
+            "label": "open-before-GC",
+            "logicalScopes": 1,
+            "tcpConnections": 2,
+            "retainedSocketEnds": 4,
+            "memory": {
+              "rss": 79118336,
+              "heapTotal": 19628032,
+              "heapUsed": 9612432,
+              "external": 5301374,
+              "arrayBuffers": 2321729
+            },
+            "fdCount": {
+              "total": 19,
+              "sockets": 9,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 77280
+          },
+          "steady": {
+            "label": "open-after-GC",
+            "logicalScopes": 1,
+            "tcpConnections": 2,
+            "retainedSocketEnds": 4,
+            "memory": {
+              "rss": 79200256,
+              "heapTotal": 19628032,
+              "heapUsed": 9245560,
+              "external": 5295066,
+              "arrayBuffers": 2317179
+            },
+            "fdCount": {
+              "total": 19,
+              "sockets": 9,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 77344
+          },
+          "rssDeltaFromWarmBaseline": 81920,
+          "heapUsedDelta": 217248,
+          "externalDelta": 206,
+          "fdDelta": 4,
+          "socketFDDelta": 4,
+          "nonSocketFDDelta": 0,
+          "conditionalSlackBytes": 99315712,
+          "deltaMinusConditionalSlackBytes": -99233792
+        },
+        {
+          "point": 8,
+          "beforeGC": {
+            "label": "open-before-GC",
+            "logicalScopes": 8,
+            "tcpConnections": 16,
+            "retainedSocketEnds": 32,
+            "memory": {
+              "rss": 81444864,
+              "heapTotal": 19890176,
+              "heapUsed": 11572664,
+              "external": 5406121,
+              "arrayBuffers": 2415532
+            },
+            "fdCount": {
+              "total": 47,
+              "sockets": 37,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 79568
+          },
+          "steady": {
+            "label": "open-after-GC",
+            "logicalScopes": 8,
+            "tcpConnections": 16,
+            "retainedSocketEnds": 32,
+            "memory": {
+              "rss": 81625088,
+              "heapTotal": 19890176,
+              "heapUsed": 10047440,
+              "external": 5361582,
+              "arrayBuffers": 2383695
+            },
+            "fdCount": {
+              "total": 47,
+              "sockets": 37,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 79712
+          },
+          "rssDeltaFromWarmBaseline": 2506752,
+          "heapUsedDelta": 1019128,
+          "externalDelta": 66722,
+          "fdDelta": 32,
+          "socketFDDelta": 32,
+          "nonSocketFDDelta": 0,
+          "conditionalSlackBytes": 99315712,
+          "deltaMinusConditionalSlackBytes": -96808960
+        },
+        {
+          "point": 16,
+          "beforeGC": {
+            "label": "open-before-GC",
+            "logicalScopes": 16,
+            "tcpConnections": 32,
+            "retainedSocketEnds": 64,
+            "memory": {
+              "rss": 83935232,
+              "heapTotal": 19890176,
+              "heapUsed": 12148936,
+              "external": 5413616,
+              "arrayBuffers": 2421203
+            },
+            "fdCount": {
+              "total": 79,
+              "sockets": 69,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 82032
+          },
+          "steady": {
+            "label": "open-after-GC",
+            "logicalScopes": 16,
+            "tcpConnections": 32,
+            "retainedSocketEnds": 64,
+            "memory": {
+              "rss": 84312064,
+              "heapTotal": 20414464,
+              "heapUsed": 10406736,
+              "external": 5362702,
+              "arrayBuffers": 2384815
+            },
+            "fdCount": {
+              "total": 79,
+              "sockets": 69,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 82336
+          },
+          "rssDeltaFromWarmBaseline": 5193728,
+          "heapUsedDelta": 1378424,
+          "externalDelta": 67842,
+          "fdDelta": 64,
+          "socketFDDelta": 64,
+          "nonSocketFDDelta": 0,
+          "conditionalSlackBytes": 99315712,
+          "deltaMinusConditionalSlackBytes": -94121984
+        },
+        {
+          "point": 32,
+          "beforeGC": {
+            "label": "open-before-GC",
+            "logicalScopes": 32,
+            "tcpConnections": 64,
+            "retainedSocketEnds": 128,
+            "memory": {
+              "rss": 89948160,
+              "heapTotal": 20414464,
+              "heapUsed": 11770080,
+              "external": 5446391,
+              "arrayBuffers": 2464010
+            },
+            "fdCount": {
+              "total": 143,
+              "sockets": 133,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 87856
+          },
+          "steady": {
+            "label": "open-after-GC",
+            "logicalScopes": 32,
+            "tcpConnections": 64,
+            "retainedSocketEnds": 128,
+            "memory": {
+              "rss": 90226688,
+              "heapTotal": 20938752,
+              "heapUsed": 11176760,
+              "external": 5430478,
+              "arrayBuffers": 2452591
+            },
+            "fdCount": {
+              "total": 143,
+              "sockets": 133,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 88112
+          },
+          "rssDeltaFromWarmBaseline": 11108352,
+          "heapUsedDelta": 2148448,
+          "externalDelta": 135618,
+          "fdDelta": 128,
+          "socketFDDelta": 128,
+          "nonSocketFDDelta": 0,
+          "conditionalSlackBytes": 99315712,
+          "deltaMinusConditionalSlackBytes": -88207360
+        },
+        {
+          "point": 64,
+          "beforeGC": {
+            "label": "open-before-GC",
+            "logicalScopes": 64,
+            "tcpConnections": 128,
+            "retainedSocketEnds": 256,
+            "memory": {
+              "rss": 101646336,
+              "heapTotal": 21987328,
+              "heapUsed": 15536776,
+              "external": 5660489,
+              "arrayBuffers": 2656220
+            },
+            "fdCount": {
+              "total": 271,
+              "sockets": 261,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 99376
+          },
+          "steady": {
+            "label": "open-after-GC",
+            "logicalScopes": 64,
+            "tcpConnections": 128,
+            "retainedSocketEnds": 256,
+            "memory": {
+              "rss": 103038976,
+              "heapTotal": 30900224,
+              "heapUsed": 12621824,
+              "external": 5566030,
+              "arrayBuffers": 2588143
+            },
+            "fdCount": {
+              "total": 271,
+              "sockets": 261,
+              "nonSockets": 9,
+              "vanishedDuringScan": 1
+            },
+            "cumulativeResourceMaxRSSKiB": 100624
+          },
+          "rssDeltaFromWarmBaseline": 23920640,
+          "heapUsedDelta": 3593512,
+          "externalDelta": 271170,
+          "fdDelta": 256,
+          "socketFDDelta": 256,
+          "nonSocketFDDelta": 0,
+          "conditionalSlackBytes": 99315712,
+          "deltaMinusConditionalSlackBytes": -75395072
+        }
+      ],
+      "afterCloseWithReferences": {
+        "label": "all-network-ends-closed-references-retained",
+        "logicalScopes": 0,
+        "tcpConnections": 0,
+        "retainedSocketEnds": 0,
+        "memory": {
+          "rss": 105480192,
+          "heapTotal": 31424512,
+          "heapUsed": 16359112,
+          "external": 5567500,
+          "arrayBuffers": 2589679
+        },
+        "fdCount": {
+          "total": 15,
+          "sockets": 5,
+          "nonSockets": 9,
+          "vanishedDuringScan": 1
+        },
+        "cumulativeResourceMaxRSSKiB": 103008
+      },
+      "afterDropGC": {
+        "label": "all-network-ends-closed-after-dropping-references-and-GC",
+        "logicalScopes": 0,
+        "tcpConnections": 0,
+        "retainedSocketEnds": 0,
+        "memory": {
+          "rss": 105545728,
+          "heapTotal": 28540928,
+          "heapUsed": 9999728,
+          "external": 5557004,
+          "arrayBuffers": 2382575
+        },
+        "fdCount": {
+          "total": 15,
+          "sockets": 5,
+          "nonSockets": 9,
+          "vanishedDuringScan": 1
+        },
+        "cumulativeResourceMaxRSSKiB": 103072
+      },
+      "final": {
+        "label": "listeners-and-sockets-closed",
+        "logicalScopes": 0,
+        "tcpConnections": 0,
+        "retainedSocketEnds": 0,
+        "memory": {
+          "rss": 105545728,
+          "heapTotal": 28540928,
+          "heapUsed": 9970952,
+          "external": 5360396,
+          "arrayBuffers": 2382575
+        },
+        "fdCount": {
+          "total": 13,
+          "sockets": 3,
+          "nonSockets": 9,
+          "vanishedDuringScan": 1
+        },
+        "cumulativeResourceMaxRSSKiB": 103072
+      },
+      "createdConnections": 130,
+      "closedSocketEnds": 260,
+      "liveSocketEnds": 0,
+      "remainingLogicalScopes": 0,
+      "watchdogFired": false,
+      "closeCodes": {
+        "1000": 260
+      },
+      "sampledPeakRss": 105545728,
+      "samples": 37,
+      "maxSampleGapMs": 12.375416000000001,
+      "phasePeaks": {
+        "cold": 73940992,
+        "one-scope-warmup": 79118336,
+        "allocate-1": 79200256,
+        "allocate-8": 81625088,
+        "allocate-16": 84312064,
+        "allocate-32": 90226688,
+        "allocate-64": 103038976,
+        "natural-close-retaining-js-references": 105480192,
+        "drop-references-and-GC": 105545728,
+        "listeners-closed": 105545728
+      },
+      "peakMinusWarmBaseline": 26427392
+    }
+  ],
+  "source": [
+    {
+      "path": "scripts/dec026-resident-tls-state.ts",
+      "sha256": "a82b8580514b1cef19e27dd4ee4ea41a366dcb2530f9d8c6f9c0045377e634a4"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "2645d9a600971095a28cb7d4ad13100d051ce81ae29a286b6e0876a9b3a40987"
+    },
+    {
+      "path": "docs/handover/2026-12-06/dec026-publication-vector-six-65dbe0b/README.md",
+      "sha256": "e2d192a28621c3ff1079174e9f96c486720d608f997e8b688658771617cd4fdd"
+    }
+  ]
+}

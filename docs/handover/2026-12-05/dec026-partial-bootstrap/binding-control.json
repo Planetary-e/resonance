@@ -1,0 +1,82 @@
+{
+  "baseCandidate": "a1ea904",
+  "source": [
+    {
+      "path": "packages/app/src/server/session.ts",
+      "sha256": "3f620f06e3917afbcddc9fc79c68f963c83da739a0b9e70201bef062393c1d4c"
+    },
+    {
+      "path": "packages/node/src/client-held-runtime.ts",
+      "sha256": "229d4eed2e361c2813711aa4e73f6bbff443ae4f20c26f8a8bec03e56d934f3b"
+    },
+    {
+      "path": "packages/app/src/server/__tests__/fixtures/dec026-partial-bootstrap-client.ts",
+      "sha256": "aca1ed74307858be523c9e028e2385fbc01330c8d50e049dba47a39c216a6700"
+    }
+  ],
+  "scope": "real private WSS/descriptor authentication, encrypted cache and ClientHeldRuntime search; no configured blind-admission verifier or model",
+  "bootstrapCalls": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "immediateCalls": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "reopenedCalls": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    4
+  ],
+  "repairedCalls": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    4,
+    4
+  ],
+  "operation": {
+    "selected": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "rejectedRoutes": 0,
+    "results": 0,
+    "legacySelection": 4,
+    "recoveredSelection": 5,
+    "bindingChanges": 1,
+    "originalPreserved": true
+  },
+  "selected": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "rejectedRoutes": 0,
+  "clientSocketCount": 29,
+  "allAnnouncedSocketsObservedConnected": true,
+  "clientOnlyEntrySockets": true,
+  "destinationForwardedConnections": [
+    3,
+    3,
+    3,
+    3,
+    3
+  ]
+}

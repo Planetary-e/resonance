@@ -17,3 +17,6 @@ packages/app/dist-release/
 packages/app/dist-server-bundle/
 packages/app/dist-server/
 packages/app/dist-types/
+
+# Offline evaluator Python tools
+__pycache__/

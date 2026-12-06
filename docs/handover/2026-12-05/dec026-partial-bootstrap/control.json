@@ -1,0 +1,53 @@
+{
+  "candidate": "a1ea904",
+  "scope": "real private WSS/descriptor authentication, encrypted cache and ClientHeldRuntime search; no configured blind-admission verifier or model",
+  "bootstrapCalls": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "immediateCalls": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "reopenedCalls": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    4
+  ],
+  "repairedCalls": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    4,
+    4
+  ],
+  "selected": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "rejectedRoutes": 0,
+  "clientSocketCount": 29,
+  "allAnnouncedSocketsObservedConnected": true,
+  "clientOnlyEntrySockets": true,
+  "destinationForwardedConnections": [
+    3,
+    3,
+    3,
+    3,
+    3
+  ]
+}

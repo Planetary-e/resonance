@@ -1,0 +1,543 @@
+{
+  "kind": "frozen-numeric-mailbox-mix-inputs",
+  "rawIdentifiersExported": false,
+  "inputs": [
+    {
+      "path": "docs/handover/2026-12-05/dec026-mailbox-status/composed-8c9b6f8.json",
+      "sha256": "529976f240537eb4585bced5c6ba2a3baa7a4e1675f74f3a007fb618a69477ec"
+    },
+    {
+      "path": "docs/handover/2026-12-05/resident-mailbox-growth/placement-forecast.json",
+      "sha256": "4b2d048a7f379f2785cb27f7148bdbebc50a80daf9d11515cc62c9a49588fa7b"
+    },
+    {
+      "path": "scripts/dec026-mailbox-mix-cost.ts",
+      "sha256": "36c07d2ecdcc00a40cf682c3e172ac41e79ecddc43c9433d326b263749c097f4"
+    }
+  ],
+  "methods": [
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 338,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 338,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-submit",
+      "request": 1816,
+      "response": 312,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-submit",
+      "request": 1817,
+      "response": 312,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 1377,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 1378,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "empty-fetch",
+      "request": 1355,
+      "response": 341,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "search",
+      "request": 1274,
+      "response": 1380,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "empty-fetch",
+      "request": 1355,
+      "response": 341,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-deposit",
+      "request": 13290,
+      "response": 1090,
+      "observedEntryRequest": 59183,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "nonempty-fetch",
+      "request": 1355,
+      "response": 12857,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 22137
+    },
+    {
+      "label": "offline-ack",
+      "request": 851,
+      "response": 317,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-deposit",
+      "request": 13290,
+      "response": 1090,
+      "observedEntryRequest": 59183,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-ack-fetch",
+      "request": 1307,
+      "response": 1170,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-target",
+      "request": 1150,
+      "response": 1378,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "nonempty-fetch",
+      "request": 1355,
+      "response": 12857,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 22137
+    },
+    {
+      "label": "offline-ack",
+      "request": 851,
+      "response": 317,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-ack-fetch",
+      "request": 1307,
+      "response": 1170,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "empty-fetch",
+      "request": 1355,
+      "response": 341,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-target",
+      "request": 1150,
+      "response": 1377,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-target",
+      "request": 1150,
+      "response": 1377,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-target",
+      "request": 1150,
+      "response": 1377,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-target",
+      "request": 1150,
+      "response": 1377,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-target",
+      "request": 1150,
+      "response": 1377,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "content-poll",
+      "request": 1219,
+      "response": 2162,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "content-request",
+      "request": 2626,
+      "response": 320,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "content-handoff",
+      "request": 1814,
+      "response": 2269,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "content-request",
+      "request": 2626,
+      "response": 320,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "content-ack",
+      "request": 557,
+      "response": 316,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-target",
+      "request": 1150,
+      "response": 1378,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "content-poll",
+      "request": 1219,
+      "response": 4050,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "content-response",
+      "request": 4514,
+      "response": 320,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "empty-fetch",
+      "request": 1355,
+      "response": 341,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 1378,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 1377,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-target",
+      "request": 1150,
+      "response": 1377,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-target",
+      "request": 1150,
+      "response": 1378,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "empty-fetch",
+      "request": 1355,
+      "response": 341,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "empty-fetch",
+      "request": 1355,
+      "response": 341,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 1377,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 1378,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-submit",
+      "request": 1816,
+      "response": 312,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-submit",
+      "request": 1817,
+      "response": 312,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 1377,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 1378,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "empty-fetch",
+      "request": 1355,
+      "response": 341,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "empty-fetch",
+      "request": 1355,
+      "response": 341,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-target",
+      "request": 1150,
+      "response": 1378,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 338,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-deposit",
+      "request": 13485,
+      "response": 351,
+      "observedEntryRequest": 59183,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "empty-fetch",
+      "request": 1355,
+      "response": 341,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 338,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-submit",
+      "request": 1817,
+      "response": 312,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 1378,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-target",
+      "request": 1150,
+      "response": 1377,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-deposit",
+      "request": 13485,
+      "response": 1090,
+      "observedEntryRequest": 59183,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 1378,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-ack-fetch",
+      "request": 1307,
+      "response": 346,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-submit",
+      "request": 1219,
+      "response": 312,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "empty-fetch",
+      "request": 1355,
+      "response": 341,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 780,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "search",
+      "request": 1274,
+      "response": 1380,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 1377,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-ack-fetch",
+      "request": 1307,
+      "response": 346,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-target",
+      "request": 1150,
+      "response": 1378,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "nonempty-fetch",
+      "request": 1355,
+      "response": 13052,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 22137
+    },
+    {
+      "label": "offline-ack",
+      "request": 851,
+      "response": 317,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 338,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 780,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-submit",
+      "request": 1816,
+      "response": 312,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-ack-fetch",
+      "request": 1307,
+      "response": 1170,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "publication-lookup",
+      "request": 1150,
+      "response": 1377,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    },
+    {
+      "label": "offline-target",
+      "request": 1150,
+      "response": 1377,
+      "observedEntryRequest": 15495,
+      "observedEntryResponse": 11213
+    }
+  ],
+  "profiles": [
+    {
+      "allocation": "equal-speed stride2 nominal scenario; actual nominal next-free allocation unmeasured",
+      "pairs": 22,
+      "requesterEmptyInboxFetches": 15550
+    },
+    {
+      "allocation": "exact source burst8 batched worker allocation",
+      "pairs": 24,
+      "requesterEmptyInboxFetches": 14230
+    }
+  ]
+}

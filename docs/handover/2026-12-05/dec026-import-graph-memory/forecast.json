@@ -1,0 +1,148 @@
+{
+  "qualification": false,
+  "model": "Linear replication of observed checkpoints, not actual 24-process load or a hard bound",
+  "counts": {
+    "entry": 3,
+    "destination": 5,
+    "owner": 8,
+    "requester": 8
+  },
+  "excluded": [
+    "actual integrated parent",
+    "full workload and retained stores",
+    "real embedding model",
+    "transient overlap and missed peaks"
+  ],
+  "rows": [
+    {
+      "profile": "workspace-bundle",
+      "phase": "desktops-ready",
+      "roleRssBytes": {
+        "entry": 77856768,
+        "destination": 78925824,
+        "owner": 76857344,
+        "requester": 76984320
+      },
+      "conditional24ProcessBytesExcludingParent": 1858932736,
+      "remaining2GiBForActualParentAndOmissions": 288550912,
+      "controlParentBytesNotExtrapolated": 117850112
+    },
+    {
+      "profile": "workspace-bundle",
+      "phase": "both-unlocked-configured",
+      "roleRssBytes": {
+        "entry": 77066240,
+        "destination": 77762560,
+        "owner": 86675456,
+        "requester": 87048192
+      },
+      "conditional24ProcessBytesExcludingParent": 2009800704,
+      "remaining2GiBForActualParentAndOmissions": 137682944,
+      "controlParentBytesNotExtrapolated": 274452480
+    },
+    {
+      "profile": "workspace-bundle",
+      "phase": "after-real-private-search",
+      "roleRssBytes": {
+        "entry": 82919424,
+        "destination": 80384000,
+        "owner": 89595904,
+        "requester": 90157056
+      },
+      "conditional24ProcessBytesExcludingParent": 2088701952,
+      "remaining2GiBForActualParentAndOmissions": 58781696,
+      "controlParentBytesNotExtrapolated": 274452480
+    },
+    {
+      "profile": "workspace-bundle",
+      "phase": "after-lock-reunlock",
+      "roleRssBytes": {
+        "entry": 82919424,
+        "destination": 80384000,
+        "owner": 89595904,
+        "requester": 92966912
+      },
+      "conditional24ProcessBytesExcludingParent": 2111180800,
+      "remaining2GiBForActualParentAndOmissions": 36302848,
+      "controlParentBytesNotExtrapolated": 274452480
+    },
+    {
+      "profile": "workspace-bundle",
+      "phase": "quiesced",
+      "roleRssBytes": {
+        "entry": 82919424,
+        "destination": 80384000,
+        "owner": 89595904,
+        "requester": 92966912
+      },
+      "conditional24ProcessBytesExcludingParent": 2111180800,
+      "remaining2GiBForActualParentAndOmissions": 36302848,
+      "controlParentBytesNotExtrapolated": 274452480
+    },
+    {
+      "profile": "graph-bundle",
+      "phase": "desktops-ready",
+      "roleRssBytes": {
+        "entry": 75444224,
+        "destination": 76636160,
+        "owner": 67522560,
+        "requester": 67633152
+      },
+      "conditional24ProcessBytesExcludingParent": 1690759168,
+      "remaining2GiBForActualParentAndOmissions": 456724480,
+      "controlParentBytesNotExtrapolated": 274583552
+    },
+    {
+      "profile": "graph-bundle",
+      "phase": "both-unlocked-configured",
+      "roleRssBytes": {
+        "entry": 75620352,
+        "destination": 75636736,
+        "owner": 85254144,
+        "requester": 87404544
+      },
+      "conditional24ProcessBytesExcludingParent": 1986314240,
+      "remaining2GiBForActualParentAndOmissions": 161169408,
+      "controlParentBytesNotExtrapolated": 274976768
+    },
+    {
+      "profile": "graph-bundle",
+      "phase": "after-real-private-search",
+      "roleRssBytes": {
+        "entry": 77848576,
+        "destination": 78610432,
+        "owner": 86331392,
+        "requester": 89735168
+      },
+      "conditional24ProcessBytesExcludingParent": 2035130368,
+      "remaining2GiBForActualParentAndOmissions": 112353280,
+      "controlParentBytesNotExtrapolated": 274976768
+    },
+    {
+      "profile": "graph-bundle",
+      "phase": "after-lock-reunlock",
+      "roleRssBytes": {
+        "entry": 77848576,
+        "destination": 78610432,
+        "owner": 86331392,
+        "requester": 89083904
+      },
+      "conditional24ProcessBytesExcludingParent": 2029920256,
+      "remaining2GiBForActualParentAndOmissions": 117563392,
+      "controlParentBytesNotExtrapolated": 274976768
+    },
+    {
+      "profile": "graph-bundle",
+      "phase": "quiesced",
+      "roleRssBytes": {
+        "entry": 77848576,
+        "destination": 78610432,
+        "owner": 86331392,
+        "requester": 89083904
+      },
+      "conditional24ProcessBytesExcludingParent": 2029920256,
+      "remaining2GiBForActualParentAndOmissions": 117563392,
+      "controlParentBytesNotExtrapolated": 274976768
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "scope": "offline-preupgrade-supplement-only",
+  "fullSemanticPass": false,
+  "qualificationEligible": false,
+  "historicalSemanticResultUnchanged": true,
+  "status": "partial-component-evidence",
+  "supportedSockets": 0,
+  "unknownSockets": null,
+  "rawInputSha256": {
+    "edges": "d0fe5c5c349ffdad41400764763745d2403422f48cf68565d1f5b6754bcbab83",
+    "metadata": "a17b3d6f352aec9e301ceaba2e512b765da016df16167fd10e26218aef1d30d9"
+  },
+  "sockets": [],
+  "physical": {
+    "valid": true,
+    "directions": 3642,
+    "mappedWorkloadIpBytes": 18602990
+  },
+  "captureOwnershipBounds": {
+    "valid": false,
+    "reason": "missing_or_invalid_capture_ownership_bounds"
+  },
+  "observerPrerequisite": {
+    "valid": false,
+    "reason": "missing_observer_source_fields"
+  }
+}

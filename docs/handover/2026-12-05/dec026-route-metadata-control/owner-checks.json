@@ -1,0 +1,10 @@
+{
+  "focusedTestsPassed": 14,
+  "rootBuild": "pass",
+  "productionChanges": 0,
+  "rawLogsRetained": false,
+  "logSha256": {
+    "dec026-owner-metadata-wss-v3.log": "3b730feeca6158f78d8e6e703e2c026041f24e53583962420f388416ac78d31e",
+    "dec026-owner-metadata-build.log": "9994044577fca261598abecb0924a7e50591e7c88ca1b26e9c642ad9c9a77301"
+  }
+}

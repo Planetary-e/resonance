@@ -1,0 +1,111 @@
+{
+  "candidate": "0791a0be3b4978581b7794f0bc9ae2d6367af061",
+  "sourceResultSha256": "c570186e8054d7b4f68e53a8c4da23475232b38f9ebfea300f22333d10a7f778",
+  "observedPeak": {
+    "startMicros": 12147708859,
+    "endMicros": 12147709362,
+    "phase": "foreground",
+    "totalBytes": 1041059840,
+    "byRoleBytes": {
+      "parent": 122454016,
+      "desktop": 0,
+      "relay": 0,
+      "loader-helper": 0,
+      "unknown": 918605824
+    },
+    "unallocatedBytes": 0,
+    "members": [
+      {
+        "pid": 57,
+        "birthTicks": 1177694,
+        "role": "parent",
+        "rssBytes": 122454016
+      },
+      {
+        "pid": 86,
+        "birthTicks": 1177715,
+        "role": "unknown",
+        "rssBytes": 75505664
+      },
+      {
+        "pid": 98,
+        "birthTicks": 1177733,
+        "role": "unknown",
+        "rssBytes": 69726208
+      },
+      {
+        "pid": 110,
+        "birthTicks": 1177751,
+        "role": "unknown",
+        "rssBytes": 69644288
+      },
+      {
+        "pid": 122,
+        "birthTicks": 1177769,
+        "role": "unknown",
+        "rssBytes": 74801152
+      },
+      {
+        "pid": 134,
+        "birthTicks": 1177788,
+        "role": "unknown",
+        "rssBytes": 73981952
+      },
+      {
+        "pid": 146,
+        "birthTicks": 1177806,
+        "role": "unknown",
+        "rssBytes": 70750208
+      },
+      {
+        "pid": 158,
+        "birthTicks": 1177822,
+        "role": "unknown",
+        "rssBytes": 76414976
+      },
+      {
+        "pid": 170,
+        "birthTicks": 1177839,
+        "role": "unknown",
+        "rssBytes": 69484544
+      },
+      {
+        "pid": 182,
+        "birthTicks": 1177861,
+        "role": "unknown",
+        "rssBytes": 78884864
+      },
+      {
+        "pid": 183,
+        "birthTicks": 1177861,
+        "role": "unknown",
+        "rssBytes": 77328384
+      },
+      {
+        "pid": 184,
+        "birthTicks": 1177861,
+        "role": "unknown",
+        "rssBytes": 89030656
+      },
+      {
+        "pid": 185,
+        "birthTicks": 1177862,
+        "role": "unknown",
+        "rssBytes": 93052928
+      }
+    ]
+  },
+  "phaseSampleCounts": {
+    "unknown": 242,
+    "setup": 731,
+    "mixed": 237,
+    "foreground": 500,
+    "content": 635,
+    "shutdown": 8
+  },
+  "exactStartBoundaryTies": 0,
+  "partialRoleSamplesExcludedFromForecast": 2353,
+  "conditionalPhaseMaxima": {},
+  "qualification": false,
+  "scenario": "Only samples containing four desktops/eight relays/actual parent: repeat desktop units four times, retaining concurrent real parent and relays. No measured16-desktop run, extra load/state or startup pacing claim."
+}

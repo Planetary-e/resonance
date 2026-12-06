@@ -1,0 +1,65 @@
+{
+  "kind": "public-runtime-five-replica-method-control",
+  "baseline": true,
+  "rows": [
+    {
+      "phase": "sender-deposit",
+      "methods": {
+        "depositOfflineDiscoveryReserved": 5
+      }
+    },
+    {
+      "phase": "unacknowledged-status",
+      "methods": {
+        "fetchOfflineDiscoveryAck": 5,
+        "lookupLeasedIndex": 5
+      }
+    },
+    {
+      "phase": "owner-durable-receive-and-ACK",
+      "methods": {
+        "fetchOfflineDiscovery": 5,
+        "acknowledgeOfflineDiscovery": 1
+      }
+    },
+    {
+      "phase": "newly-settled-status",
+      "methods": {
+        "fetchOfflineDiscoveryAck": 5,
+        "lookupLeasedIndex": 5
+      }
+    },
+    {
+      "phase": "already-settled-status",
+      "methods": {
+        "lookupLeasedIndex": 5
+      }
+    },
+    {
+      "phase": "full-maintenance",
+      "methods": {
+        "lookupLeasedIndex": 5
+      }
+    },
+    {
+      "phase": "restart-full-open",
+      "methods": {
+        "lookupLeasedIndex": 5
+      }
+    },
+    {
+      "phase": "restarted-status",
+      "methods": {
+        "lookupLeasedIndex": 5
+      }
+    },
+    {
+      "phase": "expired-status",
+      "methods": {}
+    }
+  ],
+  "runtimeSha256": "b52d17e0974599224e2c5f1dfe26372c75e0c2acd23e1ac466e1f012f65bae8b",
+  "transport": "in-memory transport; actual runtime, encrypted local stores and five independent relay stores; fixed-test admission",
+  "physicalBytesMeasured": false,
+  "qualificationPass": false
+}

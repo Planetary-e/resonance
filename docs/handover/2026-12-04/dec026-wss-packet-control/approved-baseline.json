@@ -1,0 +1,773 @@
+{
+  "profile": "baseline",
+  "application_test": "pass",
+  "captured_packets": 290,
+  "intentional_drops": 0,
+  "all_observed_ip_bytes": 181986,
+  "total": {
+    "front": {
+      "count": 144,
+      "ip": 90889,
+      "headers": 8768,
+      "ack_only": 44,
+      "ack_only_ip": 2648,
+      "payload": 82121,
+      "unique": 82121,
+      "repeated_payload": 0,
+      "measured_read": 38361,
+      "measured_written": 43760,
+      "expected_read": 38361,
+      "expected_written": 43760
+    },
+    "back": {
+      "count": 146,
+      "ip": 91097,
+      "headers": 8856,
+      "ack_only": 39,
+      "ack_only_ip": 2348,
+      "payload": 82241,
+      "unique": 82241,
+      "repeated_payload": 0,
+      "measured_read": 43880,
+      "measured_written": 38361,
+      "expected_read": 43760,
+      "expected_written": 38361
+    }
+  },
+  "connections": [
+    {
+      "relay": 0,
+      "connection": 1,
+      "accounted_stream": 7551,
+      "front_read": 2247,
+      "front_written": 5304,
+      "front": {
+        "count": 20,
+        "ip": 8607,
+        "headers": 1056,
+        "ack_only": 7,
+        "ack_only_ip": 364,
+        "payload": 7551,
+        "unique": 7551,
+        "repeated_payload": 0,
+        "measured_read": 2247,
+        "measured_written": 5304,
+        "expected_read": 2247,
+        "expected_written": 5304
+      },
+      "back": {
+        "count": 21,
+        "ip": 8671,
+        "headers": 1096,
+        "ack_only": 6,
+        "ack_only_ip": 312,
+        "payload": 7575,
+        "unique": 7575,
+        "repeated_payload": 0,
+        "measured_read": 5328,
+        "measured_written": 2247,
+        "expected_read": 5304,
+        "expected_written": 2247
+      }
+    },
+    {
+      "relay": 0,
+      "connection": 2,
+      "accounted_stream": 7409,
+      "front_read": 2396,
+      "front_written": 5013,
+      "front": {
+        "count": 20,
+        "ip": 8465,
+        "headers": 1056,
+        "ack_only": 7,
+        "ack_only_ip": 364,
+        "payload": 7409,
+        "unique": 7409,
+        "repeated_payload": 0,
+        "measured_read": 2396,
+        "measured_written": 5013,
+        "expected_read": 2396,
+        "expected_written": 5013
+      },
+      "back": {
+        "count": 21,
+        "ip": 8529,
+        "headers": 1096,
+        "ack_only": 6,
+        "ack_only_ip": 312,
+        "payload": 7433,
+        "unique": 7433,
+        "repeated_payload": 0,
+        "measured_read": 5037,
+        "measured_written": 2396,
+        "expected_read": 5013,
+        "expected_written": 2396
+      }
+    },
+    {
+      "relay": 0,
+      "connection": 3,
+      "accounted_stream": 31818,
+      "front_read": 17427,
+      "front_written": 14391,
+      "front": {
+        "count": 44,
+        "ip": 34122,
+        "headers": 2304,
+        "ack_only": 12,
+        "ack_only_ip": 624,
+        "payload": 31818,
+        "unique": 31818,
+        "repeated_payload": 0,
+        "measured_read": 17427,
+        "measured_written": 14391,
+        "expected_read": 17427,
+        "expected_written": 14391
+      },
+      "back": {
+        "count": 43,
+        "ip": 34094,
+        "headers": 2252,
+        "ack_only": 11,
+        "ack_only_ip": 572,
+        "payload": 31842,
+        "unique": 31842,
+        "repeated_payload": 0,
+        "measured_read": 14415,
+        "measured_written": 17427,
+        "expected_read": 14391,
+        "expected_written": 17427
+      }
+    },
+    {
+      "relay": 1,
+      "connection": 1,
+      "accounted_stream": 6913,
+      "front_read": 2242,
+      "front_written": 4671,
+      "front": {
+        "count": 20,
+        "ip": 8369,
+        "headers": 1456,
+        "ack_only": 7,
+        "ack_only_ip": 504,
+        "payload": 6913,
+        "unique": 6913,
+        "repeated_payload": 0,
+        "measured_read": 2242,
+        "measured_written": 4671,
+        "expected_read": 2242,
+        "expected_written": 4671
+      },
+      "back": {
+        "count": 21,
+        "ip": 8453,
+        "headers": 1516,
+        "ack_only": 6,
+        "ack_only_ip": 432,
+        "payload": 6937,
+        "unique": 6937,
+        "repeated_payload": 0,
+        "measured_read": 4695,
+        "measured_written": 2242,
+        "expected_read": 4671,
+        "expected_written": 2242
+      }
+    },
+    {
+      "relay": 1,
+      "connection": 2,
+      "accounted_stream": 28430,
+      "front_read": 14049,
+      "front_written": 14381,
+      "front": {
+        "count": 40,
+        "ip": 31326,
+        "headers": 2896,
+        "ack_only": 11,
+        "ack_only_ip": 792,
+        "payload": 28430,
+        "unique": 28430,
+        "repeated_payload": 0,
+        "measured_read": 14049,
+        "measured_written": 14381,
+        "expected_read": 14049,
+        "expected_written": 14381
+      },
+      "back": {
+        "count": 40,
+        "ip": 31350,
+        "headers": 2896,
+        "ack_only": 10,
+        "ack_only_ip": 720,
+        "payload": 28454,
+        "unique": 28454,
+        "repeated_payload": 0,
+        "measured_read": 14405,
+        "measured_written": 14049,
+        "expected_read": 14381,
+        "expected_written": 14049
+      }
+    }
+  ],
+  "classified_shutdown": [
+    {
+      "relay": 0,
+      "connection": 1,
+      "edge": "back",
+      "counters": {
+        "count": 21,
+        "ip": 8671,
+        "headers": 1096,
+        "ack_only": 6,
+        "ack_only_ip": 312,
+        "payload": 7575,
+        "unique": 7575,
+        "repeated_payload": 0,
+        "measured_read": 5328,
+        "measured_written": 2247,
+        "expected_read": 5304,
+        "expected_written": 2247
+      },
+      "tail_local_then_remote": [
+        [
+          {
+            "us_before_proxy_close": 15589,
+            "seq_relative": 1568,
+            "ack_relative": 2376,
+            "flags": 16,
+            "payload": 0
+          },
+          {
+            "us_before_proxy_close": 14909,
+            "seq_relative": 1568,
+            "ack_relative": 2376,
+            "flags": 24,
+            "payload": 256
+          },
+          {
+            "us_before_proxy_close": 12267,
+            "seq_relative": 1824,
+            "ack_relative": 3101,
+            "flags": 24,
+            "payload": 423
+          },
+          {
+            "us_before_proxy_close": 6714,
+            "seq_relative": 2247,
+            "ack_relative": 5256,
+            "flags": 16,
+            "payload": 0
+          },
+          {
+            "us_before_proxy_close": 685,
+            "seq_relative": 2247,
+            "ack_relative": 5304,
+            "flags": 17,
+            "payload": 0
+          },
+          {
+            "us_before_proxy_close": 329,
+            "seq_relative": 2248,
+            "ack_relative": null,
+            "flags": 4,
+            "payload": 0
+          }
+        ],
+        [
+          {
+            "us_before_proxy_close": 15591,
+            "seq_relative": 1448,
+            "ack_relative": 1568,
+            "flags": 24,
+            "payload": 928
+          },
+          {
+            "us_before_proxy_close": 14076,
+            "seq_relative": 2376,
+            "ack_relative": 1824,
+            "flags": 24,
+            "payload": 725
+          },
+          {
+            "us_before_proxy_close": 6717,
+            "seq_relative": 3101,
+            "ack_relative": 2247,
+            "flags": 16,
+            "payload": 1448
+          },
+          {
+            "us_before_proxy_close": 6715,
+            "seq_relative": 4549,
+            "ack_relative": 2247,
+            "flags": 24,
+            "payload": 707
+          },
+          {
+            "us_before_proxy_close": 6537,
+            "seq_relative": 5256,
+            "ack_relative": 2247,
+            "flags": 24,
+            "payload": 48
+          },
+          {
+            "us_before_proxy_close": 333,
+            "seq_relative": 5304,
+            "ack_relative": 2248,
+            "flags": 24,
+            "payload": 24
+          }
+        ]
+      ],
+      "unread_payload_bytes": 24,
+      "disposition": "shutdown-reset-with-unread-payload"
+    },
+    {
+      "relay": 0,
+      "connection": 2,
+      "edge": "back",
+      "counters": {
+        "count": 21,
+        "ip": 8529,
+        "headers": 1096,
+        "ack_only": 6,
+        "ack_only_ip": 312,
+        "payload": 7433,
+        "unique": 7433,
+        "repeated_payload": 0,
+        "measured_read": 5037,
+        "measured_written": 2396,
+        "expected_read": 5013,
+        "expected_written": 2396
+      },
+      "tail_local_then_remote": [
+        [
+          {
+            "us_before_proxy_close": 15378,
+            "seq_relative": 1568,
+            "ack_relative": 2375,
+            "flags": 16,
+            "payload": 0
+          },
+          {
+            "us_before_proxy_close": 14993,
+            "seq_relative": 1568,
+            "ack_relative": 2375,
+            "flags": 24,
+            "payload": 256
+          },
+          {
+            "us_before_proxy_close": 14261,
+            "seq_relative": 1824,
+            "ack_relative": 3100,
+            "flags": 24,
+            "payload": 572
+          },
+          {
+            "us_before_proxy_close": 6297,
+            "seq_relative": 2396,
+            "ack_relative": 4961,
+            "flags": 16,
+            "payload": 0
+          },
+          {
+            "us_before_proxy_close": 451,
+            "seq_relative": 2396,
+            "ack_relative": 5013,
+            "flags": 17,
+            "payload": 0
+          },
+          {
+            "us_before_proxy_close": 138,
+            "seq_relative": 2397,
+            "ack_relative": null,
+            "flags": 4,
+            "payload": 0
+          }
+        ],
+        [
+          {
+            "us_before_proxy_close": 15379,
+            "seq_relative": 1448,
+            "ack_relative": 1568,
+            "flags": 24,
+            "payload": 927
+          },
+          {
+            "us_before_proxy_close": 14772,
+            "seq_relative": 2375,
+            "ack_relative": 1824,
+            "flags": 24,
+            "payload": 725
+          },
+          {
+            "us_before_proxy_close": 6299,
+            "seq_relative": 3100,
+            "ack_relative": 2396,
+            "flags": 16,
+            "payload": 1448
+          },
+          {
+            "us_before_proxy_close": 6298,
+            "seq_relative": 4548,
+            "ack_relative": 2396,
+            "flags": 24,
+            "payload": 413
+          },
+          {
+            "us_before_proxy_close": 6257,
+            "seq_relative": 4961,
+            "ack_relative": 2396,
+            "flags": 24,
+            "payload": 52
+          },
+          {
+            "us_before_proxy_close": 144,
+            "seq_relative": 5013,
+            "ack_relative": 2397,
+            "flags": 24,
+            "payload": 24
+          }
+        ]
+      ],
+      "unread_payload_bytes": 24,
+      "disposition": "shutdown-reset-with-unread-payload"
+    },
+    {
+      "relay": 0,
+      "connection": 3,
+      "edge": "back",
+      "counters": {
+        "count": 43,
+        "ip": 34094,
+        "headers": 2252,
+        "ack_only": 11,
+        "ack_only_ip": 572,
+        "payload": 31842,
+        "unique": 31842,
+        "repeated_payload": 0,
+        "measured_read": 14415,
+        "measured_written": 17427,
+        "expected_read": 14391,
+        "expected_written": 17427
+      },
+      "tail_local_then_remote": [
+        [
+          {
+            "us_before_proxy_close": 1076606,
+            "seq_relative": 16304,
+            "ack_relative": 3102,
+            "flags": 24,
+            "payload": 1045
+          },
+          {
+            "us_before_proxy_close": 8976,
+            "seq_relative": 17349,
+            "ack_relative": 5998,
+            "flags": 16,
+            "payload": 0
+          },
+          {
+            "us_before_proxy_close": 8895,
+            "seq_relative": 17349,
+            "ack_relative": 14341,
+            "flags": 16,
+            "payload": 0
+          },
+          {
+            "us_before_proxy_close": 2620,
+            "seq_relative": 17349,
+            "ack_relative": 14391,
+            "flags": 24,
+            "payload": 78
+          },
+          {
+            "us_before_proxy_close": 1883,
+            "seq_relative": 17427,
+            "ack_relative": 14415,
+            "flags": 17,
+            "payload": 0
+          },
+          {
+            "us_before_proxy_close": 1522,
+            "seq_relative": 17428,
+            "ack_relative": 14416,
+            "flags": 16,
+            "payload": 0
+          }
+        ],
+        [
+          {
+            "us_before_proxy_close": 8967,
+            "seq_relative": 10342,
+            "ack_relative": 17349,
+            "flags": 16,
+            "payload": 1448
+          },
+          {
+            "us_before_proxy_close": 8966,
+            "seq_relative": 11790,
+            "ack_relative": 17349,
+            "flags": 16,
+            "payload": 1448
+          },
+          {
+            "us_before_proxy_close": 8965,
+            "seq_relative": 13238,
+            "ack_relative": 17349,
+            "flags": 24,
+            "payload": 1103
+          },
+          {
+            "us_before_proxy_close": 8321,
+            "seq_relative": 14341,
+            "ack_relative": 17349,
+            "flags": 24,
+            "payload": 50
+          },
+          {
+            "us_before_proxy_close": 2048,
+            "seq_relative": 14391,
+            "ack_relative": 17427,
+            "flags": 24,
+            "payload": 24
+          },
+          {
+            "us_before_proxy_close": 1530,
+            "seq_relative": 14415,
+            "ack_relative": 17428,
+            "flags": 17,
+            "payload": 0
+          }
+        ]
+      ],
+      "unread_payload_bytes": 24,
+      "disposition": "shutdown-acknowledged-but-unread-payload"
+    },
+    {
+      "relay": 1,
+      "connection": 1,
+      "edge": "back",
+      "counters": {
+        "count": 21,
+        "ip": 8453,
+        "headers": 1516,
+        "ack_only": 6,
+        "ack_only_ip": 432,
+        "payload": 6937,
+        "unique": 6937,
+        "repeated_payload": 0,
+        "measured_read": 4695,
+        "measured_written": 2242,
+        "expected_read": 4671,
+        "expected_written": 2242
+      },
+      "tail_local_then_remote": [
+        [
+          {
+            "us_before_proxy_close": 11311,
+            "seq_relative": 1568,
+            "ack_relative": 2375,
+            "flags": 16,
+            "payload": 0
+          },
+          {
+            "us_before_proxy_close": 10948,
+            "seq_relative": 1568,
+            "ack_relative": 2375,
+            "flags": 24,
+            "payload": 252
+          },
+          {
+            "us_before_proxy_close": 10356,
+            "seq_relative": 1820,
+            "ack_relative": 3100,
+            "flags": 24,
+            "payload": 422
+          },
+          {
+            "us_before_proxy_close": 8099,
+            "seq_relative": 2242,
+            "ack_relative": 4623,
+            "flags": 16,
+            "payload": 0
+          },
+          {
+            "us_before_proxy_close": 5120,
+            "seq_relative": 2242,
+            "ack_relative": 4671,
+            "flags": 17,
+            "payload": 0
+          },
+          {
+            "us_before_proxy_close": 271,
+            "seq_relative": 2243,
+            "ack_relative": null,
+            "flags": 4,
+            "payload": 0
+          }
+        ],
+        [
+          {
+            "us_before_proxy_close": 11312,
+            "seq_relative": 1428,
+            "ack_relative": 1568,
+            "flags": 24,
+            "payload": 947
+          },
+          {
+            "us_before_proxy_close": 10810,
+            "seq_relative": 2375,
+            "ack_relative": 1820,
+            "flags": 24,
+            "payload": 725
+          },
+          {
+            "us_before_proxy_close": 8101,
+            "seq_relative": 3100,
+            "ack_relative": 2242,
+            "flags": 16,
+            "payload": 1428
+          },
+          {
+            "us_before_proxy_close": 8100,
+            "seq_relative": 4528,
+            "ack_relative": 2242,
+            "flags": 24,
+            "payload": 95
+          },
+          {
+            "us_before_proxy_close": 8017,
+            "seq_relative": 4623,
+            "ack_relative": 2242,
+            "flags": 24,
+            "payload": 48
+          },
+          {
+            "us_before_proxy_close": 276,
+            "seq_relative": 4671,
+            "ack_relative": 2243,
+            "flags": 24,
+            "payload": 24
+          }
+        ]
+      ],
+      "unread_payload_bytes": 24,
+      "disposition": "shutdown-reset-with-unread-payload"
+    },
+    {
+      "relay": 1,
+      "connection": 2,
+      "edge": "back",
+      "counters": {
+        "count": 40,
+        "ip": 31350,
+        "headers": 2896,
+        "ack_only": 10,
+        "ack_only_ip": 720,
+        "payload": 28454,
+        "unique": 28454,
+        "repeated_payload": 0,
+        "measured_read": 14405,
+        "measured_written": 14049,
+        "expected_read": 14381,
+        "expected_written": 14049
+      },
+      "tail_local_then_remote": [
+        [
+          {
+            "us_before_proxy_close": 24634,
+            "seq_relative": 13244,
+            "ack_relative": 3101,
+            "flags": 24,
+            "payload": 727
+          },
+          {
+            "us_before_proxy_close": 2327,
+            "seq_relative": 13971,
+            "ack_relative": 5957,
+            "flags": 16,
+            "payload": 0
+          },
+          {
+            "us_before_proxy_close": 2191,
+            "seq_relative": 13971,
+            "ack_relative": 14381,
+            "flags": 16,
+            "payload": 0
+          },
+          {
+            "us_before_proxy_close": 654,
+            "seq_relative": 13971,
+            "ack_relative": 14381,
+            "flags": 24,
+            "payload": 78
+          },
+          {
+            "us_before_proxy_close": 499,
+            "seq_relative": 14049,
+            "ack_relative": 14405,
+            "flags": 17,
+            "payload": 0
+          },
+          {
+            "us_before_proxy_close": 393,
+            "seq_relative": 14050,
+            "ack_relative": 14406,
+            "flags": 16,
+            "payload": 0
+          }
+        ],
+        [
+          {
+            "us_before_proxy_close": 2324,
+            "seq_relative": 10241,
+            "ack_relative": 13971,
+            "flags": 16,
+            "payload": 1428
+          },
+          {
+            "us_before_proxy_close": 2324,
+            "seq_relative": 11669,
+            "ack_relative": 13971,
+            "flags": 16,
+            "payload": 1428
+          },
+          {
+            "us_before_proxy_close": 2323,
+            "seq_relative": 13097,
+            "ack_relative": 13971,
+            "flags": 24,
+            "payload": 1243
+          },
+          {
+            "us_before_proxy_close": 2233,
+            "seq_relative": 14340,
+            "ack_relative": 13971,
+            "flags": 24,
+            "payload": 41
+          },
+          {
+            "us_before_proxy_close": 564,
+            "seq_relative": 14381,
+            "ack_relative": 14049,
+            "flags": 24,
+            "payload": 24
+          },
+          {
+            "us_before_proxy_close": 396,
+            "seq_relative": 14405,
+            "ack_relative": 14050,
+            "flags": 17,
+            "payload": 0
+          }
+        ]
+      ],
+      "unread_payload_bytes": 24,
+      "disposition": "shutdown-acknowledged-but-unread-payload"
+    }
+  ],
+  "unexplained": [],
+  "capture_kernel_drops": 0
+}

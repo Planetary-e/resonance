@@ -1,0 +1,326 @@
+{
+  "kind": "offline-five-front-complete-root-equality",
+  "networkConnections": 0,
+  "runtimeChanges": false,
+  "qualified": false,
+  "privacyStatus": "RED: public known-empty/small-set dictionary oracle; no privacy approval",
+  "originalOwnerAllowance": 64,
+  "warmupOwnerTokens": 15,
+  "ownerSuccessfulReadTokens": 1,
+  "operatorPushesPerPublicEpoch": 4,
+  "statementBinaryBytes": 256,
+  "certificateBytes": 480,
+  "proofBytes": 8192,
+  "readProofOverheadBinary": 8672,
+  "readProofOverheadJson": 11593,
+  "operatorPushFrameBytes": 403,
+  "operatorAckFrameBytes": 271,
+  "operatorDirectDataPerEpoch": 2696,
+  "operatorFunding": "Separate explicit operator-funded RPCs, not an owner capability and not free gossip",
+  "oldOwner": {
+    "directions": [
+      12773,
+      9383,
+      19415,
+      19415
+    ],
+    "bothHopData": 60986
+  },
+  "newOwnerBinary": {
+    "directions": [
+      12773,
+      9383,
+      41259,
+      41259
+    ],
+    "bothHopData": 104674
+  },
+  "newOwnerJson": {
+    "directions": [
+      12773,
+      9383,
+      41259,
+      41259
+    ],
+    "bothHopData": 104674
+  },
+  "privatelyRoutedOperatorPush": {
+    "directions": [
+      12773,
+      9383,
+      8491,
+      8491
+    ],
+    "bothHopData": 39138
+  },
+  "scenarios": [
+    {
+      "durationSeconds": 1800,
+      "periodSeconds": 5,
+      "epochs": 360,
+      "pushes": 1440,
+      "directPublicData": 970560,
+      "privatelyRoutedData": 56358720,
+      "nextPublicCutMaximumWaitMs": 5000,
+      "requestDeadlineMs": 10000,
+      "guaranteedFreshReadWithinDeadline": false,
+      "metadataPushesPerMinute": 48,
+      "directMetadataPushesPerFrontPerMinuteAverage": 9.6,
+      "coldPrivateEntryDiscoveryUnitsPerMinuteWorstSharedEntry": 144,
+      "directMetadataResidualPerPush": "Unmeasured setup, framing, transport, physical bytes and retries remain additional",
+      "ownerSavingFor334Binary": 66885504,
+      "netBinaryDataSavingWithDirectMetadata": 65914944,
+      "netBinaryDataSavingWithPrivateMetadata": 10526784
+    },
+    {
+      "durationSeconds": 1800,
+      "periodSeconds": 10,
+      "epochs": 180,
+      "pushes": 720,
+      "directPublicData": 485280,
+      "privatelyRoutedData": 28179360,
+      "nextPublicCutMaximumWaitMs": 10000,
+      "requestDeadlineMs": 10000,
+      "guaranteedFreshReadWithinDeadline": false,
+      "metadataPushesPerMinute": 24,
+      "directMetadataPushesPerFrontPerMinuteAverage": 4.8,
+      "coldPrivateEntryDiscoveryUnitsPerMinuteWorstSharedEntry": 72,
+      "directMetadataResidualPerPush": "Unmeasured setup, framing, transport, physical bytes and retries remain additional",
+      "ownerSavingFor334Binary": 66885504,
+      "netBinaryDataSavingWithDirectMetadata": 66400224,
+      "netBinaryDataSavingWithPrivateMetadata": 38706144
+    },
+    {
+      "durationSeconds": 1800,
+      "periodSeconds": 30,
+      "epochs": 60,
+      "pushes": 240,
+      "directPublicData": 161760,
+      "privatelyRoutedData": 9393120,
+      "nextPublicCutMaximumWaitMs": 30000,
+      "requestDeadlineMs": 10000,
+      "guaranteedFreshReadWithinDeadline": false,
+      "metadataPushesPerMinute": 8,
+      "directMetadataPushesPerFrontPerMinuteAverage": 1.6,
+      "coldPrivateEntryDiscoveryUnitsPerMinuteWorstSharedEntry": 24,
+      "directMetadataResidualPerPush": "Unmeasured setup, framing, transport, physical bytes and retries remain additional",
+      "ownerSavingFor334Binary": 66885504,
+      "netBinaryDataSavingWithDirectMetadata": 66723744,
+      "netBinaryDataSavingWithPrivateMetadata": 57492384
+    },
+    {
+      "durationSeconds": 1800,
+      "periodSeconds": 60,
+      "epochs": 30,
+      "pushes": 120,
+      "directPublicData": 80880,
+      "privatelyRoutedData": 4696560,
+      "nextPublicCutMaximumWaitMs": 60000,
+      "requestDeadlineMs": 10000,
+      "guaranteedFreshReadWithinDeadline": false,
+      "metadataPushesPerMinute": 4,
+      "directMetadataPushesPerFrontPerMinuteAverage": 0.8,
+      "coldPrivateEntryDiscoveryUnitsPerMinuteWorstSharedEntry": 12,
+      "directMetadataResidualPerPush": "Unmeasured setup, framing, transport, physical bytes and retries remain additional",
+      "ownerSavingFor334Binary": 66885504,
+      "netBinaryDataSavingWithDirectMetadata": 66804624,
+      "netBinaryDataSavingWithPrivateMetadata": 62188944
+    },
+    {
+      "durationSeconds": 16200,
+      "periodSeconds": 5,
+      "epochs": 3240,
+      "pushes": 12960,
+      "directPublicData": 8735040,
+      "privatelyRoutedData": 507228480,
+      "nextPublicCutMaximumWaitMs": 5000,
+      "requestDeadlineMs": 10000,
+      "guaranteedFreshReadWithinDeadline": false,
+      "metadataPushesPerMinute": 48,
+      "directMetadataPushesPerFrontPerMinuteAverage": 9.6,
+      "coldPrivateEntryDiscoveryUnitsPerMinuteWorstSharedEntry": 144,
+      "directMetadataResidualPerPush": "Unmeasured setup, framing, transport, physical bytes and retries remain additional",
+      "ownerSavingFor334Binary": 66885504,
+      "netBinaryDataSavingWithDirectMetadata": 58150464,
+      "netBinaryDataSavingWithPrivateMetadata": -440342976
+    },
+    {
+      "durationSeconds": 16200,
+      "periodSeconds": 10,
+      "epochs": 1620,
+      "pushes": 6480,
+      "directPublicData": 4367520,
+      "privatelyRoutedData": 253614240,
+      "nextPublicCutMaximumWaitMs": 10000,
+      "requestDeadlineMs": 10000,
+      "guaranteedFreshReadWithinDeadline": false,
+      "metadataPushesPerMinute": 24,
+      "directMetadataPushesPerFrontPerMinuteAverage": 4.8,
+      "coldPrivateEntryDiscoveryUnitsPerMinuteWorstSharedEntry": 72,
+      "directMetadataResidualPerPush": "Unmeasured setup, framing, transport, physical bytes and retries remain additional",
+      "ownerSavingFor334Binary": 66885504,
+      "netBinaryDataSavingWithDirectMetadata": 62517984,
+      "netBinaryDataSavingWithPrivateMetadata": -186728736
+    },
+    {
+      "durationSeconds": 16200,
+      "periodSeconds": 30,
+      "epochs": 540,
+      "pushes": 2160,
+      "directPublicData": 1455840,
+      "privatelyRoutedData": 84538080,
+      "nextPublicCutMaximumWaitMs": 30000,
+      "requestDeadlineMs": 10000,
+      "guaranteedFreshReadWithinDeadline": false,
+      "metadataPushesPerMinute": 8,
+      "directMetadataPushesPerFrontPerMinuteAverage": 1.6,
+      "coldPrivateEntryDiscoveryUnitsPerMinuteWorstSharedEntry": 24,
+      "directMetadataResidualPerPush": "Unmeasured setup, framing, transport, physical bytes and retries remain additional",
+      "ownerSavingFor334Binary": 66885504,
+      "netBinaryDataSavingWithDirectMetadata": 65429664,
+      "netBinaryDataSavingWithPrivateMetadata": -17652576
+    },
+    {
+      "durationSeconds": 16200,
+      "periodSeconds": 60,
+      "epochs": 270,
+      "pushes": 1080,
+      "directPublicData": 727920,
+      "privatelyRoutedData": 42269040,
+      "nextPublicCutMaximumWaitMs": 60000,
+      "requestDeadlineMs": 10000,
+      "guaranteedFreshReadWithinDeadline": false,
+      "metadataPushesPerMinute": 4,
+      "directMetadataPushesPerFrontPerMinuteAverage": 0.8,
+      "coldPrivateEntryDiscoveryUnitsPerMinuteWorstSharedEntry": 12,
+      "directMetadataResidualPerPush": "Unmeasured setup, framing, transport, physical bytes and retries remain additional",
+      "ownerSavingFor334Binary": 66885504,
+      "netBinaryDataSavingWithDirectMetadata": 66157584,
+      "netBinaryDataSavingWithPrivateMetadata": 24616464
+    }
+  ],
+  "directoryVariantLowerBounds": {
+    "fiveIndependentRootsOwnerBinary": {
+      "directions": [
+        12773,
+        9383,
+        84951,
+        84951
+      ],
+      "bothHopData": 192058
+    },
+    "fiveIndependentRootsOwnerJson": {
+      "directions": [
+        12773,
+        9383,
+        172331,
+        172331
+      ],
+      "bothHopData": 366818
+    },
+    "directoryProfiles": [
+      {
+        "scopes": 1,
+        "recordsPerScope": 1,
+        "binaryBytes": 324,
+        "frameBytes": 495,
+        "fourPushDataPerEpochWithAck": 3064,
+        "directDataAtFiveSecondEpochFor1800Seconds": 1103040,
+        "directDataAtFiveSecondEpochFor16200Seconds": 9927360
+      },
+      {
+        "scopes": 1,
+        "recordsPerScope": 16,
+        "binaryBytes": 804,
+        "frameBytes": 1135,
+        "fourPushDataPerEpochWithAck": 5624,
+        "directDataAtFiveSecondEpochFor1800Seconds": 2024640,
+        "directDataAtFiveSecondEpochFor16200Seconds": 18221760
+      },
+      {
+        "scopes": 64,
+        "recordsPerScope": 1,
+        "binaryBytes": 4608,
+        "frameBytes": 6207,
+        "fourPushDataPerEpochWithAck": 25912,
+        "directDataAtFiveSecondEpochFor1800Seconds": 9328320,
+        "directDataAtFiveSecondEpochFor16200Seconds": 83954880
+      },
+      {
+        "scopes": 64,
+        "recordsPerScope": 16,
+        "binaryBytes": 35328,
+        "frameBytes": 47167,
+        "fourPushDataPerEpochWithAck": 189752,
+        "directDataAtFiveSecondEpochFor1800Seconds": 68310720,
+        "directDataAtFiveSecondEpochFor16200Seconds": 614796480
+      },
+      {
+        "scopes": 378,
+        "recordsPerScope": 1,
+        "binaryBytes": 25960,
+        "frameBytes": 34679,
+        "fourPushDataPerEpochWithAck": 139800,
+        "directDataAtFiveSecondEpochFor1800Seconds": 50328000,
+        "directDataAtFiveSecondEpochFor16200Seconds": 452952000
+      },
+      {
+        "scopes": 378,
+        "recordsPerScope": 16,
+        "binaryBytes": 207400,
+        "frameBytes": 276599,
+        "fourPushDataPerEpochWithAck": 1107480,
+        "directDataAtFiveSecondEpochFor1800Seconds": 398692800,
+        "directDataAtFiveSecondEpochFor16200Seconds": 3588235200
+      }
+    ],
+    "completeProtocolImplemented": false,
+    "pricingOnly": true,
+    "requirement": "Every authenticated full directory is prefetched independently of owner reads; every required original already local; missing data or history remains incomplete"
+  },
+  "fallback": {
+    "noEligibleCertificateBeforeOwnerRead": {
+      "ownerTokens": 5,
+      "bothHopData": 304930
+    },
+    "failedNewReadThenFiveOrdinaryReads": {
+      "ownerTokens": 6,
+      "bothHopData": 409604
+    },
+    "validLocalReadReusedThenFourOrdinaryReads": {
+      "ownerTokens": 5,
+      "bothHopData": 348618
+    },
+    "atSixteenMailboxesAfterWarmup": {
+      "healthyOwnerTokens": 31,
+      "margin": 33,
+      "fourExtraTokenFallbacksAllowed": 8,
+      "fiveExtraTokenFallbacksAllowed": 6
+    }
+  },
+  "controls": [
+    "complete equality only",
+    "partial replicas",
+    "ACK-cleared divergence",
+    "old duplicate/different unsolicited deposit",
+    "missing/duplicate signer",
+    "equivocation",
+    "stale cut",
+    "incomplete page/overflow",
+    "tampered subset/truncated proof",
+    "one offline configured blind-token verification; controlled clock signed fetch/recipient parse/ACK",
+    "lock/revoke after admission",
+    "public-empty dictionary counterexample"
+  ],
+  "limitations": [
+    "All five false completeness attestations cannot prove truthful remote storage.",
+    "A root is only an as-of-cut attestation; post-cut arrivals remain outside that proof.",
+    "All scope authorization and generation validity must be rechecked at actual read and before durable receipt.",
+    "Metadata hang/mismatch uses incomplete or original full scan under the same deadline; no free retry or deadline reset.",
+    "JSON proof class, static byte savings and operator-funded status do not prove physical cost or K6.",
+    "Only old N1 owner front reads are substituted; requester C11 pages and other costs remain untouched.",
+    "Fixed epochs do not close in-flight boundaries: the same accepted deposit can straddle two independent local cuts.",
+    "The 16200-second case is a rate-floor sensitivity, not a measured duration; operator epochs continue without owners."
+  ],
+  "sourceSha256": "1177c909f6e1b8a448c30e7a0c1f45669b5b3670a38a1c35b683dfc779c34d12"
+}

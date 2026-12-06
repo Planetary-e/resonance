@@ -1,0 +1,70 @@
+{
+  "qualified": false,
+  "healthyArms": 16,
+  "incompleteArms": 4,
+  "harnessAssertions": 655,
+  "standardMetadataData": 6144,
+  "standardTcpMarginalRange": [
+    6310,
+    6313
+  ],
+  "wideMetadataData": {
+    "CE": 26304,
+    "ED": 1344,
+    "total": 27648
+  },
+  "wideClosedTcpBytes": {
+    "CE": 47010,
+    "ED": 22383,
+    "total": 69393
+  },
+  "wideGateUnits": {
+    "entry": 3,
+    "destination": 2,
+    "application": 1
+  },
+  "wideElapsedMs": 52.16808299999866,
+  "sameLengthSmallClassCounterexample": {
+    "originalBytes": 5776,
+    "wireClass": 2816,
+    "lowAccepted": true,
+    "highAccepted": false,
+    "compressed": [
+      848,
+      3910
+    ]
+  },
+  "extendedFrames": [
+    {
+      "phase": "entry-response",
+      "originalBytes": 24141,
+      "wireBytes": 24320,
+      "extended": true
+    },
+    {
+      "phase": "entry-response",
+      "originalBytes": 9872,
+      "wireBytes": 9984,
+      "extended": true
+    },
+    {
+      "phase": "entry-response",
+      "originalBytes": 9872,
+      "wireBytes": 9984,
+      "extended": true
+    },
+    {
+      "phase": "entry-response",
+      "originalBytes": 9872,
+      "wireBytes": 9984,
+      "extended": true
+    },
+    {
+      "phase": "entry-response",
+      "originalBytes": 9872,
+      "wireBytes": 9984,
+      "extended": true
+    }
+  ],
+  "boundary": "finite naturally closed encrypted TCP controls; no K6 or arbitrary-input availability claim"
+}

@@ -1,0 +1,54 @@
+{
+  "input_sha256": "32af38badfd31814c409cf714c421cf58cc33ee6b4a794ee10b0777bd88c9c99",
+  "original_gate": "NO-GO (unchanged)",
+  "backend_signature_edges": 147,
+  "backend_signature_bytes": 3528,
+  "previously_classified_edges": 823,
+  "previously_classified_bytes": 19752,
+  "unresolved_front_edges": 15,
+  "unresolved_front_bytes": 380,
+  "front_gap_sizes": [
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    44
+  ],
+  "mutation_families": 11,
+  "rejected_mutations": 1617,
+  "balanced_interruption_exports": 8,
+  "interruption_front_socket_bytes": 38937165,
+  "final_front_socket_bytes": 38937165,
+  "captured_packets": 144630,
+  "kernel_drops": 0,
+  "mapped_directions": {
+    "failed_legs": 0,
+    "matched_directions": 10080,
+    "captured_directions": 10080
+  },
+  "wire_conservation": {
+    "front": {
+      "ip": 43187309,
+      "headers": 4247344,
+      "unique": 38936785,
+      "repeated_payload": 3180
+    },
+    "back": {
+      "ip": 43346224,
+      "headers": 4374548,
+      "unique": 38960445,
+      "repeated_payload": 11231
+    }
+  },
+  "full_capture_reparsed": false
+}

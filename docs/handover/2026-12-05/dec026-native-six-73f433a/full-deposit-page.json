@@ -1,0 +1,230 @@
+{
+  "kind": "offline-signed-fixed-full-deposit-page",
+  "slotPlainBytes": 10240,
+  "slotOuterSealBytes": 72,
+  "inputCanonicalBytes": [
+    12416,
+    12603
+  ],
+  "packedBytes": [
+    9692,
+    9879
+  ],
+  "maxPackedCanonical": 9921,
+  "sizes": [
+    {
+      "capacity": 1,
+      "bodyBytes": 10408,
+      "responsePerHopOriginal": 22137,
+      "responsePerHopCompact": 16681,
+      "compactFiveRelayBothHopData": 238835,
+      "originalFiveRelayBothHopData": 359370
+    },
+    {
+      "capacity": 2,
+      "bodyBytes": 20720,
+      "responsePerHopOriginal": 43981,
+      "responsePerHopCompact": 33065,
+      "compactFiveRelayBothHopData": 402675,
+      "originalFiveRelayBothHopData": 577810
+    },
+    {
+      "capacity": 3,
+      "bodyBytes": 31032,
+      "responsePerHopOriginal": 43981,
+      "responsePerHopCompact": 33065,
+      "compactFiveRelayBothHopData": 402675,
+      "originalFiveRelayBothHopData": 577810
+    },
+    {
+      "capacity": 4,
+      "bodyBytes": 41344,
+      "responsePerHopOriginal": 87673,
+      "responsePerHopCompact": 65833,
+      "compactFiveRelayBothHopData": 730355,
+      "originalFiveRelayBothHopData": 1014730
+    },
+    {
+      "capacity": 8,
+      "bodyBytes": 82592,
+      "responsePerHopOriginal": 175053,
+      "responsePerHopCompact": 131369,
+      "compactFiveRelayBothHopData": 1385715,
+      "originalFiveRelayBothHopData": 1888530
+    },
+    {
+      "capacity": 16,
+      "bodyBytes": 165088,
+      "responsePerHopOriginal": 349817,
+      "responsePerHopCompact": 262441,
+      "compactFiveRelayBothHopData": 2696435,
+      "originalFiveRelayBothHopData": 3636170
+    }
+  ],
+  "compute": [
+    {
+      "resident": 1,
+      "capacity": 1,
+      "owned": false,
+      "signatures": 5,
+      "trialOpens": 5,
+      "wallMs": [
+        15.647874999999999,
+        15.776667000000089,
+        16.363249999999994
+      ],
+      "cpuMs": [
+        25.569,
+        16.139,
+        24.171
+      ]
+    },
+    {
+      "resident": 1,
+      "capacity": 1,
+      "owned": true,
+      "signatures": 5,
+      "trialOpens": 5,
+      "wallMs": [
+        22.950000000000045,
+        21.579999999999927,
+        21.208582999999976
+      ],
+      "cpuMs": [
+        27.482,
+        21.813,
+        21.375
+      ]
+    },
+    {
+      "resident": 1,
+      "capacity": 3,
+      "owned": false,
+      "signatures": 5,
+      "trialOpens": 15,
+      "wallMs": [
+        19.20445799999993,
+        19.50545800000009,
+        22.27475000000004
+      ],
+      "cpuMs": [
+        19.201,
+        19.614,
+        29.229
+      ]
+    },
+    {
+      "resident": 1,
+      "capacity": 3,
+      "owned": true,
+      "signatures": 5,
+      "trialOpens": 15,
+      "wallMs": [
+        27.410750000000007,
+        26.855792000000065,
+        26.197791999999936
+      ],
+      "cpuMs": [
+        31.207,
+        27.597,
+        26.195
+      ]
+    },
+    {
+      "resident": 17,
+      "capacity": 1,
+      "owned": false,
+      "signatures": 5,
+      "trialOpens": 85,
+      "wallMs": [
+        48.39320799999996,
+        48.972499999999854,
+        48.929582999999866
+      ],
+      "cpuMs": [
+        48.65,
+        49.264,
+        55.059
+      ]
+    },
+    {
+      "resident": 17,
+      "capacity": 1,
+      "owned": true,
+      "signatures": 5,
+      "trialOpens": 85,
+      "wallMs": [
+        56.76999999999998,
+        55.63412499999981,
+        55.1736249999999
+      ],
+      "cpuMs": [
+        61.236,
+        60.227,
+        55.685
+      ]
+    },
+    {
+      "resident": 17,
+      "capacity": 3,
+      "owned": false,
+      "signatures": 5,
+      "trialOpens": 255,
+      "wallMs": [
+        122.60549999999989,
+        122.56845800000019,
+        121.91520800000012
+      ],
+      "cpuMs": [
+        125.539,
+        122.562,
+        121.903
+      ]
+    },
+    {
+      "resident": 17,
+      "capacity": 3,
+      "owned": true,
+      "signatures": 5,
+      "trialOpens": 255,
+      "wallMs": [
+        129.67333300000018,
+        129.1817500000002,
+        128.8683329999999
+      ],
+      "cpuMs": [
+        134.538,
+        132.764,
+        131.806
+      ]
+    }
+  ],
+  "node": "v24.19.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "controls": [
+    "normal and linked exact signed originals",
+    "original admission bindings and durable recipient ACK verification",
+    "encrypted store restart and exact replay",
+    "unknown generation, expired and withdrawn refused",
+    "wrong recipient and all-cover page",
+    "independent resealing",
+    "wrong signer",
+    "corrupt page",
+    "truncated page",
+    "gap",
+    "expiry",
+    "overflow",
+    "invalid deposit signature",
+    "noncanonical storage refusal"
+  ],
+  "sourceSha256": "c070ef788e608cec0726bb0229f4d0d4facfd2f9e02d563896f450524567ef88",
+  "excludes": [
+    "live policy or admission",
+    "journal completeness or omission proof",
+    "K6 unlinkability",
+    "multi-host behavior",
+    "physical costs",
+    "rate and residency"
+  ]
+}

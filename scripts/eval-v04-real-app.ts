@@ -54,24 +54,37 @@ WebSocket.prototype.send = function (this: WebSocket, data, ...args: any[]) {
   return Reflect.apply(originalSend, this, [data, ...args]);
 } as typeof originalSend;
 
-type Snapshot = { did: string; publications: Array<{ publicationId: string; publicationKey: string }>; wire: string[];
+type Snapshot = { did: string; publications: Array<{ publicationId: string; clientLeaseId: string; state: string;
+  generationId: string | null; semanticRevision: number; selectedRelays: Array<{ relayId: string; relayUrl: string }>; errors: string[] }>;
+  offlineRequests: Array<{ requestId: string; state: string; generations: Array<{ generationId: string; receiptCount: number; acknowledged: boolean }> }>;
+  offlineInbox: Array<{ requestId: string; publicationId: string }>; pendingAcks: Array<{ ackId: string; requestId: string }>;
+  channels: Array<{ matchId: string; channelId: string; active: boolean; replySent: boolean }>; wire: string[];
   frameBytes: number; frameCount: number; captureComplete: boolean; peakRssBytes: number; cpuSeconds: number };
 type MemorySnapshot = ReturnType<typeof process.memoryUsage> & { peakRssBytes: number };
 if (values.child) {
   assert(process.send && process.env.RESONANCE_DATA_DIR && process.env.RESONANCE_EVAL_DESTINATION);
   const { createAppServer } = await import('../packages/app/src/server/server.js');
-  const { getSession, lockSession } = await import('../packages/app/src/server/session.js');
+  const { getSession, closeSession } = await import('../packages/app/src/server/session.js');
+  const { parseOfflineDiscoveryAckV1 } = await import('@resonance/core');
   const app = createAppServer({ port: 0, relayUrl: process.env.RESONANCE_EVAL_DESTINATION });
   let stopped = false;
   async function stop() {
-    if (stopped) return; stopped = true; lockSession(); await app.stop();
+    if (stopped) return; stopped = true; await closeSession(); await app.stop();
     WebSocket.prototype.send = originalSend; process.disconnect?.();
   }
   process.on('message', async message => {
     if (message === 'snapshot') {
       const session = getSession(); assert(session); const cpu = process.cpuUsage();
+      const offline = (session.clientHeldRuntime as unknown as { offlineStore(): { pendingAcks(): string[] } }).offlineStore();
       process.send!({ kind: 'snapshot', did: session.identity.did,
-        publications: session.store.listPublications().map(p => ({ publicationId: p.record.publicationId, publicationKey: p.record.publicationKey })),
+        publications: session.clientHeldRuntime.listPublications().map(p => ({ publicationId: p.publicationId, clientLeaseId: p.clientLeaseId,
+          state: p.state, generationId: p.generationId, semanticRevision: p.semanticRevision, selectedRelays: p.selectedRelays, errors: p.errors })),
+        offlineRequests: session.clientHeldRuntime.listOfflineRequests().map(request => ({ requestId: request.requestId, state: request.state,
+          generations: request.generations.map(generation => ({ ...generation })) })),
+        offlineInbox: session.clientHeldRuntime.listOfflineInbox().map(request => ({ requestId: request.requestId, publicationId: request.publicationId })),
+        pendingAcks: offline.pendingAcks().map(bytes => { const ack = parseOfflineDiscoveryAckV1(bytes); return { ackId: ack.ackId, requestId: ack.requestId }; }),
+        channels: session.clientHeldState.listChannels().map(channel => ({ matchId: channel.matchId, channelId: channel.channelId,
+          active: channel.active, replySent: channel.replySent })),
         wire, frameBytes, frameCount, captureComplete, peakRssBytes: process.resourceUsage().maxRSS * 1024,
         cpuSeconds: (cpu.user + cpu.system) / 1e6 } satisfies Snapshot & { kind: string });
     } else if (message === 'memory') {
@@ -169,7 +182,7 @@ if (values.child) {
       } } });
     await destination.start(); cleanup.push(() => destination.stop()); destinationAddress.forwardTo(destination.getListeningPort()!);
     assert.equal(entry.observeRelayDescriptor(destination.getRelayDescriptor()!), 'accepted');
-    const issuer = await openAdmissionIssuerLedger({ path: join(directory, 'issuer.json'), expectedProfile: profile, privateKey: keys.privateKey, create: { batchSize: 16, maxPermits: 2 } });
+    const issuer = await openAdmissionIssuerLedger({ path: join(directory, 'issuer.json'), expectedProfile: profile, privateKey: keys.privateKey, create: { batchSize: 32, maxPermits: 2 } });
     cleanup.push(issuer.close); await issuer.installPolicy(policy, authority, { observers: protectedPolicy?.context });
     async function issuerProof() {
       if (!protectedPolicy) return undefined;
@@ -179,9 +192,11 @@ if (values.child) {
         certificate: await collectAdmissionPolicyObservation({ context: protectedPolicy.context, request: prepared.query.request }) };
     }
     async function startApp(name: string) {
+      const environment = { ...process.env, RESONANCE_DATA_DIR: join(directory, name), RESONANCE_EVAL_DESTINATION: destinationUrl,
+        RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS: `${entryUrl},${destinationUrl}` };
+      delete environment.RESONANCE_CLIENT_HELD;
       const child = fork(fileURLToPath(import.meta.url), ['--child'], { cwd: root, execArgv: ['--import', import.meta.resolve('tsx')],
-        env: { ...process.env, RESONANCE_DATA_DIR: join(directory, name), RESONANCE_EVAL_DESTINATION: destinationUrl,
-          RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS: `${entryUrl},${destinationUrl}` }, silent: true });
+        env: environment, silent: true });
       processes.push(child); let diagnostic = '';
       child.stdout?.on('data', bytes => { diagnostic = (diagnostic + bytes.toString()).slice(-4096); });
       child.stderr?.on('data', bytes => { diagnostic = (diagnostic + bytes.toString()).slice(-4096); });
@@ -210,12 +225,14 @@ if (values.child) {
       await request('/api/init', { password }); auth = (await request('/api/unlock', { password })).token;
       await request('/api/admission-wallet/configure', profile);
       if (protectedPolicy) await request('/api/admission-wallet/policy', { policy, authority, observers: protectedPolicy.context });
-      const pending = (await request('/api/admission-wallet/request', { count: 16 })).request;
+      const pending = (await request('/api/admission-wallet/request', { count: 32 })).request;
       const permit = issuer.grant(await issuerProof()), response = await approveAdmissionIssuerBatch(issuer, permit, pending, issuerProof);
-      assert.equal((await request('/api/admission-wallet/complete', response)).imported, 16);
+      assert.equal((await request('/api/admission-wallet/complete', response)).imported, 32);
       async function snapshot(): Promise<Snapshot> { const pending = waitMessage(child, 'snapshot'); child.send('snapshot'); return pending; }
-      async function relock() { await request('/api/lock', {}); auth = (await request('/api/unlock', { password })).token; }
-      return { request, exchange, snapshot, relock };
+      async function lock() { await request('/api/lock', {}); }
+      async function unlock() { auth = (await request('/api/unlock', { password })).token; }
+      async function relock() { await lock(); await unlock(); }
+      return { request, exchange, snapshot, lock, unlock, relock };
     }
     const alice = await startApp('alice'), bob = await startApp('bob');
     passed('Two actual app processes initialized and unlocked with the cached FP32 model; blinded issuance completed through authenticated APIs');
@@ -223,37 +240,114 @@ if (values.child) {
       'I offer patient gardening lessons for beginners', 'I need a freelance Python developer for a Django project'];
     const firstPrivateOperationAt = performance.now();
     let rateWindowStarted = firstPrivateOperationAt;
-    for (const text of texts.slice(0, 2)) assert.equal((await alice.request('/api/items', { text, type: 'offer' })).status, 'published');
+    const offerIds: string[] = [];
+    for (const text of texts.slice(0, 2)) {
+      const published = await alice.request('/api/items', { text, type: 'offer' });
+      assert.equal(published.status, 'published'); offerIds.push(published.id);
+    }
     assert.equal((await bob.request('/api/items', { text: texts[2], type: 'need' })).status, 'published');
     const a = await alice.snapshot(), b = await bob.snapshot(); assert.notEqual(a.did, b.did);
-    assert.equal(new Set(a.publications.map(p => p.publicationKey)).size, 2);
+    assert.equal(a.publications.length, 2); assert.equal(b.publications.length, 1);
+    assert.equal(new Set(a.publications.map(p => p.clientLeaseId)).size, 2);
     assert.equal(new Set(a.publications.map(p => p.publicationId)).size, 2);
-    assert.equal(entry.getStats().stored_publications, 0); assert.equal(destination.getStats().stored_publications, 3);
-    passed('Three real-text publications accepted; two offers from one account have separate publication keys and IDs');
-    const search = await bob.request('/api/search', { text: texts[2], type: 'need' });
-    assert(search.results.some((result: any) => result.publicationId === a.publications[0].publicationId), 'Expected Python offer not retrieved');
-    passed('Real-text private search retrieves the complementary offer');
-    const mailboxCounts: number[] = [];
-    const mailboxMaintenance: Array<{ consumedTokens: number; removedEnvelopes: number; acknowledgementSpends: number }> = [];
-    for (const [app, publication] of [[alice, a.publications[0]], [bob, b.publications[0]]] as const) {
-      const held = await app.request('/api/private-requests/hold-mailbox', { kind: 'publication-mailbox', id: publication.publicationId });
-      const walletBefore = await app.request('/api/admission-wallet'), spendStart = spends.length;
-      const envelopesBefore = destination.getStats().mailbox_envelopes;
-      assert.equal((await app.request(`/api/private-requests/${held.saved}/release`, {})).result.kind, 'mailbox');
-      const consumedTokens = walletBefore.available - (await app.request('/api/admission-wallet')).available;
-      const removedEnvelopes = envelopesBefore - destination.getStats().mailbox_envelopes;
-      const acknowledgementSpends = spends.slice(spendStart).filter(spend => spend.action === 'mailbox-acknowledge').length;
-      assert.equal(consumedTokens, 1, 'Fetch consumes one token; acknowledgement is prepaid maintenance');
-      assert(removedEnvelopes > 0, 'A successful mailbox release must durably retire its delivered envelopes');
-      assert.equal(acknowledgementSpends, 0);
-      mailboxMaintenance.push({ consumedTokens, removedEnvelopes, acknowledgementSpends });
-      const matches = await app.request('/api/matches'); assert(matches.length >= 1, 'Encrypted match notice was not delivered'); mailboxCounts.push(matches.length);
-      const count = matches.length; await app.relock();
-      const repeated = await app.request('/api/private-requests/hold-mailbox', { kind: 'publication-mailbox', id: publication.publicationId });
-      await app.request(`/api/private-requests/${repeated.saved}/release`, {});
-      assert.equal((await app.request('/api/matches')).length, count, 'Mailbox reread duplicated a match');
+    assert(offerIds.every(id => a.publications.some(publication => publication.publicationId === id)));
+    for (const snapshot of [a, b]) for (const publication of snapshot.publications) {
+      assert.equal(publication.state, 'ready'); assert(publication.generationId);
+      assert.deepEqual(publication.selectedRelays.map(relay => relay.relayUrl), [destinationUrl]);
     }
-    passed('Both applications decrypt and retain match notices; lock/unlock plus another mailbox check does not duplicate them');
+    assert.equal(entry.getStats().stored_publications, 0); assert.equal(destination.getStats().stored_publications, 0);
+    assert.equal(entry.getStats().leased_active_publications, 0); assert.equal(destination.getStats().leased_active_publications, 3);
+    passed('Three real-text client-held publications are ready with separate lease IDs and leased relay state; legacy publication stores remain empty');
+    const search = await bob.request('/api/search', { text: texts[2], type: 'need' });
+    assert(search.results.some((result: any) => result.publicationId === offerIds[0]), 'Expected Python offer not retrieved');
+    passed('Real-text client-held private search retrieves the complementary offer');
+    const offlineCooldownMs = Math.max(0, Math.ceil(65000 - (performance.now() - rateWindowStarted)));
+    if (offlineCooldownMs) await delay(offlineCooldownMs);
+    rateWindowStarted = performance.now();
+    const needId = b.publications[0].publicationId;
+    const offlineRequest = await alice.request('/api/client-held/requests', { sourcePublicationId: offerIds[0], targetPublicationId: needId });
+    const { requestId, matchId } = offlineRequest;
+    const aliceSent = await alice.snapshot();
+    assert.deepEqual(aliceSent.offlineRequests.map(request => request.requestId), [requestId]);
+    assert.equal(aliceSent.offlineRequests[0].generations.length, 1);
+    assert.equal(aliceSent.offlineRequests[0].generations[0].receiptCount, 1);
+    await alice.lock();
+    const deliverySpendStart = spends.length, walletBefore = await bob.request('/api/admission-wallet');
+    const bobMatches = await bob.request('/api/matches');
+    const walletAfter = await bob.request('/api/admission-wallet');
+    const consumedTokens = walletBefore.available - walletAfter.available;
+    const bobReceived = await bob.snapshot();
+    const deliverySpends = spends.slice(deliverySpendStart);
+    const fetchAdmissionActions = deliverySpends.filter(spend => spend.action === 'mailbox-fetch').length;
+    const publicationLookupActions = deliverySpends.filter(spend => spend.action === 'search').length;
+    assert.equal(consumedTokens, 2, `Initial client-held delivery needs one leased lookup and one offline fetch: ${JSON.stringify({
+      walletBefore, walletAfter, bobMatches, bobPublications: bobReceived.publications, inbox: bobReceived.offlineInbox,
+      pendingAcks: bobReceived.pendingAcks, aliceOutbox: aliceSent.offlineRequests,
+      deliverySpends: deliverySpends.map(spend => ({ action: spend.action, binding: spend.binding, status: spend.status })) })}`);
+    assert.equal(fetchAdmissionActions, 1); assert.equal(publicationLookupActions, 1); assert.equal(deliverySpends.length, 2);
+    const recipientMatches = bobMatches.filter((match: any) => match.id === matchId);
+    assert.equal(recipientMatches.length, 1); assert.equal(recipientMatches[0].clientHeld, true);
+    assert.equal(recipientMatches[0].itemId, needId); assert.equal(recipientMatches[0].partnerDID, offerIds[0]);
+    assert.deepEqual(bobReceived.offlineInbox.map(request => request.requestId), [requestId]);
+    assert.equal(bobReceived.offlineRequests.length, 0); assert.equal(bobReceived.pendingAcks.length, 0);
+    const initialRecipientFetch = { consumedTokens, fetchAdmissionActions, publicationLookupActions,
+      acknowledgementAdmissionActions: 0, pendingAcksAfterDelivery: bobReceived.pendingAcks.length };
+    const channel = await bob.request('/api/channels', { matchId }), channelId = channel.channelId;
+    const bobChannel = (await bob.snapshot()).channels.find(candidate => candidate.channelId === channelId);
+    assert(bobChannel?.active && bobChannel.replySent, 'Recipient reply was not durably marked sent');
+    await alice.unlock();
+    const replyDeadline = performance.now() + 45000;
+    let aliceMatches: any, aliceReceived: Snapshot;
+    while (true) {
+      aliceMatches = await alice.request('/api/matches'); aliceReceived = await alice.snapshot();
+      if (aliceMatches.some((match: any) => match.id === matchId && match.channelStatus === 'active')) break;
+      assert(performance.now() < replyDeadline, `Client-held reply activation deadline exceeded: ${JSON.stringify({
+        matches: aliceMatches, outbox: aliceReceived.offlineRequests, inbox: aliceReceived.offlineInbox, publications: aliceReceived.publications })}`);
+      await delay(500);
+    }
+    const requesterMatches = aliceMatches.filter((match: any) => match.id === matchId);
+    assert.equal(requesterMatches.length, 1); assert.equal(requesterMatches[0].clientHeld, true);
+    assert.equal(requesterMatches[0].channelStatus, 'active');
+    const aliceChannels = await alice.request('/api/channels');
+    assert(aliceChannels.some((candidate: any) => candidate.id === channelId && candidate.clientHeld && candidate.state === 'open'));
+    assert.deepEqual(aliceReceived.offlineRequests.map(request => request.requestId), [requestId]);
+    assert.equal(aliceReceived.offlineRequests[0].state, 'acknowledged');
+    assert(aliceReceived.offlineRequests[0].generations.every(generation => generation.acknowledged));
+    assert.equal(aliceReceived.offlineInbox.length, 1); assert.equal(aliceReceived.offlineInbox[0].publicationId, offerIds[0]);
+    assert.equal(aliceReceived.pendingAcks.length, 0);
+    const bobReread = await bob.request('/api/matches');
+    assert.equal(bobReread.filter((match: any) => match.id === matchId).length, 1);
+    const bobDrained = await bob.snapshot();
+    assert.equal(bobDrained.offlineRequests.length, 1); assert.equal(bobDrained.offlineRequests[0].state, 'acknowledged');
+    assert(bobDrained.offlineRequests[0].generations.every(generation => generation.acknowledged));
+    assert.deepEqual(bobDrained.offlineInbox.map(request => request.requestId), [requestId]);
+    assert.equal(bobDrained.pendingAcks.length, 0);
+    const replyRequestId = bobDrained.offlineRequests[0].requestId;
+    assert.deepEqual(aliceReceived.offlineInbox.map(request => request.requestId), [replyRequestId]);
+    passed('Actual client-held offline discovery and channel reply are decrypted and retained; one leased lookup plus one offline fetch are admitted and the ACK is prepaid');
+    await alice.relock(); await bob.relock();
+    const aliceRelockMatches = await alice.request('/api/matches'), bobRelockMatches = await bob.request('/api/matches');
+    assert.equal(aliceRelockMatches.filter((match: any) => match.id === matchId).length, 1);
+    assert.equal(bobRelockMatches.filter((match: any) => match.id === matchId).length, 1);
+    const aliceRelocked = await alice.snapshot(), bobRelocked = await bob.snapshot();
+    assert.deepEqual(aliceRelocked.offlineRequests.map(request => request.requestId), [requestId]);
+    assert.deepEqual(bobRelocked.offlineRequests.map(request => request.requestId), [replyRequestId]);
+    assert.deepEqual(aliceRelocked.offlineInbox.map(request => request.requestId), [replyRequestId]);
+    assert.deepEqual(bobRelocked.offlineInbox.map(request => request.requestId), [requestId]);
+    for (const snapshot of [aliceRelocked, bobRelocked]) {
+      assert(snapshot.offlineRequests.every(request => request.state === 'acknowledged'
+        && request.generations.every(generation => generation.acknowledged)));
+      assert.equal(snapshot.pendingAcks.length, 0);
+      const retained = snapshot.channels.filter(candidate => candidate.channelId === channelId && candidate.matchId === matchId);
+      assert.equal(retained.length, 1); assert(retained[0].active && retained[0].replySent);
+    }
+    const offlineChannelEvidence = { requestId, replyRequestId, matchId, channelId, initialRecipientFetch, cooldownMs: offlineCooldownMs,
+      matchCounts: { discovery: recipientMatches.length, reply: requesterMatches.length, recipientReread: bobReread.filter((match: any) => match.id === matchId).length,
+        requesterAfterRelock: aliceRelockMatches.filter((match: any) => match.id === matchId).length,
+        recipientAfterRelock: bobRelockMatches.filter((match: any) => match.id === matchId).length },
+      acknowledgedAfterRelock: { requester: aliceRelocked.offlineRequests[0].state, recipient: bobRelocked.offlineRequests[0].state },
+      pendingAcksAfterRelock: [aliceRelocked.pendingAcks.length, bobRelocked.pendingAcks.length], lockUnlockRereadDeduplicated: true };
+    passed('Client-held request/reply ACKs and channels survive lock/unlock; repeated offline reads retain one match without duplicate inbox or outbox entries');
     if (values['concurrent-searches']) {
       // Separate the experiment from earlier traffic under the unchanged shared
       // loopback-IP allowance. One outstanding request per actual application.
@@ -276,7 +370,7 @@ if (values.child) {
           assert(consumedTokens === 0 || consumedTokens === 1, 'Concurrent search refunded or over-reserved a credential');
           if (reply.status === 200) {
             assert.equal(consumedTokens, 1);
-            assert(reply.data.results.some((result: any) => result.publicationId === a.publications[0].publicationId));
+            assert(reply.data.results.some((result: any) => result.publicationId === offerIds[0]));
           }
           const error = String(reply.data.error ?? '').toLowerCase();
           const failureCategory = reply.status === 200 ? null : /busy|progress/.test(error) ? 'busy'
@@ -345,7 +439,7 @@ if (values.child) {
       bindings.set(spend.binding, spend.token); tokenBindings.set(spend.token, spend.binding);
       assert(allWire.every(frame => !frame.includes(spend.token)), 'Admission token exposed outside encrypted transport');
     }
-    assert(bindings.size >= 8); assert(spends.every(s => s.action !== 'mailbox-acknowledge'));
+    assert(bindings.size >= 8);
     passed('No root account identifier, plaintext item text or spent token appears in captured network frames; distinct request bindings use distinct tokens');
     const cpu = process.cpuUsage(cpuStart);
     // Keep `completed` as the all-gates-pass flag used by saved evaluations.
@@ -353,7 +447,11 @@ if (values.child) {
     report = { measuredAt: new Date().toISOString(), completed: concurrencyPassed, scenarioCompleted: true,
       ...(concurrencyPassed ? {} : { failure: { name: 'ConcurrentSearchFailure' } }),
       checkpoints, applicationMemory, model: 'nomic-ai/nomic-embed-text-v1', dtype: 'fp32', remoteModelDownloads: false,
-      applicationProcesses: 2, published: 3, mailboxMatchCounts: mailboxCounts, mailboxMaintenance, distinctRequestBindings: bindings.size, distinctSpentTokens: tokenBindings.size,
+      applicationProcesses: 2, published: 3, clientHeld: { defaultEnabled: true, publications: snapshots.map(snapshot => snapshot.publications),
+        offlineChannel: offlineChannelEvidence,
+        relayState: { entry: { leasedActive: entry.getStats().leased_active_publications, legacyStored: entry.getStats().stored_publications },
+          destination: { leasedActive: destination.getStats().leased_active_publications, legacyStored: destination.getStats().stored_publications } } },
+      distinctRequestBindings: bindings.size, distinctSpentTokens: tokenBindings.size,
       protectedPolicy: protectedPolicy ? { observers: 5, durableHistories: 25, privateQueries: protectedPolicy.queries(), issuerAndRelayFreshness: true, quorumLossRefusedBeforeSpend: true } : null,
       protectedAdmission: protectedAdmission ? { witnesses: 5, coordinators: 1, durableHistories: 30, restartedOwners: 6,
         retainedDoubleSpendRefusal: true, quorumLossRefused: true } : null,
@@ -368,6 +466,7 @@ if (values.child) {
         values.tls ? 'Every exposed peer endpoint uses WSS with an isolated test CA; auxiliary services use TLS loopback proxies where needed. Local HTTP application APIs and in-process issuer work are outside peer transport totals.'
           : 'Plain loopback WS; TCP-stream measurements cover only entry and destination endpoints, not auxiliary protected services.',
         'Actual desktop backend APIs and embeddings; no graphical user interaction or native installer is certified.',
+        'Legacy mailbox_envelopes deletion deltas, one-token mailbox release, and mailbox-acknowledge action counts have no exact client-held equivalent. The default client-held read performs one leased-publication lookup plus one offline fetch (two admitted operations), while its ACK is prepaid; this smoke verifies that exact action split, accepted ACKs through sender generation state, drained local pending ACKs after lock/unlock, and reread deduplication.',
         protectedAdmission ? 'Five protected observers, five witnesses and one coordinator use 55 local durable history services; eligibility distribution and independent operators remain separate.'
           : protectedPolicy ? 'Five protected observers with 25 local durable histories, issuer/relay freshness and private wallet checks are composed here; spend-witness quorum durability and eligibility distribution remain separate.'
           : 'Signed manual policy and real blinded tokens with a durable local issuer; observer freshness, quorum spends and eligibility distribution are tested separately, not composed here.',

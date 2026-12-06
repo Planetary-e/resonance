@@ -1,0 +1,25 @@
+# DEC-026 operation evidence collection repair
+
+Base: `ff0e227bde1247b013f9918ed1d6ff20de657233`. This is a prospective evaluator/fixture repair. It neither repairs historical receipts nor qualifies a workload, memory envelope, semantic ledger, header-only privacy, or physical reconciliation gate. No integrated campaign or six-operation smoke was run for this change.
+
+Each destination fixture retains an append-only immutable log with independent contiguous sequence numbers, a same-host monotonic timestamp, and a cursor. The parent serializes collection, validates all sources before advancing any cursor, and commits rows before resolving worker continuations. A failed partial IPC read can be replayed. Final shutdown records must contain the same independently retained per-source prefixes, checked with incremental SHA256, plus any uncollected tail. Sequence gaps, changed prefixes, wrong clocks and source attribution fail closed. Only the five destination sources are intended here; entry forwarding remains in the separate semantic/physical observers.
+
+The parent stores one canonical copy per source and incremental hash contexts. `collect()` returns no full-history slice. One explicit final flattened snapshot supplies the run export. Each source retains its independent copy for the final prefix check; operation evidence arrays reference parent rows. This avoids repeated history copies/deep clones and duplicate per-source/flattened storage in the parent, but is not a measured 2 GiB bound. Search client observations are fixture-only and retained for the short-lived desktop pair.
+
+Operation evidence is scoped by exact identity and a local API window. The upper boundary is the evaluator receiving response headers, measured on the same host monotonic clock, not a claim about server response-write ordering. Equal timestamps are not proven earlier and are excluded. API response-body completion supplies application latency; later proof IPC cannot overwrite it. Full process elapsed time and RSS still include proof collection. The existing active mailbox deadline is unchanged.
+
+Publication checks require the returned publication identity and exact operation hash within that window. Search observes the existing signed request ID at the actual desktop runtime transport and passes that same ID through the existing relay handler to the fixture's matching hook. Matching ignores the optional observation argument; requests, responses, authentication, and wire headers are unchanged. Exactly one ID with five distinct client destination visits must be attributable in the window, and relay evidence must match ID, fingerprint, type, scope and window. Missing or ambiguous exact attribution is inconclusive, never promoted. Catch paths retain only known operation-specific rows; unrelated workers' evidence stays in the complete run journal.
+
+Mailbox checks join exact request and generation, at least three distinct deposit sources, relay ACK/fetch and the actual sender's durable `recordGenerationAck` completion before its final response boundary. Owner match response remains a separate successful durable-receipt observation. ACK propagation may legitimately occur after the owner response; the positive control orders owner response < relay ACK < sender fetch < durable sender commit < sender response. Later local state inspection cannot supply an ACK commit that occurred after that response.
+
+## Controls and reproduction
+
+```sh
+NODE_EXTRA_CA_CERTS=packages/relay/src/__tests__/fixtures/tls/test-ca.crt ./node_modules/.bin/vitest run packages/eval/src/__tests__/client-held-integrated-evidence.test.ts packages/eval/src/__tests__/client-held-integrated-resources.test.ts packages/eval/src/__tests__/client-held-resource-relay-stop.test.ts
+npm run build
+./node_modules/.bin/tsc -b packages/app/tsconfig.server.json
+```
+
+All 46 focused/composed tests passed (three files, 4.10 seconds); root and desktop server TypeScript builds passed. Controls distinguish concurrent drain/continuation races, replay after partial source failure, immutable records, shutdown-tail retention, missing/changed prefix, sequence/clock/cursor corruption, late fifth publication, repeated and overlapping searches, exact signed search IDs versus ambiguous/missing client attribution, mailbox wrong generation and truly late ACK/deposit/commit. Timestamp-equal sender commit fails the earlier-than-response condition. The existing real two-hop private WSS fixture additionally proves the actual signed search ID reaches the matching hook and preserves complete semantic accounting for both searches. The relay-stop test checks the existing non-integrated relay fixture, not a full integrated evaluator launch.
+
+An initial composed invocation omitted the repository test CA and failed TLS verification; rerunning with the documented CA passed without disabling certificate validation. Raw process logs, local fixture identities and credentials are not retained here. The JSON receipt contains source/log hashes and sanitized check results only.

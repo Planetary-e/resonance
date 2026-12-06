@@ -1,0 +1,21 @@
+{
+  "baseCommit": "9516599",
+  "image": "sha256:cb136cfe5511bdb386aa8f705eff5ef98b040723878908d89bdba759d1a9fb7c",
+  "exitCode": 0,
+  "tests": 4,
+  "sources": [
+    {
+      "path": "packages/eval/scripts/native_namespace_census.py",
+      "sha256": "7ae1dfa5340ba91a6b91a9890677850e5b26b92b5484a865f448f6047ce3cb30"
+    },
+    {
+      "path": "packages/eval/scripts/test_native_namespace_census.py",
+      "sha256": "4915aa74f952ffaedaf7078cc6e59b94c44441a2f3ea614ee2d3634f0b7fd50c"
+    },
+    {
+      "path": "packages/eval/scripts/preupgrade_supplement.py",
+      "sha256": "e522b6736afc79f47933e5e1f20d42b90a417387547049126fe2e7a03f6f95a1"
+    }
+  ],
+  "scope": "Prospective dedicated Linux PID1 actual-thread/control evidence; no historical bound repair"
+}

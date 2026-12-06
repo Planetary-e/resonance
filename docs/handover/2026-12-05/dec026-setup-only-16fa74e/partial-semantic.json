@@ -1,0 +1,49 @@
+{
+  "completeObservers": true,
+  "valid": false,
+  "relay": {
+    "valid": false,
+    "physicalBytes": 7041971,
+    "semanticBytes": null,
+    "residualBytes": null,
+    "reasons": {
+      "missing_connection": 6,
+      "missing_or_incomplete_wire_oracle": 7,
+      "missing_semantic_events": 4
+    }
+  },
+  "local": [
+    {
+      "valid": true,
+      "physicalBytes": 127586,
+      "semanticBytes": 123391,
+      "residualBytes": 4195,
+      "reasons": {},
+      "byteCoverage": true
+    },
+    {
+      "valid": true,
+      "physicalBytes": 36384,
+      "semanticBytes": 32191,
+      "residualBytes": 4193,
+      "reasons": {},
+      "byteCoverage": true
+    },
+    {
+      "valid": true,
+      "physicalBytes": 127586,
+      "semanticBytes": 123391,
+      "residualBytes": 4195,
+      "reasons": {},
+      "byteCoverage": true
+    },
+    {
+      "valid": true,
+      "physicalBytes": 36384,
+      "semanticBytes": 32191,
+      "residualBytes": 4193,
+      "reasons": {},
+      "byteCoverage": true
+    }
+  ]
+}

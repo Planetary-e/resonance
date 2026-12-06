@@ -1,0 +1,99 @@
+{
+  "mode": "policy-query",
+  "scope": "one fresh ordinary HTTP publication; actual configured blind admission and two-hop WSS; fixed embedding only; no packet or campaign qualification",
+  "elapsedMs": 565.2543339999975,
+  "status": {
+    "armed": true,
+    "claimed": true,
+    "closed": true,
+    "requested": 15,
+    "begun": 5,
+    "completed": 0,
+    "unknown": 5,
+    "unused": 10,
+    "complete": false
+  },
+  "actualDiscoveryUnits": [
+    4,
+    6,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "vector": [
+    {
+      "role": "destination",
+      "source": 0,
+      "units": 6
+    },
+    {
+      "role": "destination",
+      "source": 1,
+      "units": 6
+    },
+    {
+      "role": "destination",
+      "source": 2,
+      "units": 6
+    },
+    {
+      "role": "destination",
+      "source": 3,
+      "units": 6
+    },
+    {
+      "role": "destination",
+      "source": 4,
+      "units": 6
+    },
+    {
+      "role": "entry",
+      "source": 1,
+      "units": 24
+    },
+    {
+      "role": "entry",
+      "source": 0,
+      "units": 21
+    }
+  ],
+  "decisions": [
+    {},
+    {},
+    {},
+    {},
+    {}
+  ],
+  "traffic": [
+    {
+      "connections": 4,
+      "streamBytes": 34945
+    },
+    {
+      "connections": 6,
+      "streamBytes": 52417
+    },
+    {
+      "connections": 1,
+      "streamBytes": 6915
+    },
+    {
+      "connections": 1,
+      "streamBytes": 6915
+    },
+    {
+      "connections": 1,
+      "streamBytes": 6914
+    },
+    {
+      "connections": 1,
+      "streamBytes": 6915
+    },
+    {
+      "connections": 1,
+      "streamBytes": 6914
+    }
+  ]
+}

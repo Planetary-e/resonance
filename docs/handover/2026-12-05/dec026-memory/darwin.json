@@ -1,0 +1,463 @@
+{
+  "node": "v24.19.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "ws": "8.21.3",
+  "sourceSha256": "95fa614429ae9642baf2f692def2d42aa4bd87625d0ee680d3019d54e059e07b",
+  "endpointPairsPerProcess": true,
+  "gcForced": false,
+  "privateSessionImplementation": false,
+  "maxFrameBytes": 524288,
+  "maxima": [
+    {
+      "count": 0,
+      "active": 0,
+      "peakOpenOverBaselineRss": 16384,
+      "peakLoadedOverBaselineRss": 16384
+    },
+    {
+      "count": 8,
+      "active": 8,
+      "peakOpenOverBaselineRss": 3702784,
+      "peakLoadedOverBaselineRss": 70582272
+    },
+    {
+      "count": 32,
+      "active": 8,
+      "peakOpenOverBaselineRss": 8601600,
+      "peakLoadedOverBaselineRss": 143589376
+    },
+    {
+      "count": 32,
+      "active": 32,
+      "peakOpenOverBaselineRss": 8732672,
+      "peakLoadedOverBaselineRss": 193069056
+    },
+    {
+      "count": 64,
+      "active": 2,
+      "peakOpenOverBaselineRss": 13418496,
+      "peakLoadedOverBaselineRss": 199229440
+    },
+    {
+      "count": 64,
+      "active": 8,
+      "peakOpenOverBaselineRss": 13860864,
+      "peakLoadedOverBaselineRss": 206241792
+    },
+    {
+      "count": 64,
+      "active": 64,
+      "peakOpenOverBaselineRss": 13877248,
+      "peakLoadedOverBaselineRss": 337887232
+    }
+  ],
+  "runs": [
+    {
+      "count": 0,
+      "active": 0,
+      "baseline": {
+        "rss": 59572224,
+        "peak": 59572224
+      },
+      "open": {
+        "rss": 59588608,
+        "peak": 59588608
+      },
+      "waves": [
+        {
+          "bytesPerSocket": 8192,
+          "rss": 59588608,
+          "peak": 59588608
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 59588608,
+          "peak": 59588608
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 59588608,
+          "peak": 59588608
+        }
+      ]
+    },
+    {
+      "count": 8,
+      "active": 8,
+      "baseline": {
+        "rss": 59736064,
+        "peak": 59736064
+      },
+      "open": {
+        "rss": 63438848,
+        "peak": 63438848
+      },
+      "waves": [
+        {
+          "bytesPerSocket": 8192,
+          "rss": 68386816,
+          "peak": 68386816
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 103727104,
+          "peak": 103727104
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 130318336,
+          "peak": 130318336
+        }
+      ]
+    },
+    {
+      "count": 32,
+      "active": 8,
+      "baseline": {
+        "rss": 59555840,
+        "peak": 59555840
+      },
+      "open": {
+        "rss": 68157440,
+        "peak": 68157440
+      },
+      "waves": [
+        {
+          "bytesPerSocket": 8192,
+          "rss": 74547200,
+          "peak": 74547200
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 173211648,
+          "peak": 173211648
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 203145216,
+          "peak": 203145216
+        }
+      ]
+    },
+    {
+      "count": 32,
+      "active": 32,
+      "baseline": {
+        "rss": 59670528,
+        "peak": 59670528
+      },
+      "open": {
+        "rss": 68403200,
+        "peak": 68403200
+      },
+      "waves": [
+        {
+          "bytesPerSocket": 8192,
+          "rss": 74760192,
+          "peak": 74760192
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 215367680,
+          "peak": 215367680
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 252739584,
+          "peak": 252739584
+        }
+      ]
+    },
+    {
+      "count": 64,
+      "active": 2,
+      "baseline": {
+        "rss": 59801600,
+        "peak": 59801600
+      },
+      "open": {
+        "rss": 73203712,
+        "peak": 73203712
+      },
+      "waves": [
+        {
+          "bytesPerSocket": 8192,
+          "rss": 82460672,
+          "peak": 82460672
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 219103232,
+          "peak": 219103232
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 259031040,
+          "peak": 259031040
+        }
+      ]
+    },
+    {
+      "count": 64,
+      "active": 8,
+      "baseline": {
+        "rss": 59523072,
+        "peak": 59523072
+      },
+      "open": {
+        "rss": 73383936,
+        "peak": 73383936
+      },
+      "waves": [
+        {
+          "bytesPerSocket": 8192,
+          "rss": 82345984,
+          "peak": 82345984
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 228229120,
+          "peak": 228229120
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 265764864,
+          "peak": 265764864
+        }
+      ]
+    },
+    {
+      "count": 64,
+      "active": 64,
+      "baseline": {
+        "rss": 59506688,
+        "peak": 59506688
+      },
+      "open": {
+        "rss": 73383936,
+        "peak": 73383936
+      },
+      "waves": [
+        {
+          "bytesPerSocket": 8192,
+          "rss": 82444288,
+          "peak": 82444288
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 313163776,
+          "peak": 313163776
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 397377536,
+          "peak": 397393920
+        }
+      ]
+    },
+    {
+      "count": 64,
+      "active": 64,
+      "baseline": {
+        "rss": 59719680,
+        "peak": 59719680
+      },
+      "open": {
+        "rss": 73547776,
+        "peak": 73547776
+      },
+      "waves": [
+        {
+          "bytesPerSocket": 8192,
+          "rss": 82640896,
+          "peak": 82640896
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 313491456,
+          "peak": 313491456
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 396443648,
+          "peak": 396443648
+        }
+      ]
+    },
+    {
+      "count": 64,
+      "active": 8,
+      "baseline": {
+        "rss": 59523072,
+        "peak": 59523072
+      },
+      "open": {
+        "rss": 73007104,
+        "peak": 73007104
+      },
+      "waves": [
+        {
+          "bytesPerSocket": 8192,
+          "rss": 82198528,
+          "peak": 82198528
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 236781568,
+          "peak": 236781568
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 263979008,
+          "peak": 263979008
+        }
+      ]
+    },
+    {
+      "count": 64,
+      "active": 2,
+      "baseline": {
+        "rss": 59473920,
+        "peak": 59473920
+      },
+      "open": {
+        "rss": 72892416,
+        "peak": 72892416
+      },
+      "waves": [
+        {
+          "bytesPerSocket": 8192,
+          "rss": 82214912,
+          "peak": 82214912
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 219119616,
+          "peak": 219119616
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 253935616,
+          "peak": 253935616
+        }
+      ]
+    },
+    {
+      "count": 32,
+      "active": 32,
+      "baseline": {
+        "rss": 59670528,
+        "peak": 59670528
+      },
+      "open": {
+        "rss": 68403200,
+        "peak": 68403200
+      },
+      "waves": [
+        {
+          "bytesPerSocket": 8192,
+          "rss": 74825728,
+          "peak": 74825728
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 215105536,
+          "peak": 215105536
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 245645312,
+          "peak": 245645312
+        }
+      ]
+    },
+    {
+      "count": 32,
+      "active": 8,
+      "baseline": {
+        "rss": 59637760,
+        "peak": 59637760
+      },
+      "open": {
+        "rss": 68141056,
+        "peak": 68141056
+      },
+      "waves": [
+        {
+          "bytesPerSocket": 8192,
+          "rss": 74596352,
+          "peak": 74596352
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 173309952,
+          "peak": 173309952
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 202637312,
+          "peak": 202637312
+        }
+      ]
+    },
+    {
+      "count": 8,
+      "active": 8,
+      "baseline": {
+        "rss": 59752448,
+        "peak": 59752448
+      },
+      "open": {
+        "rss": 63406080,
+        "peak": 63406080
+      },
+      "waves": [
+        {
+          "bytesPerSocket": 8192,
+          "rss": 68419584,
+          "peak": 68419584
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 103759872,
+          "peak": 103759872
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 130334720,
+          "peak": 130334720
+        }
+      ]
+    },
+    {
+      "count": 0,
+      "active": 0,
+      "baseline": {
+        "rss": 59621376,
+        "peak": 59621376
+      },
+      "open": {
+        "rss": 59637760,
+        "peak": 59637760
+      },
+      "waves": [
+        {
+          "bytesPerSocket": 8192,
+          "rss": 59637760,
+          "peak": 59637760
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 59637760,
+          "peak": 59637760
+        },
+        {
+          "bytesPerSocket": 524288,
+          "rss": 59637760,
+          "peak": 59637760
+        }
+      ]
+    }
+  ]
+}

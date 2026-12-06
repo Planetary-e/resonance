@@ -1,0 +1,93 @@
+{
+  "kind": "offline-proposed-conserved-read-sponsorship",
+  "networkConnections": 0,
+  "productionChanges": false,
+  "existingCapabilitiesUsed": false,
+  "protocolImplemented": false,
+  "qualified": false,
+  "originalOwnerAllowance": 64,
+  "ownerWarmupPaidUnits": 15,
+  "ownerPaidUnitsPerSweep": 1,
+  "operatorPaidUnitsPerSweep": 4,
+  "conservedProtectedReadUnitsPerSweep": 5,
+  "operatorUnitsFor334Sweeps": 1336,
+  "operatorUnitsForSixteenMailboxOwner": 64,
+  "ownerUnitsForSixteenMailboxOwner": 31,
+  "originalFiveFrontOwnerUnitsForSixteenMailboxOwner": 95,
+  "unchangedGlobalFundingSatisfied": false,
+  "additionalOperatorBudgetRequired": true,
+  "proposedUnitBytes": 288,
+  "fourUnitResponseJsonBytes": 1556,
+  "perFollowupUnitJsonBytes": 407,
+  "baseline": {
+    "directions": [
+      12773,
+      9383,
+      19415,
+      19415
+    ],
+    "bothHopData": 60986
+  },
+  "first": {
+    "directions": [
+      12773,
+      9383,
+      19415,
+      19415
+    ],
+    "bothHopData": 60986
+  },
+  "followup": {
+    "directions": [
+      12773,
+      9383,
+      19415,
+      19415
+    ],
+    "bothHopData": 60986
+  },
+  "blindPiggybackSizeSensitivity": {
+    "directions": [
+      12773,
+      9383,
+      19415,
+      19415
+    ],
+    "bothHopData": 60986
+  },
+  "baselineSweepBothHopData": 304930,
+  "proposedSweepBothHopData": 304930,
+  "blindPiggybackIsImplemented": false,
+  "protectedEnumerationControlCount": 4,
+  "checks": [
+    "no unpaid sponsorship",
+    "atomic four-unit debit and exact durable reissue",
+    "no budget reset or fifth sponsor unit",
+    "lost receipt never extends original deadline",
+    "synthetic wrong audience rejected before enumeration",
+    "tampering rejected",
+    "independent eligibility/old peer/offline/page refusal",
+    "new valid owner request needs new funded authorization",
+    "late callback rejected",
+    "withdrawal after sponsorship remains refusal",
+    "exact retry returns retained snapshot without new protected work",
+    "even operator-signed duplicate slots cannot exceed independent destination allotments",
+    "separate pending interruption stays unknown, no repeat enumeration",
+    "unsolicited missing-front indistinguishability",
+    "no ACK is not a negative hint"
+  ],
+  "originalWriteReceiptBytes": 735,
+  "limitations": [
+    "New sponsored grant domain needs explicit independently configured per-destination policy, not current blind admission fallback.",
+    "Finite per-destination allotments are independently pinned synthetic policy; destinations cannot accept operator-signed excess slots.",
+    "Global operator grant ledger is a durable synthetic allocation model; destination replay tables are model state, not crash-safe production code.",
+    "The crash fixture has a separate explicitly authorized one-slot policy; it is not a fifth release under the main four-unit budget.",
+    "Plain signed grants do not prove required unlinkability; blind audience-bound issuance remains a new unimplemented cryptographic/policy design.",
+    "Serial first-read purchase followed by four parallel fresh reads shares the original ten-second deadline; no latency guarantee is inferred.",
+    "No implicit refunds, new deadlines, protected operator proxy queries or free gossip are assumed.",
+    "Piggyback size sensitivity uses source wire widths only; current PrivacyPass challenge/binding does not implement these proposed vouchers.",
+    "Notices returned only to an existing writer/ACK participant cannot certify absence of an unrelated unsolicited arrival elsewhere.",
+    "Canonical sizes alone do not prove size-class equivalence across all legal input buckets or K6."
+  ],
+  "sourceSha256": "fdfe9c37658d2b5f58b1401b40e38a95b058b7d0de64c3c0096bb349a57a58d3"
+}

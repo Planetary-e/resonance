@@ -1,0 +1,212 @@
+{
+  "qualified": false,
+  "reducer": "scripts/dec026-paced-feed-reduce.py",
+  "controls": [
+    {
+      "timing": "frozen",
+      "input": "docs/handover/2026-12-06/dec026-paced-feed-path/one.json",
+      "sha256": "12a95baaad964a2ef961fc4a30836bda815660b5a07a443bfe36466d3ed844fd",
+      "pairs": 1,
+      "success": true,
+      "qualified": false,
+      "wholeAssemblyThroughFeedCloseMs": 11322,
+      "offeredThroughFeedCloseMs": 2323,
+      "activeMs": [
+        2136
+      ],
+      "queuedMs": [
+        0
+      ],
+      "offeredToCompletionMs": [
+        2136
+      ],
+      "rpcCounts": {
+        "deposit": 5,
+        "recipient-fetch": 5,
+        "recipient-ack": 5,
+        "sender-ack-fetch": 1
+      },
+      "entryDiscoveryUnitsIncludingCalibration": [
+        22,
+        19,
+        10
+      ],
+      "destinationDiscoveryUnitsIncludingCalibration": [
+        9,
+        7,
+        7,
+        7,
+        7
+      ],
+      "rateRefusals": 0,
+      "rpcConnections": 88,
+      "rpcObservedBytesByPhase": {
+        "offered-and-recovery": 1848386,
+        "setup": 56014
+      },
+      "rpcStrictCloseFailures": 1,
+      "allRpcEndpointsClosed": true,
+      "signedFeedTicks": 2,
+      "signedFeedConnections": 31,
+      "signedFeedNaturallyClosedBytes": 197028,
+      "combinedObservedRpcAndFeedBytes": 2101428,
+      "boundary": "TCP proxy-read sums across each actual leg once. Strict transient RPC failures retained; no packet/native or lossless physical upper-bound claim. All setup grants/publications are preinstalled and issuance is in-process; no measured full workload."
+    },
+    {
+      "timing": "frozen",
+      "input": "docs/handover/2026-12-06/dec026-paced-feed-path/two.json",
+      "sha256": "c231b956427acbfb9e8bb5f6d3104079bc97265e93c7991b28f5c93c5a458a7d",
+      "pairs": 2,
+      "success": true,
+      "qualified": false,
+      "wholeAssemblyThroughFeedCloseMs": 19439,
+      "offeredThroughFeedCloseMs": 3408,
+      "activeMs": [
+        3182,
+        3075
+      ],
+      "queuedMs": [
+        0,
+        98
+      ],
+      "offeredToCompletionMs": [
+        3182,
+        3173
+      ],
+      "rpcCounts": {
+        "deposit": 10,
+        "recipient-fetch": 10,
+        "recipient-ack": 10,
+        "sender-ack-fetch": 2
+      },
+      "entryDiscoveryUnitsIncludingCalibration": [
+        43,
+        37,
+        19
+      ],
+      "destinationDiscoveryUnitsIncludingCalibration": [
+        17,
+        13,
+        13,
+        13,
+        13
+      ],
+      "rateRefusals": 0,
+      "rpcConnections": 168,
+      "rpcObservedBytesByPhase": {
+        "offered-and-recovery": 3696823,
+        "setup": 56013
+      },
+      "rpcStrictCloseFailures": 1,
+      "allRpcEndpointsClosed": true,
+      "signedFeedTicks": 3,
+      "signedFeedConnections": 31,
+      "signedFeedNaturallyClosedBytes": 217600,
+      "combinedObservedRpcAndFeedBytes": 3970436,
+      "boundary": "TCP proxy-read sums across each actual leg once. Strict transient RPC failures retained; no packet/native or lossless physical upper-bound claim. All setup grants/publications are preinstalled and issuance is in-process; no measured full workload."
+    },
+    {
+      "timing": "ordinary",
+      "input": "docs/handover/2026-12-06/dec026-feed-ordinary-timing/one.json",
+      "sha256": "5be67d06c49f4ec1138829b7e53e17a91278ce1a54a4aaa80c3a2a7fe45586d9",
+      "pairs": 1,
+      "success": true,
+      "qualified": false,
+      "wholeAssemblyThroughFeedCloseMs": 15640,
+      "offeredThroughFeedCloseMs": 6738,
+      "activeMs": [
+        6550
+      ],
+      "queuedMs": [
+        0
+      ],
+      "offeredToCompletionMs": [
+        6550
+      ],
+      "rpcCounts": {
+        "deposit": 5,
+        "recipient-fetch": 5,
+        "recipient-ack": 5,
+        "sender-ack-fetch": 1
+      },
+      "entryDiscoveryUnitsIncludingCalibration": [
+        22,
+        19,
+        10
+      ],
+      "destinationDiscoveryUnitsIncludingCalibration": [
+        9,
+        7,
+        7,
+        7,
+        7
+      ],
+      "rateRefusals": 0,
+      "rpcConnections": 88,
+      "rpcObservedBytesByPhase": {
+        "offered-and-recovery": 1848399,
+        "setup": 56017
+      },
+      "rpcStrictCloseFailures": 1,
+      "allRpcEndpointsClosed": true,
+      "signedFeedTicks": 6,
+      "signedFeedConnections": 31,
+      "signedFeedNaturallyClosedBytes": 279291,
+      "combinedObservedRpcAndFeedBytes": 2183707,
+      "boundary": "TCP proxy-read sums across each actual leg once. Strict transient RPC failures retained; no packet/native or lossless physical upper-bound claim. All setup grants/publications are preinstalled and issuance is in-process; no measured full workload."
+    },
+    {
+      "timing": "ordinary",
+      "input": "docs/handover/2026-12-06/dec026-feed-ordinary-timing/two.json",
+      "sha256": "b640eaf218a05cc48f7709f148859104b5db4f1e04da625a0c07bd7f3e49b3ce",
+      "pairs": 2,
+      "success": true,
+      "qualified": false,
+      "wholeAssemblyThroughFeedCloseMs": 22852,
+      "offeredThroughFeedCloseMs": 6766,
+      "activeMs": [
+        6504,
+        6410
+      ],
+      "queuedMs": [
+        1,
+        110
+      ],
+      "offeredToCompletionMs": [
+        6505,
+        6520
+      ],
+      "rpcCounts": {
+        "deposit": 10,
+        "recipient-fetch": 10,
+        "recipient-ack": 10,
+        "sender-ack-fetch": 2
+      },
+      "entryDiscoveryUnitsIncludingCalibration": [
+        43,
+        37,
+        19
+      ],
+      "destinationDiscoveryUnitsIncludingCalibration": [
+        17,
+        13,
+        13,
+        13,
+        13
+      ],
+      "rateRefusals": 0,
+      "rpcConnections": 168,
+      "rpcObservedBytesByPhase": {
+        "offered-and-recovery": 3696834,
+        "setup": 56015
+      },
+      "rpcStrictCloseFailures": 0,
+      "allRpcEndpointsClosed": true,
+      "signedFeedTicks": 6,
+      "signedFeedConnections": 31,
+      "signedFeedNaturallyClosedBytes": 279294,
+      "combinedObservedRpcAndFeedBytes": 4032143,
+      "boundary": "TCP proxy-read sums across each actual leg once. Strict transient RPC failures retained; no packet/native or lossless physical upper-bound claim. All setup grants/publications are preinstalled and issuance is in-process; no measured full workload."
+    }
+  ]
+}

@@ -1,0 +1,304 @@
+{
+  "source": "0185e9a6f9d46ebccb88ff285c6e329ace974cdb",
+  "tree": "a6cea8071d9798953ebddc883a160dffb8179593",
+  "command": [
+    "/usr/local/bin/node",
+    "/opt/dec026-compiled/packages/eval/src/client-held-integrated-resources.js",
+    "--mode",
+    "smoke",
+    "--session-preflight",
+    "--root",
+    "/tmp/dec026-native-smoke-workload",
+    "--output",
+    "/receipt/artifacts",
+    "--publications",
+    "12",
+    "--operations",
+    "6",
+    "--run",
+    "1",
+    "--bundled-native",
+    "--publication-contacts",
+    "--content-handoff"
+  ],
+  "evaluatorExit": 1,
+  "qualification": "development-smoke-not-qualification",
+  "evaluation": {
+    "fixedPairsPass": true,
+    "sixGoodOffersPass": false,
+    "operationShapePass": true,
+    "exactReplayPass": true,
+    "failedAdmissionPass": true,
+    "contentPass": false,
+    "protectedDecisionPass": true,
+    "privateOperationPass": true,
+    "networkCoveragePass": true,
+    "semanticReconciliationPass": false,
+    "diskReconciliationPass": true,
+    "applicationRssPass": true,
+    "aggregateRssPass": true,
+    "startupRssPass": true,
+    "relayRssPass": true
+  },
+  "warmups": [
+    {
+      "pair": 0,
+      "worker": 0,
+      "role": "need",
+      "waitMs": 1.1341250000004948,
+      "elapsedMs": 1734.939,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    },
+    {
+      "pair": 0,
+      "worker": 0,
+      "role": "offer",
+      "waitMs": 61745.46282100001,
+      "elapsedMs": 1597.5,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    },
+    {
+      "pair": 1,
+      "worker": 1,
+      "role": "need",
+      "waitMs": 123283.36001499998,
+      "elapsedMs": 1690.776,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    },
+    {
+      "pair": 1,
+      "worker": 1,
+      "role": "offer",
+      "waitMs": 124976.681058,
+      "elapsedMs": 1533.378,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    }
+  ],
+  "primaryOffers": [
+    {
+      "sequence": 0,
+      "kind": "publish",
+      "pair": 0,
+      "worker": 0,
+      "outcome": "good",
+      "latencyMs": 1578.6956260000006,
+      "offeredWaitMs": 142919.69869,
+      "state": "ready",
+      "committedRelays": 5,
+      "cooldownErrors": 0
+    },
+    {
+      "sequence": 1,
+      "kind": "search",
+      "pair": 1,
+      "worker": 1,
+      "outcome": "good",
+      "latencyMs": 510.9941669999971,
+      "offeredWaitMs": 204491.83750999998,
+      "relaySearchCount": 5
+    },
+    {
+      "sequence": 2,
+      "kind": "mailbox",
+      "pair": 0,
+      "worker": 0,
+      "outcome": "good",
+      "latencyMs": 3815.459,
+      "offeredWaitMs": 60008.041944,
+      "depositRelays": 5,
+      "senderAckCommittedBeforeResponse": true
+    },
+    {
+      "sequence": 3,
+      "kind": "publish",
+      "pair": 1,
+      "worker": 1,
+      "outcome": "uncertain",
+      "latencyMs": 1574.9274589999986,
+      "offeredWaitMs": 3285.1108349999995,
+      "state": "waiting",
+      "committedRelays": 5,
+      "cooldownErrors": 5
+    },
+    {
+      "sequence": 4,
+      "kind": "search",
+      "pair": 0,
+      "worker": 0,
+      "outcome": "good",
+      "latencyMs": 500.90279099997133,
+      "offeredWaitMs": 61590.183736000006,
+      "relaySearchCount": 5
+    },
+    {
+      "sequence": 5,
+      "kind": "mailbox",
+      "pair": 1,
+      "worker": 1,
+      "outcome": "good",
+      "latencyMs": 4180.575,
+      "offeredWaitMs": 60016.09036099998,
+      "depositRelays": 5,
+      "senderAckCommittedBeforeResponse": true
+    }
+  ],
+  "walletFundingByPair": [
+    {
+      "pair": 0,
+      "requester": {
+        "issued": 256,
+        "confirmedImports": 256,
+        "unimported": 0,
+        "confirmedBatches": 1
+      },
+      "owner": {
+        "issued": 64,
+        "confirmedImports": 64,
+        "unimported": 0,
+        "confirmedBatches": 1
+      }
+    },
+    {
+      "pair": 1,
+      "requester": {
+        "issued": 256,
+        "confirmedImports": 256,
+        "unimported": 0,
+        "confirmedBatches": 1
+      },
+      "owner": {
+        "issued": 64,
+        "confirmedImports": 64,
+        "unimported": 0,
+        "confirmedBatches": 1
+      }
+    }
+  ],
+  "contentSetupWindows": [
+    {
+      "phase": "owner-match-and-channel",
+      "budgetMs": 10000,
+      "elapsedMs": 1768.012751000002,
+      "completed": true,
+      "apiCalls": 2,
+      "lastApiStatus": 200,
+      "lastResponseAfterDeadline": false
+    },
+    {
+      "phase": "requester-channel-visible",
+      "budgetMs": 10000,
+      "elapsedMs": 1657.246999999974,
+      "completed": true,
+      "apiCalls": 1,
+      "lastApiStatus": 200,
+      "lastResponseAfterDeadline": false
+    }
+  ],
+  "contentAttempts": [
+    {
+      "iteration": 0,
+      "offeredWaitMs": 60008.53927800001,
+      "good": true,
+      "latencyMs": 1957.4260009999853,
+      "phases": {
+        "start": 0.6976670000003651,
+        "outbound-baseline": 1.3186250000144355,
+        "request-and-owner-receive": 1046.9004180000047,
+        "outbound-snapshot-and-owner-receive": 0.428790999983903,
+        "grant-and-requester-receive": 907.5587919999962,
+        "verify-grant-ack": 0.49625000002561137
+      }
+    },
+    {
+      "iteration": 1,
+      "offeredWaitMs": 1.5276249999878928,
+      "good": true,
+      "latencyMs": 1963.1606669999892,
+      "phases": {
+        "start": 0.007041000004392117,
+        "outbound-baseline": 0.5229999999864958,
+        "request-and-owner-receive": 839.9728749999776,
+        "outbound-snapshot-and-owner-receive": 0.42983300000196323,
+        "grant-and-requester-receive": 1121.4555430000182,
+        "verify-grant-ack": 0.7622919999994338
+      }
+    },
+    {
+      "iteration": 2,
+      "offeredWaitMs": 60005.292235,
+      "good": false,
+      "latencyMs": 10003.979004999972,
+      "phases": {
+        "start": 0.010000000009313226,
+        "outbound-baseline": 0.5568749999511056,
+        "request-and-owner-receive": 480.6755420000409,
+        "post-counterparty-offline": 0.007458000036422163,
+        "outbound-snapshot-and-owner-receive": 1.6300839999457821
+      }
+    },
+    {
+      "iteration": 3,
+      "offeredWaitMs": 109562.834508,
+      "good": false,
+      "latencyMs": 10006.26008799998,
+      "phases": {
+        "start": 0.03916599997319281,
+        "outbound-baseline": 2.244542000000365,
+        "request-and-owner-receive": 536.2499580000294,
+        "post-counterparty-offline": 0.00474999996367842,
+        "outbound-snapshot-and-owner-receive": 0.8050420000217855
+      }
+    }
+  ],
+  "replay": {
+    "originalSequence": 0,
+    "walletUnchanged": true,
+    "status": "acknowledged",
+    "duplicateRelays": 5
+  },
+  "contentOwnerPaidInnerRequests": {
+    "total": 64,
+    "distinctFrames": 64,
+    "byKind": {
+      "search": 10,
+      "publish": 5,
+      "mailbox": 37,
+      "content": 12
+    },
+    "beforeEachRequest": [
+      50,
+      52,
+      62,
+      64
+    ],
+    "lastRelativeToThirdRequestMs": 542.049072265625
+  },
+  "independentPacketCounts": {
+    "nativeReconciled": true,
+    "captureDirections": 8996,
+    "consumedDirections": 8996,
+    "allObservedIpBytes": 83625495,
+    "mappedWorkloadIpBytes": 42060703,
+    "artificialProxyBackIpBytes": 41564792,
+    "localHttpIpBytes": 651953
+  },
+  "processTreeRss": {
+    "peakBytes": 1343287296,
+    "membersAtPeak": 13,
+    "samples": 2330,
+    "finalLiveMembers": 0,
+    "samplingErrors": 0
+  }
+}

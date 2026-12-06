@@ -1,0 +1,14 @@
+{
+  "base": "aebd228",
+  "wssControlsPassed": 16,
+  "rootBuild": "pass",
+  "offlineModes": {
+    "calendar": 74,
+    "originalDeadline": 74
+  },
+  "networkForNewProtocol": false,
+  "logSha256": {
+    "dec026-route-baseline-full.log": "45bf2cdeafa41f849983fa652730eb4220de0de8c98fac68538947c6ee0cfcb9",
+    "dec026-route-baseline-build.log": "9994044577fca261598abecb0924a7e50591e7c88ca1b26e9c642ad9c9a77301"
+  }
+}

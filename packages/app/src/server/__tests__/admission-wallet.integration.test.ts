@@ -41,6 +41,7 @@ beforeAll(async () => {
   endpoints.push(...await createRelayTestEndpoints(1, '127.0.0.1')); endpoints.push(...await createRelayTestEndpoints(1, '::1'));
   entryUrl = `ws://127.0.0.1:${endpoints[0].port}/`; destinationUrl = `ws://[::1]:${endpoints[1].port}/`; retiredRequest.relayUrl = destinationUrl;
   vi.stubEnv('RESONANCE_DATA_DIR', join(directory, 'personal'));
+  vi.stubEnv('RESONANCE_CLIENT_HELD', 'legacy');
   vi.stubEnv('RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS', `${entryUrl},${destinationUrl}`);
   vi.spyOn(EmbeddingEngine.prototype, 'initialize').mockResolvedValue();
   vi.spyOn(EmbeddingEngine.prototype, 'embedForMatching').mockResolvedValue(new Float32Array(768).fill(1 / Math.sqrt(768)));

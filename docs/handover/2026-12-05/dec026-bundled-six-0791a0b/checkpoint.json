@@ -1,0 +1,109 @@
+{
+  "source": "0791a0be3b4978581b7794f0bc9ae2d6367af061",
+  "tree": "b37f16cb2d666d5400c724ebcb2c6e611afa9e22",
+  "completedApplicationArtifact": false,
+  "qualificationEligible": false,
+  "captureBeforeAbort": true,
+  "operations": {
+    "started": 6,
+    "completed": 6,
+    "failed": 0,
+    "good": 6,
+    "recent": [
+      {
+        "sequence": 1,
+        "kind": "search",
+        "worker": 1,
+        "substage": "executing-operation",
+        "outcome": "good",
+        "latencyMs": 866.8824170000153
+      },
+      {
+        "sequence": 0,
+        "kind": "publish",
+        "worker": 0,
+        "substage": "executing-operation",
+        "outcome": "good",
+        "latencyMs": 2388.04396000001
+      },
+      {
+        "sequence": 3,
+        "kind": "publish",
+        "worker": 1,
+        "substage": "executing-operation",
+        "outcome": "good",
+        "latencyMs": 2208.471959000046
+      },
+      {
+        "sequence": 2,
+        "kind": "mailbox",
+        "worker": 0,
+        "substage": "executing-operation",
+        "outcome": "good",
+        "latencyMs": 6815.669
+      },
+      {
+        "sequence": 5,
+        "kind": "mailbox",
+        "worker": 1,
+        "substage": "executing-operation",
+        "outcome": "good",
+        "latencyMs": 6720.005
+      },
+      {
+        "sequence": 4,
+        "kind": "search",
+        "worker": 0,
+        "substage": "executing-operation",
+        "outcome": "good",
+        "latencyMs": 843.0621669999673
+      }
+    ],
+    "current": []
+  },
+  "partialSemantic": {
+    "completeObservers": true,
+    "valid": true,
+    "relay": {
+      "valid": true,
+      "physicalBytes": 31906628,
+      "semanticBytes": 22699844,
+      "residualBytes": 9206784,
+      "reasons": {}
+    },
+    "local": [
+      {
+        "valid": true,
+        "physicalBytes": 146598,
+        "semanticBytes": 132183,
+        "residualBytes": 14415,
+        "reasons": {},
+        "byteCoverage": true
+      },
+      {
+        "valid": true,
+        "physicalBytes": 50960,
+        "semanticBytes": 37620,
+        "residualBytes": 13340,
+        "reasons": {},
+        "byteCoverage": true
+      },
+      {
+        "valid": true,
+        "physicalBytes": 130942,
+        "semanticBytes": 124331,
+        "residualBytes": 6611,
+        "reasons": {},
+        "byteCoverage": true
+      },
+      {
+        "valid": true,
+        "physicalBytes": 37226,
+        "semanticBytes": 32447,
+        "residualBytes": 4779,
+        "reasons": {},
+        "byteCoverage": true
+      }
+    ]
+  }
+}

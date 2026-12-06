@@ -1,0 +1,25 @@
+{
+  "base": "f303d7f",
+  "baselineRedFailures": 5,
+  "focusedComposedPassed": 56,
+  "rootBuild": "pass",
+  "vmLaunched": false,
+  "originalChannelSetupWindowsMs": [
+    10000,
+    10000
+  ],
+  "exchangeAttempts": 4,
+  "exchangeSharedWindowMs": 10000,
+  "sourceSha256": {
+    "packages/eval/src/client-held-integrated-fixtures.ts": "bd75c3063ef94a3db7b35b991a9cbb9cbcabab6289ec356ad5f34356c01b0037",
+    "packages/eval/src/client-held-integrated-resources.ts": "6d87a62dc514643336b9197c43951a38281aa1d848449f1963a10a794140888a",
+    "packages/eval/src/__tests__/client-held-channel-deadlines.test.ts": "3a1f6da8be31ea0d13f4218aaac3f174ffc38aa85a53656d1b26b7a6553d05e5",
+    "packages/eval/src/__tests__/client-held-integrated-resources.test.ts": "3e6a0db1b75605078641203983ac7d01ec0ed07b26f0a835547dd208e5e9c1f0"
+  },
+  "logSha256": {
+    "dec026-channel-deadline-red.log": "9bc1a7bb395a994f89fd98731521784f63eb12e637ef9d18ee2898b6a83e3380",
+    "dec026-channel-deadline-composed.log": "00e031e75b76a938dc96cc09f6d26d0e3986195e32bd18457254d18b5080a016",
+    "dec026-channel-deadline-build.log": "9994044577fca261598abecb0924a7e50591e7c88ca1b26e9c642ad9c9a77301"
+  },
+  "frozenBudgetSourceSha256": "5376befc45461e470ce39e456302761e7aa83a0bc8ed22710048cef93611269a"
+}

@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "scope": "offline-preupgrade-supplement-only",
+  "fullSemanticPass": false,
+  "qualificationEligible": false,
+  "historicalSemanticResultUnchanged": true,
+  "status": "partial-component-evidence",
+  "supportedSockets": 0,
+  "unknownSockets": 4,
+  "rawInputSha256": {
+    "edges": "7104bd5048816b7414b9feec7e6822399618579f9001fc7866d24ce4021e6712",
+    "metadata": "dc6d73ffd0f0549e110892ab93919aedd3be70b6e01b775863667c55b5a39259"
+  },
+  "sockets": [
+    {
+      "candidateOrdinal": 0,
+      "status": "unknown",
+      "uniqueObservedKernelJoin": true,
+      "reason": "missing_or_invalid_capture_ownership_bounds",
+      "relayOrdinal": 5,
+      "connectionOrdinal": 11,
+      "clientConnectedAttested": true,
+      "serverConnectedAttested": true,
+      "serverProtocolPresent": true,
+      "serverFinalizedWirePresent": false
+    },
+    {
+      "candidateOrdinal": 1,
+      "status": "unknown",
+      "uniqueObservedKernelJoin": true,
+      "reason": "missing_or_invalid_capture_ownership_bounds",
+      "relayOrdinal": 5,
+      "connectionOrdinal": 10,
+      "clientConnectedAttested": true,
+      "serverConnectedAttested": false,
+      "serverProtocolPresent": false,
+      "serverFinalizedWirePresent": true
+    },
+    {
+      "candidateOrdinal": 2,
+      "status": "unknown",
+      "uniqueObservedKernelJoin": true,
+      "reason": "missing_or_invalid_capture_ownership_bounds",
+      "relayOrdinal": 5,
+      "connectionOrdinal": 12,
+      "clientConnectedAttested": true,
+      "serverConnectedAttested": true,
+      "serverProtocolPresent": true,
+      "serverFinalizedWirePresent": false
+    },
+    {
+      "candidateOrdinal": 3,
+      "status": "unknown",
+      "uniqueObservedKernelJoin": true,
+      "reason": "missing_or_invalid_capture_ownership_bounds",
+      "relayOrdinal": 6,
+      "connectionOrdinal": 8,
+      "clientConnectedAttested": true,
+      "serverConnectedAttested": true,
+      "serverProtocolPresent": true,
+      "serverFinalizedWirePresent": false
+    }
+  ],
+  "physical": {
+    "valid": true,
+    "directions": 1774,
+    "mappedWorkloadIpBytes": 8150927
+  },
+  "captureOwnershipBounds": {
+    "valid": false,
+    "reason": "missing_or_invalid_capture_ownership_bounds"
+  },
+  "observerPrerequisite": {
+    "valid": true
+  }
+}

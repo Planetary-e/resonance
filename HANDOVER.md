@@ -4,7 +4,37 @@ Start here when transferring this repository to another engineering system. This
 is a research prototype. v0.4 is incomplete: **R1/R2 and every K1–K8 gate remain
 OPEN**. Local passing tests do not establish independent acceptance or a release.
 
-## Current state and first action
+## Current client-held application integration — December 2026
+
+For a new Codex engineering session, first read the portable
+[Codex handover](CODEX-HANDOVER-2026-12-04.md). It identifies the green and
+experimental branches, PR #37, exact evidence, review failures, and safe next action.
+
+**DEC-026 update, December 6.** The both-hop private-session preflight remains NO-GO. The 1.5 MiB/good comparison now includes fresh paid two-hop measurements and local wallet import traffic. Requester issuance is insufficient even for healthy five-front reads. [Revised budget and decision](docs/handover/2026-12-06/dec026-roster-service-time/README.md) · [Original preflight](docs/evals/v04-dec026-private-session-preflight-no-go-2026-12-04.md)
+
+**DEC-025 update:** integrated resource qualification failed on the separate
+`feature/client-held-resource-qualification` branch. The development smoke did not
+meet operation/content/network limits, cumulative one-host discovery capacity is
+exhausted, and the composed desktop suite is red. The long campaign was not started.
+Read [the failed qualification receipt](docs/evals/v04-dec025-integrated-resource-qualification-2026-12-04.md).
+Do not treat that experimental branch as a replacement for the green integration below.
+
+`feature/client-held-discovery` now contains the real desktop client-held lifecycle
+at commit `fea6617`. New desktop send operations use `ClientHeldRuntime` by default;
+legacy records and an explicit legacy opt-out remain. Configured admission, exact
+per-destination replay, renewal, offline draining, explicit content authorization,
+relay owner controls, restart/rebind, and graceful shutdown are integrated.
+
+Independent protocol, application, and evidence reviews accepted the corrected local
+candidate. Trusted WSS/protected four-of-five and real configured desktop SIGKILL
+barriers are covered. See
+[the integration receipt](docs/evals/v04-client-held-application-integration-2026-12-03.md)
+for the exact composed result and limits. This is local integration evidence only:
+FEAT-001 recovery remains suspended, packet impairment remains deferred, Tauri
+compilation is unverified because Rust is unavailable, and every production gate
+in DEC-026 remains subject to its stated external evidence.
+
+## Recovery status and first action
 
 The experimental sustainable-recovery path is opt-in. It is not selected by the
 CLI, configured production verifier or live service. The corrected finite slice

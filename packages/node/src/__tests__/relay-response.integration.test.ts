@@ -8,6 +8,7 @@ import { createChannelMessageOperationV2, createPairwiseChannelId, encryptChanne
   createMessage, generateIdentity, generateRelationshipKeyMaterial, MAILBOX_RESPONSE_MESSAGE_TYPE,
   MAX_SIGNED_MESSAGE_BYTES, MessageTypes, serializeMessage } from '@resonance/core';
 import { createRelayClient } from '../relay-client.js';
+import { RelayOperationError, relayConnectionClosedError, relayRetryAfterMs } from '../relay-response.js';
 
 const cleanup: Array<() => Promise<unknown> | void> = [];
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });
@@ -22,6 +23,40 @@ async function relay(answer: (socket: WebSocket, request: any) => void) {
 }
 const identity = generateIdentity();
 const envelopeId = `env_${Buffer.alloc(32).toString('base64url')}`;
+
+it('exposes bounded retry metadata from a signed direct error ACK', async () => {
+  const { client } = await relay((socket, frame) => {
+    socket.send(serializeMessage(createMessage(MessageTypes.ACK, {
+      ref: frame.request.requestId, status: 'error', message: 'rate_limited', retryAfterMs: 5_000,
+    }, identity)));
+  });
+  await expect(client.acknowledgeRelationshipMailbox(generateRelationshipKeyMaterial(), [envelopeId]))
+    .rejects.toMatchObject({ name: 'RelayOperationError', message: 'rate_limited', retryAfterMs: 5_000 });
+});
+
+it.each(['5000', -1, 60_002])('rejects invalid retry metadata without hiding the rate limit: %s', async retryAfterMs => {
+  const { client } = await relay((socket, frame) => {
+    socket.send(serializeMessage(createMessage(MessageTypes.ACK, {
+      ref: frame.request.requestId, status: 'error', message: 'rate_limited', retryAfterMs,
+    }, identity)));
+  });
+  const error = await client.acknowledgeRelationshipMailbox(generateRelationshipKeyMaterial(), [envelopeId])
+    .catch(cause => cause);
+  expect(error).toBeInstanceOf(RelayOperationError);
+  expect(error.message).toBe('rate_limited');
+  expect(relayRetryAfterMs(error)).toBeUndefined();
+});
+
+it.each([
+  { reason: 'rate_limited', expected: undefined },
+  { reason: 'rate_limited:5000', expected: 5_000 },
+  { reason: 'rate_limited:-1', expected: undefined },
+  { reason: 'rate_limited:60002', expected: undefined },
+  { reason: 'rate_limited:garbage', expected: undefined },
+])('bounds discovery close retry metadata: $reason', ({ reason, expected }) => {
+  const error = relayConnectionClosedError('Relay discovery closed', 4008, Buffer.from(reason));
+  expect(relayRetryAfterMs(error)).toBe(expected);
+});
 
 it.each(['null', 'missing-status', 'wrong-status', 'extra-field', 'wrong-ref', 'object-message'])('rejects a signed malformed acknowledgement: %s', async kind => {
   const { client } = await relay((socket, frame) => {

@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "kind": "offline-retained-checkpoint-analysis",
+  "inputSha256": {
+    "interruption": "dce2b2276de4cef89c8703102158b9433cbeb157ea111913b3c68aaf6bf83304",
+    "edges": "dd01ea148c020360d20a052796d567181e3409d3c4a4b5761dabaf99ee83882e"
+  },
+  "candidate": "0791a0be3b4978581b7794f0bc9ae2d6367af061",
+  "originalOutcome": "failed-incomplete",
+  "promotion": false,
+  "cutoff": {
+    "stage": "content",
+    "substage": "attempt-4-capacity",
+    "elapsedInSubstageMs": 23967.1670110001,
+    "operationStartedInCurrentSubstage": false,
+    "lastSchedulerRefreshAfterWaitStartMs": 0.0439453125
+  },
+  "ordinaryOperations": {
+    "started": 6,
+    "completed": 6,
+    "failed": 0,
+    "good": 6
+  },
+  "phaseTotalMs": 599857.648732,
+  "phaseElapsedMs": {
+    "initialization": 0.06837500000000318,
+    "relay-startup": 1489.3219589999999,
+    "load": 374072.54296299996,
+    "discovery-quiet": 60006.13556800003,
+    "exact-replay": 872.4358759999741,
+    "failed-admission-probe": 707.4123750000144,
+    "content": 162709.73161600006
+  },
+  "contentOfferedCapacityMs": 135631.7158130001,
+  "contentOtherMs": 27078.01580299996,
+  "contentAttemptNonCapacityMs": {
+    "1": 3401.713709999982,
+    "2": 2426.1494180000154,
+    "3": 16257.990631999914
+  },
+  "longestActiveHelperPhase": {
+    "substage": "attempt-3-grant-and-requester-receive",
+    "elapsedMs": 14533.058047999977
+  },
+  "discoverySources": [
+    {
+      "relaySlot": 0,
+      "acceptedAtLastSchedulerRefresh": 19,
+      "hypotheticalCurrentReservation": 35,
+      "currentPolicyFits": true,
+      "initialBlockingExpiryAfterWaitStartMs": null,
+      "acceptedAtCutoff": 39,
+      "refusalsDuringWait": 0
+    },
+    {
+      "relaySlot": 1,
+      "acceptedAtLastSchedulerRefresh": 5,
+      "hypotheticalCurrentReservation": 35,
+      "currentPolicyFits": true,
+      "initialBlockingExpiryAfterWaitStartMs": null,
+      "acceptedAtCutoff": 13,
+      "refusalsDuringWait": 0
+    },
+    {
+      "relaySlot": 2,
+      "acceptedAtLastSchedulerRefresh": 5,
+      "hypotheticalCurrentReservation": 35,
+      "currentPolicyFits": true,
+      "initialBlockingExpiryAfterWaitStartMs": null,
+      "acceptedAtCutoff": 15,
+      "refusalsDuringWait": 0
+    },
+    {
+      "relaySlot": 3,
+      "acceptedAtLastSchedulerRefresh": 5,
+      "hypotheticalCurrentReservation": 35,
+      "currentPolicyFits": true,
+      "initialBlockingExpiryAfterWaitStartMs": null,
+      "acceptedAtCutoff": 13,
+      "refusalsDuringWait": 0
+    },
+    {
+      "relaySlot": 4,
+      "acceptedAtLastSchedulerRefresh": 5,
+      "hypotheticalCurrentReservation": 35,
+      "currentPolicyFits": true,
+      "initialBlockingExpiryAfterWaitStartMs": null,
+      "acceptedAtCutoff": 13,
+      "refusalsDuringWait": 0
+    },
+    {
+      "relaySlot": 5,
+      "acceptedAtLastSchedulerRefresh": 29,
+      "hypotheticalCurrentReservation": 35,
+      "currentPolicyFits": false,
+      "initialBlockingExpiryAfterWaitStartMs": 44159.0439453125,
+      "acceptedAtCutoff": 57,
+      "refusalsDuringWait": 0
+    },
+    {
+      "relaySlot": 6,
+      "acceptedAtLastSchedulerRefresh": 16,
+      "hypotheticalCurrentReservation": 35,
+      "currentPolicyFits": true,
+      "initialBlockingExpiryAfterWaitStartMs": null,
+      "acceptedAtCutoff": 41,
+      "refusalsDuringWait": 0
+    },
+    {
+      "relaySlot": 7,
+      "acceptedAtLastSchedulerRefresh": 18,
+      "hypotheticalCurrentReservation": 35,
+      "currentPolicyFits": true,
+      "initialBlockingExpiryAfterWaitStartMs": null,
+      "acceptedAtCutoff": 50,
+      "refusalsDuringWait": 0
+    }
+  ],
+  "interpretation": "The fourth exchange never entered active work. A35-unit reservation exceeds60 at entry5 with29 accepted units. Its old authoritative epoch had not expired at cutoff. No rate refusal occurred during the wait; subsequent background admissions remain charged. Phase duration is not an individual API response latency or a content-good count."
+}

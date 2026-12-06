@@ -1,0 +1,13 @@
+{
+  "packages/app/src/server/client-held-session.ts": "02641ef022aa4a5a6e57980562e49868fba430566c4dc5ef6b851ce425c01912",
+  "packages/app/src/server/session.ts": "1497635b83984e553a177e21ed9601385e799e140d04f5840ab4d89db0625ffe",
+  "packages/app/src/server/__tests__/client-held-reply-replay.integration.test.ts": "f1264b794f136b179aee5f65346cc317dd703e2df2de9b30f6d9b71a2dbd1d12",
+  "packages/node/src/client-held-runtime.ts": "434c540fe3f0d6b632dbb592b99a5de59a8c111428d24bc86f7e40bbe2b01624",
+  "packages/node/src/index.ts": "b893129e7c96c14f0d8a3de631516a9978620673fba604d48cbacf7e7be384fc",
+  "packages/node/src/private-relay-client.ts": "ad1a16807c05a1ec9d42b067e511a23fdfce602fff5d874a3455bbf2ed91eb30",
+  "packages/node/src/relay-client.ts": "ed495126312dfb206aa20b5fc7ef0061d24edfa75cf63e7d0f5768d5fef6ecea",
+  "packages/node/src/__tests__/fixtures/client-held-runtime-transport.ts": "bcfbd7a8aabec99014967deeac816118cd716013c38adaa73ed19bf35fa3bf08",
+  "packages/node/src/__tests__/offline-reservation-send-guard.integration.test.ts": "d78e7de299b8eca7ee673091d9b1edf0da36c633e25e0e5efe608782a400bb53",
+  "docs/handover/2026-12-05/dec026-reply-replay/README.md": "23747853d6d5c8b7a09f40c1ee43a2cf7aa541983c7d3e795bd95aac42614f4b",
+  "docs/handover/2026-12-05/dec026-reply-replay/validation.json": "5165d1059cd1faae0b62c4f5cdc4c2d4311fbb7b5f9f96e55cc099469f324e47"
+}
