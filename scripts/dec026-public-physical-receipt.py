@@ -16,7 +16,7 @@ projection=importlib.util.module_from_spec(spec);spec.loader.exec_module(project
 MAX_BYTES=64*1024*1024
 KINDS={'publish','search','mailbox'}
 OUTCOMES={'good','refused','retry','uncertain','deadline_exceeded','inconclusive'}
-EVALUATIONS={'fixedPairsPass','sixGoodOffersPass','operationShapePass','exactReplayPass','failedAdmissionPass','contentPass','protectedDecisionPass','privateOperationPass','networkCoveragePass','semanticReconciliationPass','diskReconciliationPass','applicationRssPass','aggregateRssPass','startupRssPass','relayRssPass'}
+EVALUATIONS={'revisedBudgetNetworkPass','publicationVectorPlansPass','fixedPairsPass','sixGoodOffersPass','operationShapePass','exactReplayPass','failedAdmissionPass','contentPass','protectedDecisionPass','privateOperationPass','networkCoveragePass','semanticReconciliationPass','diskReconciliationPass','applicationRssPass','aggregateRssPass','startupRssPass','relayRssPass'}
 REASONS={'coverage_mismatch','duplicate_connection','duplicate_event','conflicting_terminal_outcome','duplicate_lifecycle','unknown_semantic_label','invalid_semantic_cost','missing_connection','ambiguous_connection','observer_connection_changed','observer_sequence_gap','missing_terminal_lifecycle','invalid_terminal_lifecycle','lifecycle_byte_mismatch','transport_occurrence_mismatch','missing_or_incomplete_wire_oracle','missing_occurrence_digest_key','independent_occurrence_mismatch','missing_terminal_outcome','inner_measurement_mismatch','incomplete_connection','invalid_physical_bytes','missing_connection_lifecycle','missing_semantic_events','unmatched_or_duplicate_frame','frame_pair_mismatch','negative_residual'}
 
 def sha(raw):return hashlib.sha256(raw).hexdigest()

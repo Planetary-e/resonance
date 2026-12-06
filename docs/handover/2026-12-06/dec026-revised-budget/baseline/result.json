@@ -1,0 +1,335 @@
+{
+  "candidate": "b5c24d0b871424ac587f067d1086d8902a5cdddb",
+  "privateInputHashes": {
+    "native": "21bc423bf9efc8a2ad856f8fe2c46f7c645401b2c626018573f80b970921d738",
+    "artifact": "ff77c088859da5c9e419323967036514aa879691a817fa04bc282b39fd44486a",
+    "seed": "4d403763096db1085a06c102ea0a6cd077b506e4b301731164b49527b25a0159"
+  },
+  "budget": {
+    "ownerAuthorizations": 128,
+    "maximumBytesPerGoodOperation": 1572864
+  },
+  "normalCompletion": true,
+  "evaluatorExit": 1,
+  "physical": {
+    "nativeReconciled": true,
+    "captureDirections": 6458,
+    "consumedDirections": 6458,
+    "mappedWorkloadIpBytes": 32260020
+  },
+  "strictReconciled": false,
+  "peakRssBytes": 1039835136,
+  "warmups": [
+    {
+      "pair": 0,
+      "worker": 0,
+      "exactCommits": 5,
+      "selected": 5,
+      "ready": true,
+      "waitMs": 22.215374999999767,
+      "elapsedMs": 3094.828
+    },
+    {
+      "pair": 0,
+      "worker": 0,
+      "exactCommits": 5,
+      "selected": 5,
+      "ready": true,
+      "waitMs": 17.80487499999981,
+      "elapsedMs": 3221.797
+    },
+    {
+      "pair": 1,
+      "worker": 1,
+      "exactCommits": 5,
+      "selected": 5,
+      "ready": true,
+      "waitMs": 48774.88539699999,
+      "elapsedMs": 2373.06
+    },
+    {
+      "pair": 1,
+      "worker": 1,
+      "exactCommits": 5,
+      "selected": 5,
+      "ready": true,
+      "waitMs": 102595.99992199999,
+      "elapsedMs": 2444.893
+    }
+  ],
+  "publicationPlans": [
+    {
+      "requested": 15,
+      "begun": 15,
+      "completed": 15,
+      "unknown": 0,
+      "unused": 0,
+      "complete": true,
+      "pair": 0,
+      "worker": 0
+    },
+    {
+      "requested": 15,
+      "begun": 15,
+      "completed": 15,
+      "unknown": 0,
+      "unused": 0,
+      "complete": true,
+      "pair": 0,
+      "worker": 0
+    },
+    {
+      "requested": 15,
+      "begun": 15,
+      "completed": 13,
+      "unknown": 2,
+      "unused": 0,
+      "complete": false,
+      "pair": 0,
+      "worker": 0,
+      "sequence": 0
+    },
+    {
+      "requested": 15,
+      "begun": 15,
+      "completed": 15,
+      "unknown": 0,
+      "unused": 0,
+      "complete": true,
+      "pair": 1,
+      "worker": 1
+    },
+    {
+      "requested": 15,
+      "begun": 15,
+      "completed": 15,
+      "unknown": 0,
+      "unused": 0,
+      "complete": true,
+      "pair": 1,
+      "worker": 1
+    },
+    {
+      "requested": 15,
+      "begun": 15,
+      "completed": 15,
+      "unknown": 0,
+      "unused": 0,
+      "complete": true,
+      "pair": 1,
+      "worker": 1,
+      "sequence": 3
+    }
+  ],
+  "primary": {
+    "submitted": 6,
+    "good": 5,
+    "refused": 0,
+    "uncertain": 1,
+    "inconclusive": 0,
+    "deadlineExceeded": 0
+  },
+  "contentAttempts": [
+    {
+      "good": true,
+      "latencyMs": 3214.87658500002,
+      "offeredWaitMs": 54146.70102400004,
+      "grantHttp": {
+        "status": 200,
+        "disposition": "accepted"
+      },
+      "recovery": {
+        "considered": 0,
+        "getAttempts": 0
+      },
+      "walletBefore": {
+        "owner": {
+          "available": 78,
+          "reserved": 50,
+          "total": 128
+        },
+        "requester": {
+          "available": 172,
+          "reserved": 84,
+          "total": 256
+        }
+      },
+      "walletAfter": {
+        "owner": {
+          "available": 75,
+          "reserved": 53,
+          "total": 128
+        },
+        "requester": {
+          "available": 164,
+          "reserved": 92,
+          "total": 256
+        }
+      }
+    },
+    {
+      "good": true,
+      "latencyMs": 2481.539876999974,
+      "offeredWaitMs": 1.6958749999757856,
+      "grantHttp": {
+        "status": 200,
+        "disposition": "accepted"
+      },
+      "recovery": {
+        "considered": 0,
+        "getAttempts": 0
+      },
+      "walletBefore": {
+        "owner": {
+          "available": 75,
+          "reserved": 53,
+          "total": 128
+        },
+        "requester": {
+          "available": 164,
+          "reserved": 92,
+          "total": 256
+        }
+      },
+      "walletAfter": {
+        "owner": {
+          "available": 74,
+          "reserved": 54,
+          "total": 128
+        },
+        "requester": {
+          "available": 163,
+          "reserved": 93,
+          "total": 256
+        }
+      }
+    },
+    {
+      "good": true,
+      "latencyMs": 5604.784461000003,
+      "offeredWaitMs": 1.6957079999847338,
+      "grantHttp": {
+        "status": 200,
+        "disposition": "accepted"
+      },
+      "recovery": {
+        "considered": 0,
+        "getAttempts": 0
+      },
+      "walletBefore": {
+        "owner": {
+          "available": 74,
+          "reserved": 54,
+          "total": 128
+        },
+        "requester": {
+          "available": 163,
+          "reserved": 93,
+          "total": 256
+        }
+      },
+      "walletAfter": {
+        "owner": {
+          "available": 66,
+          "reserved": 62,
+          "total": 128
+        },
+        "requester": {
+          "available": 145,
+          "reserved": 111,
+          "total": 256
+        }
+      }
+    },
+    {
+      "good": true,
+      "latencyMs": 2906.2612519999966,
+      "offeredWaitMs": 49755.63698100002,
+      "grantHttp": {
+        "status": 200,
+        "disposition": "accepted"
+      },
+      "recovery": {
+        "considered": 0,
+        "getAttempts": 0
+      },
+      "walletBefore": {
+        "owner": {
+          "available": 63,
+          "reserved": 65,
+          "total": 128
+        },
+        "requester": {
+          "available": 133,
+          "reserved": 123,
+          "total": 256
+        }
+      },
+      "walletAfter": {
+        "owner": {
+          "available": 60,
+          "reserved": 68,
+          "total": 128
+        },
+        "requester": {
+          "available": 125,
+          "reserved": 131,
+          "total": 256
+        }
+      }
+    }
+  ],
+  "network": {
+    "totalPhysicalBytes": 29123337,
+    "relayEdgeBytes": 28690334,
+    "desktopLocalApiBytes": 433003,
+    "bytesPerGoodOperation": 5824667.4
+  },
+  "forecastQualified": false,
+  "measuredNetworkPartitions": {
+    "relayDataBytesByPhase": {
+      "contact-discovery": 2180617,
+      "indirect-discovery": 741655,
+      "private-entry-request": 9452265,
+      "destination-forward": 4360033,
+      "application-request": 0,
+      "application-response": 3838545
+    },
+    "relayTransportResidualBytes": 8117219,
+    "desktopLocalApiBytes": 433003,
+    "relayDataBytesByTrafficClass": {
+      "cold": 15112203,
+      "background": 4638297,
+      "retry": 822615
+    }
+  },
+  "gates": {
+    "revisedBudgetNetworkPass": false,
+    "publicationVectorPlansPass": false,
+    "fixedPairsPass": true,
+    "sixGoodOffersPass": false,
+    "operationShapePass": true,
+    "exactReplayPass": true,
+    "failedAdmissionPass": true,
+    "contentPass": true,
+    "protectedDecisionPass": true,
+    "privateOperationPass": true,
+    "networkCoveragePass": true,
+    "semanticReconciliationPass": true,
+    "diskReconciliationPass": true,
+    "applicationRssPass": true,
+    "aggregateRssPass": true,
+    "startupRssPass": true,
+    "relayRssPass": true
+  },
+  "issued": [
+    {
+      "owner": 128,
+      "requester": 256
+    },
+    {
+      "owner": 128,
+      "requester": 256
+    }
+  ]
+}
