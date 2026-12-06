@@ -39,7 +39,7 @@ The proposed bounded wait occupies an original entry-mix slot. This two-pair fix
 
 ## Reproduction
 
-The driver and wrapper tested in the two worktrees are both available in PR #37 at `ec2b5a3a5bbe6c0b92dd32d92f7f4b201accc265`. Run from that integrated checkout or use the byte-identical separate sources `7376eba` and `ef2ee7c`. Both representations are RSC1; do not use the wrapper's separate raw-wire `--baseline` option for this semantic comparison. Omitted `--receipt-wait` keeps the historical late default; explicit late verifies the new shared driver's baseline declaration. No product import enables this path.
+The driver and wrapper tested in the two worktrees are both available in [follow-up PR #38](https://github.com/Planetary-e/resonance/pull/38) at `c17c691`. Run from that integrated checkout or use the byte-identical separate sources `7376eba` and `ef2ee7c`. Both representations are RSC1; do not use the wrapper's separate raw-wire `--baseline` option for this semantic comparison. Omitted `--receipt-wait` keeps the historical late default; explicit late verifies the new shared driver's baseline declaration. No product import enables this path.
 
 ```sh
 paid_driver="$PWD/scripts/dec026-paced-feed-path.ts"
