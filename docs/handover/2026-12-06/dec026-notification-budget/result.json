@@ -3414,8 +3414,8 @@
     "docs/handover/2026-12-06/dec026-triggered-delivery/signed-wss-hints.json": "a9f4d6b39711ccfc693b1d35d2ae0065d1166ef6b7b4786c8f9bcdeec405af26",
     "docs/handover/2026-12-06/dec026-joint-preflight/nested-wire.json": "a5858b60bede61ba732e73e8d40db27c150a02c68d789427a92cf9fbc8ea70c0",
     "docs/handover/2026-12-06/dec026-triggered-delivery/heartbeat.json": "4ea107e36bb5240c6f49700710f9806960da6bf94e152eb8fa608441155e6748",
-    "scripts/dec026-deposit-trigger-control.ts": "d7b7d47b4f1c0cc9b2db0f35c689565c2987c1d4a92b2cfa3ded3f3d577e0063",
-    "scripts/dec026-wake-wire-fixture.ts": "ae59330425f3e9240c9b92e7b1b42f08c613a9cb175521e1d348b504310eff85",
+    "scripts/dec026-deposit-trigger-control.ts": "75c6096ce32c77eed2a834af244395b392c1f1edec8cc3f2f92316118daac251",
+    "scripts/dec026-wake-wire-fixture.ts": "6310c2cf3b160ee27a69e7954b73907b8dd4eee2bdac1dd64ae163224f4cf86d",
     "packages/eval/src/client-held-integrated-resources.ts": "bf9766759d4d800765a67d1862bbeaa870cd6f4522225fd6b5b8cf6222822086",
     "packages/relay/src/rate-limiter.ts": "ee7a2e701a6c8d5089d2dc6aa7dcab534244759f36b9eaa0e9ac9bb7f900c8a7"
   }
