@@ -1,0 +1,44 @@
+{
+  "qualified": false,
+  "baselineIncludesDataSocketSetup": true,
+  "baselineDataPlusSampledResidual": 1493082966,
+  "budget": 1568145408,
+  "remainingBeforeMetadata": 75062442,
+  "sampledMetadataMarginalRange": [
+    3239,
+    3242
+  ],
+  "scenarios": [
+    {
+      "freshBundles": 23154,
+      "metadataData": 71129088,
+      "sampledTotalRange": [
+        1568078772,
+        1568148234
+      ],
+      "sampledBudgetMarginRange": [
+        -2826,
+        66636
+      ]
+    },
+    {
+      "freshBundles": 26974,
+      "metadataData": 82864128,
+      "sampledTotalRange": [
+        1580451752,
+        1580532674
+      ],
+      "sampledBudgetMarginRange": [
+        -12387266,
+        -12306344
+      ]
+    }
+  ],
+  "excludedAdditionalCosts": [
+    "public snapshot distribution/refresh",
+    "failures/background",
+    "unobserved stream suffix",
+    "new wire negotiation"
+  ],
+  "cold23154IsConditionalPublicationContactScopeNotAllFreshPerCall": true
+}
