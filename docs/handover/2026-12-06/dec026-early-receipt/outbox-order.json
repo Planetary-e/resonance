@@ -1,0 +1,18 @@
+{
+  "qualified": false,
+  "results": [
+    {
+      "order": "ack-before-late-receipts",
+      "receiptsAfterReopen": 5,
+      "exactProof": true,
+      "state": "queued"
+    },
+    {
+      "order": "all-receipts-before-ack",
+      "receiptsAfterReopen": 5,
+      "exactProof": true,
+      "state": "acknowledged"
+    }
+  ],
+  "scope": "Original encrypted stores and signed receipts. Synthetic funding. Tests local outbox ordering only."
+}
