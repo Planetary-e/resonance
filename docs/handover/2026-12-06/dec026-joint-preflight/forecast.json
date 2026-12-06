@@ -82,7 +82,32 @@
       "maxMeanExtraBytesPerColdBundleWithNoOtherCosts": 14473.379459272695,
       "currentColdDiscoveryTotal": 1798681000,
       "currentColdDiscoveryMiBPerGood": 1.7205174253840623,
-      "marginWithCurrentDiscovery": -230535592
+      "marginWithCurrentDiscovery": -230535592,
+      "allColdSameOperationDictionary": {
+        "paidMetadataExchanges": 26974,
+        "dataBytes": 959983750,
+        "sampledTransportResidual": 274112112,
+        "metadataStreamDeltaPerRPC": 3242,
+        "subtotal": 1321545570,
+        "MiBPerGood": 1.2641164173214223,
+        "remaining": 246599838,
+        "fullRosterCadenceSensitivities": [
+          {
+            "seconds": 1800,
+            "downloads": 1496,
+            "TLSBytes": 21184856,
+            "subtotalIncludingRoster": 1342730426,
+            "remaining": 225414982
+          },
+          {
+            "seconds": 16200,
+            "downloads": 13016,
+            "TLSBytes": 184319576,
+            "subtotalIncludingRoster": 1505865146,
+            "remaining": 62280262
+          }
+        ]
+      }
     },
     {
       "placement": "burst8",
@@ -95,7 +120,32 @@
       "maxMeanExtraBytesPerColdBundleWithNoOtherCosts": 10708.319287786013,
       "currentColdDiscoveryTotal": 1908772410,
       "currentColdDiscoveryMiBPerGood": 1.8258246973739822,
-      "marginWithCurrentDiscovery": -340627002
+      "marginWithCurrentDiscovery": -340627002,
+      "allColdSameOperationDictionary": {
+        "paidMetadataExchanges": 28644,
+        "dataBytes": 1012430100,
+        "sampledTransportResidual": 291075972,
+        "metadataStreamDeltaPerRPC": 3242,
+        "subtotal": 1396369920,
+        "MiBPerGood": 1.3356891964957371,
+        "remaining": 171775488,
+        "fullRosterCadenceSensitivities": [
+          {
+            "seconds": 1800,
+            "downloads": 1496,
+            "TLSBytes": 21184856,
+            "subtotalIncludingRoster": 1417554776,
+            "remaining": 150590632
+          },
+          {
+            "seconds": 16200,
+            "downloads": 13016,
+            "TLSBytes": 184319576,
+            "subtotalIncludingRoster": 1580689496,
+            "remaining": -12544088
+          }
+        ]
+      }
     },
     {
       "placement": "nominal equal-speed scenario",
@@ -108,7 +158,32 @@
       "maxMeanExtraBytesPerColdBundleWithNoOtherCosts": 11564.626155230228,
       "currentColdDiscoveryTotal": 1882755260,
       "currentColdDiscoveryMiBPerGood": 1.8009381499907438,
-      "marginWithCurrentDiscovery": -314609852
+      "marginWithCurrentDiscovery": -314609852,
+      "allColdSameOperationDictionary": {
+        "paidMetadataExchanges": 28234,
+        "dataBytes": 999554050,
+        "sampledTransportResidual": 286911192,
+        "metadataStreamDeltaPerRPC": 3242,
+        "subtotal": 1377999870,
+        "MiBPerGood": 1.3181174363391688,
+        "remaining": 190145538,
+        "fullRosterCadenceSensitivities": [
+          {
+            "seconds": 1800,
+            "downloads": 772,
+            "TLSBytes": 10932292,
+            "subtotalIncludingRoster": 1388932162,
+            "remaining": 179213246
+          },
+          {
+            "seconds": 16200,
+            "downloads": 6532,
+            "TLSBytes": 92499652,
+            "subtotalIncludingRoster": 1470499522,
+            "remaining": 97645886
+          }
+        ]
+      }
     },
     {
       "placement": "nominal equal-speed scenario",
@@ -121,7 +196,32 @@
       "maxMeanExtraBytesPerColdBundleWithNoOtherCosts": 8172.870081151432,
       "currentColdDiscoveryTotal": 1992846670,
       "currentColdDiscoveryMiBPerGood": 1.9062454219806637,
-      "marginWithCurrentDiscovery": -424701262
+      "marginWithCurrentDiscovery": -424701262,
+      "allColdSameOperationDictionary": {
+        "paidMetadataExchanges": 29904,
+        "dataBytes": 1052000400,
+        "sampledTransportResidual": 303875052,
+        "metadataStreamDeltaPerRPC": 3242,
+        "subtotal": 1452824220,
+        "MiBPerGood": 1.3896902155134838,
+        "remaining": 115321188,
+        "fullRosterCadenceSensitivities": [
+          {
+            "seconds": 1800,
+            "downloads": 772,
+            "TLSBytes": 10932292,
+            "subtotalIncludingRoster": 1463756512,
+            "remaining": 104388896
+          },
+          {
+            "seconds": 16200,
+            "downloads": 6532,
+            "TLSBytes": 92499652,
+            "subtotalIncludingRoster": 1545323872,
+            "remaining": 22821536
+          }
+        ]
+      }
     }
   ],
   "boundaries": [
@@ -133,6 +233,8 @@
     "docs/handover/2026-12-06/dec026-joint-preflight/nested-wire.json": "a5858b60bede61ba732e73e8d40db27c150a02c68d789427a92cf9fbc8ea70c0",
     "docs/handover/2026-12-06/dec026-joint-preflight/native-spectrum.json": "76c79b23dfde08ba00c368cdc8ae07f26e5bb8de82fd5ea5e1192e52fae1140f",
     "docs/handover/2026-12-06/dec026-fixed-prefix-measured/forecast-strict-three.json": "7bd8a8828b050d04771b8c65184a7ebaf273ad8cb5ba5f740fa32fe643c8d5c8",
-    "docs/handover/2026-12-05/dec026-offline-envelope-representation/frozen-mailbox-inputs.json": "52d5387050205b26e437fc3a6429fafb821fc580ed78f14ad5d91d76746c50c7"
+    "docs/handover/2026-12-05/dec026-offline-envelope-representation/frozen-mailbox-inputs.json": "52d5387050205b26e437fc3a6429fafb821fc580ed78f14ad5d91d76746c50c7",
+    "docs/handover/2026-12-06/dec026-joint-preflight/combined-wire.json": "1c4774e011ee09a32f4adc747f739d6a1fef2715fde4ee0484846b2d67c56446",
+    "docs/handover/2026-12-06/dec026-public-roster-control/result-tls-stream.json": "9ae3bc2bb4a763615defdfba91227878985f4999553619df648a0a73ececc59a"
   }
 }

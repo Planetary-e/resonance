@@ -96,13 +96,56 @@ def main():
                              'remainingBeforeDiscovery': margin, 'maxMeanExtraBytesPerColdBundleWithNoOtherCosts': margin / bundles,
                              'currentColdDiscoveryTotal': current, 'currentColdDiscoveryMiBPerGood': current / GOOD / 2**20,
                              'marginWithCurrentDiscovery': GOOD * TARGET - current})
+    combined_path = OUT / 'combined-wire.json'
+    combined = load(combined_path)
+    assert combined['dataRepresentation'] == 'nested-canonical' and not combined['qualified']
+    complete = [r for r in combined['rows'] if r['mode'] == 'same-operation-dictionary' and r['success']]
+    assert len(complete) == 5 and len({r['targetOrdinal'] for r in complete}) == 5
+    assert all(r['connections'] == {'CE': 1, 'ED': 1} and r['proxyTcpJoined'] and r['applicationAccepted']
+               and r['gateUnits'] == {'entry': 3, 'destination': 2, 'application': 1} for r in complete)
+    assert len(combined['pairs']) == 5
+    delta = max(row['dictionaryMarginalStream']['total'] for row in combined['pairs'])
+    joint_setup = max(row['referenceResidual']['total'] for row in combined['pairs'])
+    roster_path = OUT.parent / 'dec026-public-roster-control/result-tls-stream.json'
+    roster = load(roster_path)
+    tls = roster['tlsStream']
+    assert tls['connections'] == 1 and not tls['forcedCleanup'] and not tls['tlsSessionReused'] and tls['errors'] == 0
+    assert tls['frontend']['apiRead'] + tls['backend']['apiRead'] == tls['streamBytes']
+    assert roster['maximumLocalCandidateAgeMs'] == 30000
+    for row in profiles:
+        counts = ({k: v['calls'] for k, v in strict['methodTemplates'].items()} if row['placement'] == 'burst8'
+                  else dict(strict['nominal22PairScenario']['counts']))
+        if row['extraFiveFrontTargetSearchPerMailbox']:
+            counts['offline-target'] = 5 * 334
+        # The joint lookup has its own freshly created signed-forward descriptor.
+        # Charge any descriptor excess over the canonical control at every RPC.
+        reference = next(r for r in combined['rows'] if r['mode'] == 'data-reference' and r['success'])
+        extra_descriptor = max(0, reference['data']['total'] - prices['publication-lookup']['data'])
+        data = row['data'] + row['rpcs'] * extra_descriptor
+        setup = sum(max(prices[k]['chargedResidual'], joint_setup) * n for k, n in counts.items())
+        subtotal = data + setup + row['rpcs'] * delta
+        row['allColdSameOperationDictionary'] = {'paidMetadataExchanges': row['rpcs'],
+            'dataBytes': data, 'sampledTransportResidual': setup, 'metadataStreamDeltaPerRPC': delta,
+            'subtotal': subtotal, 'MiBPerGood': subtotal / GOOD / 2**20, 'remaining': GOOD * TARGET - subtotal}
+        # Illustrative cadence: full, independent refreshes by every relay and
+        # active desktop. Charge cold startup also for every new desktop pair.
+        burst = row['placement'] == 'burst8'
+        active = 24 if burst else 12
+        startups = 8 + 2 * (24 if burst else 22)
+        durations = []
+        for seconds in (1800, 16200):
+            downloads = startups + active * (seconds // 30)
+            total = subtotal + downloads * tls['streamBytes']
+            durations.append({'seconds': seconds, 'downloads': downloads, 'TLSBytes': downloads * tls['streamBytes'],
+                              'subtotalIncludingRoster': total, 'remaining': GOOD * TARGET - total})
+        row['allColdSameOperationDictionary']['fullRosterCadenceSensitivities'] = durations
     return {'kind': 'conditional revised-budget compact-envelope forecast', 'qualificationPass': False, 'budget': TARGET * GOOD,
             'actualWssArms': len(wire['wireRows']), 'methodPrices': dict(sorted(prices.items())),
             'physicalCaptureProjections': native, 'healthyPlacementProjections': profiles,
             'boundaries': ['No native captured payload was reencoded. Only matched completed received frame lengths are repriced, once per physical direction.',
                            'Fresh target search is conditional on a cache miss. The two rows bracket zero and one such search per mailbox.',
                            'New wire format requires both hops and compatible peers. Sampled stream residuals are templates. No combined trace, privacy pass, resource or campaign verdict.'],
-            'inputs': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in (WIRE, SPECTRUM, STRICT, SHAPES)}}
+            'inputs': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in (WIRE, SPECTRUM, STRICT, SHAPES, combined_path, roster_path)}}
 
 
 if __name__ == '__main__':

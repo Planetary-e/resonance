@@ -18,7 +18,7 @@ import {
  parseRelayPeerResponseFrameV1, isRelayPeerResponseActiveV1, isRelayPeerRequestActiveV1,
  createPrivateDiscoveryRequestV1, serializePrivateDiscoveryRequestV1, parsePrivateDiscoveryRequestV1,
  createPrivateDiscoveryResponseV1, verifyPrivateDiscoveryResponseV1, relayTlsClientOptions,
- createPrivateRequestV1, openPrivateEntryRequestV1, openPrivateDestinationRequestV1,
+
  createPrivateResponseV1, openPrivateResponseV1, PrivateRequestReplayCacheV1,
  parsePrivateRequestLayerV1, serializePrivateRequestLayerV1, parsePrivateResponseV1, serializePrivateResponseV1,
  createRelayPrivateForwardV1, parseRelayPrivateForwardV1, serializeRelayPrivateForwardV1, isRelayPrivateForwardActiveV1,
@@ -28,9 +28,16 @@ import {
 import { verifyPrivateDestinationAddressV1 } from '../packages/node/src/private-destination-dns.js';
 import { RateLimiter } from '../packages/relay/src/rate-limiter.js';
 import { createHandoffAdmission } from '../packages/node/src/__tests__/fixtures/dec026-configured-admission.js';
+import { assertClosedStream, type ClosedStream } from './dec026-closed-stream-proxy.js';
+import * as stockEnvelope from '../packages/core/src/private-envelope.js';
+import { loadFixtureEnvelopeModules } from './dec026-envelope-fixture-module.js';
+import { pack, unpack, packCompactForward, unpackCompactForward } from './dec026-offline-envelope-codec.js';
 import { packFixedPrefix, unpackFixedPrefix } from './dec026-fixed-prefix-codec.js';
 import { packMetadata, unpackMetadata, metadataDictionary, METADATA_SLOT_BYTES, unavailableMetadata } from './dec026-operation-metadata-codec.js';
 assert.notEqual(process.env.NODE_TLS_REJECT_UNAUTHORIZED, '0');
+const nested = process.argv.includes('--nested-data');
+const envelope = nested ? (await loadFixtureEnvelopeModules()).compactModule : stockEnvelope;
+const { createPrivateRequestV1, openPrivateEntryRequestV1, openPrivateDestinationRequestV1 } = envelope;
 const tlsRoot='packages/relay/src/__tests__/fixtures/tls/';
 setDefaultCACertificates([...rootCertificates,readFileSync(tlsRoot+'test-ca.crt')]);
 const credentials={cert:readFileSync(tlsRoot+'localhost.crt'),key:readFileSync(tlsRoot+'localhost.key')};
@@ -43,13 +50,32 @@ function wsBytes(data:Buffer|string,mask:boolean,binary:boolean){return (Sender 
 function deferred<T>(){let resolve!:(value:T)=>void,reject!:(error:Error)=>void;const promise=new Promise<T>((a,b)=>{resolve=a;reject=b;});return{promise,resolve,reject};}
 async function proxy(host:'127.0.0.1'|'::1'){
  let target=0,accepted=0,readUp=0,readDown=0;const sockets=new Set<Socket>(),waiters=new Set<()=>void>();
- const listener=tcpServer(client=>{accepted++;const back=tcpConnect(target,host);sockets.add(client);sockets.add(back);
-  client.on('data',data=>{readUp+=data.length;});back.on('data',data=>{readDown+=data.length;});
-  client.pipe(back);back.pipe(client);client.on('error',()=>back.destroy());back.on('error',()=>client.destroy());
-  const closed=(socket:Socket,other:Socket)=>{sockets.delete(socket);other.destroy();if(!sockets.size)for(const done of waiters)done();};
-  client.on('close',()=>closed(client,back));back.on('close',()=>closed(back,client));});
+ const records: ClosedStream[] = [];
+ const listener = tcpServer({ allowHalfOpen: nested }, client => {
+  accepted++;
+  const back = tcpConnect({ port: target, host, allowHalfOpen: nested });
+  const side = () => ({ dataBytes: 0, endObserved: false, closed: false, closeHadError: false,
+   apiRead: 0, apiWritten: 0, readableResidue: -1, writableResidue: -1 });
+  const record: ClosedStream = { connections: 1, forcedCleanup: false, errors: 0, frontend: side(), backend: side() };
+  records.push(record);
+  for (const [sock, other, stats] of [[client,back,record.frontend],[back,client,record.backend]] as const) {
+   sockets.add(sock);
+   sock.on('data', data => { stats.dataBytes += data.length; if (sock === client) readUp += data.length; else readDown += data.length; });
+   sock.on('end', () => { stats.endObserved = true; });
+   sock.on('error', () => { record.errors++; other.destroy(); });
+   sock.on('close', hadError => {
+    Object.assign(stats, { closed: true, closeHadError: hadError, apiRead: sock.bytesRead, apiWritten: sock.bytesWritten,
+     readableResidue: sock.readableLength, writableResidue: sock.writableLength });
+    sockets.delete(sock);
+    if (!nested) { record.forcedCleanup = true; other.destroy(); }
+    if (!sockets.size) for (const done of waiters) done();
+   });
+  }
+  client.pipe(back); back.pipe(client);
+ });
  await new Promise<void>(resolve=>listener.listen(0,host,resolve));const port=(listener.address() as any).port;
  return{endpoint:`wss://${host==='::1'?'[::1]':host}:${port}/`,forward:(value:number)=>{target=value;},
+  audit: (index: number) => records[index],
   snapshot:()=>({accepted,readUp,readDown,total:readUp+readDown,active:sockets.size}),
   async drained(){if(!sockets.size)return;const done=deferred<void>();const finish=()=>{waiters.delete(finish);done.resolve();};waiters.add(finish);
    let timer:ReturnType<typeof setTimeout>|undefined;try{await Promise.race([done.promise,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error('proxy drain timeout')),2000);})]);}finally{if(timer)clearTimeout(timer);waiters.delete(finish);}},
@@ -68,14 +94,25 @@ async function role(host:'127.0.0.1'|'::1'){
  const descriptor=createRelayDescriptorV1({sequence:now,endpoints:[p.endpoint],reachability:'direct',capabilities:{storesPublications:true,storesMailboxes:true,answersQueries:true,forwardsQueries:true,replicaExchange:true},supportedGroups:['public'],storage:{capacityBytes:1000000,availableBytes:900000},issuedAt:now-1000,expiresAt:now+3600000},identity);
  return{identity,material,descriptor,endpoint:p.endpoint,proxy:p,server,wss,gate:new RateLimiter()};
 }
-function socket(url:string){const ws=new WebSocket(url,{...relayTlsClientOptions,perMessageDeflate:false,rejectUnauthorized:true,followRedirects:false,maxPayload:1024*1024,handshakeTimeout:8000});allSockets.add(ws);ws.on('error',()=>{});return ws;}
-async function open(ws:WebSocket){if(ws.readyState!==WebSocket.OPEN)await once(ws,'open');}
+function socket(url:string){const ws=new WebSocket(url,{...relayTlsClientOptions,...(nested ? { agent: false } : {}),perMessageDeflate:false,rejectUnauthorized:true,followRedirects:false,maxPayload:1024*1024,handshakeTimeout:8000});allSockets.add(ws);ws.on('error',()=>{});return ws;}
+async function open(ws:WebSocket){
+ if (ws.readyState !== WebSocket.OPEN) await once(ws,'open');
+ if (nested) assert.equal((ws as any)._socket.isSessionReused(), false, 'fresh TLS handshake');
+}
 async function reply(ws:WebSocket,data:string|Buffer){const next=once(ws,'message');ws.send(data,{binary:typeof data!=='string'});const [raw,binary]=await next;return{raw:Buffer.from(raw as Buffer),binary:binary as boolean};}
 async function close(ws:WebSocket){if(ws.readyState===WebSocket.CLOSED)return;const done=once(ws,'close');ws.close();await done;}
 function decodeMeta(raw:Buffer,binary:boolean,mode:Mode){check(binary===(mode==='same-operation-dictionary'),'fixed metadata cohort mode');return mode==='same-operation-dictionary'?unpackMetadata(raw,dictionary):raw.toString();}
 function encodeMeta(raw:string,mode:Mode){if(mode!=='same-operation-dictionary')return raw;try{return packMetadata(raw,dictionary);}catch{return unavailableMetadata();}}
-function dataDecode(raw:Buffer){return unpackFixedPrefix(raw).toString();}
-function dataEncode(raw:string){return packFixedPrefix(raw);}
+function dataDecode(raw: Buffer, role: 'layer' | 'forward' | 'reply') {
+  if (!nested) return unpackFixedPrefix(raw).toString();
+  return (role === 'forward' ? unpackCompactForward(raw) : unpack(raw)).toString();
+}
+function dataEncode(raw: string, role: 'layer' | 'forward' | 'reply') {
+  if (!nested) return packFixedPrefix(raw);
+  if (role === 'forward') return packCompactForward(raw, parseRelayPrivateForwardV1(raw).destination.ciphertext);
+  const frame = role === 'layer' ? parsePrivateRequestLayerV1(raw) : parsePrivateResponseV1(raw);
+  return pack(raw, frame.ciphertext);
+}
 async function arm(target:number,entryIndex:number,mode:Mode,fault?:'dictionary-mismatch'|'dictionary-overflow'|'permission-withdrawn'|'cancel-after-proof'|'deadline-after-proof'){
  const D=roles[target],E=roles[5+entryIndex],now=Date.now(),deadline=performance.now()+10000,started=performance.now();
  let active=true;
@@ -105,7 +142,7 @@ async function arm(target:number,entryIndex:number,mode:Mode,fault?:'dictionary-
     const response=createRelayPeerResponseV1(frame.request,[D.descriptor],D.identity,Date.now(),D.material.attestation);
     const out=encodeMeta(serializeRelayPeerResponseFrameV1(createRelayPeerResponseFrameV1(response)),mode);record('ED',out,false,true);ws.send(out,{binary:typeof out!=='string'});return;}
    check(state===1,'one operation per downstream connection');state=2;check(binary,'fixed data cohort');
-   const forward=parseRelayPrivateForwardV1(dataDecode(raw));check(isRelayPrivateForwardActiveV1(forward,Date.now()),'original signed forward parser/expiry');
+   const forward=parseRelayPrivateForwardV1(dataDecode(raw,'forward'));check(isRelayPrivateForwardActiveV1(forward,Date.now()),'original signed forward parser/expiry');
    const opened=await openPrivateDestinationRequestV1(forward.destination,D.material,new PrivateRequestReplayCacheV1(),Date.now());
    bounded();check(ws.readyState===WebSocket.OPEN,'downstream still open');check(appBytes!==undefined&&Buffer.from(opened.data).equals(appBytes),'exact original application frame at recipient');
    const frame=parseClientHeldFrameV1(Buffer.from(opened.data).toString());check(frame.type===LEASED_INDEX_LOOKUP_FRAME_TYPE,'original application signature/parser');
@@ -113,7 +150,7 @@ async function arm(target:number,entryIndex:number,mode:Mode,fault?:'dictionary-
    bounded();check(ws.readyState===WebSocket.OPEN,'admission completion still owned');check(decision.status==='accepted','independent configured one-use admission');ledger.application++;
    const signed=serializeMessage(createMessage(CLIENT_HELD_RESPONSE_MESSAGE_TYPE,{requestId:lookup.requestId,response:{kind:'lookup',operationBytes:null}},D.identity));
    const encrypted=await createPrivateResponseV1(Buffer.from(signed),opened.responseKey,forward.destination.requestId,D.identity.did);
-   bounded();check(ws.readyState===WebSocket.OPEN,'reply still owned');const out=dataEncode(serializePrivateResponseV1(encrypted));record('ED',out,false);ws.send(out,{binary:true});
+   bounded();check(ws.readyState===WebSocket.OPEN,'reply still owned');const out=dataEncode(serializePrivateResponseV1(encrypted),'reply');record('ED',out,false);ws.send(out,{binary:true});
   }));
  };
  const entryHandler=(ws:WebSocket)=>{
@@ -132,11 +169,11 @@ async function arm(target:number,entryIndex:number,mode:Mode,fault?:'dictionary-
     check(isRelayPeerResponseActiveV1(peer,request.peerRequest,Date.now()),'original fresh destination response verification');
     const forwarded=createPrivateDiscoveryResponseV1(request,(downstream as any)._socket.remoteAddress,peer,E.identity);const carrier=encodeMeta(forwarded,mode);record('CE',carrier,false,true);ws.send(carrier,{binary:typeof carrier!=='string'});return;}
    check(state===2,'one operation per entry connection');state=3;check(binary,'fixed data cohort');
-   const layer=parsePrivateRequestLayerV1(dataDecode(raw));const inner=await openPrivateEntryRequestV1(layer,E.material,new PrivateRequestReplayCacheV1(),Date.now());bounded();check(ws.readyState===WebSocket.OPEN,'entry DATA still owned');
+   const layer=parsePrivateRequestLayerV1(dataDecode(raw,'layer'));const inner=await openPrivateEntryRequestV1(layer,E.material,new PrivateRequestReplayCacheV1(),Date.now());bounded();check(ws.readyState===WebSocket.OPEN,'entry DATA still owned');
    check(inner.relayId===D.identity.did,'DATA target matches freshly permitted destination');
    if(!downstream){downstream=socket(D.endpoint);await open(downstream);}
-   const forward=serializeRelayPrivateForwardV1(createRelayPrivateForwardV1(inner,E.descriptor,E.identity));const out=dataEncode(forward);record('ED',out,true);
-   const received=await exchangeOn(downstream,out,'ED');bounded();check(ws.readyState===WebSocket.OPEN,'forward reply still owned');check(received.binary,'binary response mode');parsePrivateResponseV1(dataDecode(received.raw));record('CE',received.raw,false);ws.send(received.raw,{binary:true});
+   const forward=serializeRelayPrivateForwardV1(createRelayPrivateForwardV1(inner,E.descriptor,E.identity));const out=dataEncode(forward,'forward');record('ED',out,true);
+   const received=await exchangeOn(downstream,out,'ED');bounded();check(ws.readyState===WebSocket.OPEN,'forward reply still owned');check(received.binary,'binary response mode');parsePrivateResponseV1(dataDecode(received.raw,'reply'));record('CE',received.raw,false);ws.send(received.raw,{binary:true});
   }));
  };
  E.wss.on('connection',entryHandler);D.wss.on('connection',destinationHandler);
@@ -160,8 +197,8 @@ async function arm(target:number,entryIndex:number,mode:Mode,fault?:'dictionary-
    bounded();const capability=admissions[target].senderProvider({relayUrl:D.endpoint,action:'search',requestBinding:createAdmissionRequestBindingV2('search',lookup)});
    appBytes=Buffer.from(json({type:LEASED_INDEX_LOOKUP_FRAME_TYPE,request:lookup,admission:capability}));
    privateExchange=await createPrivateRequestV1(appBytes,verifiedEntryKey,verifiedDestinationKey,Date.now());bounded();
-   const sent=dataEncode(serializePrivateRequestLayerV1(privateExchange.request));record('CE',sent,true);const got=await exchangeOn(client,sent,'CE');check(got.binary,'binary data response');
-   const plain=await openPrivateResponseV1(parsePrivateResponseV1(dataDecode(got.raw)),privateExchange.responsePrivateKey,privateExchange.request.requestId,D.identity.did);
+   const sent=dataEncode(serializePrivateRequestLayerV1(privateExchange.request),'layer');record('CE',sent,true);const got=await exchangeOn(client,sent,'CE');check(got.binary,'binary data response');
+   const plain=await openPrivateResponseV1(parsePrivateResponseV1(dataDecode(got.raw,'reply')),privateExchange.responsePrivateKey,privateExchange.request.requestId,D.identity.did);
    const message=parseMessage(Buffer.from(plain).toString());check(verifyMessage(message),'original reply signature');
    check((message.payload as any).requestId===lookup.requestId,'reply exact original request binding');
    await close(client);if(downstream)await close(downstream);};
@@ -170,12 +207,22 @@ async function arm(target:number,entryIndex:number,mode:Mode,fault?:'dictionary-
   check(payload.CE===received.CE&&payload.ED===received.ED&&payload.CEws===received.CEws&&payload.EDws===received.EDws,'paired actual sent/received DATA and WS totals');
   check(afterE.active===0&&afterD.active===0,'joined all proxy TCP sockets');check(ledger.entry===(mode==='data-reference'?1:3)&&ledger.destination===(mode==='data-reference'?1:2),'per-frame gates unchanged');check(ledger.application===1,'one real independent application admission');
   const streamCE=afterE.total-beforeE.total,streamED=afterD.total-beforeD.total;
-  rows.push({mode,fault:null,success:true,targetOrdinal:target,entryOrdinal:entryIndex,elapsedMs:performance.now()-started,gateUnits:ledger,applicationAccepted:true,
+  let closedHops;
+  if (nested) {
+   assert.equal(afterE.accepted - beforeE.accepted, 1);
+   assert.equal(afterD.accepted - beforeD.accepted, 1);
+   closedHops = { CE: E.proxy.audit(beforeE.accepted), ED: D.proxy.audit(beforeD.accepted) };
+   for (const [hop, stream] of [[closedHops.CE, streamCE], [closedHops.ED, streamED]] as const) {
+    assertClosedStream(hop);
+    assert.equal(hop.frontend.dataBytes + hop.backend.dataBytes, stream);
+   }
+  }
+  rows.push({mode,fault:null,success:true,closedHops,targetOrdinal:target,entryOrdinal:entryIndex,elapsedMs:performance.now()-started,gateUnits:ledger,applicationAccepted:true,
    data:{CE:payload.CE,ED:payload.ED,total:payload.CE+payload.ED},webSocketBytes:{CE:payload.CEws,ED:payload.EDws,total:payload.CEws+payload.EDws},
    metadataData:{CE:payload.metadataCE,ED:payload.metadataED,total:payload.metadataCE+payload.metadataED},
    metadataWebSocketBytes:{CE:payload.metadataCEws,ED:payload.metadataEDws,total:payload.metadataCEws+payload.metadataEDws},
    stream:{CE:streamCE,ED:streamED,total:streamCE+streamED},connections:{CE:afterE.accepted-beforeE.accepted,ED:afterD.accepted-beforeD.accepted},proxyTcpJoined:true,
-   streamBoundary:'sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound'});
+   streamBoundary:nested?'Natural proxy TCP payload closure verified on both hops; IP overhead and retransmissions excluded':'sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound'});
  }catch(error){
   if(!fault)throw error;active=false;for(const ws of allSockets)ws.terminate();await E.proxy.drained();await D.proxy.drained();const afterE=E.proxy.snapshot(),afterD=D.proxy.snapshot();
   check(ledger.application===0&&appBytes===undefined,'failed metadata cannot reserve/present application token');
@@ -214,12 +261,12 @@ try{
  check(rows.every(r=>r.proxyTcpJoined),'all proxy endpoints closed after sampled bytes');
  check(rows.filter(r=>!r.success).every(r=>!r.applicationAccepted&&!r.fallback),'all failures incomplete without application or fallback');
  const paths=['scripts/dec026-fixed-prefix-codec.ts','scripts/dec026-operation-contact-collapse.ts','scripts/dec026-operation-metadata-codec.ts','packages/core/src/relay-discovery.ts','packages/core/src/private-discovery.ts','packages/core/src/private-forward.ts','packages/node/src/private-relay-client.ts','packages/relay/src/server.ts'];
- console.log(json({kind:'preflight-only-same-operation-fresh-contact-control',qualified:false,productChanges:0,privateSession:false,applicationAdmission:'genuine configured blind tokens and original recipient parser',
+ console.log(json({kind:'preflight-only-same-operation-fresh-contact-control',dataRepresentation:nested?'nested-canonical':'fixed-prefix',qualified:false,productChanges:0,privateSession:false,applicationAdmission:'genuine configured blind tokens and original recipient parser',
   currentProtocolSupportsReusingTheseSockets:false,publicDictionaryBytes:dictionary.length,publicSnapshotRows:8,metadataSlotBytes:METADATA_SLOT_BYTES,
   copiedPrivateIdentifiers:false,assertions,controls,rows,pairs,
   dictionaryFreshnessAuthority:false,metadataEliminated:0,metadataConnectionsAvoidedPerColdRPC:3,operationDeadlineMs:10000,
-  proxyLosslessDrainAttested:false,marginalBoundary:'paired sampled encrypted proxy-read difference; opposite end destroyed on first close; TLS variance and unobserved suffix possible, not a closed upper bound',
-  source:paths.map(path=>({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')}))}));
+  successfulArmsNaturalCloseAttested:nested,proxyLosslessDrainAttested:false,marginalBoundary:nested?'Paired closed TCP payload differences include TLS variation; no deployment-wide upper bound':'paired sampled encrypted proxy-read difference; opposite end destroyed on first close; TLS variance and unobserved suffix possible, not a closed upper bound',
+  source:[...paths,...(nested?['scripts/dec026-envelope-fixture-module.ts','scripts/dec026-offline-envelope-codec.ts','scripts/dec026-closed-stream-proxy.ts','packages/core/src/private-envelope.ts']:[])].map(path=>({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')}))}));
 }finally{
  for(const ws of allSockets)ws.terminate();
  for(const admission of admissions)await admission.close();
