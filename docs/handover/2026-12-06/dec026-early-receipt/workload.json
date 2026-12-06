@@ -4,6 +4,7 @@
     "docs/handover/2026-12-06/dec026-feed-budget/signed-result.json": "288c7f9d6f581f28fe7a90f2bb881eeb5ca1f2b450e4ba23e727561eae5f387a",
     "docs/handover/2026-12-06/dec026-shared-feed-preflight/result.json": "cc769851d84e187433c8985cda157a44cf43c61a01869efc0b356150c66808a6",
     "docs/handover/2026-12-06/dec026-notification-budget/result.json": "af05a6e30cd6d4e1a1ec5355cce864daa9ebd9563ae700eb3d64c67839183a09",
+    "docs/handover/2026-12-06/dec026-public-replay/result.json": "4c09d081fd26615df963fa1ce133888fddf65fd53f051b1bbc048f0c2ccc0102",
     "scripts/dec026-feed-budget.py": "ece8aaa2669ddcac242e5146e5baae687636a26f9c6b1865e185c34e0afeacea",
     "docs/handover/2026-12-06/dec026-paid-rsc1/early/01-A.json": "810b7a4cf1da18b0f657895cf8a0cb9c1770790b10ad117416b8c2c3546fe88f",
     "docs/handover/2026-12-06/dec026-paid-rsc1/early/04-A.json": "ffc2726e1455d01533b353f30bf37d2842442c452f25442ea7e079eb2a4dabe6",
@@ -50,6 +51,12 @@
   "peakHealthyRequesterAuthorizations": 676,
   "peakHealthyOwnerAuthorizations": 100,
   "remainingAfterModeledMatureGap": -22498328.0,
+  "fullPublicReplayPayloadFloor": {
+    "clients": 16,
+    "bytesPerTickAcrossClients": 16640,
+    "maxGapSecondsAtHealthyHeadroomBeforeAllOverheads": 1628,
+    "sixHourPayloadBytes": 359424000
+  },
   "modeledMatureGapBreakEven": {
     "originalCatchupCalls": 720,
     "referencePricePerCall": 47878.0,
