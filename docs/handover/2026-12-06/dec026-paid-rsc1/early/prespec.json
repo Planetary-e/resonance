@@ -1,0 +1,41 @@
+{
+  "qualified": false,
+  "kind": "compact-ordinary-early-receipt-prespecification",
+  "baseCommit": "a50d19c",
+  "frozenBeforeNewPrimaryOutcomes": true,
+  "representation": "RSC1 in both arms; original byte restoration before parsers",
+  "timing": "unchanged ordinary relay entry/reply mixes and SDK timing",
+  "pairsPerRun": 2,
+  "order": ["A", "B", "B", "A"],
+  "A": "original late paid exact ACK fetch after ordinary sender wake",
+  "B": "one early fresh paid exact ACK request, bounded wait after first confirmed deposit, no retry",
+  "plannedRuns": 4,
+  "plannedOffers": 8,
+  "sampling": "All four scheduled runs retained, including all offers, failures, deadline and strict-close failures. No jitter retries or replacement samples.",
+  "primaryStatistic": "sample median of active time from admission: median(A) minus median(B), four offers per arm",
+  "usefulEffectThresholdMs": 1000,
+  "requiredForUsefulEffect": [
+    "All eight original outcomes complete with durable exact sender ACK and all five recipient ACKs",
+    "No original ten-second active deadline violation",
+    "Same original paid admissions, unchanged rate limits and no duplicate paid SDK request",
+    "Median A minus median B is at least1000 milliseconds"
+  ],
+  "failureHandling": "Any missing/incomplete or failed original outcome makes useful effect not established. Do not select a successful-only median to claim a pass. Retain observed elapsed/failure and separate censored outcomes.",
+  "secondary": [
+    "All offers and admission wait plus active time",
+    "Counts at most6000ms and at most10000ms",
+    "Actual DATA eligibility, restored bytes and per-RPC original route/charge counts",
+    "Paid admissions, duplicate/refused charges and exact original durable ACK evidence",
+    "Shared feed ticks, original RPC and held-feed encrypted TCP payload",
+    "Every strict-close failure and missing physical bound"
+  ],
+  "notEstablished": ["population p95", "privacy equivalence", "capacity at larger cohorts", "production authority", "native packet bound", "DEC026 qualification"],
+  "protocolConstraints": [
+    "Fresh exact signed query and paid admission plus original search gate precede hold",
+    "Original exact fetchAck and current query/operation expiry rechecked before release",
+    "No global/store lock blocks independently durable recipient ACK",
+    "Hold and cancellation bounded by the unchanged original active deadline",
+    "Original reply mixing remains in effect; no false success on pending or not_found",
+    "No new grant, route choice, deadline reset or extra paid poll"
+  ]
+}
