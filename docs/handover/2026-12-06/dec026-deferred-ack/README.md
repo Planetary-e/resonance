@@ -61,3 +61,7 @@ node --import tsx scripts/dec026-paced-feed-path.ts 2 --ordinary-timing > /tmp/l
 ```
 
 Source chain from `a50d19c`: `bc1bb8a`, `09d3e16`, `7cb7238`, `7376eba`. No product files changed. The evidence-only commit adds this receipt without changing the source frozen for ABBA. Exact retired-query handles are identity-fenced so a delayed cleanup cannot cancel a later exact retry.
+
+## Final source validation
+
+The frozen final driver, controller, temporary-server adapter, store-notification adapter and RPC proxy all pass standalone strict TypeScript (`tsc --noEmit`, ES2022/NodeNext, strict). Capacity's independent **26** controller/real-store/stock-mix controls are committed separately at `a5d5d1f`, with receipt `docs/handover/2026-12-06/dec026-early-receipt-review/README.md`. These checks do not add another timed network sample or convert the stock-mix saturation counterexample into a workload claim. Source hashes remained unchanged through Forward's separately owned ABBA execution.
