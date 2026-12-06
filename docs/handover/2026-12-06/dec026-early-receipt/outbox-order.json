@@ -12,6 +12,12 @@
       "receiptsAfterReopen": 5,
       "exactProof": true,
       "state": "acknowledged"
+    },
+    {
+      "order": "one-confirmed-copy",
+      "receiptsAfterReopen": 1,
+      "exactProof": true,
+      "state": "acknowledged"
     }
   ],
   "scope": "Original encrypted stores and signed receipts. Synthetic funding. Tests local outbox ordering only."
