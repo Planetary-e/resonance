@@ -1,11 +1,28 @@
 # Pinned 2/4-slot common-feed budget
 
+## Corrected primary: authenticated destination-origin records
+
+**The raw-only table below is superseded for authenticated feed feasibility.** It omitted 80 bytes on every destination batch: a 16-byte public counter/header and 64-byte Ed25519 signature. Committed feed-wire measurement `22bfb5c` demonstrates 208/336-byte origin records for two/four 64-byte cells. Its public result is copied unchanged as `origin-wire-input.json`, hashed by the reducer. Preserve each origin signature through all three entries and all clients; entry-only trust is not substituted. `signed-result.json` is the corrected primary receipt; original `result.json` stays immutable as the explicitly incomplete raw-only sensitivity. This is a declared supplement to base364e56f, not a claim that the base already contained the measurement.
+
+Fifteen inter-relay records plus sixteen clients receiving five records add **7,600 B/tick**, making two/four-slot totals **20,566 / 32,726 B/tick**. Four-client nominal adds2,800 B/tick. Replay bodies now retain these authentication records too.
+
+| Burst slots | Sender receipt reads | Remaining at favorable cold service floor (B) | Maximum dwell before omitted costs (s) | Remaining after mature eight-pair catchup at updated floor (B) |
+|---|---:|---:|---:|---:|
+| 2 | 1 | 217,455,592 | 28,454 | 167,854,952 |
+| 4 | 1 | 22,632 | 17,881 | -58,333,208 |
+| 2 | 5 | 124,478,912 | 25,313 | 74,878,272 |
+| 4 | 5 | -109,734,848 | 15,907 | -168,090,688 |
+
+Thus signed four-slot/five-receipt already fails this reference-price/population scenario at its favorable service floor. Four-slot/one-receipt leaves only22,632 B (less than one tick); no full-design pass is defensible from that subtotal. Two-slot retains byte margin but its latency and full-duration authorization remain open. The new packed32-byte ticket arm could carry four wakes at the signed two-slot price, but is a distinct authentication/cache/replay design and is not included as evidence here. Actual full geometry, natural drain, active timings and all omitted charges still need the independent run.
+
+## Retained raw-only sensitivity (not the qualifying representation)
+
 Independent offline composition on **364e56f**, not a product implementation or qualification. `result.json` includes input SHA-256 identities, per-method counts, per-identity inventory, timing, recovery, replay and memory sensitivities. Newer live feed timings and the separate packed 32-byte-ticket experiment are deliberately excluded.
 
 ```sh
 python3 -m unittest scripts/test_dec026_feed_budget.py
 python3 scripts/dec026-feed-budget.py > /tmp/dec026-feed-budget-candidate.json
-cmp /tmp/dec026-feed-budget-candidate.json docs/handover/2026-12-06/dec026-feed-budget/result.json
+cmp /tmp/dec026-feed-budget-candidate.json docs/handover/2026-12-06/dec026-feed-budget/signed-result.json
 ```
 
 Five focused checks pass. The original comparison is 997 good operations × 1.5 MiB = **1,568,145,408 B**, owner 128 and requester 1,024 independent units. Neither denominator nor quotas change.
@@ -43,4 +60,4 @@ Peak feed endpoints are 62, versus thousands for per-scope connections. Raw full
 
 Equal inbound cells do not hide targeted outbound fetches. The existing pull baseline also exposes ACK associations; neither automatic K6 acceptance nor a newly invented mandatory cover rule is justified. The optional constant outbound-cover scenario already exceeds the entire byte budget on its first leg alone. Observer comparison, source authorization, mixed versions and natural drain remain required.
 
-**Decision:** ordinary four-slot/one-receipt remains a conditional byte/funding contender, not a passing design; four-slot/five-receipt has a narrow dwell and recovery frontier. Two-slot has wider byte headroom and tighter active latency. No arm establishes original success ≥99.5%, p95 ≤6 s, p99/private budget ≤10 s, protected decision ≤3 s, RSS ≤2 GiB, relay RSS ≤512 MiB or idle CPU ≤1%. No runtime, quota, acceptance or evaluator changes were made.
+**Historical raw-only decision, superseded above:** ordinary four-slot/one-receipt was a conditional byte/funding contender, not a passing design; four-slot/five-receipt has a narrow dwell and recovery frontier. Two-slot has wider byte headroom and tighter active latency. No arm establishes original success ≥99.5%, p95 ≤6 s, p99/private budget ≤10 s, protected decision ≤3 s, RSS ≤2 GiB, relay RSS ≤512 MiB or idle CPU ≤1%. No runtime, quota, acceptance or evaluator changes were made.

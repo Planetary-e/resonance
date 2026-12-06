@@ -11,9 +11,11 @@ class FeedBudgetTest(unittest.TestCase):
   self.assertEqual(m['counts'](24,1)['offline-ack-fetch'],334)
   self.assertEqual(sum(c.values())-sum(m['counts'](24,1).values()),1336)
  def test_exact_common_feed_price(self):
-  self.assertEqual(m['feed_tick'](2,16),12966)
-  self.assertEqual(m['feed_tick'](4,16),25126)
-  self.assertEqual(m['feed_tick'](2,4),4974)
+  self.assertEqual(m['feed_tick'](2,16),20566)
+  self.assertEqual(m['feed_tick'](4,16),32726)
+  self.assertEqual(m['feed_tick'](2,4),7774)
+  self.assertEqual(m['raw_feed_tick'](2,16),12966)
+  self.assertEqual(m['feed_tick'](2,16)-m['raw_feed_tick'](2,16),7600)
  def test_inventory_preserves_independent_quotas(self):
   rows=p['allocated_profile'](8)['pairRows']
   for reads,requester in [(1,676),(5,740)]:

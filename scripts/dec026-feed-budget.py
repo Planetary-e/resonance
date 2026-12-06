@@ -3,6 +3,7 @@ from pathlib import Path
 import hashlib,json,math,runpy
 ROOT=Path(__file__).resolve().parents[1]
 PATHS={
+ 'originWire':'docs/handover/2026-12-06/dec026-feed-budget/origin-wire-input.json',
  'notifications':'docs/handover/2026-12-06/dec026-notification-budget/result.json',
  'feed':'docs/handover/2026-12-06/dec026-triggered-delivery/common-feed.json',
  'heartbeat':'docs/handover/2026-12-06/dec026-triggered-delivery/heartbeat.json',
@@ -17,9 +18,14 @@ BUDGET=997*1572864
 
 def service_ms(rpcs):return max(0,math.ceil(rpcs/60)-2)*60001
 
-def feed_tick(slots,clients):
+def raw_feed_tick(slots,clients):
  def record(payload):return payload+(2 if payload<=125 else 4)+22
  return 15*record(64*slots)+clients*record(5*64*slots)
+
+def feed_tick(slots,clients):
+ # Each destination origin record retains64-byte Ed25519 signature plus16-byte header.
+ # Payloads already use extended WS lengths, so no additional length-class change.
+ return raw_feed_tick(slots,clients)+(15+5*clients)*80
 
 def counts(pairs,sender_fetches):
  pubs=334+2*pairs
@@ -88,7 +94,7 @@ def main():
       'ordinaryRpcReferenceBytes':ordinary,'localTokenBodyFloor':token_body,'allIssuedTokenBodyCeilingScenario':472*pairs*(1024+128),
       'additionalBodyIfAllIssuedImported':472*pairs*(1024+128)-token_body,
       'feedConnectionsOverLifetimes':connections,'peakFeedConnections':15+clients,
-      'feedColdSetupReferenceBytes':setup,'baseBeforeFeed':base,'bytesPerFeedTick':tick,
+      'feedColdSetupReferenceBytes':setup,'baseBeforeFeed':base,'bytesPerFeedTick':tick,'rawUnsignedFeedBytesPerTick':raw_feed_tick(slots,clients),'originAuthenticationBytesPerTick':(15+5*clients)*80,
       'allColdServiceFloorMs':floor,'optimisticPublicationContactServiceFloorMs':scoped_floor,
       'inventory':inv,'continuous120SecondGrantSensitivity':renewal,
       'maxDwellSecondsBeforeAnyOmittedCost':(BUDGET-base)//tick,
@@ -119,7 +125,7 @@ def main():
        'fullLifetimeOwnerUnits':100+5*(2 if renewal_grants else 1)})
     # Connected16-client baseline retained even during replay -> conservative
     # overlap bracket. No subtraction for bytes not sent while disconnected.
-    row['publicReplaySensitivities']=[{'missedSeconds':t,'oneClientReplayBodyAndRecordBytes':t*((5*64*slots)+26),
+    row['publicReplaySensitivities']=[{'missedSeconds':t,'oneClientReplayBodyAndRecordBytes':t*((5*(64*slots+80))+26),
       'newTLSReference':per_leg,'retainedByFourTickToyLog':t<=4,
       'queryAndAuthorizationBytes':'unmeasured; additional'} for t in [1,4,30,120]]
     row['queueBudget']=[{'simultaneousOperations':n,'totalRecipientAndReceiptCellsPerDestination':2*n,
@@ -136,7 +142,7 @@ def main():
       'conditionalPriorWholeWorkloadSlack':data['memory']['conditionalPriorSlackBytes'],
       'fullSystemPeakMeasured':False,'RSSHeadroomClaim':None}
     cases.append(row)
- out={'baseCommit':'364e56f','qualified':False,'budgetBytes':BUDGET,'goodDenominator':997,
+ out={'baseCommit':'364e56f','originRecordSupplement':{'bytes':80,'fields':'64-byte Ed25519 signature plus16-byte public counter/header per destination batch','provenance':'Measured feed-wire result at22bfb5c, copied unchanged as origin-wire-input.json. Explicit supplement to pinned364e56f base; full geometry not measured here.'},'qualified':False,'budgetBytes':BUDGET,'goodDenominator':997,
    'cases':cases,'acceptance':{'minimumNominalSuccess':0.995,'warmP95Ms':6000,'p99Ms':10000,'privateOperationMs':10000,'protectedDecisionMs':3000,'wholeProcessRssBytes':2147483648,'relayRssBytes':536870912,'idleCPUPercentOneCore':1,'measuredFullCandidateAcceptance':False},'compositionRules':[
     'Old global requester inbox scans removed by the new contract. Original publication lookup/write/post-barrier verification, all five recipient fetches/ACKs, five receipt registrations and all target lookups retained.',
     'One sender ACK fetch is a separately labeled first-honest-exact-receipt sensitivity; five is the adverse independent-front comparison. Neither is silently copied as actual from the other arm.',
@@ -151,7 +157,7 @@ def main():
     'Memory is a separate32-connection comparator and key/log byte floor. Do not subtract these from unrelated99.3MB conditional slack or claim2GiB pass.',
     'Equal input cells do not hide targeted output. Matched observer pull also exposedACK association; neither automaticK6pass nor invented cover requirement is justified. Optional constant-return cover in pinned receipt already exceeds entirebudget at4.5h on first leg alone.',
    ],'inputs':{p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in PATHS.values()}}
- assert feed_tick(2,16)==12966 and feed_tick(4,16)==25126
+ assert feed_tick(2,16)==20566 and feed_tick(4,16)==32726
  assert len(cases)==8
  print(json.dumps(out,indent=2))
 if __name__=='__main__':main()

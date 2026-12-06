@@ -1,0 +1,3539 @@
+{
+  "baseCommit": "364e56f",
+  "originRecordSupplement": {
+    "bytes": 80,
+    "fields": "64-byte Ed25519 signature plus16-byte public counter/header per destination batch",
+    "provenance": "Measured feed-wire result at22bfb5c, copied unchanged as origin-wire-input.json. Explicit supplement to pinned364e56f base; full geometry not measured here."
+  },
+  "qualified": false,
+  "budgetBytes": 1568145408,
+  "goodDenominator": 997,
+  "cases": [
+    {
+      "profile": "exact source burst8 batched worker allocation",
+      "workers": 8,
+      "pairs": 24,
+      "slotsPerDestination": 2,
+      "senderAckFetchesPerMailbox": 1,
+      "rpcCounts": {
+        "publication-lookup": 3820,
+        "publication-submit": 1910,
+        "search": 1670,
+        "offline-deposit": 1670,
+        "nonempty-fetch": 1670,
+        "offline-ack": 1670,
+        "offline-ack-fetch": 334,
+        "offline-target": 1670,
+        "empty-fetch": 3580
+      },
+      "totalRPCs": 17994,
+      "ordinaryRpcReferenceBytes": 974488892,
+      "localTokenBodyFloor": 8140112,
+      "allIssuedTokenBodyCeilingScenario": 13049856,
+      "additionalBodyIfAllIssuedImported": 4909744,
+      "feedConnectionsOverLifetimes": 63,
+      "peakFeedConnections": 31,
+      "feedColdSetupReferenceBytes": 320166,
+      "baseBeforeFeed": 982949170,
+      "bytesPerFeedTick": 20566,
+      "rawUnsignedFeedBytesPerTick": 12966,
+      "originAuthenticationBytesPerTick": 7600,
+      "allColdServiceFloorMs": 17880298,
+      "optimisticPublicationContactServiceFloorMs": 15360256,
+      "inventory": [
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 30,
+          "requester": 430,
+          "owner": 70,
+          "requesterRemaining": 594,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 30,
+          "requester": 430,
+          "owner": 70,
+          "requesterRemaining": 594,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 410,
+          "owner": 70,
+          "requesterRemaining": 614,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 425,
+          "owner": 70,
+          "requesterRemaining": 599,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 414,
+          "owner": 65,
+          "requesterRemaining": 610,
+          "ownerRemaining": 63
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 410,
+          "owner": 70,
+          "requesterRemaining": 614,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 425,
+          "owner": 70,
+          "requesterRemaining": 599,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 414,
+          "owner": 65,
+          "requesterRemaining": 610,
+          "ownerRemaining": 63
+        }
+      ],
+      "continuous120SecondGrantSensitivity": [
+        {
+          "cohort": 0,
+          "interiorRPCs": 6401,
+          "simultaneousPairSpanFloorMs": 6300105,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 260,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            360,
+            360
+          ]
+        },
+        {
+          "cohort": 1,
+          "interiorRPCs": 6401,
+          "simultaneousPairSpanFloorMs": 6300105,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 260,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            360,
+            360
+          ]
+        },
+        {
+          "cohort": 2,
+          "interiorRPCs": 3851,
+          "simultaneousPairSpanFloorMs": 3780063,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 155,
+          "ownerBaseRange": [
+            65,
+            70
+          ],
+          "ownerWithRenewalRange": [
+            220,
+            225
+          ]
+        }
+      ],
+      "maxDwellSecondsBeforeAnyOmittedCost": 28454,
+      "durationCases": [
+        {
+          "label": "illustrative4point5Hours",
+          "seconds": 16200,
+          "feedBytes": 333169200,
+          "subtotalWithoutExtraPings": 1316118370,
+          "remainingWithoutExtraPings": 252027038,
+          "optionalMeasuredPingBytes": 870480,
+          "remainingWithExtraPings": 251156558,
+          "withinAllColdServiceFloor": false
+        },
+        {
+          "label": "allColdServiceFloor",
+          "seconds": 17881,
+          "feedBytes": 367740646,
+          "subtotalWithoutExtraPings": 1350689816,
+          "remainingWithoutExtraPings": 217455592,
+          "optionalMeasuredPingBytes": 962364,
+          "remainingWithExtraPings": 216493228,
+          "withinAllColdServiceFloor": true
+        },
+        {
+          "label": "sixHours",
+          "seconds": 21600,
+          "feedBytes": 444225600,
+          "subtotalWithoutExtraPings": 1427174770,
+          "remainingWithoutExtraPings": 140970638,
+          "optionalMeasuredPingBytes": 1160640,
+          "remainingWithExtraPings": 139809998,
+          "withinAllColdServiceFloor": true
+        },
+        {
+          "label": "eightHours",
+          "seconds": 28800,
+          "feedBytes": 592300800,
+          "subtotalWithoutExtraPings": 1575249970,
+          "remainingWithoutExtraPings": -7104562,
+          "optionalMeasuredPingBytes": 1547520,
+          "remainingWithExtraPings": -8652082,
+          "withinAllColdServiceFloor": true
+        }
+      ],
+      "recoveryCases": [
+        {
+          "maturePairs": 8,
+          "replacementCoupons": false,
+          "additionalRPCs": 720,
+          "additionalRPCReferenceBytes": 34472160,
+          "additionalRequesterTokenBodyFloor": 320960,
+          "serviceFloorSecondsIncludingRecovery": 18601,
+          "subtotalAtThatFloor": 1400290456,
+          "remainingAtThatFloor": 167854952,
+          "fullLifetimeRequesterUnits": 761,
+          "fullLifetimeOwnerUnits": 105
+        },
+        {
+          "maturePairs": 8,
+          "replacementCoupons": true,
+          "additionalRPCs": 1440,
+          "additionalRPCReferenceBytes": 68944320,
+          "additionalRequesterTokenBodyFloor": 641920,
+          "serviceFloorSecondsIncludingRecovery": 19321,
+          "subtotalAtThatFloor": 1449891096,
+          "remainingAtThatFloor": 118254312,
+          "fullLifetimeRequesterUnits": 846,
+          "fullLifetimeOwnerUnits": 110
+        }
+      ],
+      "publicReplaySensitivities": [
+        {
+          "missedSeconds": 1,
+          "oneClientReplayBodyAndRecordBytes": 1066,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": true,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 4,
+          "oneClientReplayBodyAndRecordBytes": 4264,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": true,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 30,
+          "oneClientReplayBodyAndRecordBytes": 31980,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": false,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 120,
+          "oneClientReplayBodyAndRecordBytes": 127920,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": false,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        }
+      ],
+      "queueBudget": [
+        {
+          "simultaneousOperations": 3,
+          "totalRecipientAndReceiptCellsPerDestination": 6,
+          "fifoServiceTicks": 3,
+          "optimisticRemainingActiveMsAfterFeedSlots": 7000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": 3000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        },
+        {
+          "simultaneousOperations": 8,
+          "totalRecipientAndReceiptCellsPerDestination": 16,
+          "fifoServiceTicks": 8,
+          "optimisticRemainingActiveMsAfterFeedSlots": 2000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": -2000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        },
+        {
+          "simultaneousOperations": 16,
+          "totalRecipientAndReceiptCellsPerDestination": 32,
+          "fifoServiceTicks": 16,
+          "optimisticRemainingActiveMsAfterFeedSlots": -6000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": -10000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        }
+      ],
+      "memoryAndCPU": {
+        "peakFeedSocketEndpoints": 62,
+        "fullRequesterLocalKeys": 165,
+        "fullOwnerLocalKeys": 5,
+        "worstResidentKeyBytesOnly": 43520,
+        "fourTickEntryReplayCellBytesOnly": 7680,
+        "localOpensPerSecondAllClientsAtMaxKeys": 13600,
+        "hostFilterWallMsPerSecondReference": 10.672222496969665,
+        "sampled32TCPConnectionRSSIncreaseRange": [
+          5193728,
+          6848512
+        ],
+        "conditionalPriorWholeWorkloadSlack": 99315712,
+        "fullSystemPeakMeasured": false,
+        "RSSHeadroomClaim": null
+      }
+    },
+    {
+      "profile": "exact source burst8 batched worker allocation",
+      "workers": 8,
+      "pairs": 24,
+      "slotsPerDestination": 4,
+      "senderAckFetchesPerMailbox": 1,
+      "rpcCounts": {
+        "publication-lookup": 3820,
+        "publication-submit": 1910,
+        "search": 1670,
+        "offline-deposit": 1670,
+        "nonempty-fetch": 1670,
+        "offline-ack": 1670,
+        "offline-ack-fetch": 334,
+        "offline-target": 1670,
+        "empty-fetch": 3580
+      },
+      "totalRPCs": 17994,
+      "ordinaryRpcReferenceBytes": 974488892,
+      "localTokenBodyFloor": 8140112,
+      "allIssuedTokenBodyCeilingScenario": 13049856,
+      "additionalBodyIfAllIssuedImported": 4909744,
+      "feedConnectionsOverLifetimes": 63,
+      "peakFeedConnections": 31,
+      "feedColdSetupReferenceBytes": 320166,
+      "baseBeforeFeed": 982949170,
+      "bytesPerFeedTick": 32726,
+      "rawUnsignedFeedBytesPerTick": 25126,
+      "originAuthenticationBytesPerTick": 7600,
+      "allColdServiceFloorMs": 17880298,
+      "optimisticPublicationContactServiceFloorMs": 15360256,
+      "inventory": [
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 30,
+          "requester": 430,
+          "owner": 70,
+          "requesterRemaining": 594,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 30,
+          "requester": 430,
+          "owner": 70,
+          "requesterRemaining": 594,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 410,
+          "owner": 70,
+          "requesterRemaining": 614,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 425,
+          "owner": 70,
+          "requesterRemaining": 599,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 414,
+          "owner": 65,
+          "requesterRemaining": 610,
+          "ownerRemaining": 63
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 410,
+          "owner": 70,
+          "requesterRemaining": 614,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 425,
+          "owner": 70,
+          "requesterRemaining": 599,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 414,
+          "owner": 65,
+          "requesterRemaining": 610,
+          "ownerRemaining": 63
+        }
+      ],
+      "continuous120SecondGrantSensitivity": [
+        {
+          "cohort": 0,
+          "interiorRPCs": 6401,
+          "simultaneousPairSpanFloorMs": 6300105,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 260,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            360,
+            360
+          ]
+        },
+        {
+          "cohort": 1,
+          "interiorRPCs": 6401,
+          "simultaneousPairSpanFloorMs": 6300105,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 260,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            360,
+            360
+          ]
+        },
+        {
+          "cohort": 2,
+          "interiorRPCs": 3851,
+          "simultaneousPairSpanFloorMs": 3780063,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 155,
+          "ownerBaseRange": [
+            65,
+            70
+          ],
+          "ownerWithRenewalRange": [
+            220,
+            225
+          ]
+        }
+      ],
+      "maxDwellSecondsBeforeAnyOmittedCost": 17881,
+      "durationCases": [
+        {
+          "label": "illustrative4point5Hours",
+          "seconds": 16200,
+          "feedBytes": 530161200,
+          "subtotalWithoutExtraPings": 1513110370,
+          "remainingWithoutExtraPings": 55035038,
+          "optionalMeasuredPingBytes": 870480,
+          "remainingWithExtraPings": 54164558,
+          "withinAllColdServiceFloor": false
+        },
+        {
+          "label": "allColdServiceFloor",
+          "seconds": 17881,
+          "feedBytes": 585173606,
+          "subtotalWithoutExtraPings": 1568122776,
+          "remainingWithoutExtraPings": 22632,
+          "optionalMeasuredPingBytes": 962364,
+          "remainingWithExtraPings": -939732,
+          "withinAllColdServiceFloor": true
+        },
+        {
+          "label": "sixHours",
+          "seconds": 21600,
+          "feedBytes": 706881600,
+          "subtotalWithoutExtraPings": 1689830770,
+          "remainingWithoutExtraPings": -121685362,
+          "optionalMeasuredPingBytes": 1160640,
+          "remainingWithExtraPings": -122846002,
+          "withinAllColdServiceFloor": true
+        },
+        {
+          "label": "eightHours",
+          "seconds": 28800,
+          "feedBytes": 942508800,
+          "subtotalWithoutExtraPings": 1925457970,
+          "remainingWithoutExtraPings": -357312562,
+          "optionalMeasuredPingBytes": 1547520,
+          "remainingWithExtraPings": -358860082,
+          "withinAllColdServiceFloor": true
+        }
+      ],
+      "recoveryCases": [
+        {
+          "maturePairs": 8,
+          "replacementCoupons": false,
+          "additionalRPCs": 720,
+          "additionalRPCReferenceBytes": 34472160,
+          "additionalRequesterTokenBodyFloor": 320960,
+          "serviceFloorSecondsIncludingRecovery": 18601,
+          "subtotalAtThatFloor": 1626478616,
+          "remainingAtThatFloor": -58333208,
+          "fullLifetimeRequesterUnits": 761,
+          "fullLifetimeOwnerUnits": 105
+        },
+        {
+          "maturePairs": 8,
+          "replacementCoupons": true,
+          "additionalRPCs": 1440,
+          "additionalRPCReferenceBytes": 68944320,
+          "additionalRequesterTokenBodyFloor": 641920,
+          "serviceFloorSecondsIncludingRecovery": 19321,
+          "subtotalAtThatFloor": 1684834456,
+          "remainingAtThatFloor": -116689048,
+          "fullLifetimeRequesterUnits": 846,
+          "fullLifetimeOwnerUnits": 110
+        }
+      ],
+      "publicReplaySensitivities": [
+        {
+          "missedSeconds": 1,
+          "oneClientReplayBodyAndRecordBytes": 1706,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": true,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 4,
+          "oneClientReplayBodyAndRecordBytes": 6824,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": true,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 30,
+          "oneClientReplayBodyAndRecordBytes": 51180,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": false,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 120,
+          "oneClientReplayBodyAndRecordBytes": 204720,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": false,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        }
+      ],
+      "queueBudget": [
+        {
+          "simultaneousOperations": 3,
+          "totalRecipientAndReceiptCellsPerDestination": 6,
+          "fifoServiceTicks": 2,
+          "optimisticRemainingActiveMsAfterFeedSlots": 8000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": 4000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        },
+        {
+          "simultaneousOperations": 8,
+          "totalRecipientAndReceiptCellsPerDestination": 16,
+          "fifoServiceTicks": 4,
+          "optimisticRemainingActiveMsAfterFeedSlots": 6000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": 2000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        },
+        {
+          "simultaneousOperations": 16,
+          "totalRecipientAndReceiptCellsPerDestination": 32,
+          "fifoServiceTicks": 8,
+          "optimisticRemainingActiveMsAfterFeedSlots": 2000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": -2000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        }
+      ],
+      "memoryAndCPU": {
+        "peakFeedSocketEndpoints": 62,
+        "fullRequesterLocalKeys": 165,
+        "fullOwnerLocalKeys": 5,
+        "worstResidentKeyBytesOnly": 43520,
+        "fourTickEntryReplayCellBytesOnly": 15360,
+        "localOpensPerSecondAllClientsAtMaxKeys": 27200,
+        "hostFilterWallMsPerSecondReference": 21.34444499393933,
+        "sampled32TCPConnectionRSSIncreaseRange": [
+          5193728,
+          6848512
+        ],
+        "conditionalPriorWholeWorkloadSlack": 99315712,
+        "fullSystemPeakMeasured": false,
+        "RSSHeadroomClaim": null
+      }
+    },
+    {
+      "profile": "exact source burst8 batched worker allocation",
+      "workers": 8,
+      "pairs": 24,
+      "slotsPerDestination": 2,
+      "senderAckFetchesPerMailbox": 5,
+      "rpcCounts": {
+        "publication-lookup": 3820,
+        "publication-submit": 1910,
+        "search": 1670,
+        "offline-deposit": 1670,
+        "nonempty-fetch": 1670,
+        "offline-ack": 1670,
+        "offline-ack-fetch": 1670,
+        "offline-target": 1670,
+        "empty-fetch": 3580
+      },
+      "totalRPCs": 19330,
+      "ordinaryRpcReferenceBytes": 1038453900,
+      "localTokenBodyFloor": 8770704,
+      "allIssuedTokenBodyCeilingScenario": 13049856,
+      "additionalBodyIfAllIssuedImported": 4279152,
+      "feedConnectionsOverLifetimes": 63,
+      "peakFeedConnections": 31,
+      "feedColdSetupReferenceBytes": 320166,
+      "baseBeforeFeed": 1047544770,
+      "bytesPerFeedTick": 20566,
+      "rawUnsignedFeedBytesPerTick": 12966,
+      "originAuthenticationBytesPerTick": 7600,
+      "allColdServiceFloorMs": 19260321,
+      "optimisticPublicationContactServiceFloorMs": 16680278,
+      "inventory": [
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 30,
+          "requester": 470,
+          "owner": 70,
+          "requesterRemaining": 554,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 30,
+          "requester": 470,
+          "owner": 70,
+          "requesterRemaining": 554,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 450,
+          "owner": 70,
+          "requesterRemaining": 574,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 465,
+          "owner": 70,
+          "requesterRemaining": 559,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 450,
+          "owner": 65,
+          "requesterRemaining": 574,
+          "ownerRemaining": 63
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 450,
+          "owner": 70,
+          "requesterRemaining": 574,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 465,
+          "owner": 70,
+          "requesterRemaining": 559,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 450,
+          "owner": 65,
+          "requesterRemaining": 574,
+          "ownerRemaining": 63
+        }
+      ],
+      "continuous120SecondGrantSensitivity": [
+        {
+          "cohort": 0,
+          "interiorRPCs": 6905,
+          "simultaneousPairSpanFloorMs": 6840114,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 285,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            385,
+            385
+          ]
+        },
+        {
+          "cohort": 1,
+          "interiorRPCs": 6905,
+          "simultaneousPairSpanFloorMs": 6840114,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 285,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            385,
+            385
+          ]
+        },
+        {
+          "cohort": 2,
+          "interiorRPCs": 4155,
+          "simultaneousPairSpanFloorMs": 4080068,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 170,
+          "ownerBaseRange": [
+            65,
+            70
+          ],
+          "ownerWithRenewalRange": [
+            235,
+            240
+          ]
+        }
+      ],
+      "maxDwellSecondsBeforeAnyOmittedCost": 25313,
+      "durationCases": [
+        {
+          "label": "illustrative4point5Hours",
+          "seconds": 16200,
+          "feedBytes": 333169200,
+          "subtotalWithoutExtraPings": 1380713970,
+          "remainingWithoutExtraPings": 187431438,
+          "optionalMeasuredPingBytes": 870480,
+          "remainingWithExtraPings": 186560958,
+          "withinAllColdServiceFloor": false
+        },
+        {
+          "label": "allColdServiceFloor",
+          "seconds": 19261,
+          "feedBytes": 396121726,
+          "subtotalWithoutExtraPings": 1443666496,
+          "remainingWithoutExtraPings": 124478912,
+          "optionalMeasuredPingBytes": 1036516,
+          "remainingWithExtraPings": 123442396,
+          "withinAllColdServiceFloor": true
+        },
+        {
+          "label": "sixHours",
+          "seconds": 21600,
+          "feedBytes": 444225600,
+          "subtotalWithoutExtraPings": 1491770370,
+          "remainingWithoutExtraPings": 76375038,
+          "optionalMeasuredPingBytes": 1160640,
+          "remainingWithExtraPings": 75214398,
+          "withinAllColdServiceFloor": true
+        },
+        {
+          "label": "eightHours",
+          "seconds": 28800,
+          "feedBytes": 592300800,
+          "subtotalWithoutExtraPings": 1639845570,
+          "remainingWithoutExtraPings": -71700162,
+          "optionalMeasuredPingBytes": 1547520,
+          "remainingWithExtraPings": -73247682,
+          "withinAllColdServiceFloor": true
+        }
+      ],
+      "recoveryCases": [
+        {
+          "maturePairs": 8,
+          "replacementCoupons": false,
+          "additionalRPCs": 720,
+          "additionalRPCReferenceBytes": 34472160,
+          "additionalRequesterTokenBodyFloor": 320960,
+          "serviceFloorSecondsIncludingRecovery": 19981,
+          "subtotalAtThatFloor": 1493267136,
+          "remainingAtThatFloor": 74878272,
+          "fullLifetimeRequesterUnits": 825,
+          "fullLifetimeOwnerUnits": 105
+        },
+        {
+          "maturePairs": 8,
+          "replacementCoupons": true,
+          "additionalRPCs": 1440,
+          "additionalRPCReferenceBytes": 68944320,
+          "additionalRequesterTokenBodyFloor": 641920,
+          "serviceFloorSecondsIncludingRecovery": 20701,
+          "subtotalAtThatFloor": 1542867776,
+          "remainingAtThatFloor": 25277632,
+          "fullLifetimeRequesterUnits": 910,
+          "fullLifetimeOwnerUnits": 110
+        }
+      ],
+      "publicReplaySensitivities": [
+        {
+          "missedSeconds": 1,
+          "oneClientReplayBodyAndRecordBytes": 1066,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": true,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 4,
+          "oneClientReplayBodyAndRecordBytes": 4264,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": true,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 30,
+          "oneClientReplayBodyAndRecordBytes": 31980,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": false,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 120,
+          "oneClientReplayBodyAndRecordBytes": 127920,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": false,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        }
+      ],
+      "queueBudget": [
+        {
+          "simultaneousOperations": 3,
+          "totalRecipientAndReceiptCellsPerDestination": 6,
+          "fifoServiceTicks": 3,
+          "optimisticRemainingActiveMsAfterFeedSlots": 7000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": 3000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        },
+        {
+          "simultaneousOperations": 8,
+          "totalRecipientAndReceiptCellsPerDestination": 16,
+          "fifoServiceTicks": 8,
+          "optimisticRemainingActiveMsAfterFeedSlots": 2000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": -2000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        },
+        {
+          "simultaneousOperations": 16,
+          "totalRecipientAndReceiptCellsPerDestination": 32,
+          "fifoServiceTicks": 16,
+          "optimisticRemainingActiveMsAfterFeedSlots": -6000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": -10000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        }
+      ],
+      "memoryAndCPU": {
+        "peakFeedSocketEndpoints": 62,
+        "fullRequesterLocalKeys": 165,
+        "fullOwnerLocalKeys": 5,
+        "worstResidentKeyBytesOnly": 43520,
+        "fourTickEntryReplayCellBytesOnly": 7680,
+        "localOpensPerSecondAllClientsAtMaxKeys": 13600,
+        "hostFilterWallMsPerSecondReference": 10.672222496969665,
+        "sampled32TCPConnectionRSSIncreaseRange": [
+          5193728,
+          6848512
+        ],
+        "conditionalPriorWholeWorkloadSlack": 99315712,
+        "fullSystemPeakMeasured": false,
+        "RSSHeadroomClaim": null
+      }
+    },
+    {
+      "profile": "exact source burst8 batched worker allocation",
+      "workers": 8,
+      "pairs": 24,
+      "slotsPerDestination": 4,
+      "senderAckFetchesPerMailbox": 5,
+      "rpcCounts": {
+        "publication-lookup": 3820,
+        "publication-submit": 1910,
+        "search": 1670,
+        "offline-deposit": 1670,
+        "nonempty-fetch": 1670,
+        "offline-ack": 1670,
+        "offline-ack-fetch": 1670,
+        "offline-target": 1670,
+        "empty-fetch": 3580
+      },
+      "totalRPCs": 19330,
+      "ordinaryRpcReferenceBytes": 1038453900,
+      "localTokenBodyFloor": 8770704,
+      "allIssuedTokenBodyCeilingScenario": 13049856,
+      "additionalBodyIfAllIssuedImported": 4279152,
+      "feedConnectionsOverLifetimes": 63,
+      "peakFeedConnections": 31,
+      "feedColdSetupReferenceBytes": 320166,
+      "baseBeforeFeed": 1047544770,
+      "bytesPerFeedTick": 32726,
+      "rawUnsignedFeedBytesPerTick": 25126,
+      "originAuthenticationBytesPerTick": 7600,
+      "allColdServiceFloorMs": 19260321,
+      "optimisticPublicationContactServiceFloorMs": 16680278,
+      "inventory": [
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 30,
+          "requester": 470,
+          "owner": 70,
+          "requesterRemaining": 554,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 30,
+          "requester": 470,
+          "owner": 70,
+          "requesterRemaining": 554,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 450,
+          "owner": 70,
+          "requesterRemaining": 574,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 465,
+          "owner": 70,
+          "requesterRemaining": 559,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 450,
+          "owner": 65,
+          "requesterRemaining": 574,
+          "ownerRemaining": 63
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 450,
+          "owner": 70,
+          "requesterRemaining": 574,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 465,
+          "owner": 70,
+          "requesterRemaining": 559,
+          "ownerRemaining": 58
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 29,
+          "requester": 450,
+          "owner": 65,
+          "requesterRemaining": 574,
+          "ownerRemaining": 63
+        }
+      ],
+      "continuous120SecondGrantSensitivity": [
+        {
+          "cohort": 0,
+          "interiorRPCs": 6905,
+          "simultaneousPairSpanFloorMs": 6840114,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 285,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            385,
+            385
+          ]
+        },
+        {
+          "cohort": 1,
+          "interiorRPCs": 6905,
+          "simultaneousPairSpanFloorMs": 6840114,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 285,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            385,
+            385
+          ]
+        },
+        {
+          "cohort": 2,
+          "interiorRPCs": 4155,
+          "simultaneousPairSpanFloorMs": 4080068,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 170,
+          "ownerBaseRange": [
+            65,
+            70
+          ],
+          "ownerWithRenewalRange": [
+            235,
+            240
+          ]
+        }
+      ],
+      "maxDwellSecondsBeforeAnyOmittedCost": 15907,
+      "durationCases": [
+        {
+          "label": "illustrative4point5Hours",
+          "seconds": 16200,
+          "feedBytes": 530161200,
+          "subtotalWithoutExtraPings": 1577705970,
+          "remainingWithoutExtraPings": -9560562,
+          "optionalMeasuredPingBytes": 870480,
+          "remainingWithExtraPings": -10431042,
+          "withinAllColdServiceFloor": false
+        },
+        {
+          "label": "allColdServiceFloor",
+          "seconds": 19261,
+          "feedBytes": 630335486,
+          "subtotalWithoutExtraPings": 1677880256,
+          "remainingWithoutExtraPings": -109734848,
+          "optionalMeasuredPingBytes": 1036516,
+          "remainingWithExtraPings": -110771364,
+          "withinAllColdServiceFloor": true
+        },
+        {
+          "label": "sixHours",
+          "seconds": 21600,
+          "feedBytes": 706881600,
+          "subtotalWithoutExtraPings": 1754426370,
+          "remainingWithoutExtraPings": -186280962,
+          "optionalMeasuredPingBytes": 1160640,
+          "remainingWithExtraPings": -187441602,
+          "withinAllColdServiceFloor": true
+        },
+        {
+          "label": "eightHours",
+          "seconds": 28800,
+          "feedBytes": 942508800,
+          "subtotalWithoutExtraPings": 1990053570,
+          "remainingWithoutExtraPings": -421908162,
+          "optionalMeasuredPingBytes": 1547520,
+          "remainingWithExtraPings": -423455682,
+          "withinAllColdServiceFloor": true
+        }
+      ],
+      "recoveryCases": [
+        {
+          "maturePairs": 8,
+          "replacementCoupons": false,
+          "additionalRPCs": 720,
+          "additionalRPCReferenceBytes": 34472160,
+          "additionalRequesterTokenBodyFloor": 320960,
+          "serviceFloorSecondsIncludingRecovery": 19981,
+          "subtotalAtThatFloor": 1736236096,
+          "remainingAtThatFloor": -168090688,
+          "fullLifetimeRequesterUnits": 825,
+          "fullLifetimeOwnerUnits": 105
+        },
+        {
+          "maturePairs": 8,
+          "replacementCoupons": true,
+          "additionalRPCs": 1440,
+          "additionalRPCReferenceBytes": 68944320,
+          "additionalRequesterTokenBodyFloor": 641920,
+          "serviceFloorSecondsIncludingRecovery": 20701,
+          "subtotalAtThatFloor": 1794591936,
+          "remainingAtThatFloor": -226446528,
+          "fullLifetimeRequesterUnits": 910,
+          "fullLifetimeOwnerUnits": 110
+        }
+      ],
+      "publicReplaySensitivities": [
+        {
+          "missedSeconds": 1,
+          "oneClientReplayBodyAndRecordBytes": 1706,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": true,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 4,
+          "oneClientReplayBodyAndRecordBytes": 6824,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": true,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 30,
+          "oneClientReplayBodyAndRecordBytes": 51180,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": false,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 120,
+          "oneClientReplayBodyAndRecordBytes": 204720,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": false,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        }
+      ],
+      "queueBudget": [
+        {
+          "simultaneousOperations": 3,
+          "totalRecipientAndReceiptCellsPerDestination": 6,
+          "fifoServiceTicks": 2,
+          "optimisticRemainingActiveMsAfterFeedSlots": 8000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": 4000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        },
+        {
+          "simultaneousOperations": 8,
+          "totalRecipientAndReceiptCellsPerDestination": 16,
+          "fifoServiceTicks": 4,
+          "optimisticRemainingActiveMsAfterFeedSlots": 6000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": 2000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        },
+        {
+          "simultaneousOperations": 16,
+          "totalRecipientAndReceiptCellsPerDestination": 32,
+          "fifoServiceTicks": 8,
+          "optimisticRemainingActiveMsAfterFeedSlots": 2000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": -2000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        }
+      ],
+      "memoryAndCPU": {
+        "peakFeedSocketEndpoints": 62,
+        "fullRequesterLocalKeys": 165,
+        "fullOwnerLocalKeys": 5,
+        "worstResidentKeyBytesOnly": 43520,
+        "fourTickEntryReplayCellBytesOnly": 15360,
+        "localOpensPerSecondAllClientsAtMaxKeys": 27200,
+        "hostFilterWallMsPerSecondReference": 21.34444499393933,
+        "sampled32TCPConnectionRSSIncreaseRange": [
+          5193728,
+          6848512
+        ],
+        "conditionalPriorWholeWorkloadSlack": 99315712,
+        "fullSystemPeakMeasured": false,
+        "RSSHeadroomClaim": null
+      }
+    },
+    {
+      "profile": "equal-speed stride2 nominal scenario; actual nominal next-free allocation unmeasured",
+      "workers": 2,
+      "pairs": 22,
+      "slotsPerDestination": 2,
+      "senderAckFetchesPerMailbox": 1,
+      "rpcCounts": {
+        "publication-lookup": 3780,
+        "publication-submit": 1890,
+        "search": 1670,
+        "offline-deposit": 1670,
+        "nonempty-fetch": 1670,
+        "offline-ack": 1670,
+        "offline-ack-fetch": 334,
+        "offline-target": 1670,
+        "empty-fetch": 3560
+      },
+      "totalRPCs": 17914,
+      "ordinaryRpcReferenceBytes": 970658652,
+      "localTokenBodyFloor": 8000400,
+      "allIssuedTokenBodyCeilingScenario": 11962368,
+      "additionalBodyIfAllIssuedImported": 3961968,
+      "feedConnectionsOverLifetimes": 59,
+      "peakFeedConnections": 19,
+      "feedColdSetupReferenceBytes": 299838,
+      "baseBeforeFeed": 978958890,
+      "bytesPerFeedTick": 7774,
+      "rawUnsignedFeedBytesPerTick": 4974,
+      "originAuthenticationBytesPerTick": 2800,
+      "allColdServiceFloorMs": 17820297,
+      "optimisticPublicationContactServiceFloorMs": 15300255,
+      "inventory": [
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 21,
+          "requester": 307,
+          "owner": 55,
+          "requesterRemaining": 717,
+          "ownerRemaining": 73
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 21,
+          "requester": 307,
+          "owner": 55,
+          "requesterRemaining": 717,
+          "ownerRemaining": 73
+        }
+      ],
+      "continuous120SecondGrantSensitivity": [
+        {
+          "cohort": 0,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 1,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 2,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 3,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 4,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 5,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 6,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 7,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 8,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 9,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 10,
+          "interiorRPCs": 689,
+          "simultaneousPairSpanFloorMs": 600010,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 25,
+          "ownerBaseRange": [
+            55,
+            55
+          ],
+          "ownerWithRenewalRange": [
+            80,
+            80
+          ]
+        }
+      ],
+      "maxDwellSecondsBeforeAnyOmittedCost": 75789,
+      "durationCases": [
+        {
+          "label": "illustrative4point5Hours",
+          "seconds": 16200,
+          "feedBytes": 125938800,
+          "subtotalWithoutExtraPings": 1104897690,
+          "remainingWithoutExtraPings": 463247718,
+          "optionalMeasuredPingBytes": 533520,
+          "remainingWithExtraPings": 462714198,
+          "withinAllColdServiceFloor": false
+        },
+        {
+          "label": "allColdServiceFloor",
+          "seconds": 17821,
+          "feedBytes": 138540454,
+          "subtotalWithoutExtraPings": 1117499344,
+          "remainingWithoutExtraPings": 450646064,
+          "optionalMeasuredPingBytes": 587860,
+          "remainingWithExtraPings": 450058204,
+          "withinAllColdServiceFloor": true
+        },
+        {
+          "label": "sixHours",
+          "seconds": 21600,
+          "feedBytes": 167918400,
+          "subtotalWithoutExtraPings": 1146877290,
+          "remainingWithoutExtraPings": 421268118,
+          "optionalMeasuredPingBytes": 711360,
+          "remainingWithExtraPings": 420556758,
+          "withinAllColdServiceFloor": true
+        },
+        {
+          "label": "eightHours",
+          "seconds": 28800,
+          "feedBytes": 223891200,
+          "subtotalWithoutExtraPings": 1202850090,
+          "remainingWithoutExtraPings": 365295318,
+          "optionalMeasuredPingBytes": 948480,
+          "remainingWithExtraPings": 364346838,
+          "withinAllColdServiceFloor": true
+        }
+      ],
+      "recoveryCases": [
+        {
+          "maturePairs": 2,
+          "replacementCoupons": false,
+          "additionalRPCs": 180,
+          "additionalRPCReferenceBytes": 8618040,
+          "additionalRequesterTokenBodyFloor": 80240,
+          "serviceFloorSecondsIncludingRecovery": 18001,
+          "subtotalAtThatFloor": 1127596944,
+          "remainingAtThatFloor": 440548464,
+          "fullLifetimeRequesterUnits": 761,
+          "fullLifetimeOwnerUnits": 105
+        },
+        {
+          "maturePairs": 2,
+          "replacementCoupons": true,
+          "additionalRPCs": 360,
+          "additionalRPCReferenceBytes": 17236080,
+          "additionalRequesterTokenBodyFloor": 160480,
+          "serviceFloorSecondsIncludingRecovery": 18181,
+          "subtotalAtThatFloor": 1137694544,
+          "remainingAtThatFloor": 430450864,
+          "fullLifetimeRequesterUnits": 846,
+          "fullLifetimeOwnerUnits": 110
+        }
+      ],
+      "publicReplaySensitivities": [
+        {
+          "missedSeconds": 1,
+          "oneClientReplayBodyAndRecordBytes": 1066,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": true,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 4,
+          "oneClientReplayBodyAndRecordBytes": 4264,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": true,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 30,
+          "oneClientReplayBodyAndRecordBytes": 31980,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": false,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 120,
+          "oneClientReplayBodyAndRecordBytes": 127920,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": false,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        }
+      ],
+      "queueBudget": [
+        {
+          "simultaneousOperations": 3,
+          "totalRecipientAndReceiptCellsPerDestination": 6,
+          "fifoServiceTicks": 3,
+          "optimisticRemainingActiveMsAfterFeedSlots": 7000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": 3000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        },
+        {
+          "simultaneousOperations": 8,
+          "totalRecipientAndReceiptCellsPerDestination": 16,
+          "fifoServiceTicks": 8,
+          "optimisticRemainingActiveMsAfterFeedSlots": 2000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": -2000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        },
+        {
+          "simultaneousOperations": 16,
+          "totalRecipientAndReceiptCellsPerDestination": 32,
+          "fifoServiceTicks": 16,
+          "optimisticRemainingActiveMsAfterFeedSlots": -6000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": -10000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        }
+      ],
+      "memoryAndCPU": {
+        "peakFeedSocketEndpoints": 38,
+        "fullRequesterLocalKeys": 165,
+        "fullOwnerLocalKeys": 5,
+        "worstResidentKeyBytesOnly": 10880,
+        "fourTickEntryReplayCellBytesOnly": 7680,
+        "localOpensPerSecondAllClientsAtMaxKeys": 3400,
+        "hostFilterWallMsPerSecondReference": 2.6680556242424163,
+        "sampled32TCPConnectionRSSIncreaseRange": [
+          5193728,
+          6848512
+        ],
+        "conditionalPriorWholeWorkloadSlack": 99315712,
+        "fullSystemPeakMeasured": false,
+        "RSSHeadroomClaim": null
+      }
+    },
+    {
+      "profile": "equal-speed stride2 nominal scenario; actual nominal next-free allocation unmeasured",
+      "workers": 2,
+      "pairs": 22,
+      "slotsPerDestination": 4,
+      "senderAckFetchesPerMailbox": 1,
+      "rpcCounts": {
+        "publication-lookup": 3780,
+        "publication-submit": 1890,
+        "search": 1670,
+        "offline-deposit": 1670,
+        "nonempty-fetch": 1670,
+        "offline-ack": 1670,
+        "offline-ack-fetch": 334,
+        "offline-target": 1670,
+        "empty-fetch": 3560
+      },
+      "totalRPCs": 17914,
+      "ordinaryRpcReferenceBytes": 970658652,
+      "localTokenBodyFloor": 8000400,
+      "allIssuedTokenBodyCeilingScenario": 11962368,
+      "additionalBodyIfAllIssuedImported": 3961968,
+      "feedConnectionsOverLifetimes": 59,
+      "peakFeedConnections": 19,
+      "feedColdSetupReferenceBytes": 299838,
+      "baseBeforeFeed": 978958890,
+      "bytesPerFeedTick": 12254,
+      "rawUnsignedFeedBytesPerTick": 9454,
+      "originAuthenticationBytesPerTick": 2800,
+      "allColdServiceFloorMs": 17820297,
+      "optimisticPublicationContactServiceFloorMs": 15300255,
+      "inventory": [
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 21,
+          "requester": 307,
+          "owner": 55,
+          "requesterRemaining": 717,
+          "ownerRemaining": 73
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 676,
+          "owner": 100,
+          "requesterRemaining": 348,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 21,
+          "requester": 307,
+          "owner": 55,
+          "requesterRemaining": 717,
+          "ownerRemaining": 73
+        }
+      ],
+      "continuous120SecondGrantSensitivity": [
+        {
+          "cohort": 0,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 1,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 2,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 3,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 4,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 5,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 6,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 7,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 8,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 9,
+          "interiorRPCs": 1607,
+          "simultaneousPairSpanFloorMs": 1500025,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 60,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            160,
+            160
+          ]
+        },
+        {
+          "cohort": 10,
+          "interiorRPCs": 689,
+          "simultaneousPairSpanFloorMs": 600010,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 25,
+          "ownerBaseRange": [
+            55,
+            55
+          ],
+          "ownerWithRenewalRange": [
+            80,
+            80
+          ]
+        }
+      ],
+      "maxDwellSecondsBeforeAnyOmittedCost": 48081,
+      "durationCases": [
+        {
+          "label": "illustrative4point5Hours",
+          "seconds": 16200,
+          "feedBytes": 198514800,
+          "subtotalWithoutExtraPings": 1177473690,
+          "remainingWithoutExtraPings": 390671718,
+          "optionalMeasuredPingBytes": 533520,
+          "remainingWithExtraPings": 390138198,
+          "withinAllColdServiceFloor": false
+        },
+        {
+          "label": "allColdServiceFloor",
+          "seconds": 17821,
+          "feedBytes": 218378534,
+          "subtotalWithoutExtraPings": 1197337424,
+          "remainingWithoutExtraPings": 370807984,
+          "optionalMeasuredPingBytes": 587860,
+          "remainingWithExtraPings": 370220124,
+          "withinAllColdServiceFloor": true
+        },
+        {
+          "label": "sixHours",
+          "seconds": 21600,
+          "feedBytes": 264686400,
+          "subtotalWithoutExtraPings": 1243645290,
+          "remainingWithoutExtraPings": 324500118,
+          "optionalMeasuredPingBytes": 711360,
+          "remainingWithExtraPings": 323788758,
+          "withinAllColdServiceFloor": true
+        },
+        {
+          "label": "eightHours",
+          "seconds": 28800,
+          "feedBytes": 352915200,
+          "subtotalWithoutExtraPings": 1331874090,
+          "remainingWithoutExtraPings": 236271318,
+          "optionalMeasuredPingBytes": 948480,
+          "remainingWithExtraPings": 235322838,
+          "withinAllColdServiceFloor": true
+        }
+      ],
+      "recoveryCases": [
+        {
+          "maturePairs": 2,
+          "replacementCoupons": false,
+          "additionalRPCs": 180,
+          "additionalRPCReferenceBytes": 8618040,
+          "additionalRequesterTokenBodyFloor": 80240,
+          "serviceFloorSecondsIncludingRecovery": 18001,
+          "subtotalAtThatFloor": 1208241424,
+          "remainingAtThatFloor": 359903984,
+          "fullLifetimeRequesterUnits": 761,
+          "fullLifetimeOwnerUnits": 105
+        },
+        {
+          "maturePairs": 2,
+          "replacementCoupons": true,
+          "additionalRPCs": 360,
+          "additionalRPCReferenceBytes": 17236080,
+          "additionalRequesterTokenBodyFloor": 160480,
+          "serviceFloorSecondsIncludingRecovery": 18181,
+          "subtotalAtThatFloor": 1219145424,
+          "remainingAtThatFloor": 348999984,
+          "fullLifetimeRequesterUnits": 846,
+          "fullLifetimeOwnerUnits": 110
+        }
+      ],
+      "publicReplaySensitivities": [
+        {
+          "missedSeconds": 1,
+          "oneClientReplayBodyAndRecordBytes": 1706,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": true,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 4,
+          "oneClientReplayBodyAndRecordBytes": 6824,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": true,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 30,
+          "oneClientReplayBodyAndRecordBytes": 51180,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": false,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 120,
+          "oneClientReplayBodyAndRecordBytes": 204720,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": false,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        }
+      ],
+      "queueBudget": [
+        {
+          "simultaneousOperations": 3,
+          "totalRecipientAndReceiptCellsPerDestination": 6,
+          "fifoServiceTicks": 2,
+          "optimisticRemainingActiveMsAfterFeedSlots": 8000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": 4000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        },
+        {
+          "simultaneousOperations": 8,
+          "totalRecipientAndReceiptCellsPerDestination": 16,
+          "fifoServiceTicks": 4,
+          "optimisticRemainingActiveMsAfterFeedSlots": 6000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": 2000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        },
+        {
+          "simultaneousOperations": 16,
+          "totalRecipientAndReceiptCellsPerDestination": 32,
+          "fifoServiceTicks": 8,
+          "optimisticRemainingActiveMsAfterFeedSlots": 2000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": -2000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        }
+      ],
+      "memoryAndCPU": {
+        "peakFeedSocketEndpoints": 38,
+        "fullRequesterLocalKeys": 165,
+        "fullOwnerLocalKeys": 5,
+        "worstResidentKeyBytesOnly": 10880,
+        "fourTickEntryReplayCellBytesOnly": 15360,
+        "localOpensPerSecondAllClientsAtMaxKeys": 6800,
+        "hostFilterWallMsPerSecondReference": 5.3361112484848325,
+        "sampled32TCPConnectionRSSIncreaseRange": [
+          5193728,
+          6848512
+        ],
+        "conditionalPriorWholeWorkloadSlack": 99315712,
+        "fullSystemPeakMeasured": false,
+        "RSSHeadroomClaim": null
+      }
+    },
+    {
+      "profile": "equal-speed stride2 nominal scenario; actual nominal next-free allocation unmeasured",
+      "workers": 2,
+      "pairs": 22,
+      "slotsPerDestination": 2,
+      "senderAckFetchesPerMailbox": 5,
+      "rpcCounts": {
+        "publication-lookup": 3780,
+        "publication-submit": 1890,
+        "search": 1670,
+        "offline-deposit": 1670,
+        "nonempty-fetch": 1670,
+        "offline-ack": 1670,
+        "offline-ack-fetch": 1670,
+        "offline-target": 1670,
+        "empty-fetch": 3560
+      },
+      "totalRPCs": 19250,
+      "ordinaryRpcReferenceBytes": 1034623660,
+      "localTokenBodyFloor": 8630992,
+      "allIssuedTokenBodyCeilingScenario": 11962368,
+      "additionalBodyIfAllIssuedImported": 3331376,
+      "feedConnectionsOverLifetimes": 59,
+      "peakFeedConnections": 19,
+      "feedColdSetupReferenceBytes": 299838,
+      "baseBeforeFeed": 1043554490,
+      "bytesPerFeedTick": 7774,
+      "rawUnsignedFeedBytesPerTick": 4974,
+      "originAuthenticationBytesPerTick": 2800,
+      "allColdServiceFloorMs": 19140319,
+      "optimisticPublicationContactServiceFloorMs": 16620277,
+      "inventory": [
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 21,
+          "requester": 335,
+          "owner": 55,
+          "requesterRemaining": 689,
+          "ownerRemaining": 73
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 21,
+          "requester": 335,
+          "owner": 55,
+          "requesterRemaining": 689,
+          "ownerRemaining": 73
+        }
+      ],
+      "continuous120SecondGrantSensitivity": [
+        {
+          "cohort": 0,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 1,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 2,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 3,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 4,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 5,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 6,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 7,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 8,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 9,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 10,
+          "interiorRPCs": 745,
+          "simultaneousPairSpanFloorMs": 660011,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 25,
+          "ownerBaseRange": [
+            55,
+            55
+          ],
+          "ownerWithRenewalRange": [
+            80,
+            80
+          ]
+        }
+      ],
+      "maxDwellSecondsBeforeAnyOmittedCost": 67480,
+      "durationCases": [
+        {
+          "label": "illustrative4point5Hours",
+          "seconds": 16200,
+          "feedBytes": 125938800,
+          "subtotalWithoutExtraPings": 1169493290,
+          "remainingWithoutExtraPings": 398652118,
+          "optionalMeasuredPingBytes": 533520,
+          "remainingWithExtraPings": 398118598,
+          "withinAllColdServiceFloor": false
+        },
+        {
+          "label": "allColdServiceFloor",
+          "seconds": 19141,
+          "feedBytes": 148802134,
+          "subtotalWithoutExtraPings": 1192356624,
+          "remainingWithoutExtraPings": 375788784,
+          "optionalMeasuredPingBytes": 631332,
+          "remainingWithExtraPings": 375157452,
+          "withinAllColdServiceFloor": true
+        },
+        {
+          "label": "sixHours",
+          "seconds": 21600,
+          "feedBytes": 167918400,
+          "subtotalWithoutExtraPings": 1211472890,
+          "remainingWithoutExtraPings": 356672518,
+          "optionalMeasuredPingBytes": 711360,
+          "remainingWithExtraPings": 355961158,
+          "withinAllColdServiceFloor": true
+        },
+        {
+          "label": "eightHours",
+          "seconds": 28800,
+          "feedBytes": 223891200,
+          "subtotalWithoutExtraPings": 1267445690,
+          "remainingWithoutExtraPings": 300699718,
+          "optionalMeasuredPingBytes": 948480,
+          "remainingWithExtraPings": 299751238,
+          "withinAllColdServiceFloor": true
+        }
+      ],
+      "recoveryCases": [
+        {
+          "maturePairs": 2,
+          "replacementCoupons": false,
+          "additionalRPCs": 180,
+          "additionalRPCReferenceBytes": 8618040,
+          "additionalRequesterTokenBodyFloor": 80240,
+          "serviceFloorSecondsIncludingRecovery": 19321,
+          "subtotalAtThatFloor": 1202454224,
+          "remainingAtThatFloor": 365691184,
+          "fullLifetimeRequesterUnits": 825,
+          "fullLifetimeOwnerUnits": 105
+        },
+        {
+          "maturePairs": 2,
+          "replacementCoupons": true,
+          "additionalRPCs": 360,
+          "additionalRPCReferenceBytes": 17236080,
+          "additionalRequesterTokenBodyFloor": 160480,
+          "serviceFloorSecondsIncludingRecovery": 19501,
+          "subtotalAtThatFloor": 1212551824,
+          "remainingAtThatFloor": 355593584,
+          "fullLifetimeRequesterUnits": 910,
+          "fullLifetimeOwnerUnits": 110
+        }
+      ],
+      "publicReplaySensitivities": [
+        {
+          "missedSeconds": 1,
+          "oneClientReplayBodyAndRecordBytes": 1066,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": true,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 4,
+          "oneClientReplayBodyAndRecordBytes": 4264,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": true,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 30,
+          "oneClientReplayBodyAndRecordBytes": 31980,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": false,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 120,
+          "oneClientReplayBodyAndRecordBytes": 127920,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": false,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        }
+      ],
+      "queueBudget": [
+        {
+          "simultaneousOperations": 3,
+          "totalRecipientAndReceiptCellsPerDestination": 6,
+          "fifoServiceTicks": 3,
+          "optimisticRemainingActiveMsAfterFeedSlots": 7000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": 3000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        },
+        {
+          "simultaneousOperations": 8,
+          "totalRecipientAndReceiptCellsPerDestination": 16,
+          "fifoServiceTicks": 8,
+          "optimisticRemainingActiveMsAfterFeedSlots": 2000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": -2000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        },
+        {
+          "simultaneousOperations": 16,
+          "totalRecipientAndReceiptCellsPerDestination": 32,
+          "fifoServiceTicks": 16,
+          "optimisticRemainingActiveMsAfterFeedSlots": -6000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": -10000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        }
+      ],
+      "memoryAndCPU": {
+        "peakFeedSocketEndpoints": 38,
+        "fullRequesterLocalKeys": 165,
+        "fullOwnerLocalKeys": 5,
+        "worstResidentKeyBytesOnly": 10880,
+        "fourTickEntryReplayCellBytesOnly": 7680,
+        "localOpensPerSecondAllClientsAtMaxKeys": 3400,
+        "hostFilterWallMsPerSecondReference": 2.6680556242424163,
+        "sampled32TCPConnectionRSSIncreaseRange": [
+          5193728,
+          6848512
+        ],
+        "conditionalPriorWholeWorkloadSlack": 99315712,
+        "fullSystemPeakMeasured": false,
+        "RSSHeadroomClaim": null
+      }
+    },
+    {
+      "profile": "equal-speed stride2 nominal scenario; actual nominal next-free allocation unmeasured",
+      "workers": 2,
+      "pairs": 22,
+      "slotsPerDestination": 4,
+      "senderAckFetchesPerMailbox": 5,
+      "rpcCounts": {
+        "publication-lookup": 3780,
+        "publication-submit": 1890,
+        "search": 1670,
+        "offline-deposit": 1670,
+        "nonempty-fetch": 1670,
+        "offline-ack": 1670,
+        "offline-ack-fetch": 1670,
+        "offline-target": 1670,
+        "empty-fetch": 3560
+      },
+      "totalRPCs": 19250,
+      "ordinaryRpcReferenceBytes": 1034623660,
+      "localTokenBodyFloor": 8630992,
+      "allIssuedTokenBodyCeilingScenario": 11962368,
+      "additionalBodyIfAllIssuedImported": 3331376,
+      "feedConnectionsOverLifetimes": 59,
+      "peakFeedConnections": 19,
+      "feedColdSetupReferenceBytes": 299838,
+      "baseBeforeFeed": 1043554490,
+      "bytesPerFeedTick": 12254,
+      "rawUnsignedFeedBytesPerTick": 9454,
+      "originAuthenticationBytesPerTick": 2800,
+      "allColdServiceFloorMs": 19140319,
+      "optimisticPublicationContactServiceFloorMs": 16620277,
+      "inventory": [
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 21,
+          "requester": 335,
+          "owner": 55,
+          "requesterRemaining": 689,
+          "ownerRemaining": 73
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 48,
+          "requester": 740,
+          "owner": 100,
+          "requesterRemaining": 284,
+          "ownerRemaining": 28
+        },
+        {
+          "offers": 21,
+          "requester": 335,
+          "owner": 55,
+          "requesterRemaining": 689,
+          "ownerRemaining": 73
+        }
+      ],
+      "continuous120SecondGrantSensitivity": [
+        {
+          "cohort": 0,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 1,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 2,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 3,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 4,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 5,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 6,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 7,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 8,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 9,
+          "interiorRPCs": 1735,
+          "simultaneousPairSpanFloorMs": 1620027,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 65,
+          "ownerBaseRange": [
+            100,
+            100
+          ],
+          "ownerWithRenewalRange": [
+            165,
+            165
+          ]
+        },
+        {
+          "cohort": 10,
+          "interiorRPCs": 745,
+          "simultaneousPairSpanFloorMs": 660011,
+          "extraOwnerCouponsIfGrantExpiresEvery120s": 25,
+          "ownerBaseRange": [
+            55,
+            55
+          ],
+          "ownerWithRenewalRange": [
+            80,
+            80
+          ]
+        }
+      ],
+      "maxDwellSecondsBeforeAnyOmittedCost": 42809,
+      "durationCases": [
+        {
+          "label": "illustrative4point5Hours",
+          "seconds": 16200,
+          "feedBytes": 198514800,
+          "subtotalWithoutExtraPings": 1242069290,
+          "remainingWithoutExtraPings": 326076118,
+          "optionalMeasuredPingBytes": 533520,
+          "remainingWithExtraPings": 325542598,
+          "withinAllColdServiceFloor": false
+        },
+        {
+          "label": "allColdServiceFloor",
+          "seconds": 19141,
+          "feedBytes": 234553814,
+          "subtotalWithoutExtraPings": 1278108304,
+          "remainingWithoutExtraPings": 290037104,
+          "optionalMeasuredPingBytes": 631332,
+          "remainingWithExtraPings": 289405772,
+          "withinAllColdServiceFloor": true
+        },
+        {
+          "label": "sixHours",
+          "seconds": 21600,
+          "feedBytes": 264686400,
+          "subtotalWithoutExtraPings": 1308240890,
+          "remainingWithoutExtraPings": 259904518,
+          "optionalMeasuredPingBytes": 711360,
+          "remainingWithExtraPings": 259193158,
+          "withinAllColdServiceFloor": true
+        },
+        {
+          "label": "eightHours",
+          "seconds": 28800,
+          "feedBytes": 352915200,
+          "subtotalWithoutExtraPings": 1396469690,
+          "remainingWithoutExtraPings": 171675718,
+          "optionalMeasuredPingBytes": 948480,
+          "remainingWithExtraPings": 170727238,
+          "withinAllColdServiceFloor": true
+        }
+      ],
+      "recoveryCases": [
+        {
+          "maturePairs": 2,
+          "replacementCoupons": false,
+          "additionalRPCs": 180,
+          "additionalRPCReferenceBytes": 8618040,
+          "additionalRequesterTokenBodyFloor": 80240,
+          "serviceFloorSecondsIncludingRecovery": 19321,
+          "subtotalAtThatFloor": 1289012304,
+          "remainingAtThatFloor": 279133104,
+          "fullLifetimeRequesterUnits": 825,
+          "fullLifetimeOwnerUnits": 105
+        },
+        {
+          "maturePairs": 2,
+          "replacementCoupons": true,
+          "additionalRPCs": 360,
+          "additionalRPCReferenceBytes": 17236080,
+          "additionalRequesterTokenBodyFloor": 160480,
+          "serviceFloorSecondsIncludingRecovery": 19501,
+          "subtotalAtThatFloor": 1299916304,
+          "remainingAtThatFloor": 268229104,
+          "fullLifetimeRequesterUnits": 910,
+          "fullLifetimeOwnerUnits": 110
+        }
+      ],
+      "publicReplaySensitivities": [
+        {
+          "missedSeconds": 1,
+          "oneClientReplayBodyAndRecordBytes": 1706,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": true,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 4,
+          "oneClientReplayBodyAndRecordBytes": 6824,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": true,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 30,
+          "oneClientReplayBodyAndRecordBytes": 51180,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": false,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        },
+        {
+          "missedSeconds": 120,
+          "oneClientReplayBodyAndRecordBytes": 204720,
+          "newTLSReference": 5082,
+          "retainedByFourTickToyLog": false,
+          "queryAndAuthorizationBytes": "unmeasured; additional"
+        }
+      ],
+      "queueBudget": [
+        {
+          "simultaneousOperations": 3,
+          "totalRecipientAndReceiptCellsPerDestination": 6,
+          "fifoServiceTicks": 2,
+          "optimisticRemainingActiveMsAfterFeedSlots": 8000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": 4000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        },
+        {
+          "simultaneousOperations": 8,
+          "totalRecipientAndReceiptCellsPerDestination": 16,
+          "fifoServiceTicks": 4,
+          "optimisticRemainingActiveMsAfterFeedSlots": 6000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": 2000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        },
+        {
+          "simultaneousOperations": 16,
+          "totalRecipientAndReceiptCellsPerDestination": 32,
+          "fifoServiceTicks": 8,
+          "optimisticRemainingActiveMsAfterFeedSlots": 2000,
+          "remainingWarmP95BudgetMsAfterFeedSlots": -2000,
+          "condition": "healthy equal ingress burst, no earlier backlog or retries; excludes fetch/ACK/registration/target work and arrival phase"
+        }
+      ],
+      "memoryAndCPU": {
+        "peakFeedSocketEndpoints": 38,
+        "fullRequesterLocalKeys": 165,
+        "fullOwnerLocalKeys": 5,
+        "worstResidentKeyBytesOnly": 10880,
+        "fourTickEntryReplayCellBytesOnly": 15360,
+        "localOpensPerSecondAllClientsAtMaxKeys": 6800,
+        "hostFilterWallMsPerSecondReference": 5.3361112484848325,
+        "sampled32TCPConnectionRSSIncreaseRange": [
+          5193728,
+          6848512
+        ],
+        "conditionalPriorWholeWorkloadSlack": 99315712,
+        "fullSystemPeakMeasured": false,
+        "RSSHeadroomClaim": null
+      }
+    }
+  ],
+  "acceptance": {
+    "minimumNominalSuccess": 0.995,
+    "warmP95Ms": 6000,
+    "p99Ms": 10000,
+    "privateOperationMs": 10000,
+    "protectedDecisionMs": 3000,
+    "wholeProcessRssBytes": 2147483648,
+    "relayRssBytes": 536870912,
+    "idleCPUPercentOneCore": 1,
+    "measuredFullCandidateAcceptance": false
+  },
+  "compositionRules": [
+    "Old global requester inbox scans removed by the new contract. Original publication lookup/write/post-barrier verification, all five recipient fetches/ACKs, five receipt registrations and all target lookups retained.",
+    "One sender ACK fetch is a separately labeled first-honest-exact-receipt sensitivity; five is the adverse independent-front comparison. Neither is silently copied as actual from the other arm.",
+    "Removed old16,978-byte per-scope wake carriers and all per-scope heartbeat/socket estimates. Real cells plus cover are already inside the common feed; do not add individual wake bytes again.",
+    "All ordinary RPC prices include their own cold setup/metadata/close. Only15 persistent inter-relay feed connections and one feed connection per desktop lifetime are added.",
+    "Time is full elapsed service including queued admission. Feed remains charged while waiting. Counts alone give a favorable service floor, not actual achievable duration.",
+    "Reference-priced registration/coupon and replay authority are not implemented product messages. Issuer/local API framing, content, failed work, actual reconnect and extended metadata remain additional.",
+    "Continuous full client population is an explicit feed scenario: nominal4,burst16. Initial setup population and staggered replacement may differ; no all-system lower-bound claim follows from multiplying this population by service time.",
+    "Standaloneq16 healthy/lost tests validate100 owner units over120s grants. A lease-longq16 grant is a modeled alternative;120s expiration renewal sensitivity is retained separately.",
+    "Four-tick toy replay log proves no retention beyond4 ticks. A gap requires funded scope recovery or explicit unknown, never successful empty coverage.",
+    "Full two-hop live timings/bytes are intentionally not imported from later source. Pinned header/feed prices are model estimates, not the later31-socket observation.",
+    "Memory is a separate32-connection comparator and key/log byte floor. Do not subtract these from unrelated99.3MB conditional slack or claim2GiB pass.",
+    "Equal input cells do not hide targeted output. Matched observer pull also exposedACK association; neither automaticK6pass nor invented cover requirement is justified. Optional constant-return cover in pinned receipt already exceeds entirebudget at4.5h on first leg alone."
+  ],
+  "inputs": {
+    "docs/handover/2026-12-06/dec026-feed-budget/origin-wire-input.json": "592c6ff5267daf75991d8ea55751999ee3e61ac9ddad1e311fe936220e4683a1",
+    "docs/handover/2026-12-06/dec026-notification-budget/result.json": "af05a6e30cd6d4e1a1ec5355cce864daa9ebd9563ae700eb3d64c67839183a09",
+    "docs/handover/2026-12-06/dec026-triggered-delivery/common-feed.json": "1821c2eddaea66857c2cdaa2e22c47619dba98e1ec29759931c25b8262aac07e",
+    "docs/handover/2026-12-06/dec026-triggered-delivery/heartbeat.json": "4ea107e36bb5240c6f49700710f9806960da6bf94e152eb8fa608441155e6748",
+    "docs/evals/dec026-static-metadata/control.json": "546be5d7773582c63796cdbab87f9ddd289163fb3e33d933d6ee1548dafadb6f",
+    "docs/handover/2026-12-06/dec026-resident-tls-state/result.json": "dcd49ef9e8e61f71ff5b66c5febf7ea436db50063b5ff87634e0faf4e0623b85",
+    "docs/evals/dec026-recipient-q16-lifetime/healthy-fixed.json": "341056ce9967f080b3e983a4165f61bb9cab57879fabc2683d13ed134198b6f3",
+    "docs/evals/dec026-recipient-q16-lifetime/lost-hint.json": "7748086a9b1e7519e9d77b2cf50f370bce562dc2b24c8b6d3a466dae5a3ec130",
+    "docs/handover/2026-12-06/dec026-fanout-reaction/result.json": "13c256e663ac3d9aac1ff26b213df397abe6bf779cf190ffe1aebcc360219078",
+    "packages/eval/src/client-held-integrated-fixtures.ts": "5eb193a76c01552607606d21a4449909103298cab2fb7466642a9eb8a6f19e98",
+    "scripts/dec026-resident-mailbox-forecast.py": "1417265d00d96ea83d280210b413825472521561b04e1854f1704d39a44eaafb"
+  }
+}
