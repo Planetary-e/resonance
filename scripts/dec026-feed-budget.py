@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib,json,math,runpy
 ROOT=Path(__file__).resolve().parents[1]
 PATHS={
- 'originWire':'docs/handover/2026-12-06/dec026-feed-budget/origin-wire-input.json',
+ 'originWire':'docs/handover/2026-12-06/dec026-feed-wire/result.json',
  'notifications':'docs/handover/2026-12-06/dec026-notification-budget/result.json',
  'feed':'docs/handover/2026-12-06/dec026-triggered-delivery/common-feed.json',
  'heartbeat':'docs/handover/2026-12-06/dec026-triggered-delivery/heartbeat.json',
@@ -142,7 +142,7 @@ def main():
       'conditionalPriorWholeWorkloadSlack':data['memory']['conditionalPriorSlackBytes'],
       'fullSystemPeakMeasured':False,'RSSHeadroomClaim':None}
     cases.append(row)
- out={'baseCommit':'364e56f','originRecordSupplement':{'bytes':80,'fields':'64-byte Ed25519 signature plus16-byte public counter/header per destination batch','provenance':'Measured feed-wire result at22bfb5c, copied unchanged as origin-wire-input.json. Explicit supplement to pinned364e56f base; full geometry not measured here.'},'qualified':False,'budgetBytes':BUDGET,'goodDenominator':997,
+ out={'baseCommit':'364e56f','originRecordSupplement':{'bytes':80,'fields':'64-byte Ed25519 signature plus16-byte public counter/header per destination batch','provenance':'Measured feed-wire result at22bfb5c, read directly from the original committed receipt. Explicit supplement to pinned364e56f base; full geometry not measured here.'},'qualified':False,'budgetBytes':BUDGET,'goodDenominator':997,
    'cases':cases,'acceptance':{'minimumNominalSuccess':0.995,'warmP95Ms':6000,'p99Ms':10000,'privateOperationMs':10000,'protectedDecisionMs':3000,'wholeProcessRssBytes':2147483648,'relayRssBytes':536870912,'idleCPUPercentOneCore':1,'measuredFullCandidateAcceptance':False},'compositionRules':[
     'Old global requester inbox scans removed by the new contract. Original publication lookup/write/post-barrier verification, all five recipient fetches/ACKs, five receipt registrations and all target lookups retained.',
     'One sender ACK fetch is a separately labeled first-honest-exact-receipt sensitivity; five is the adverse independent-front comparison. Neither is silently copied as actual from the other arm.',
