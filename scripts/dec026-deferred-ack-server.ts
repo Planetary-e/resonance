@@ -4,8 +4,11 @@ import { createHash } from 'node:crypto';
 import { readFileSync, mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import WebSocket from 'ws';
+import { evaluationDeferredAck } from './dec026-deferred-ack.js';
+import { RateLimiter } from '../packages/relay/src/rate-limiter.js';
+import { MailboxGenerationStore } from '../packages/relay/src/mailbox-generation-store.js';
 import type { createRelayServer } from '../packages/relay/src/server.js';
 export async function loadDeferredAckServer() {
   const path = resolve('packages/relay/src/server.ts'), original = readFileSync(path, 'utf8');
@@ -47,7 +50,6 @@ export async function loadDeferredAckServer() {
   assert.equal(responseBlock.split(responseGuard).length,2);
   adapted=adapted.slice(0,responseStart)+responseBlock.replace(responseGuard,"        if (ws.readyState !== WebSocket.OPEN) return;\n        if (deferredAckResponseValid && !deferredAckResponseValid()) { ws.close(4000, 'fixture_deferred_response_expired'); return; }")+adapted.slice(responseEnd);
   // Retain original module identities: only module specifiers become absolute URLs.
-  const require = createRequire(path);
   adapted = adapted.replace(/(from\s+|import\s*\()(['"])([^'"]+)\2/g, (all, prefix, quote, specifier) => {
     if (specifier.startsWith('node:')) return all;
     let target: string;
@@ -55,16 +57,22 @@ export async function loadDeferredAckServer() {
       target = resolve(dirname(path), specifier);
       if (!existsSync(target) && target.endsWith('.js') && existsSync(target.slice(0, -3) + '.ts')) target = target.slice(0, -3) + '.ts';
       assert(existsSync(target), 'original relative module exists');
-    } else target = require.resolve(specifier);
+    } else return prefix + quote + import.meta.resolve(specifier) + quote;
     return prefix + quote + pathToFileURL(target).href + quote;
   });
   adapted = `import { evaluationDeferredAck } from '${pathToFileURL(resolve('scripts/dec026-deferred-ack.ts')).href}';\n` + adapted;
+  adapted += '\nexport { RateLimiter as __evaluationRateLimiter, MailboxGenerationStore as __evaluationMailboxGenerationStore, WebSocket as __evaluationWS, evaluationDeferredAck as __evaluationDeferredAck };\n';
   const directory = mkdtempSync(join(tmpdir(), 'dec026-deferred-server-'));
   try {
+    writeFileSync(join(directory, 'package.json'), JSON.stringify({ type: 'module' }));
     const file = join(directory, 'server.ts'); writeFileSync(file, adapted);
-    const module = await import(pathToFileURL(file).href) as { createRelayServer: typeof createRelayServer };
+    const module = await import(pathToFileURL(file).href) as { createRelayServer: typeof createRelayServer; __evaluationRateLimiter: typeof RateLimiter; __evaluationMailboxGenerationStore: typeof MailboxGenerationStore; __evaluationWS: typeof WebSocket; __evaluationDeferredAck: typeof evaluationDeferredAck };
+    assert.equal(module.__evaluationRateLimiter, RateLimiter, 'original limiter module identity retained');
+    assert.equal(module.__evaluationMailboxGenerationStore, MailboxGenerationStore, 'original mailbox-store module identity retained');
+    assert.equal(module.__evaluationWS, WebSocket, 'original shared WS constructor retained');
+    assert.equal(module.__evaluationDeferredAck, evaluationDeferredAck, 'same exact controller registry retained');
     return { createRelayServer: module.createRelayServer, originalSha256: createHash('sha256').update(original).digest('hex'),
       adaptedSha256: createHash('sha256').update(adapted).digest('hex'), changedSemanticSites: 2,
-      originalAdmissionAndSearchPreserved: true, productFileWritten: false };
+      originalAdmissionAndSearchPreserved: true, productFileWritten: false, originalModuleIdentityMatched: true };
   } finally { rmSync(directory, { recursive: true, force: true }); }
 }
