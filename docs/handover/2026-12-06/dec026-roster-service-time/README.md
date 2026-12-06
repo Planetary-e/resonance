@@ -48,6 +48,8 @@ The marker costs 22,426 additional DATA bytes across the two hops per marked pol
 
 An owner-approved comparison at **1,536 genuinely issued requester authorizations per full lifetime** would preserve the five independent scoped fetches. The highest modeled lifetime needs 1,255 before extra target searches, and 1,335 if all sixteen target lookups miss. A 1,280 inventory would run short by 55 in the latter case. A 1,536 inventory would leave 201 for content, background and retries. Those costs still require measurement. The current issuer already works in increments of 256 with at most 256 available in the wallet at once. Such a comparison would change the lifetime issuance formula, charge additional issuance/import work and retain the independent relay rate limits and 128 owner allowance. It requires a separate owner decision. [Inventory formula](../../../../packages/eval/src/client-held-integrated-fixtures.ts) · [Issuer and wallet initialization](../../../../packages/eval/src/client-held-integrated-resources.ts) · [Wallet capacity](../../../../packages/node/src/blind-admission-wallet.ts)
 
+The counter replay also tests whether a funded requester can finish in time. A 17-publication mailbox needs 101–106 cold RPCs. The most favorable historical starting state had room for 84 in the baseline and 81 in the guarded run. An ideal limiter-only control admitted all 106 by preserving capacity before overlapping resets. [Deadline and pacing evidence](../dec026-mailbox-deadline/README.md)
+
 ## Reproduction
 
 From the checkout root, replay the numeric receipts and check the boundary tests:
