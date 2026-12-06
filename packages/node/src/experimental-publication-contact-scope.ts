@@ -1,3 +1,4 @@
+import type { ExperimentalPublicationDispatchPlan } from './experimental-publication-dispatch-plan.js';
 /** Explicit experimental public-contact lifetime; never a socket or authorization cache. */
 interface DestinationContacts {
   readonly controller: AbortController;
@@ -11,18 +12,22 @@ export class ExperimentalPublicationContactScope {
   private readonly clients = new Map<object, Map<string, DestinationContacts>>();
   private destinations = 0;
   private contactCount = 0;
+  private readonly cancelPlan = () => this.close(new Error('Publication dispatch plan ended'));
   private readonly timer: ReturnType<typeof setTimeout>;
 
-  constructor(readonly publicationId: string, private readonly assertActive: () => void) {
+  constructor(readonly publicationId: string, private readonly assertActive: () => void, readonly dispatchPlan?: ExperimentalPublicationDispatchPlan) {
     if (!publicationId || typeof assertActive !== 'function') throw new Error('Publication contact scope requires an active-call guard');
     this.signal = this.controller.signal;
     this.timer = setTimeout(() => this.close(), 10_000);
+    dispatchPlan?.signal.addEventListener('abort', this.cancelPlan, { once: true });
+    if (dispatchPlan?.signal.aborted) this.cancelPlan();
   }
   check(publicationId = this.publicationId): void {
     if (performance.now() >= this.deadline) this.close();
     this.signal.throwIfAborted();
     try {
       this.assertActive();
+      this.dispatchPlan?.check(publicationId);
       if (publicationId !== this.publicationId) throw new Error('Publication contact scope binding mismatch');
     } catch (error) { this.close(error instanceof Error ? error : new Error(String(error))); throw error; }
   }
@@ -64,6 +69,7 @@ export class ExperimentalPublicationContactScope {
   }
   close(reason = new Error('Publication contact scope ended')): void {
     clearTimeout(this.timer);
+    this.dispatchPlan?.signal.removeEventListener('abort', this.cancelPlan);
     if (!this.signal.aborted) this.controller.abort(reason);
     this.clients.clear(); this.destinations = 0; this.contactCount = 0;
   }

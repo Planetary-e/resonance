@@ -1,3 +1,4 @@
+export { ExperimentalPublicationDispatchPlan, type PublicationSourceUnits } from './experimental-publication-dispatch-plan.js';
 export { ExperimentalPublicationContactScope } from './experimental-publication-contact-scope.js';
 export {
   openStore,

@@ -138,18 +138,25 @@ export class FixedWindowOfferScheduler {
     weight: number;
     complete: () => void;
   }> {
+    return this.scheduleVector([...new Set(buckets)].map(bucket => ({ bucket, weight })));
+  }
+
+  /** Atomic heterogeneous reservation; draws have already been frozen by the owner. */
+  scheduleVector(vector: readonly { bucket: string; weight: number }[]): Promise<{
+    scheduledAt: number; waitedMs: number; weight: number; complete: () => void;
+  }> {
     if (this.options.signal?.aborted) return Promise.reject(this.abortError());
-    const unique = [...new Set(buckets)];
     const limit = this.options.limit ?? 10;
-    if (unique.length === 0) return Promise.reject(new Error('Offered-load schedule requires a source bucket'));
-    if (!Number.isSafeInteger(weight) || weight < 1 || weight > limit) {
-      return Promise.reject(new Error('Offered-load weight exceeds fixed-window capacity'));
+    if (!vector.length || new Set(vector.map(row => row.bucket)).size !== vector.length
+      || vector.some(row => !row.bucket || !Number.isSafeInteger(row.weight) || row.weight < 1 || row.weight > limit)) {
+      return Promise.reject(new Error('Offered-load vector exceeds fixed-window capacity'));
     }
+    const frozen = vector.map(row => Object.freeze({ ...row }));
     if (this.options.diagnostics) this.queued++;
-    const result = !this.options.diagnostics ? this.queue.then(() => this.reserve(unique, weight)) : this.queue.then(async () => {
-      if (this.options.diagnostics) { this.queued--; this.reserving++; }
-      try { return await this.reserve(unique, weight); }
-      finally { if (this.options.diagnostics) this.reserving--; }
+    const result = !this.options.diagnostics ? this.queue.then(() => this.reserve(frozen)) : this.queue.then(async () => {
+      this.queued--; this.reserving++;
+      try { return await this.reserve(frozen); }
+      finally { this.reserving--; }
     });
     this.queue = result.then(() => undefined, () => undefined);
     return result;
@@ -193,12 +200,14 @@ export class FixedWindowOfferScheduler {
     finally { if (this.options.diagnostics) this.completionWaiters--; }
   }
 
-  private async reserve(buckets: readonly string[], weight: number): Promise<{
+  private async reserve(vector: readonly { bucket: string; weight: number }[]): Promise<{
     scheduledAt: number;
     waitedMs: number;
     weight: number;
     complete: () => void;
   }> {
+    const buckets = vector.map(row => row.bucket);
+    const weight = Math.max(...vector.map(row => row.weight));
     const started = performance.now();
     while (true) {
       this.throwIfAborted();
@@ -207,7 +216,7 @@ export class FixedWindowOfferScheduler {
       const attempts = [...this.reservations.filter(attempt => !this.inFlight.has(attempt)), ...this.known];
       const held = new Map<string, number>();
       for (const attempt of this.inFlight) held.set(attempt.bucket, (held.get(attempt.bucket) ?? 0) + 1);
-      const delay = Math.max(0, ...buckets.map(bucket =>
+      const delay = Math.max(0, ...vector.map(({ bucket, weight }) =>
         this.capacityDelayMs(attempts, bucket, now, weight + (held.get(bucket) ?? 0))));
       if (delay === 0) break;
       if (this.pending.size > 0) {
@@ -220,7 +229,7 @@ export class FixedWindowOfferScheduler {
     }
     const scheduledAt = Date.now();
     const reserved: FixedWindowAttempt[] = [];
-    for (const bucket of buckets) {
+    for (const { bucket, weight } of vector) {
       for (let index = 0; index < weight; index++) {
         const attempt = { bucket, timestamp: scheduledAt };
         this.reservations.push(attempt);

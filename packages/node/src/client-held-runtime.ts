@@ -1,3 +1,4 @@
+import type { ExperimentalPublicationDispatchPlan } from './experimental-publication-dispatch-plan.js';
 import { ExperimentalPublicationContactScope } from './experimental-publication-contact-scope.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { isAbsolute, join, relative, resolve } from 'node:path';
@@ -434,9 +435,21 @@ export class ClientHeldRuntime {
     })).finally(() => this.schedule());
   }
 
-  resumePublication(publicationId: string): Promise<ClientHeldPublicationSummary> {
+  capturePublicationDispatchGuard(): () => void {
+    this.assertUsable(); const epoch = this.epoch;
+    return () => { this.assertUsable(); this.assertActive(epoch); };
+  }
+
+  resumePublication(publicationId: string, dispatchPlan?: ExperimentalPublicationDispatchPlan): Promise<ClientHeldPublicationSummary> {
     return this.track(epoch => this.serial(`publication:${publicationId}`, epoch, async () => {
-      try { return await this.processPublication(publicationId, epoch); }
+      try {
+        if (dispatchPlan) {
+          if (!this.options.experimentalPublicationContactReuse) throw new Error('Publication vector requires explicit contact scope');
+          const opened = this.publication(publicationId);
+          dispatchPlan.bind(publicationId, opened.store.read().currentBytes, opened.record.selectedRelays.map(row => row.relayUrl));
+        }
+        return await this.processPublication(publicationId, epoch, false, dispatchPlan);
+      }
       catch (error) {
         this.rememberError(publicationId, errorMessage(error));
         return this.publicationSummary(publicationId);
@@ -1035,9 +1048,9 @@ export class ClientHeldRuntime {
     return attempt;
   }
 
-  private async processPublication(publicationId: string, epoch: number, scheduled = false): Promise<ClientHeldPublicationSummary> {
+  private async processPublication(publicationId: string, epoch: number, scheduled = false, dispatchPlan?: ExperimentalPublicationDispatchPlan): Promise<ClientHeldPublicationSummary> {
     const scope = this.options.experimentalPublicationContactReuse
-      ? new ExperimentalPublicationContactScope(publicationId, () => this.assertActive(epoch)) : undefined;
+      ? new ExperimentalPublicationContactScope(publicationId, () => this.assertActive(epoch), dispatchPlan) : undefined;
     try { return await this.processPublicationWithContacts(publicationId, epoch, scheduled, scope); }
     finally { scope?.close(); }
   }

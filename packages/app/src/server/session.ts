@@ -46,6 +46,7 @@ import {
   deriveAdmissionWalletKey,
   openManagedAdmissionWallet,
   ClientHeldRuntime,
+  ExperimentalPublicationDispatchPlan,
   type ClientHeldChannelRegistration,
   type ClientHeldRejectedRoute,
   type ClientHeldRelayClient,
@@ -1293,6 +1294,7 @@ export function resetInactivityTimer(): void {
 let sessionDrain: Promise<void> = Promise.resolve();
 
 export function lockSession(): void {
+  if (session) { publicationVectors.get(session)?.plan.close(); publicationVectors.delete(session); }
   lockEpoch = {};
   revokeSessionToken();
   cancelSessionStorageReview();
@@ -1331,11 +1333,75 @@ export async function closeSession(): Promise<void> {
   await sessionDrain;
 }
 
+interface PublicationVectorInput { text: string; type: ItemType; privacy: PrivacyLevel; delivery?: 'send' }
+const publicationVectors = new WeakMap<Session, { input: string; plan: ExperimentalPublicationDispatchPlan }>();
+const publicationVectorResults = new WeakMap<Session, ReturnType<ExperimentalPublicationDispatchPlan['snapshot']>>();
+function publicationVectorOwner(): Session {
+  const s = session;
+  if (!s || process.env.RESONANCE_EXPERIMENTAL_PUBLICATION_VECTOR !== '1'
+    || process.env.RESONANCE_CLIENT_HELD_DIAGNOSTICS !== '1'
+    || process.env.RESONANCE_EXPERIMENTAL_PUBLICATION_CONTACT_REUSE !== '1' || !s.privatePublicationRoute) {
+    throw new Error('Publication vector diagnostic is disabled');
+  }
+  return s;
+}
+function vectorInput(input: PublicationVectorInput): string {
+  assertEmbeddingText(input.text);
+  if (input.delivery !== undefined && input.delivery !== 'send') throw new Error('Publication vector requires send');
+  return JSON.stringify([input.text, input.type, input.privacy, 'send']);
+}
+/** Local fixture control only. No HTTP endpoint or shared observer identity. */
+export function preparePublicationVector(input: PublicationVectorInput) {
+  const s = publicationVectorOwner();
+  if (publicationVectors.has(s)) throw new Error('Publication vector already pending');
+  const identity = vectorInput(input), route = s.privatePublicationRoute!;
+  const configured = [route.relayUrl, ...route.fallbackUrls];
+  const roster = s.clientHeldState.destinations();
+  if (configured.length !== 5 || new Set(configured).size !== 5 || roster.length !== 5
+    || configured.some((url, index) => url !== roster[index].relayUrl)
+    || s.clientHeldDiscovery.refreshRequired || discoveryFlights.has(s)) throw new Error('Publication vector requires complete authenticated configured bootstrap');
+  const discovery = s.clientHeldDiscovery, snapshot = JSON.stringify(roster), routeSnapshot = JSON.stringify(route);
+  const runtimeGuard = s.clientHeldRuntime.capturePublicationDispatchGuard();
+  const plan = new ExperimentalPublicationDispatchPlan(route.privateEntryUrls, configured, () => {
+    if (session !== s || s.clientHeldMaintenance.controller.signal.aborted || s.privatePublicationRoute !== route
+      || JSON.stringify(route) !== routeSnapshot || s.clientHeldDiscovery !== discovery || discovery.refreshRequired
+      || discoveryFlights.has(s) || JSON.stringify(s.clientHeldState.destinations()) !== snapshot) throw new Error('Publication vector owner or roster changed');
+    runtimeGuard();
+  });
+  publicationVectors.set(s, { input: identity, plan });
+  return plan.vector();
+}
+export function armPublicationVector(): void {
+  const s = publicationVectorOwner(), pending = publicationVectors.get(s);
+  if (!pending) throw new Error('No publication vector prepared');
+  pending.plan.arm();
+}
+export function publicationVectorStatus() {
+  const s = publicationVectorOwner();
+  return publicationVectors.get(s)?.plan.snapshot() ?? publicationVectorResults.get(s) ?? null;
+}
+
 export async function publishItem(text: string, type: ItemType, privacy: PrivacyLevel, delivery: 'send' | 'hold' = 'send', signal?: AbortSignal): Promise<{
   id: string; status: string; dims: number;
 }> {
   const s = session!;
-  assertEmbeddingText(text); signal?.throwIfAborted();
+  const pending = publicationVectors.get(s);
+  if (pending) {
+    if (pending.input !== JSON.stringify([text, type, privacy, delivery])) throw new Error('Publication vector input changed');
+    pending.plan.claim();
+  }
+  const cancelPlan = () => pending?.plan.close();
+  signal?.addEventListener('abort', cancelPlan, { once: true });
+  if (signal?.aborted) cancelPlan();
+  try { return await publishItemWithVector(s, text, type, privacy, delivery, signal, pending?.plan); }
+  finally {
+    signal?.removeEventListener('abort', cancelPlan);
+    if (pending) { pending.plan.close(); publicationVectorResults.set(s, pending.plan.snapshot()); publicationVectors.delete(s); }
+  }
+}
+
+async function publishItemWithVector(s: Session, text: string, type: ItemType, privacy: PrivacyLevel, delivery: 'send' | 'hold', signal?: AbortSignal, dispatchPlan?: ExperimentalPublicationDispatchPlan): Promise<{ id: string; status: string; dims: number }> {
+  assertEmbeddingText(text); signal?.throwIfAborted(); dispatchPlan?.check();
   if (delivery === 'hold' && !s.privatePublicationRoute) throw new Error('Local hold requires the private transport pilot');
   const embedding = await s.engine.embedForMatching(text, type, 'search_document', { signal });
   signal?.throwIfAborted();
@@ -1367,8 +1433,10 @@ export async function publishItem(text: string, type: ItemType, privacy: Privacy
       expiresAt: now + 7 * 24 * 60 * 60 * 1000,
     });
     if (await bindInitialClientHeldPublication(s, published.publicationId, signal)) {
-      published = await s.clientHeldRuntime.resumePublication(published.publicationId);
-      await recoverClientHeldDestinations(s, published.errors, signal);
+      published = await s.clientHeldRuntime.resumePublication(published.publicationId, dispatchPlan);
+      // Planned failures remain visible. Fresh discovery/recovery is separate ordinary work,
+      // never silently financed by the smaller frozen publication offer.
+      if (!dispatchPlan) await recoverClientHeldDestinations(s, published.errors, signal);
     }
     if (session !== s) throw new Error('Session locked during client-held publication');
     relayActivity = published.state === 'ready' ? 'succeeded' : 'failed';

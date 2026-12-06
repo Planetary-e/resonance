@@ -442,6 +442,12 @@ async function handle(message: any): Promise<void> {
     };
   } else if (message.command === 'search-evidence') {
     result = searchRequests.map(value => ({ ...value }));
+  } else if (message.command === 'prepare-publication-vector') {
+    result = session.preparePublicationVector(message.input);
+  } else if (message.command === 'arm-publication-vector') {
+    session.armPublicationVector(); result = true;
+  } else if (message.command === 'publication-vector-status') {
+    result = session.publicationVectorStatus();
   } else if (message.command === 'publication') {
     result = {
       publication: current?.clientHeldRuntime.listPublications().find(candidate => candidate.publicationId === message.publicationId),
