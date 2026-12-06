@@ -50,3 +50,5 @@ cmp "$candidate" docs/handover/2026-12-06/dec026-triggered-window/result.json
 ```
 
 Five focused controls distinguish exact reset,20/21-call limit, shared stage usage, route probability and a fixed-route boundary witness. No product, network or evaluator execution occurred. Source hashes and all conditional cuts are in `result.json`.
+
+A fixed-route eight-offer witness preserves the evaluator's distinction between queued time and the active operation deadline. With one used unit at each source, four offers start immediately, three at 60,001 ms and the last at 120,002 ms. Entry peaks are 58, 57 and 60, and each destination peaks at 22. Under the assumed nine-second active service time, the last offer finishes at 129.002 seconds. The eight offers accrue 300.005 seconds of combined waiting and the wave delivers 0.0620 offers per elapsed second. This proves that queuing can resolve this particular rate-window conflict. Qualifying actual active latency still requires a measured chain including concurrent work. The seeded routes, per-stage debit timing and start times are reproduced by `staggered_wave()` in the reducer.

@@ -1,6 +1,7 @@
 """Offline exact source-window cuts for triggered delivery, not a latency measurement."""
 from pathlib import Path
 import hashlib,json,runpy
+from random import Random
 ROOT=Path(__file__).resolve().parents[1]
 demand=runpy.run_path(str(ROOT/'scripts/dec026-entry-window-demand.py'))
 LIMIT=60;WINDOW=60000
@@ -16,6 +17,37 @@ def admit(trace,starts=(0,0,0),used=(0,0,0)):
 def probability(n,remaining):
     d=demand['draws'](n);bad=demand['excess'](d,remaining)
     return {'numerator':bad,'denominator':3**n,'probability':bad/3**n}
+
+def staggered_wave():
+    """One deterministic counter witness. Stage spacing and service times are assumptions."""
+    rng = Random(260612)
+    rpc_counts = [20, 5, 30, 20, 5, 30, 20, 5]
+    admission = [0, 0, 60001, 0, 0, 120002, 60001, 60001]
+    debits = []
+    for count, start in zip(rpc_counts, admission):
+        for i in range(count):
+            entry = rng.randrange(3)
+            destination = 3 + i % 5
+            stage = start + (i // 5) * 1500
+            for offset in (0, 250, 700):
+                debits.append((stage + offset, entry))
+            for offset in (300, 800):
+                debits.append((stage + offset, destination))
+    starts = [0] * 8
+    used = [1] * 8
+    peaks = used.copy()
+    for at, relay in sorted(debits):
+        if at - starts[relay] > WINDOW:
+            starts[relay] = at
+            used[relay] = 0
+        used[relay] += 1
+        assert used[relay] <= LIMIT
+        peaks[relay] = max(peaks[relay], used[relay])
+    finish_ms = max(admission) + 9000
+    return {'seed':260612, 'rpcCounts':rpc_counts, 'admissionMs':admission,
+            'queuedOfferMilliseconds':sum(admission), 'finishMs':finish_ms,
+            'offersPerElapsedSecond':len(admission)*1000/finish_ms, 'peakDebitsBySource':peaks,
+            'assumptions':'One prior unit per source; five parallel calls/stage; fixed 1500 ms stage spacing, response within 1000 ms, completion after 9000 ms, no additional concurrent work. No latency or throughput qualification.'}
 
 def main():
     rows=[]
@@ -59,6 +91,7 @@ def main():
         'sameConcentratedFrozenRouteAcceptedAcrossKnownReset':True,'boundaryElapsedMs':boundary[-1][0]-boundary[0][0],
         'windowResetAt60000Rejected':True,'windowResetAt60001Accepted':True,
         'measuredNetworkLatency':False,'routeSelectionChanged':False},
+      'staggeredEightOfferWitness':staggered_wave(),
       'unscheduledOverlapCut':{'futureFollowupColdRPCs':15,'worstCaseReservePerEntry':45,
         'totalResidualAfterReservingEveryPossibleConcentration':45,'publicationPlusRegistrationUnits':60,
         'conclusion':'Cannot admit20-call publication while guaranteeing this arbitrary future15-call draw in the same windows; actual bounded route vectors or another window are required.'},

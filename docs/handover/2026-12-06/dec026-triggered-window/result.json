@@ -432,6 +432,43 @@
     "measuredNetworkLatency": false,
     "routeSelectionChanged": false
   },
+  "staggeredEightOfferWitness": {
+    "seed": 260612,
+    "rpcCounts": [
+      20,
+      5,
+      30,
+      20,
+      5,
+      30,
+      20,
+      5
+    ],
+    "admissionMs": [
+      0,
+      0,
+      60001,
+      0,
+      0,
+      120002,
+      60001,
+      60001
+    ],
+    "queuedOfferMilliseconds": 300005,
+    "finishMs": 129002,
+    "offersPerElapsedSecond": 0.06201454241019519,
+    "peakDebitsBySource": [
+      58,
+      57,
+      60,
+      22,
+      22,
+      22,
+      22,
+      22
+    ],
+    "assumptions": "One prior unit per source; five parallel calls/stage; fixed 1500 ms stage spacing, response within 1000 ms, completion after 9000 ms, no additional concurrent work. No latency or throughput qualification."
+  },
   "unscheduledOverlapCut": {
     "futureFollowupColdRPCs": 15,
     "worstCaseReservePerEntry": 45,
