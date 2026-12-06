@@ -582,3 +582,7 @@ Source `0185e9a` completed five of six good operations, two of four good content
 ## 2026-12-05T18:20:00Z — Six primary operations passed
 
 At `0791a0b` both five-store publications, both searches and both mailbox deliveries passed. The message ledger reconciled across all twelve workers. The supervisor stopped the run during the fourth content offer after the third had failed. DEC-026 remains NO-GO. [Results, cause and limits](../docs/handover/2026-12-05/dec026-bundled-six-0791a0b/README.md)
+
+## Two confirmed content deliveries and the remaining funding gap
+
+Source `f1e9a0d` completed all six primary offers and two durable content exchanges. The owner had four tokens available after the second exchange. The third waited for entry capacity until cutoff. An unrelated requester emitted 88 paid searches during content capacity waits and 25 during replay quiet time. A separate five-store regression reproduced a sender retry timer surviving its durable ACK. The original capture cannot identify its timer. Native capture ownership and independent wire accounting passed. The full funding and resource forecasts remain open. [Results and replay](../docs/handover/2026-12-05/dec026-bundled-six-f1e9a0d/README.md)
