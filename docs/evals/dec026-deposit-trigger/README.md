@@ -22,3 +22,7 @@ npx tsx scripts/dec026-deposit-trigger-control.ts > /tmp/dec026-deposit-trigger.
 ```
 
 The script uses a controlled store clock for expiry/refresh cases. Its receipt exports anonymous counts, event ordinals and source hashes; no identities, keys, signed scopes, messages, ciphertext or private digests. Network/setup bytes, latency, physical ledgers and whole-workload funding are not measured. No evaluator, native workload, model or public network is used.
+
+Frozen verification: strict standalone TypeScript and **40 controls passed**. Five committed deposits produced five durable inbox records; six targeted fetches include one duplicate receive after a deliberately lost ACK and actual owner-store restart. Five flow ACK writes completed, plus one explicit white-box duplicate-ACK guard probe. Sixteen registration reads (the declared cost assumption) and six actual targeted fetches produced 22 accepted read admissions. Five deposits were admitted; one synthetic wrong-action attempt was rejected. 100 idle ticks produced zero repeated client queries. Cleanup has zero listeners and pending ACKs. These scenario totals include negative/control work and are not an optimized per-message cost forecast.
+
+The first draft lacked the required synthetic request nonce; a later negative attempted a lease refresh sooner than the unchanged minimum interval and was correctly refused. The final stale-authority case uses a legal signed semantic revision. Neither failed setup is reported as a passing control.
