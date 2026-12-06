@@ -1,3 +1,4 @@
+import { AdmissionCapacityHolds } from './admission-capacity-holds.js';
 import { createAdmissionPolicyQuery, type AdmissionPolicyQuery } from '@resonance/core/admission-policy-query';
 /** Pinned active wallet plus immutable prior profiles for exact retries. */
 import { verifyAdmissionPolicy, assertAdmissionPolicyCurrent, assertAdmissionPolicySuccessor, admissionAuthorityFingerprint, admissionPolicyDigest, admissionPolicyKeys, MAX_ADMISSION_KEYS, MAX_ARCHIVED_ADMISSION_KEYS, type SignedAdmissionPolicy } from '@resonance/core/admission-policy';
@@ -106,6 +107,7 @@ export async function openManagedAdmissionWallet(options: {
     domain: 'resonance:admission-profile:v1', maxBytes: 2 * 1024 * 1024, initial: { version: 1, profile: null }, validate: validState }));
   } catch (error) { opening?.close(); key.fill(0); throw error; }
   const wallets: BlindAdmissionWalletV2[] = [];
+  let capacityHolds: AdmissionCapacityHolds | undefined;
   let enrolledProfiles: AdmissionWalletProfileV1[] = [];
   const parsedProfiles = new Map<string, Awaited<ReturnType<typeof parseAdmissionWalletProfile>>>();
   type Retirement = ReturnType<BlindAdmissionWalletV2['summary']>['retirement'];
@@ -481,6 +483,19 @@ export async function openManagedAdmissionWallet(options: {
       const query = createAdmissionPolicyQuery(state.freshness.context, (options.now ?? Date.now)(), 3000);
       protectedObservations.set(query.request.challenge, { query, deadline: performance.now()+3000, used: false }); return structuredClone(query);
     },
+    /** Default-off local capacity protection; never a token or authorization. */
+    reserveReplyCapacity(expiresAt: number, minimumUnheld = 0) {
+      ready(); const target = active(); checkPolicy(target.profile, 'spend');
+      capacityHolds ??= new AdmissionCapacityHolds(() => { ready(); return active().wallet.available(); }, options.now ?? Date.now, () => {
+        const state = stateV2(storage.read());
+        return JSON.stringify([state.active, state.profiles[state.active], state.policy ? archivedAdmissionPolicyDigest(state.policy) : null, state.freshness?.installed ?? null]);
+      });
+      return capacityHolds.acquire(expiresAt, minimumUnheld);
+    },
+    replyCapacityStatus() {
+      ready();
+      return capacityHolds?.snapshot() ?? { enabled: false, attempted: 0, acquired: 0, funded: 0, refused: 0, released: 0, active: 0, invalidated: false };
+    },
     provider(): AdmissionCapabilityProviderV2 {
       return Object.assign((context: AdmissionCapabilityRequestContextV2) => api.capabilityFor(context), {
         preparePolicyObservation: () => api.preparePolicyObservation(),
@@ -694,9 +709,10 @@ export async function openManagedAdmissionWallet(options: {
       if (reserved) { checkPolicy(state.profiles[reserved.index], 'retry'); protectedObservation(context); return reserved.capability; }
       const { wallet, profile } = active(); checkPolicy(profile, 'spend');
       if (!profile.relayUrls.includes(normalized.relayUrl)) throw new Error('Destination is not in the pinned access-token relay list');
-      const capability = wallet.capabilityFor(normalized); rememberFile(state.active, profile, wallet); protectedObservation(context); return capability;
+      const allocate = () => { const capability = wallet.capabilityFor(normalized); rememberFile(state.active, profile, wallet); protectedObservation(context); return capability; };
+      return capacityHolds ? capacityHolds.fresh(normalized, allocate) : allocate();
     },
-    close() { if (closed) return; closed = true; protectedObservations.clear(); pending = undefined; wallets.forEach(wallet => wallet.close()); proof?.close(); storage.close(); key.fill(0); },
+    close() { if (closed) return; closed = true; capacityHolds?.close(); protectedObservations.clear(); pending = undefined; wallets.forEach(wallet => wallet.close()); proof?.close(); storage.close(); key.fill(0); },
   };
   return api;
 }

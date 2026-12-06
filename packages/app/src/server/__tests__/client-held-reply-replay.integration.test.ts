@@ -196,3 +196,14 @@ it('reuses durable owner matches and channel replies without a paid scan, while 
  await closeClientHeldChannel(channel.channelId);await expect(initiateChannel(f.matchId)).rejects.toThrow('consent');
  expect(f.mode.fetches).toBe(reopened);expect(f.network.deposits).toHaveLength(deposits);
 });
+
+it('surfaces an opt-in protected-budget inbox failure instead of claiming a complete fresh refresh',async()=>{
+ const f=await setup();f.s.experimentalOwnerReplyBudget=true;
+ const refresh=vi.spyOn(f.s.clientHeldRuntime,'refreshMailboxes');
+ refresh.mockResolvedValueOnce({errors:['Owner receive/reply budget unavailable; inbox coverage incomplete']});
+ await expect(refreshClientHeldMailboxes()).rejects.toThrow('refresh is incomplete');
+ refresh.mockResolvedValueOnce({errors:[]});await expect(refreshClientHeldMailboxes()).resolves.toBeUndefined();
+ f.s.experimentalOwnerReplyBudget=false;
+ refresh.mockResolvedValueOnce({errors:['Owner receive/reply budget unavailable; inbox coverage incomplete']});
+ await expect(refreshClientHeldMailboxes()).resolves.toBeUndefined();
+});

@@ -1,3 +1,4 @@
+import { OWNER_REPLY_BUDGET_ERROR, type AdmissionCapacityLease } from './admission-capacity-holds.js';
 import type { ExperimentalPublicationDispatchPlan } from './experimental-publication-dispatch-plan.js';
 import { ExperimentalPublicationContactScope } from './experimental-publication-contact-scope.js';
 import { createHash, randomBytes } from 'node:crypto';
@@ -7,6 +8,7 @@ import {
   OFFLINE_FETCH_PAGE_LIMIT,
   createContentDeliveryAckV1,
   createContentPollRequestV1,
+  createAdmissionRequestBindingV2,
   createLeasedIndexGenerationIdV1,
   createLeasedIndexLookupRequestV1,
   createLeasedIndexSearchRequestV1,
@@ -212,7 +214,9 @@ export interface ClientHeldRuntimeOptions {
   offlineReplayGuard?: (request: ClientHeldOfflineRequestIdentity, retained: readonly ClientHeldOfflineRequestIdentity[]) => { consentChannelId: string; freezeOriginalGeneration?: boolean } | void;
   directory: string;
   identity: Identity;
-  admissionWallet: Pick<ManagedAdmissionWallet, 'provider'>;
+  admissionWallet: Pick<ManagedAdmissionWallet, 'provider'> & Partial<Pick<ManagedAdmissionWallet, 'reserveReplyCapacity'>>;
+  /** Owner-only diagnostic: protect one independently paid response per admitted receive. */
+  experimentalOwnerReplyBudget?: boolean;
   now?: () => number;
   random?: () => number;
   transportFactory?: ClientHeldTransportFactory;
@@ -296,6 +300,8 @@ export class ClientHeldRuntime {
   private channelCursor = 0;
   private nextContentPollAt = 0;
   private readonly contentHandoffs = new Map<string, AbortController>();
+  private readonly ownerReplyBudgets = new Map<string, AdmissionCapacityLease>();
+  private readonly ownerReplyLeases = new Set<AdmissionCapacityLease>();
   private nextManualOfflineInboxAt = 0;
   private nextOfflineInboxMaintenanceAt = 0;
   private discoveryCooldownUntil = 0;
@@ -312,6 +318,7 @@ export class ClientHeldRuntime {
 
   private constructor(private readonly options: ClientHeldRuntimeOptions) {
     this.directory = resolve(options.directory);
+    if (options.experimentalOwnerReplyBudget && !options.admissionWallet.reserveReplyCapacity) throw new Error(OWNER_REPLY_BUDGET_ERROR);
     this.provider = options.admissionWallet.provider();
     this.now = options.now ?? Date.now;
     this.random = options.random ?? Math.random;
@@ -494,6 +501,7 @@ export class ClientHeldRuntime {
         : null;
       if (!state.withdrawn && writerLeaseId) opened.store.withdraw(writerLeaseId, this.now());
       if (!opened.store.read().withdrawn) throw new Error('Publication must reconcile ready before withdrawal');
+      this.reconcileOwnerReplyBudgets();
       return await this.processPublication(publicationId, epoch);
     })).finally(() => this.schedule());
   }
@@ -674,7 +682,10 @@ export class ClientHeldRuntime {
   setContentConsent(channelId: string, active: boolean): Promise<void> {
     return this.track(epoch => this.serial(`content:channel:${channelId}`, epoch, async () => {
       this.contentStore().setConsent(channelId, active);
-      if (!active) this.contentHandoffs.get(channelId)?.abort(new Error('Content consent withdrawn'));
+      if (!active) {
+        this.contentHandoffs.get(channelId)?.abort(new Error('Content consent withdrawn'));
+        this.reconcileOwnerReplyBudgets();
+      }
     }));
   }
 
@@ -735,6 +746,7 @@ export class ClientHeldRuntime {
       if (!request) throw new Error('Content request not found');
       await this.serial(`content:channel:${request.channelId}`, epoch, async () => {
         this.contentStore().denyRequest(requestId);
+        this.reconcileOwnerReplyBudgets();
       });
     }).finally(() => this.schedule());
   }
@@ -819,6 +831,7 @@ export class ClientHeldRuntime {
     if (this.stopFlight) return this.stopFlight;
     this.stopped = true;
     this.accepting = false;
+    this.releaseOwnerReplyBudgets();
     this.epoch++;
     this.clearSchedule();
     this.disconnectClients();
@@ -872,7 +885,7 @@ export class ClientHeldRuntime {
   }
 
   private async run(epoch: number, scheduled: boolean, manual: boolean, contentPolled: () => void, recovery: ContentRecovery): Promise<ClientHeldRunReport> {
-    const errors: string[] = [];
+    const errors: string[] = [...this.reconcileOwnerReplyBudgets()];
     const contentPollDue = !scheduled || this.now() >= this.nextContentPollAt;
     const channels = contentPollDue ? this.contentStore().listChannels().filter(channel => channel.consentActive) : [];
     if (channels.length) this.nextContentPollAt = this.now() + this.contentPollIntervalMs;
@@ -910,6 +923,7 @@ export class ClientHeldRuntime {
       await this.retryPendingContent(operation, epoch, recovery);
     }
     await polling;
+    errors.push(...this.reconcileOwnerReplyBudgets());
     while (recovery.readers.size) await Promise.all(recovery.readers);
     recovery.closed = true;
     this.schedule();
@@ -1438,6 +1452,7 @@ export class ClientHeldRuntime {
         && operation.expiresAt > now)
       .sort((a, b) => b.leaseSequence - a.leaseSequence).slice(0, 8);
     const deposits = new Map<string, ClientHeldRelayDestination[]>();
+    let replyBudgetRefused = false;
     const scanned = new Map<string, Set<string>>();
     for (const operation of operations) {
       // The relay authorizes the generation, then reads by mailbox ID across
@@ -1457,6 +1472,7 @@ export class ClientHeldRuntime {
       )));
       this.assertActive(epoch);
       for (const [index, response] of responses.entries()) {
+        if (response.status === 'rejected' && errorMessage(response.reason).includes(OWNER_REPLY_BUDGET_ERROR)) replyBudgetRefused = true;
         if (response.status === 'fulfilled') {
           const destination = destinations[index];
           if (response.value.length < OFFLINE_FETCH_PAGE_LIMIT) complete.add(destination.relayId);
@@ -1478,9 +1494,11 @@ export class ClientHeldRuntime {
     }
     // allSettled alone proves nothing about unreachable fronts. A complete read
     // (possibly via an older generation) must cover every required mailbox/front.
-    return operations.length > 0 && opened.record.selectedRelays.length > 0
+    const complete = operations.length > 0 && opened.record.selectedRelays.length > 0
       && [...new Set(operations.map(operation => operation.mailbox.id))].every(mailbox =>
         opened.record.selectedRelays.every(destination => scanned.get(mailbox)?.has(destination.relayId)));
+    if (!complete && this.options.experimentalOwnerReplyBudget && replyBudgetRefused) throw new Error(`${OWNER_REPLY_BUDGET_ERROR}; inbox coverage incomplete`);
+    return complete;
   }
 
   private async submitPendingOfflineAcks(epoch: number, errors: string[], observed: ReadonlyMap<string, ClientHeldRelayDestination[]>): Promise<void> {
@@ -1547,7 +1565,11 @@ export class ClientHeldRuntime {
     this.assertContentConsent(this.contentStore().listGrants().find(grant => grant.grantId === grantId)!.channelId);
     const prepared = this.contentStore().prepareResponse(grantId);
     try {
-      const result = await this.request(destination, epoch, client => client.sendContentOperation(prepared.operationBytes, () => this.assertPendingContentDispatch(prepared.operationBytes, epoch)), `content-response:${grantId}`);
+      const invoke = () => this.request(destination, epoch, client => client.sendContentOperation(prepared.operationBytes, () => this.assertPendingContentDispatch(prepared.operationBytes, epoch)), `content-response:${grantId}`);
+      const grant = this.contentStore().listGrants().find(candidate => candidate.grantId === grantId)!;
+      const budget = this.ownerReplyBudgets.get(grant.requestId);
+      const result = budget ? await budget.withAllocation({ relayUrl: normalizeAdmissionRelay(destination.relayUrl), action: 'mailbox-deposit',
+        requestBinding: createAdmissionRequestBindingV2('mailbox-deposit', parseContentChannelOperationV2(prepared.operationBytes)) }, invoke) : await invoke();
       this.assertActive(epoch);
       const operation = parseContentChannelOperationV2(prepared.operationBytes);
       if (result.status !== 'ok' || result.ref !== operation.channelId) throw new Error(result.message ?? 'Content response was not accepted');
@@ -1563,6 +1585,51 @@ export class ClientHeldRuntime {
     }
   }
 
+  private acquireOwnerReplyBudget(expiresAt: number, minimumUnheld: number): AdmissionCapacityLease | undefined {
+    if (!this.options.experimentalOwnerReplyBudget) return;
+    const lease = this.options.admissionWallet.reserveReplyCapacity!(expiresAt, minimumUnheld);
+    this.ownerReplyLeases.add(lease);
+    return lease;
+  }
+
+  private releaseUnassignedOwnerReplyBudget(lease?: AdmissionCapacityLease): void {
+    if (!lease || [...this.ownerReplyBudgets.values()].includes(lease)) return;
+    lease.release(); this.ownerReplyLeases.delete(lease);
+  }
+
+  private releaseOwnerReplyBudgets(): void {
+    for (const lease of this.ownerReplyLeases) lease.release();
+    this.ownerReplyLeases.clear(); this.ownerReplyBudgets.clear();
+  }
+
+  private reconcileOwnerReplyBudgets(): string[] {
+    if (!this.options.experimentalOwnerReplyBudget || !this.content) return [];
+    const channels = new Set(this.content.listChannels().filter(channel => channel.consentActive).map(channel => channel.channelId));
+    const grants = this.content.listGrants(), now = this.now();
+    const eligible = this.content.listRequests().filter(request => request.direction === 'inbound' && request.state !== 'denied'
+      && this.publications.get(request.publicationId)?.store.read().withdrawn !== true
+      && now < request.expiresAt && channels.has(request.channelId) && !grants.some(grant => grant.requestId === request.requestId
+        && (['used', 'denied'].includes(grant.state) || now >= grant.expiresAt)));
+    const ids = new Set(eligible.map(request => request.requestId));
+    for (const [id, lease] of this.ownerReplyBudgets) if (!ids.has(id)) {
+      lease.release(); this.ownerReplyLeases.delete(lease); this.ownerReplyBudgets.delete(id);
+    }
+    let missing = false;
+    for (const request of eligible) {
+      let lease = this.ownerReplyBudgets.get(request.requestId);
+      if (!lease) {
+        try { lease = this.acquireOwnerReplyBudget(request.expiresAt, 0); this.ownerReplyBudgets.set(request.requestId, lease!); }
+        catch { missing = true; continue; }
+      }
+      if (!lease?.active() && !lease?.funded()) missing = true;
+    }
+    return missing ? [OWNER_REPLY_BUDGET_ERROR] : [];
+  }
+
+  private requireOwnerReplyBudgets(): void {
+    if (this.reconcileOwnerReplyBudgets().length) throw new Error(OWNER_REPLY_BUDGET_ERROR);
+  }
+
   private async pollContentChannel(channelId: string, epoch: number, handoff?: { remaining: number }, receiptVisible?: () => void): Promise<void> {
     this.assertContentConsent(channelId);
     const context = this.channelContext(channelId);
@@ -1573,12 +1640,16 @@ export class ClientHeldRuntime {
       expiresAt: now + this.contentPollMs,
     }, context.localRelationshipKeys);
     const destination = this.contentDestination(channelId);
-    const operationBytes = await this.request(destination, epoch, client => client.pollContent(request), `content-poll:${channelId}`);
-    await this.receiveContentOperation(channelId, epoch, operationBytes, handoff, receiptVisible);
+    this.requireOwnerReplyBudgets();
+    const budget = this.acquireOwnerReplyBudget(now + PRIVATE_OPERATION_DEADLINE_MS, 1);
+    try {
+      const operationBytes = await this.request(destination, epoch, client => client.pollContent(request), `content-poll:${channelId}`);
+      await this.receiveContentOperation(channelId, epoch, operationBytes, handoff, receiptVisible, budget);
+    } finally { this.releaseUnassignedOwnerReplyBudget(budget); }
   }
 
   private async receiveContentOperation(
-    channelId: string, epoch: number, operationBytes: string, handoff?: { remaining: number }, receiptVisible?: () => void,
+    channelId: string, epoch: number, operationBytes: string, handoff?: { remaining: number }, receiptVisible?: () => void, replyBudget?: AdmissionCapacityLease,
   ): Promise<void> {
     this.assertActive(epoch);
     this.assertContentConsent(channelId);
@@ -1592,10 +1663,25 @@ export class ClientHeldRuntime {
       if (errorMessage(error) !== 'Expected content request') throw error;
       receipt = this.contentStore().receiveResponse(operationBytes, this.now());
     }
+    if (this.options.experimentalOwnerReplyBudget && receipt.requestId && !this.ownerReplyBudgets.has(receipt.requestId)) {
+      const received = this.contentStore().listRequests().find(request => request.requestId === receipt.requestId)!;
+      if (replyBudget && received.direction === 'inbound') {
+        try { replyBudget.extendTo(received.expiresAt); } catch { /* M1 remains durable and must still be acknowledged. */ }
+        this.ownerReplyBudgets.set(receipt.requestId, replyBudget);
+      }
+    }
+    let successorBudget: AdmissionCapacityLease | undefined;
+    let successorBudgetReady = true;
+    if (this.options.experimentalOwnerReplyBudget && handoff && handoff.remaining > 0) {
+      try {
+        this.requireOwnerReplyBudgets();
+        successorBudget = this.acquireOwnerReplyBudget(this.now() + PRIVATE_OPERATION_DEADLINE_MS, 1);
+      } catch { successorBudgetReady = false; }
+    }
     const ack = createContentDeliveryAckV1({ operationBytes, createdAt: this.now(),
       expiresAt: Math.min(operation.expiresAt, this.now() + PRIVATE_OPERATION_DEADLINE_MS),
     }, context.localRelationshipKeys);
-    if (handoff && handoff.remaining > 0 && receipt.status !== 'duplicate'
+    if (successorBudgetReady && handoff && handoff.remaining > 0 && receipt.status !== 'duplicate'
       && !this.contentHandoffs.has(channelId) && this.transport(destination, epoch).handoffContentOperation) {
       this.assertActive(epoch); this.assertContentConsent(channelId);
       handoff.remaining--;
@@ -1616,13 +1702,15 @@ export class ClientHeldRuntime {
         if (result.status === 'delivered') {
           if (!result.operationBytes) throw new Error('Missing successor content');
           // No third poll: P2 is committed and acknowledged using the old path.
-          await this.receiveContentOperation(channelId, epoch, result.operationBytes);
+          await this.receiveContentOperation(channelId, epoch, result.operationBytes, undefined, undefined, successorBudget);
         }
         return;
       } finally {
         if (this.contentHandoffs.get(channelId) === controller) this.contentHandoffs.delete(channelId);
+        this.releaseUnassignedOwnerReplyBudget(successorBudget);
       }
     }
+    this.releaseUnassignedOwnerReplyBudget(successorBudget);
     const result = await this.request(destination, epoch, client => client.acknowledgeContentOperation(ack), `content-ack:${ack.ackId}`);
     this.assertActive(epoch);
     if (result.status !== 'ok' || result.ref !== ack.ackId) throw new Error(result.message ?? 'Content delivery ACK rejected');
@@ -1860,6 +1948,7 @@ export class ClientHeldRuntime {
   }
 
   private closeStores(): void {
+    this.releaseOwnerReplyBudgets();
     for (const opened of this.publications.values()) opened.store.close();
     this.publications.clear();
     this.content?.close();

@@ -141,6 +141,7 @@ export interface Session {
   publicationOutbox: PublicationOutbox;
   requestOutbox: PrivateRequestOutbox;
   admissionWallet: ManagedAdmissionWallet;
+  experimentalOwnerReplyBudget?: boolean;
   walletProofStorage?: ReturnType<typeof openWalletProofStorageSelection>;
   policyUpdate?: AbortController;
   mailboxSync?: { controller: AbortController; client: RelayClient; pending: Promise<number> };
@@ -1178,6 +1179,7 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
   let relayClient: ClientHeldRelayClient;
   let clientHeldState: ClientHeldSessionState | undefined;
   let clientHeldRuntime: ClientHeldRuntime | undefined;
+  const experimentalOwnerReplyBudget = process.env.RESONANCE_EXPERIMENTAL_OWNER_REPLY_BUDGET === '1';
   try {
     currentUnlock();
     privatePublicationRoute = configuredPrivateRoute();
@@ -1241,6 +1243,7 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
         contentPollIntervalMs: 5_000,
         experimentalScopedContentStatus: process.env.RESONANCE_EXPERIMENTAL_SCOPED_CONTENT_STATUS === '1',
         experimentalContentHandoff: process.env.RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF === '1',
+        experimentalOwnerReplyBudget,
       });
     } catch (error) {
       requestOutbox.close();
@@ -1261,6 +1264,7 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
   session = {
     identity, store, engine, relayClient, pairwiseChannelMgr,
     identityMgr: mgr, remoteRelayUrls: uniqueRemoteUrls, publicationOutbox, requestOutbox, privatePublicationRoute, admissionWallet, walletProofStorage,
+    experimentalOwnerReplyBudget,
     clientHeldRuntime: clientHeldRuntime!, clientHeldState: clientHeldState!, clientHeldSearchIndexes: new Map(),
     clientHeldDiscovery: { refreshRequired: false, failures: 0, nextAttemptAt: 0 },
     clientHeldMaintenance: { controller: new AbortController(), pending: new Set(), byRun: new WeakMap() },
@@ -2041,6 +2045,9 @@ function finishClientHeldRun(s: Session, run: Promise<Pick<ClientHeldRunReport, 
       await sendDesktopReplyOnce(s, channel.matchId);
       assertReplyConsent(s, channel.matchId);
       s.clientHeldState.markReplySent(channel.matchId);
+    }
+    if (s.experimentalOwnerReplyBudget && report.errors.some(error => error.includes('Owner receive/reply budget unavailable'))) {
+      throw new Error('Owner receive/reply budget unavailable; refresh is incomplete');
     }
   }
   byRun.set(run, completion);
