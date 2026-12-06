@@ -40,3 +40,13 @@ A successful registration marker introduces an extra observer-visible reply and 
 This control can conditionally remove the historical 442 ms send-before-registration race. It saves **zero paid operations** in the successful two-poll/two-send exchange and leaves owner funding, global mailbox coverage, contention, availability and whole-workload deadlines independently unresolved. It must not be added as a passing forecast or full content solution.
 
 The historical counterexample remains [the guarded third timing receipt](../dec026-guarded-third-timing/README.md): its retry preceded response-poll arrival by 442.046 ms. This controlled scheduling comparison does not establish that the changed traffic, deadlines and admission order would rescue that frozen run.
+
+## Frozen result
+
+The complete source-bound control passed **73 assertions across eight WSS arms**, and strict standalone TypeScript passed. The oracle-positive application completed in 955.232 ms; the prospective-marker application completed in 726.975 ms. These are separate controlled fixtures, not a speed comparison. Both used two independently admitted polls and two independently admitted sends. The unarmed race and cancel-on-M1-completion cases paid the same four admissions but failed offline. The other four negatives paid two polls and sent no M1. Joined cleanup removed the exact observed original reverse poll and left zero prospective sockets, pending polls or retained payloads.
+
+In the machine receipt, each row's `qualified` means only that this controlled application exchange met its own original ceiling and durable state checks; the top-level `qualified:false` preserves the absence of protocol/privacy/DEC-026 qualification. `sendCount` counts M1 dispatches; the separately paid owner response is accounted in `responseStatus` and the admission counters.
+
+`lost-marker` deliberately withholds the destination's registration-marker emission. It tests a missing marker at the caller; it does not inject packet loss after emission. A marker emitted and then withheld downstream would add its actual upstream bytes, and those bytes cannot be removed using this failure arm. Pre-cleanup `pendingPolls` is an earlier snapshot; only the separately joined `cleanup` fields attest removal.
+
+Earlier setup attempts exposed and corrected an unsupported 1 ms scheduling option, a reverse poll created before slow credential setup, oversized canonical-binding marker input, and fixture asynchronous final-response/close and cleanup ownership. Those attempts are not passing receipts. No private diagnostic logs are published.
