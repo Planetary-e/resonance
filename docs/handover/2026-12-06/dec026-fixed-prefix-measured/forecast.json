@@ -1,0 +1,213 @@
+{
+  "kind": "fixed-prefix-conditional-measured-template-forecast",
+  "qualified": false,
+  "targetChangeAppliedToProduct": false,
+  "capturedPayloadsReencoded": 0,
+  "measuredCodecAssertions": 3774,
+  "methodTemplates": {
+    "publication-lookup": {
+      "calls": 3820,
+      "conservativeDataBytesPerRPC": 39144,
+      "measuredStreamResidualMax": 10115,
+      "measuredStreamResidualMin": 10113
+    },
+    "publication-submit": {
+      "calls": 1910,
+      "conservativeDataBytesPerRPC": 39144,
+      "measuredStreamResidualMax": 10115,
+      "measuredStreamResidualMin": 10114
+    },
+    "search": {
+      "calls": 1670,
+      "conservativeDataBytesPerRPC": 39144,
+      "measuredStreamResidualMax": 10114,
+      "measuredStreamResidualMin": 10114
+    },
+    "offline-deposit": {
+      "calls": 1670,
+      "conservativeDataBytesPerRPC": 115600,
+      "measuredStreamResidualMax": 10225,
+      "measuredStreamResidualMin": 10223
+    },
+    "nonempty-fetch": {
+      "calls": 1670,
+      "conservativeDataBytesPerRPC": 60992,
+      "measuredStreamResidualMax": 10159,
+      "measuredStreamResidualMin": 10157
+    },
+    "offline-ack": {
+      "calls": 334,
+      "conservativeDataBytesPerRPC": 39144,
+      "measuredStreamResidualMax": 10114,
+      "measuredStreamResidualMin": 10114
+    },
+    "offline-ack-fetch": {
+      "calls": 1670,
+      "conservativeDataBytesPerRPC": 39144,
+      "measuredStreamResidualMax": 10114,
+      "measuredStreamResidualMin": 10114
+    },
+    "empty-fetch": {
+      "calls": 14230,
+      "conservativeDataBytesPerRPC": 39144,
+      "measuredStreamResidualMax": 10113,
+      "measuredStreamResidualMin": 10113
+    }
+  },
+  "completedRPCs": 26974,
+  "conservativeFullDataBytes": 1220037936,
+  "allMeasuredFreshDataSocketResidualsCharged": 273067056,
+  "fullDataAndFreshSocketProjection": 1493104992,
+  "metadataTemplates": {
+    "client-contact-discovery": {
+      "count": 686,
+      "min": 10098,
+      "max": 10124
+    },
+    "client-indirect-discovery": {
+      "count": 682,
+      "min": 7414,
+      "max": 7441
+    },
+    "destination-contact-discovery": {
+      "count": 682,
+      "min": 6919,
+      "max": 6945
+    }
+  },
+  "coldRouteBundleMeasuredMin": 24431,
+  "coldRouteBundleMeasuredMax": 24510,
+  "coldRouteBundles": {
+    "publicationOnlyCacheBest": 23154,
+    "allColdWorst": 26974
+  },
+  "fullProjectionIncludingMetadataTemplateBest": 2058780366,
+  "fullProjectionIncludingMetadataTemplateWorst": 2154237732,
+  "budgets": {
+    "original997Good": 1045430272,
+    "revised997Good": 1568145408
+  },
+  "discoveryBreakEvenAssumingZeroOtherOverhead": {
+    "original997Good": {
+      "atMeasuredMinBundleCost": 0,
+      "atMeasuredMaxBundleCost": 0,
+      "headroomBeforeBundles": -447674720
+    },
+    "revised997Good": {
+      "atMeasuredMinBundleCost": 3071,
+      "atMeasuredMaxBundleCost": 3061,
+      "headroomBeforeBundles": 75040416
+    }
+  },
+  "discoveryBreakEvenInterpretation": "Only the measured compact DATA plus fresh DATA-socket costs are paid first. Every other full-workload byte is zero in this optimistic affordability ceiling; it is not permission to omit those costs.",
+  "marginsAfterMeasuredDataSocketsOnly": {
+    "original997Good": -447674720,
+    "revised997Good": 75040416
+  },
+  "marginsAfterBestMeasuredMetadataTemplate": {
+    "original997Good": -1013350094,
+    "revised997Good": -490634958
+  },
+  "boundedCaptures": [
+    {
+      "candidate": "65dbe0b9e72a6fbf6c89441a3e43251119acfda7",
+      "primaryGood": 6,
+      "contentGood": 0,
+      "actualUnmodifiedPhysicalBytes": 33613122,
+      "eligibleCompleteReceivedFrameCounts": {
+        "entry-response": 361,
+        "destination-request": 362,
+        "entry-request": 373,
+        "destination-response": 361
+      },
+      "eligibleOriginalRawDataBytes": 20045827,
+      "allOtherMeasuredBytesRetained": 13567295,
+      "conditionalCompactedEligibleDataBytes": 16079873,
+      "conditionalCompactionReduction": 3965954,
+      "conditionalTotalKeepingAllOtherMeasuredBytes": 29647168,
+      "actuallyReencodedCapturedFrames": 0,
+      "budgetsAtActualPrimaryGood": {
+        "original": 6291456,
+        "revised": 9437184
+      },
+      "metadataConnectionSamples": {
+        "client-contact-discovery": {
+          "count": 374,
+          "min": 10098,
+          "max": 10124
+        },
+        "client-indirect-discovery": {
+          "count": 371,
+          "min": 7414,
+          "max": 7441
+        },
+        "destination-contact-discovery": {
+          "count": 371,
+          "min": 6919,
+          "max": 6945
+        }
+      },
+      "metadataTupleLifetimeJoinFailures": {},
+      "inputs": {
+        "artifactSha256": "6b87311368eb43e402a5eaf32bec2f59ec69f54f1573d2719db12296156de7bc",
+        "edgesSha256": "44513d28e509d8bbdc91c516dd17d7abf6028b0abb23207f3f6e081cb31de911"
+      }
+    },
+    {
+      "candidate": "b5c24d0b871424ac587f067d1086d8902a5cdddb",
+      "primaryGood": 5,
+      "contentGood": 4,
+      "actualUnmodifiedPhysicalBytes": 29123337,
+      "eligibleCompleteReceivedFrameCounts": {
+        "entry-response": 317,
+        "destination-request": 319,
+        "entry-request": 320,
+        "destination-response": 317
+      },
+      "eligibleOriginalRawDataBytes": 17650843,
+      "allOtherMeasuredBytesRetained": 11472494,
+      "conditionalCompactedEligibleDataBytes": 14185737,
+      "conditionalCompactionReduction": 3465106,
+      "conditionalTotalKeepingAllOtherMeasuredBytes": 25658231,
+      "actuallyReencodedCapturedFrames": 0,
+      "budgetsAtActualPrimaryGood": {
+        "original": 5242880,
+        "revised": 7864320
+      },
+      "metadataConnectionSamples": {
+        "client-contact-discovery": {
+          "count": 312,
+          "min": 10098,
+          "max": 10124
+        },
+        "client-indirect-discovery": {
+          "count": 311,
+          "min": 7415,
+          "max": 7441
+        },
+        "destination-contact-discovery": {
+          "count": 311,
+          "min": 6919,
+          "max": 6945
+        }
+      },
+      "metadataTupleLifetimeJoinFailures": {},
+      "inputs": {
+        "artifactSha256": "ff77c088859da5c9e419323967036514aa879691a817fa04bc282b39fd44486a",
+        "edgesSha256": "55de159cbc9b51f7d87a1fee808cd9705bcef3fae73166339afce3c833813f56"
+      }
+    }
+  ],
+  "limits": [
+    "WSS codec-only traffic is measured; full call counts and retained-capture compaction are projections, not captured compact wire.",
+    "Actual captured ciphertext/JSON was unavailable; no payload reconstruction or per-frame cryptographic re-encoding is claimed.",
+    "All old bounded overhead remains charged. Full templates charge measured fresh WSS residuals and current cold metadata; additional full background, policy, content, local HTTP, failures and IP/TCP packet costs remain unpriced/additive.",
+    "Metadata minima/maxima are observed current-fixture templates, not a universal bound or joint timing/privacy proof.",
+    "No session/socket pooling, widened metadata cache, current authorization change, admission-credit transfer or production default."
+  ],
+  "inputs": {
+    "codecResultSha256": "dbe5ed11280632f834bddff0f86389f344386d3f1a3e29e02240ca923621ddef",
+    "frozenInputsSha256": "52d5387050205b26e437fc3a6429fafb821fc580ed78f14ad5d91d76746c50c7",
+    "mixSha256": "bc180a82729da993ad83943d539de0fce097bc1d57bad45b6ddc9426b8fc84fc"
+  }
+}
