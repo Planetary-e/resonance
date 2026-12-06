@@ -34,3 +34,22 @@ With the retained private run, regenerate its public numeric summary using `pyth
 Before running the guarded control, the baseline showed concurrent background mailbox work from both members of the publishing pair during primary publication 0. The guarded control budgets one five-relay maintenance scan beside each startup publication and two beside a primary publication. For each scan it holds 15 discovery units on each possible entry and two per destination alongside the original frozen publication choices. Outstanding reservations survive window resets. The relay continues to enforce its 60-unit limit and other background work continues normally. An impossible draw fails with its required source counts and is retained. The allowance prices these observed overlaps. Other scans and future arrivals can still consume capacity.
 
 The owner also protects one independently payable response slot before polling. The guarded control records actual wallet hold acquisitions and conversions to paid reservations. A reservation is distinct from delivery or durable acknowledgement. Both controls use the same 128-owner inventory, 1.5 MiB cutoff, 10-second active deadline and original success rules.
+
+## Guarded comparator result
+
+Source `e5ef01d` finished with six of six primary operations good. All four warmup publications and both primary publications completed all 15 planned exchanges. All four content attempts ran. Three delivered the original and durably acknowledged the grant within the original ten seconds. On the third attempt, the owner started with 75 available, funded the response, received HTTP 409 `counterparty_offline`, and made one eligible recovery read that returned HTTP 200. The exchange missed its deadline. The owner ended that attempt with 72 available. By the end of the run the active owner had funded four response holds, refused zero allocations for this protection and still had 62 available authorizations. [Numeric result and per-source allowances](guarded/result.json) · [Owner-budget activation and tests](../../../evals/dec026-owner-reply-budget/README.md)
+
+| Measured outcome | Budget only | Guarded |
+| --- | ---: | ---: |
+| Good primary operations | 5 / 6 | 6 / 6 |
+| Content exchanges completed within deadline | 4 / 4 | 3 / 4 |
+| Complete publication plans | 5 / 6 | 6 / 6 |
+| Evaluator network bytes | 29,123,337 | 29,700,897 |
+| MiB per good primary operation | 5.555 | 4.721 |
+| Owner authorizations available after fourth content attempt | 60 | 62 |
+
+The guarded run transferred **577,560 more bytes** at the evaluator boundary. Its lower per-good ratio reflects the extra successful primary operation. The two runs had independently drawn routes, so this comparison does not isolate a causal effect size. The guarded native audit reconciled all 6,694 directions and 32,872,506 workload IP bytes. The exact replay, rejection of invalid admission and all semantic ledgers passed. The original strict socket verifier remained red. Public verification replays both native and original strict verdicts. For this run add `--guarded-budget-six` to the baseline command and point the public verifier at `guarded/physical`. [Packet accounting](guarded/physical/summary.json)
+
+## Compact encoding
+
+The independent codec control sent the original and compact forms through actual two-hop WSS connections. It restored the original signed/encrypted serialization on both hops. Each four-frame eligible exchange saved **10,888 DATA bytes**. The production-format native runs measured the full traffic above. Applying the measured per-frame saving to individually eligible complete frames, keeping all other captured costs, gives **4.894 MiB/good** for the baseline and **4.164 MiB/good** for the guarded comparison. These are projections. The application did not transmit the compact carrier in either run. The forecast for 997 good operations still exceeds the revised budget once the existing route-discovery traffic and fresh transport costs are charged. [Codec measurements, scope and forecast](../dec026-fixed-prefix-measured/README.md)

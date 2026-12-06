@@ -52,6 +52,10 @@ def summarize(root):
     attempts = []
     for row in content:
         outcome = numeric_fields(row, ["good", "latencyMs", "offeredWaitMs"])
+        if not completed:
+            status = row["status"]
+            assert status in {"waiting-for-capacity", "active", "good", "failed"}
+            outcome["statusAtInterruption"] = status
         if row.get("grantHttp"):
             grant = row["grantHttp"]
             assert grant["disposition"] in {"accepted", "counterparty_offline", "empty_wallet", "refused"}
@@ -62,8 +66,8 @@ def summarize(root):
             wallets = row.get(moment, {})
             if wallets:
                 outcome[moment] = {role: numeric_fields(wallets[role], ["available", "reserved", "total"])
-                                   for role in ("owner", "requester")}
-                capacity = wallets["owner"].get("replyCapacity")
+                                   if isinstance(wallets.get(role), dict) else None for role in ("owner", "requester")}
+                capacity = (wallets.get("owner") or {}).get("replyCapacity")
                 if capacity is not None:
                     outcome[moment]["owner"]["replyCapacity"] = numeric_fields(capacity,
                         ["enabled", "attempted", "acquired", "funded", "refused", "released", "active", "invalidated"])
@@ -80,6 +84,16 @@ def summarize(root):
         "primary": numeric_fields(run["operations"], ["started", "submitted", "completed", "good", "failed", "refused", "uncertain", "inconclusive", "deadlineExceeded"]),
         "contentAttempts": attempts, "network": None, "forecastQualified": False
     }
+    if prerequisites["designControls"].get("guardedBudgetSix"):
+        edges, digest = load(root / "edges.json")
+        assert edges["candidate"]["head"] == candidate
+        summary["privateInputHashes"]["edges"] = digest
+        summary["ownerGuardAtCleanup"] = [
+            {"desktopOrdinal": ordinal, "counts": numeric_fields(row["replyCapacityAtCleanup"],
+                ["enabled", "attempted", "acquired", "funded", "refused", "released", "active", "invalidated"])
+             if isinstance(row["replyCapacityAtCleanup"], dict) else None}
+            for ordinal, row in enumerate(edges["locals"]) if "replyCapacityAtCleanup" in row
+        ]
     if completed:
         network = run["network"]
         summary["network"] = numeric_fields(network, ["totalPhysicalBytes", "relayEdgeBytes", "desktopLocalApiBytes", "bytesPerGoodOperation"])
