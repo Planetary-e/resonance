@@ -1,0 +1,40 @@
+{
+  "kind": "post-review-strict-join-offline-reduction",
+  "newWSSRun": false,
+  "nativeRun": false,
+  "controls": "6 unittest methods passed; three retained-capture reductions and accounting/break-even identities passed",
+  "measuredControl": "codec-wire-formatted.json",
+  "note": "Original WSS result hashes its original source. Current wire-control source adds disclosure fields only and was not rerun. No historical receipt is rewritten.",
+  "source": [
+    {
+      "path": "scripts/dec026-fixed-prefix-codec.ts",
+      "sha256": "a59d06fb25e919643a1dd9529cc176c9f45ae9b5099b6c96b7ed7afd3114f54c"
+    },
+    {
+      "path": "scripts/dec026-fixed-prefix-wire-control.ts",
+      "sha256": "cd2453de4d27949596414424ac2f882ad7e3435e4cef819620daebcbf3f8f71b"
+    },
+    {
+      "path": "scripts/dec026-fixed-prefix-forecast.py",
+      "sha256": "80ec43d2108210e82ac912653e6fde193285be480264c31cc695bc4ac277dfd3"
+    },
+    {
+      "path": "scripts/dec026_fixed_prefix_observations.py",
+      "sha256": "4fcaa5fa77f440597950dbb274f2d70b7e7452630d76874732c8a89214165879"
+    },
+    {
+      "path": "scripts/test_dec026_fixed_prefix_observations.py",
+      "sha256": "c433f1b096f4d63e3e99b1716e1be20f51d6f23ade49eafcdb5770b83fa14264"
+    }
+  ],
+  "results": [
+    {
+      "path": "codec-wire-formatted.json",
+      "sha256": "54c3b776c51327c8882b650d2403302f6b365995ae4562e3716849d380b7f3ab"
+    },
+    {
+      "path": "forecast-strict-three.json",
+      "sha256": "7bd8a8828b050d04771b8c65184a7ebaf273ad8cb5ba5f740fa32fe643c8d5c8"
+    }
+  ]
+}

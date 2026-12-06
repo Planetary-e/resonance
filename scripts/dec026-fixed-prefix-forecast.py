@@ -1,6 +1,7 @@
 """Read-only arithmetic/retained-evidence projection. Never reconstructs captured payloads."""
 import argparse, collections, hashlib, json
 from pathlib import Path
+from dec026_fixed_prefix_observations import metadata_connection_index, match_metadata_connection
 if not __debug__:
     raise SystemExit('Optimized Python cannot run the forecast validation')
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,20 +50,13 @@ for name in options.capture:
     x = json.loads(artifact_paths[0].read_bytes())
     e = json.loads((root / 'edges.json').read_bytes())
     assert x['evaluation']['semanticReconciliationPass'] is True
-    index = collections.defaultdict(list)
-    for slot, edge in enumerate(e['edges']):
-        for c in edge:
-            t = c['clientTuple']
-            index[t['remotePort'], t['localPort']].append((slot, c))
+    assert len(e['edges']) == 8, 'Metadata roles require the frozen five-destination/three-entry topology'
+    index = metadata_connection_index(e['edges'])
     eligible = collections.Counter()
     payload = 0
     join_failures = collections.Counter()
     stats = collections.defaultdict(list)
 
-    def connection(z):
-        t = z['socket']
-        matches = [v for v in index[t['localPort'], t['remotePort']] if v[1]['observedAtMicros'] <= z['observedAtMicros'] <= v[1]['closedAtMicros']]
-        return matches[0] if len(matches) == 1 else None
     for src in e['locals']:
         events = src['semanticEvidence']['events']
         seen = set()
@@ -73,7 +67,7 @@ for name in options.capture:
                 seen.add(z['observerId'])
                 term = [t for t in events if t['observerId'] == z['observerId'] and t['frameKind'] == 'terminal']
                 if len(term) == 1 and term[0]['outcome'] == 'accepted':
-                    match = connection(z)
+                    match = match_metadata_connection(index, z, 'entry')
                     key = 'client-' + z['phase']
                     if match:
                         stats[key].append(match[1]['authoritativeBytes'])
@@ -86,11 +80,11 @@ for name in options.capture:
         events = rr['semanticEvidence']['events']
         seen = set()
         for z in events:
-            if z['observerRole'] == 'relay-outbound' and z['frameKind'] == 'raw' and (z['phase'] == 'contact-discovery') and (z['observerId'] not in seen):
+            if 5 <= rr['relayIndex'] < 8 and z['observerRole'] == 'relay-outbound' and z['frameKind'] == 'raw' and (z['phase'] == 'contact-discovery') and (z['observerId'] not in seen):
                 seen.add(z['observerId'])
                 raw = [t for t in events if t['observerId'] == z['observerId'] and t['frameKind'] == 'raw' and (t['phase'] == 'contact-discovery')]
                 if len(raw) == 2 and len({t['direction'] for t in raw}) == 2:
-                    match = connection(z)
+                    match = match_metadata_connection(index, z, 'destination')
                     key = 'destination-contact-discovery'
                     if match:
                         stats[key].append(match[1]['authoritativeBytes'])
@@ -159,11 +153,40 @@ for budget_name, budget in budgets.items():
         'headroomBeforeBundles': headroom,
     }
 
+def placement_scenario(profile):
+    scenario_counts = profile['counts']
+    total_calls = sum(scenario_counts.values())
+    data = sum(scenario_counts[label] * methods[label]['conservativeDataBytesPerRPC'] for label in scenario_counts)
+    residual = sum(scenario_counts[label] * methods[label]['measuredStreamResidualMax'] for label in scenario_counts)
+    data_sockets = data + residual
+    fresh_publications = 334 + 2 * profile['pairs']
+    non_publication_calls = total_calls - 15 * fresh_publications
+    bundles = non_publication_calls + 5 * fresh_publications
+    return {
+        'scenarioOnly': True,
+        'actualNominalOrderingUnmeasured': True,
+        'allocation': profile['allocation'],
+        'pairs': profile['pairs'],
+        'counts': scenario_counts,
+        'completedRPCs': total_calls,
+        'dataBytes': data,
+        'sampledDataSocketResidualsCharged': residual,
+        'dataAndSampledSockets': data_sockets,
+        'publicationOnlyCacheBestColdBundles': bundles,
+        'withMinimumObservedMetadataTemplate': data_sockets + bundles * bundle_min,
+        'marginsAfterMinimumObservedMetadataTemplate': {
+            name: budget - data_sockets - bundles * bundle_min for name, budget in budgets.items()
+        },
+    }
+
+
 # Keep measured transport, conditional projections and unknown costs separate.
 result = {
     'kind': 'fixed-prefix-conditional-measured-template-forecast',
     'qualified': False,
     'targetChangeAppliedToProduct': False,
+    'metadataJoinBoundary': 'both normalized endpoint addresses and ports, reversed proxy orientation, expected receiver/source role, unique closed overlapping lifetime',
+    'dataSocketResidualBoundary': 'sampled encrypted stream after WebSocket close plus two event-loop turns; no proxy TCP drain attestation or closed upper bound; possible later bytes remain additive',
     'capturedPayloadsReencoded': 0,
     'measuredCodecAssertions': control['assertions'],
     'methodTemplates': methods,
@@ -186,10 +209,11 @@ result = {
     'marginsAfterMeasuredDataSocketsOnly': {k: v - stream_projection for k, v in budgets.items()},
     'marginsAfterBestMeasuredMetadataTemplate': {k: v - stream_projection - cold_min * bundle_min for k, v in budgets.items()},
     'boundedCaptures': captures,
+    'nominal22PairScenario': placement_scenario(next(profile for profile in mix['profiles'] if profile['pairs'] == 22)),
     'limits': [
         'WSS codec-only traffic is measured; full call counts and retained-capture compaction are projections, not captured compact wire.',
         'Actual captured ciphertext/JSON was unavailable; no payload reconstruction or per-frame cryptographic re-encoding is claimed.',
-        'All old bounded overhead remains charged. Full templates charge measured fresh WSS residuals and current cold metadata; additional full background, policy, content, local HTTP, failures and IP/TCP packet costs remain unpriced/additive.',
+        'All old bounded overhead remains charged. Full templates charge sampled WSS residuals and current cold metadata; unsampled TLS shutdown bytes and additional full background, policy, content, local HTTP, failures and IP/TCP packet costs remain unpriced/additive.',
         'Metadata minima/maxima are observed current-fixture templates, not a universal bound or joint timing/privacy proof.',
         'No session/socket pooling, widened metadata cache, current authorization change, admission-credit transfer or production default.',
     ],
