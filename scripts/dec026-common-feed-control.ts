@@ -56,7 +56,7 @@ function replay(after: number) {
   return { gap:false, batches:batches.filter(b=>b.epoch>after) };
 }
 for (let epoch=1;epoch<=5;epoch++) {
-  const cells = Array.from({length:5},()=>randomBytes(cellBytes));
+  const cells: Buffer[] = Array.from({length:5},()=>randomBytes(cellBytes));
   if (epoch===3) cells[2] = wake(last,2);
   publish(epoch,cells);
 }
