@@ -2,6 +2,10 @@
   "kind": "fixture-only-wake-ticket-guards",
   "qualified": false,
   "checks": [
+    "complete signed origin record roundtrips at width 2",
+    "wrong origin, cursor, ciphertext and epoch rejected at width 2",
+    "complete signed origin record roundtrips at width 4",
+    "wrong origin, cursor, ciphertext and epoch rejected at width 4",
     "changing front, generation, direction, route or expiry changes the ticket namespace",
     "two independent grants on the same front remain distinct",
     "cross-front copying, padding and incorrect length fail before data admission",

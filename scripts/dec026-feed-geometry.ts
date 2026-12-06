@@ -20,9 +20,10 @@ import { deriveTicketKey, FixtureTicketIndex, FixtureTicketJournal, wakeTicket }
 import { openGeometryFeed } from './dec026-feed-geometry-wire.js';
 
 const width = Number(process.argv[2]);
-const ticketMode=process.argv[3]==='--tickets';
-assert([2,4].includes(width) && (process.argv.length===3 || (ticketMode && width===2 && process.argv.length===4)),
-  'use 2, 4, or 2 --tickets');
+const args=process.argv.slice(3);
+const ticketMode=args.includes('--tickets'), preserveOrigin=args.includes('--signed');
+assert([2,4].includes(width) && (!ticketMode || width===2) && args.every(x=>['--tickets','--signed'].includes(x))
+  && args.length===new Set(args).size,'pass 2 or 4, optionally --signed, optionally --tickets for width 2');
 const root = mkdtempSync(join(tmpdir(),'resonance-common-wave-'));
 const frontCount=5, pairCount=8, totalTicks=12;
 const rssBefore=process.memoryUsage.rss();
@@ -192,7 +193,7 @@ try {
   const rssFunded=process.memoryUsage.rss(), indexStarted=performance.now();
   if(ticketMode) installTickets();
   const ticketSetupMs=ticketMode?Math.round(performance.now()-indexStarted):0, rssAfterIndex=process.memoryUsage.rss();
-  wire=await openGeometryFeed(width,receive);
+  wire=await openGeometryFeed(width,receive,preserveOrigin);
   const rssAfterConnect=process.memoryUsage.rss();
   // Flush TLS tickets with a positive dummy batch before measuring the steady stream.
   const pad=()=>randomBytes(width*64);
@@ -258,7 +259,7 @@ try {
     cadenceMs:1000,ticks:totalTicks,rows,byPair,within10Seconds:healthy.filter(t=>t<=10000).length,
     within6Seconds:healthy.filter(t=>t<=6000).length,candidate:ticketMode?'two-32-byte-tickets-per-cell':'one-64-byte-sealed-wake-per-cell',secretboxOpenAttempts:opens,matchedSignals:matched,ticketLookups:lookups,initializedTickets,ticketSetupMs,
     chargedOwnerFetches:40,chargedSenderAckFetches:issuedSenderReads,chargedDeposits:40,localInboxRows:8,originalReplicaAcks:40,exactRelayAcksAfterReopen:40,admissions,
-    feedOnly:{warmIntervalBytes:windowBytes,observedBytesPerTick:windowBytes/totalTicks,...closed},
+    feedOnly:{endToEndSignedOrigins:preserveOrigin,publicHeaderAndSignatureBytesPerFront:preserveOrigin?80:0,warmIntervalBytes:windowBytes,observedBytesPerTick:windowBytes/totalTicks,...closed},
     rssBytes:{beforeFunding:rssBefore,afterFunding:rssFunded,afterTicketIndex:rssAfterIndex,afterConnect:rssAfterConnect,observedPeakOverTicks:rssPeak},
     waveCpuUs:used,clock:'All eight offers share an origin one full tick before the first scheduled wave batch; a prior padding batch calibrated the wire. Queueing, blind spend, both causal wake queues and original ACK persistence included.',
     boundary:'31 verified WSS connections and independent TCP proxies carry all feed cells. Deposit, targeted fetch, recipient ACK and sender ACK fetch use real stores and configured admission in-process. Each front has two shared fixture wallets; wake grants and setup preinstalled. Healthy eight-pair burst only; no deployed RTT, native packet or full memory qualification.'},null,2));

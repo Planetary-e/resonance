@@ -4,10 +4,19 @@ import { randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fixtureOriginBatches } from './dec026-feed-origin-batch.js';
 import { deriveTicketKey, FixtureTicketIndex, FixtureTicketJournal, TICKET_LIMIT, wakeTicket } from './dec026-feed-tickets.js';
 const dir=mkdtempSync(join(tmpdir(),'resonance-wake-tickets-')),checks:string[]=[];
 function check(test:unknown,label:string) {assert(test,label);checks.push(label);}
 try {
+  for(const width of [2,4]) {
+    const codec=fixtureOriginBatches(width),payload=randomBytes(width*64),raw=codec.encode(0,7,payload);
+    check(raw.length===width*64+80 && codec.decode(0,7,raw).equals(payload),'complete signed origin record roundtrips at width '+width);
+    const changed=Buffer.from(raw);changed[16]^=1;
+    for(const invalid of [()=>codec.decode(1,7,raw),()=>codec.decode(0,6,raw),()=>codec.decode(0,7,changed),
+      ()=>fixtureOriginBatches(width).decode(0,7,raw)]) assert.throws(invalid);
+    checks.push('wrong origin, cursor, ciphertext and epoch rejected at width '+width);
+  }
   const seed=randomBytes(32);
   const a=deriveTicketKey(seed,'front-a','generation-1','inbox','route-a',100);
   const variants=[

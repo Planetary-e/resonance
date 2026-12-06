@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import WebSocket, { WebSocketServer } from 'ws';
+import { fixtureOriginBatches } from './dec026-feed-origin-batch.js';
 import { assertClosedStream, closedStreamProxy } from './dec026-closed-stream-proxy.js';
 
 const dir = 'packages/relay/src/__tests__/fixtures/tls/';
@@ -26,7 +27,10 @@ async function connect(target: Awaited<ReturnType<typeof listen>>) {
 }
 type Link = Awaited<ReturnType<typeof connect>>;
 
-export async function openGeometryFeed(width:number, receive:(desktop:number,bytes:Buffer)=>void) {
+export async function openGeometryFeed(width:number, receive:(desktop:number,bytes:Buffer)=>void, preserveOrigin=false) {
+  const codec=preserveOrigin?fixtureOriginBatches(width):undefined;
+  const recordSize=codec?.recordSize??64*width;
+  let published=0;
   const servers = await Promise.all(Array.from({length:8},listen));
   const links: Link[] = [], upstream: Link[][] = [], downstream: Link[][] = [[],[],[]];
   const visited = Array<number>(16).fill(0);
@@ -55,9 +59,11 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
       const hops: Link[] = [];
       for(let front=0;front<5;front++) {
         const link=await connect(servers[front]); links.push(link); hops.push(link);
+        let receivedSequence=0;
         link.client.on('message',(data,binary)=>guard(()=>{
           const frame=Buffer.from(data as Buffer);
-          assert(binary && frame.length===64*width);
+          assert(binary && frame.length===recordSize);
+          codec?.decode(front,++receivedSequence,frame);
           queues[front].push(frame);
           while(queues.every(q=>q.length)) {
             const batch=Buffer.concat(queues.map(q=>q.shift()!));
@@ -71,15 +77,19 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
       const entry=id%3, link=await connect(servers[5+entry]); links.push(link); downstream[entry].push(link);
       link.client.on('message',(data,binary)=>guard(()=>{
         const frame=Buffer.from(data as Buffer);
-        assert(binary && frame.length===5*64*width);
+        assert(binary && frame.length===5*recordSize);
         visited[id]++; delivered[id].push(frame);
-        receive(id,frame);
+        const payload=codec?Buffer.concat(Array.from({length:5},(_,front)=>
+          codec.decode(front,visited[id],frame.subarray(front*recordSize,(front+1)*recordSize)))):frame;
+        receive(id,payload);
       }));
     }
     return {
       publish(frames:Buffer[]) {
         assert(frames.length===5 && frames.every(frame=>frame.length===64*width));
-        for(const entry of upstream) entry.forEach((hop,front)=>hop.server.send(frames[front]));
+        published++;
+        const records=codec?frames.map((data,front)=>codec.encode(front,published,data)):frames;
+        for(const entry of upstream) entry.forEach((hop,front)=>hop.server.send(records[front]));
       },
       verify(ticks:number) {
         if(failure) throw failure;
