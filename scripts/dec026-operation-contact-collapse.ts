@@ -34,8 +34,11 @@ import { loadFixtureEnvelopeModules } from './dec026-envelope-fixture-module.js'
 import { pack, unpack, packCompactForward, unpackCompactForward } from './dec026-offline-envelope-codec.js';
 import { packFixedPrefix, unpackFixedPrefix } from './dec026-fixed-prefix-codec.js';
 import { packMetadata, unpackMetadata, metadataDictionary, METADATA_SLOT_BYTES, unavailableMetadata } from './dec026-operation-metadata-codec.js';
+import * as staticMetadata from './dec026-static-metadata-codec.js';
+const staticSchema = process.argv.includes('--static-schema');
 assert.notEqual(process.env.NODE_TLS_REJECT_UNAUTHORIZED, '0');
 const nested = process.argv.includes('--nested-data');
+assert(!staticSchema || nested, 'static schema control requires natural-drain nested DATA');
 const envelope = nested ? (await loadFixtureEnvelopeModules()).compactModule : stockEnvelope;
 const { createPrivateRequestV1, openPrivateEntryRequestV1, openPrivateDestinationRequestV1 } = envelope;
 const tlsRoot='packages/relay/src/__tests__/fixtures/tls/';
@@ -101,8 +104,8 @@ async function open(ws:WebSocket){
 }
 async function reply(ws:WebSocket,data:string|Buffer){const next=once(ws,'message');ws.send(data,{binary:typeof data!=='string'});const [raw,binary]=await next;return{raw:Buffer.from(raw as Buffer),binary:binary as boolean};}
 async function close(ws:WebSocket){if(ws.readyState===WebSocket.CLOSED)return;const done=once(ws,'close');ws.close();await done;}
-function decodeMeta(raw:Buffer,binary:boolean,mode:Mode){check(binary===(mode==='same-operation-dictionary'),'fixed metadata cohort mode');return mode==='same-operation-dictionary'?unpackMetadata(raw,dictionary):raw.toString();}
-function encodeMeta(raw:string,mode:Mode){if(mode!=='same-operation-dictionary')return raw;try{return packMetadata(raw,dictionary);}catch{return unavailableMetadata();}}
+function decodeMeta(raw:Buffer,binary:boolean,mode:Mode,phase:staticMetadata.Phase){check(binary===(mode==='same-operation-dictionary'),'fixed metadata cohort mode');return mode==='same-operation-dictionary'?(staticSchema?staticMetadata.unpackStaticMetadata(raw,phase):unpackMetadata(raw,dictionary)):raw.toString();}
+function encodeMeta(raw:string,mode:Mode,phase:staticMetadata.Phase){if(mode!=='same-operation-dictionary')return raw;try{return staticSchema?staticMetadata.packStaticMetadata(raw,phase):packMetadata(raw,dictionary);}catch{return staticSchema?staticMetadata.unavailableStaticMetadata(phase):unavailableMetadata();}}
 function dataDecode(raw: Buffer, role: 'layer' | 'forward' | 'reply') {
   if (!nested) return unpackFixedPrefix(raw).toString();
   return (role === 'forward' ? unpackCompactForward(raw) : unpack(raw)).toString();
@@ -136,11 +139,11 @@ async function arm(target:number,entryIndex:number,mode:Mode,fault?:'dictionary-
   allSockets.add(ws);ws.on('error',()=>{});let state=mode==='data-reference'?1:0;
   ws.on('message',(data,binary)=>guard(async()=>{
    const raw=Buffer.from(data as Buffer);rx('ED',raw,true,binary);bounded();charge(D,'destination');
-   if(state===0){state=1;const frame=parseRelayPeerRequestFrameV1(decodeMeta(raw,binary,mode));
+   if(state===0){state=1;const frame=parseRelayPeerRequestFrameV1(decodeMeta(raw,binary,mode,'peer-request'));
     check(freshDestinationRequest!==undefined&&json(frame.request)===json(freshDestinationRequest.peerRequest),'forward unchanged fresh challenge');
     check(isRelayPeerRequestActiveV1(frame.request,Date.now()),'active destination challenge');
     const response=createRelayPeerResponseV1(frame.request,[D.descriptor],D.identity,Date.now(),D.material.attestation);
-    const out=encodeMeta(serializeRelayPeerResponseFrameV1(createRelayPeerResponseFrameV1(response)),mode);record('ED',out,false,true);ws.send(out,{binary:typeof out!=='string'});return;}
+    const out=encodeMeta(serializeRelayPeerResponseFrameV1(createRelayPeerResponseFrameV1(response)),mode,'destination-response');record('ED',out,false,true);ws.send(out,{binary:typeof out!=='string'});return;}
    check(state===1,'one operation per downstream connection');state=2;check(binary,'fixed data cohort');
    const forward=parseRelayPrivateForwardV1(dataDecode(raw,'forward'));check(isRelayPrivateForwardActiveV1(forward,Date.now()),'original signed forward parser/expiry');
    const opened=await openPrivateDestinationRequestV1(forward.destination,D.material,new PrivateRequestReplayCacheV1(),Date.now());
@@ -157,17 +160,18 @@ async function arm(target:number,entryIndex:number,mode:Mode,fault?:'dictionary-
   allSockets.add(ws);ws.on('error',()=>{});let state=mode==='data-reference'?2:0;
   ws.on('message',(data,binary)=>guard(async()=>{
    const raw=Buffer.from(data as Buffer);rx('CE',raw,true,binary);bounded();charge(E,'entry');
-   if(state===0){state=1;const frame=parseRelayPeerRequestFrameV1(decodeMeta(raw,binary,mode));check(json(frame.request)===json(freshRequest),'fresh entry challenge');
-    const descriptors=[E,...roles.slice(0,5)].map(r=>fault==='dictionary-overflow'?createRelayDescriptorV1({...r.descriptor,sequence:r.descriptor.sequence+1,issuedAt:Date.now(),storage:{...r.descriptor.storage,availableBytes:0}},r.identity):r.descriptor);
+   if(state===0){state=1;const frame=parseRelayPeerRequestFrameV1(decodeMeta(raw,binary,mode,'peer-request'));check(json(frame.request)===json(freshRequest),'fresh entry challenge');
+    const descriptors=[E,...roles.slice(0,5)].map(r=>fault==='dictionary-overflow'?createRelayDescriptorV1({...r.descriptor,sequence:r.descriptor.sequence+1,issuedAt:Date.now(),storage:{...r.descriptor.storage,availableBytes:0},...(staticSchema?{supportedGroups:Array.from({length:64},()=>randomBytes(24).toString('hex'))}:{})},r.identity):r.descriptor);
     const response=createRelayPeerResponseV1(frame.request,descriptors,E.identity,Date.now(),E.material.attestation);
-    const out=encodeMeta(serializeRelayPeerResponseFrameV1(createRelayPeerResponseFrameV1(response)),mode);record('CE',out,false,true);ws.send(out,{binary:typeof out!=='string'});return;}
-   if(state===1){state=2;const request=parsePrivateDiscoveryRequestV1(decodeMeta(raw,binary,mode));
+    if(staticSchema&&fault==='dictionary-overflow')check(isRelayPeerResponseActiveV1(response,frame.request,Date.now()),'oversized response is originally signed and valid before carrier refusal');
+    const out=encodeMeta(serializeRelayPeerResponseFrameV1(createRelayPeerResponseFrameV1(response)),mode,'entry-response');record('CE',out,false,true);ws.send(out,{binary:typeof out!=='string'});return;}
+   if(state===1){state=2;const request=parsePrivateDiscoveryRequestV1(decodeMeta(raw,binary,mode,'indirect-request'));
     check(fault!=='permission-withdrawn'&&request.targetEndpoint===D.endpoint&&roles.slice(0,5).some(r=>r.endpoint===request.targetEndpoint),'unchanged exact directory forwarding permission');
     check(freshDestinationRequest!==undefined&&json(request)===json(freshDestinationRequest),'fresh indirect request');
-    downstream=socket(D.endpoint);await open(downstream);const out=encodeMeta(serializeRelayPeerRequestFrameV1(createRelayPeerRequestFrameV1(request.peerRequest)),mode);record('ED',out,true,true);
-    const received=await exchangeOn(downstream,out,'ED');bounded();check(ws.readyState===WebSocket.OPEN,'indirect response still owned');const peer=parseRelayPeerResponseFrameV1(decodeMeta(received.raw,received.binary,mode)).response;
+    downstream=socket(D.endpoint);await open(downstream);const out=encodeMeta(serializeRelayPeerRequestFrameV1(createRelayPeerRequestFrameV1(request.peerRequest)),mode,'peer-request');record('ED',out,true,true);
+    const received=await exchangeOn(downstream,out,'ED');bounded();check(ws.readyState===WebSocket.OPEN,'indirect response still owned');const peer=parseRelayPeerResponseFrameV1(decodeMeta(received.raw,received.binary,mode,'destination-response')).response;
     check(isRelayPeerResponseActiveV1(peer,request.peerRequest,Date.now()),'original fresh destination response verification');
-    const forwarded=createPrivateDiscoveryResponseV1(request,(downstream as any)._socket.remoteAddress,peer,E.identity);const carrier=encodeMeta(forwarded,mode);record('CE',carrier,false,true);ws.send(carrier,{binary:typeof carrier!=='string'});return;}
+    const forwarded=createPrivateDiscoveryResponseV1(request,(downstream as any)._socket.remoteAddress,peer,E.identity);const carrier=encodeMeta(forwarded,mode,'indirect-response');record('CE',carrier,false,true);ws.send(carrier,{binary:typeof carrier!=='string'});return;}
    check(state===2,'one operation per entry connection');state=3;check(binary,'fixed data cohort');
    const layer=parsePrivateRequestLayerV1(dataDecode(raw,'layer'));const inner=await openPrivateEntryRequestV1(layer,E.material,new PrivateRequestReplayCacheV1(),Date.now());bounded();check(ws.readyState===WebSocket.OPEN,'entry DATA still owned');
    check(inner.relayId===D.identity.did,'DATA target matches freshly permitted destination');
@@ -181,16 +185,16 @@ async function arm(target:number,entryIndex:number,mode:Mode,fault?:'dictionary-
  try{
   const run=async()=>{await open(client);
    if(mode!=='data-reference'){
-    const query=encodeMeta(serializeRelayPeerRequestFrameV1(createRelayPeerRequestFrameV1(freshRequest)),mode);record('CE',query,true,true);
+    const query=encodeMeta(serializeRelayPeerRequestFrameV1(createRelayPeerRequestFrameV1(freshRequest)),mode,'peer-request');record('CE',query,true,true);
     const got=await exchangeOn(client,query,'CE');
-    const entryRaw=fault==='dictionary-mismatch'?unpackMetadata(got.raw,Buffer.from('different public snapshot')):decodeMeta(got.raw,got.binary,mode);
+    const entryRaw=fault==='dictionary-mismatch'?(staticSchema?staticMetadata.unpackStaticMetadata(got.raw,'entry-response',Buffer.from('wrong schema')):unpackMetadata(got.raw,Buffer.from('different public snapshot'))):decodeMeta(got.raw,got.binary,mode,'entry-response');
     const response=parseRelayPeerResponseFrameV1(entryRaw).response;
     check(response.responderId===E.identity.did&&isRelayPeerResponseActiveV1(response,freshRequest,Date.now()),'actual selected entry identity/fresh nonce');
     check(response.transportKey!==undefined&&json(response.transportKey)===json(E.material.attestation),'verified entry attestation exactly matches advertised current key');verifiedEntryKey=response.transportKey!;
     if(fault==='cancel-after-proof'){active=false;bounded();}
     if(fault==='deadline-after-proof')await new Promise(()=>{});
-    freshDestinationRequest=createPrivateDiscoveryRequestV1(D.endpoint);const request=encodeMeta(serializePrivateDiscoveryRequestV1(freshDestinationRequest),mode);record('CE',request,true,true);
-    const discovered=await exchangeOn(client,request,'CE');const verified=verifyPrivateDiscoveryResponseV1(decodeMeta(discovered.raw,discovered.binary,mode),freshDestinationRequest,E.identity.did,Date.now());
+    freshDestinationRequest=createPrivateDiscoveryRequestV1(D.endpoint);const request=encodeMeta(serializePrivateDiscoveryRequestV1(freshDestinationRequest),mode,'indirect-request');record('CE',request,true,true);
+    const discovered=await exchangeOn(client,request,'CE');const verified=verifyPrivateDiscoveryResponseV1(decodeMeta(discovered.raw,discovered.binary,mode,'indirect-response'),freshDestinationRequest,E.identity.did,Date.now());
     check(verified.descriptor.relayId===D.identity.did&&verified.transportKey.keyId===D.material.attestation.keyId,'original indirect endpoint/current key authority');
     await verifyPrivateDestinationAddressV1(D.endpoint,verified.destinationRemoteAddress,(client as any)._socket.remoteAddress);verifiedDestinationKey=verified.transportKey;
    }
@@ -224,7 +228,9 @@ async function arm(target:number,entryIndex:number,mode:Mode,fault?:'dictionary-
    stream:{CE:streamCE,ED:streamED,total:streamCE+streamED},connections:{CE:afterE.accepted-beforeE.accepted,ED:afterD.accepted-beforeD.accepted},proxyTcpJoined:true,
    streamBoundary:nested?'Natural proxy TCP payload closure verified on both hops; IP overhead and retransmissions excluded':'sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound'});
  }catch(error){
-  if(!fault)throw error;active=false;for(const ws of allSockets)ws.terminate();await E.proxy.drained();await D.proxy.drained();const afterE=E.proxy.snapshot(),afterD=D.proxy.snapshot();
+  if(!fault)throw error;
+  if(staticSchema&&fault==='dictionary-overflow')check(staticMetadata.measurements.at(-1)?.phase==='entry-response'&&staticMetadata.measurements.at(-1)?.overflow===true,'expected valid descriptor slot overflow');
+  active=false;for(const ws of allSockets)ws.terminate();await E.proxy.drained();await D.proxy.drained();const afterE=E.proxy.snapshot(),afterD=D.proxy.snapshot();
   check(ledger.application===0&&appBytes===undefined,'failed metadata cannot reserve/present application token');
   rows.push({mode,fault,success:false,targetOrdinal:target,entryOrdinal:entryIndex,elapsedMs:performance.now()-started,gateUnits:ledger,applicationAccepted:false,
    data:{CE:payload.CE,ED:payload.ED,total:payload.CE+payload.ED},receivedData:{CE:received.CE,ED:received.ED,total:received.CE+received.ED},
@@ -234,18 +240,21 @@ async function arm(target:number,entryIndex:number,mode:Mode,fault?:'dictionary-
 }
 try{
  for(let i=0;i<8;i++)roles.push(await role(i<5?'::1':'127.0.0.1'));
- dictionary=metadataDictionary(roles.map(r=>({descriptor:r.descriptor,key:r.material.attestation})));
+ dictionary=staticSchema?staticMetadata.SCHEMA_DICTIONARY:metadataDictionary(roles.map(r=>({descriptor:r.descriptor,key:r.material.attestation})));
+ if(staticSchema)for(const r of roles){r.material=await generateRelayTransportKeyV1(r.identity,Date.now()-1);r.descriptor=createRelayDescriptorV1({...r.descriptor,sequence:r.descriptor.sequence+1,issuedAt:Date.now(),storage:{...r.descriptor.storage,availableBytes:123456}},r.identity);}
+
  for(let i=0;i<5;i++)admissions.push(await createHandoffAdmission(join(root,'admission-'+i),roles[i].endpoint,3));
  const draws=Array.from({length:5},()=>randomInt(3));
  for(let target=0;target<5;target++)for(const mode of ['data-reference','same-operation-full','same-operation-dictionary'] as const)await arm(target,draws[target],mode);
  for(const fault of ['dictionary-mismatch','dictionary-overflow','permission-withdrawn','cancel-after-proof','deadline-after-proof'] as const)await arm(0,randomInt(3),'same-operation-dictionary',fault);
  const raw=serializeRelayPeerRequestFrameV1(createRelayPeerRequestFrameV1(createRelayPeerRequestV1({supportedGroups:[],maxPeers:32,createdAt:Date.now(),expiresAt:Date.now()+10000})));
- check(unpackMetadata(packMetadata(raw,dictionary),dictionary)===raw,'lossless original fresh metadata bytes');
+ if(!staticSchema){check(unpackMetadata(packMetadata(raw,dictionary),dictionary)===raw,'lossless original fresh metadata bytes');
  rejects(()=>unpackMetadata(packMetadata(raw,dictionary),Buffer.from('wrong public dictionary')),'wrong dictionary cannot supply fresh authority');
  rejects(()=>unpackMetadata(unavailableMetadata(),dictionary),'fixed failure is incomplete, no legacy fallback');
  const damaged=packMetadata(raw,dictionary);damaged[11]^=1;rejects(()=>unpackMetadata(damaged,dictionary),'tampered metadata restored digest refused');
  rejects(()=>unpackMetadata(Buffer.alloc(513),dictionary),'fixed slot bound');
  rejects(()=>packMetadata(randomBytes(4096).toString('base64'),dictionary),'uncompressible metadata is bounded failure');
+ }else{staticMetadata.runStaticControls(raw);controls.push('static phase, length, digest, dictionary, overflow and roundtrip negatives');}
  const old=createRelayPeerRequestV1({supportedGroups:[],maxPeers:1,createdAt:Date.now(),expiresAt:Date.now()+10000});
  const fresh=createRelayPeerRequestV1({supportedGroups:[],maxPeers:1,createdAt:Date.now(),expiresAt:Date.now()+10000});
  const response=createRelayPeerResponseV1(old,[roles[0].descriptor],roles[0].identity,Date.now(),roles[0].material.attestation);
@@ -260,10 +269,10 @@ try{
  check(rows.length===20&&rows.filter(r=>r.success).length===15,'exactly fifteen successful and five failing arms');
  check(rows.every(r=>r.proxyTcpJoined),'all proxy endpoints closed after sampled bytes');
  check(rows.filter(r=>!r.success).every(r=>!r.applicationAccepted&&!r.fallback),'all failures incomplete without application or fallback');
- const paths=['scripts/dec026-fixed-prefix-codec.ts','scripts/dec026-operation-contact-collapse.ts','scripts/dec026-operation-metadata-codec.ts','packages/core/src/relay-discovery.ts','packages/core/src/private-discovery.ts','packages/core/src/private-forward.ts','packages/node/src/private-relay-client.ts','packages/relay/src/server.ts'];
+ const paths=['scripts/dec026-fixed-prefix-codec.ts','scripts/dec026-operation-contact-collapse.ts','scripts/dec026-operation-metadata-codec.ts','scripts/dec026-static-metadata-codec.ts','packages/core/src/relay-discovery.ts','packages/core/src/private-discovery.ts','packages/core/src/private-forward.ts','packages/node/src/private-relay-client.ts','packages/relay/src/server.ts'];
  console.log(json({kind:'preflight-only-same-operation-fresh-contact-control',dataRepresentation:nested?'nested-canonical':'fixed-prefix',qualified:false,productChanges:0,privateSession:false,applicationAdmission:'genuine configured blind tokens and original recipient parser',
-  currentProtocolSupportsReusingTheseSockets:false,publicDictionaryBytes:dictionary.length,publicSnapshotRows:8,metadataSlotBytes:METADATA_SLOT_BYTES,
-  copiedPrivateIdentifiers:false,assertions,controls,rows,pairs,
+  currentProtocolSupportsReusingTheseSockets:false,publicDictionaryBytes:dictionary.length,publicSnapshotRows:staticSchema?0:8,rotatedTransportKeysAfterDictionary:staticSchema?8:0,rotatedDescriptorsAfterDictionary:staticSchema?8:0,metadataSlotBytes:staticSchema?staticMetadata.SLOTS:METADATA_SLOT_BYTES,staticSchemaDictionary:staticSchema,
+  copiedPrivateIdentifiers:false,staticMetadataMeasurements:staticSchema?staticMetadata.measurements:undefined,assertions,controls,rows,pairs,
   dictionaryFreshnessAuthority:false,metadataEliminated:0,metadataConnectionsAvoidedPerColdRPC:3,operationDeadlineMs:10000,
   successfulArmsNaturalCloseAttested:nested,proxyLosslessDrainAttested:false,marginalBoundary:nested?'Paired closed TCP payload differences include TLS variation; no deployment-wide upper bound':'paired sampled encrypted proxy-read difference; opposite end destroyed on first close; TLS variance and unobserved suffix possible, not a closed upper bound',
   source:[...paths,...(nested?['scripts/dec026-envelope-fixture-module.ts','scripts/dec026-offline-envelope-codec.ts','scripts/dec026-closed-stream-proxy.ts','packages/core/src/private-envelope.ts']:[])].map(path=>({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')}))}));

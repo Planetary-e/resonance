@@ -1,0 +1,19 @@
+{
+  "qualified": false,
+  "healthyArms": 15,
+  "incompleteArms": 5,
+  "harnessAssertions": 608,
+  "metadataData": 6144,
+  "metadataWebSocket": 6180,
+  "closedTcpMarginalRange": [
+    6310,
+    6313
+  ],
+  "metadataCE": 4800,
+  "metadataED": 1344,
+  "oversizedValidEntryResponseCompressedBytes": 12467,
+  "slotCompressedCapacity": 2773,
+  "dictionaryBytes": 931,
+  "snapshotRows": 0,
+  "boundary": "paired naturally closed encrypted TCP payload; finite fixture sample, not IP or universal upper bound"
+}
