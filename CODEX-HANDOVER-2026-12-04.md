@@ -1,5 +1,7 @@
 # Codex handover — Resonance client-held qualification — 2026-12-04
 
+> **Delivery clarification, December 6.** The owner selected relay-triggered incoming delivery. Periodic verification is for the publishing client’s own request. Resume on the triggered-delivery design under the existing requester inventory. The 1,536-token polling comparison below was a proposal for the previous design. [Clarified contract and checks](docs/handover/2026-12-06/dec026-triggered-delivery/README.md)
+
 > **Resume update, December 6.** PR #37 uses 1.5 MiB/good and 128 owner authorizations. The latest guarded native six-operation run measured 4.721 MiB/good and three of four content exchanges. Static schema compression brings the projected healthy subtotal with minimum local token bytes to 1.356–1.491 MiB/good. The highest modeled requester needs 1,335 distinct authorizations against 1,024 issued. DEC-026 remains NO-GO. The next decision is whether to compare 1,536 authorizations per full requester lifetime. [Current budget, service time and decision](docs/handover/2026-12-06/dec026-roster-service-time/README.md) · [Genuine wallet and unsolicited delivery](docs/handover/2026-12-06/dec026-paid-inbox-coverage/README.md)
 
 > **DEC-026 follow-up:** Independent review accepted the bounded socket-stream
