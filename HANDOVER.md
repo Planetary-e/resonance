@@ -10,11 +10,7 @@ For a new Codex engineering session, first read the portable
 [Codex handover](CODEX-HANDOVER-2026-12-04.md). It identifies the green and
 experimental branches, PR #37, exact evidence, review failures, and safe next action.
 
-**DEC-026 update:** the both-hop private-session preflight is NO-GO before
-implementation. Independent instrumentation review remains REVISE because occurrence
-and transport-residual evidence is incomplete. No forecast, session prototype, or
-campaign was accepted. Read [the no-go receipt](docs/evals/v04-dec026-private-session-preflight-no-go-2026-12-04.md).
-Do not implement sessions until its evidence requirements and fresh review are satisfied.
+**DEC-026 update, December 6.** The both-hop private-session preflight remains NO-GO. The 1.5 MiB/good comparison now includes fresh paid two-hop measurements and local wallet import traffic. Requester issuance is insufficient even for healthy five-front reads. [Revised budget and decision](docs/handover/2026-12-06/dec026-roster-service-time/README.md) · [Original preflight](docs/evals/v04-dec026-private-session-preflight-no-go-2026-12-04.md)
 
 **DEC-025 update:** integrated resource qualification failed on the separate
 `feature/client-held-resource-qualification` branch. The development smoke did not

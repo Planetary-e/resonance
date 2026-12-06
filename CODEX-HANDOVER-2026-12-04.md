@@ -1,5 +1,7 @@
 # Codex handover — Resonance client-held qualification — 2026-12-04
 
+> **Resume update, December 6.** PR #37 uses 1.5 MiB/good and 128 owner authorizations. The latest guarded native six-operation run measured 4.721 MiB/good and three of four content exchanges. Static schema compression brings the projected healthy subtotal with minimum local token bytes to 1.356–1.491 MiB/good. The highest modeled requester needs 1,335 distinct authorizations against 1,024 issued. DEC-026 remains NO-GO. The next decision is whether to compare 1,536 authorizations per full requester lifetime. [Current budget, service time and decision](docs/handover/2026-12-06/dec026-roster-service-time/README.md) · [Genuine wallet and unsolicited delivery](docs/handover/2026-12-06/dec026-paid-inbox-coverage/README.md)
+
 > **DEC-026 follow-up:** Independent review accepted the bounded socket-stream
 > instrumentation correction. The transport forecast remains NO-GO pending
 > independent packet evidence. See [the final correction and checks](docs/evals/v04-dec026-private-session-preflight-no-go-2026-12-04.md#follow-up-review-and-final-validation).
