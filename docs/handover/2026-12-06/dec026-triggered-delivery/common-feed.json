@@ -1,0 +1,127 @@
+{
+  "kind": "offline-common-feed-header-control",
+  "qualified": false,
+  "checks": [
+    "padding and altered ciphertext trigger no dispatch",
+    "same broadcast cell dispatches only at the holder of its scope key",
+    "duplicate and over-budget wake rejected",
+    "owner rejects expired watch even when relay has correct key"
+  ],
+  "cellBytes": 64,
+  "scopedKeysPerFullRequester": 165,
+  "wallMsFor100Cells": 18.463416999999993,
+  "opensFor100Cells": 16500,
+  "model": [
+    {
+      "perDestination": 1,
+      "intervalMs": 500,
+      "bytesPerTick": 6856,
+      "referenceBytesIn4_5h": 222134400,
+      "perClientLocalDecryptionsPerTick": 825,
+      "lastOfEightAtOneDestinationDelayMs": 4000,
+      "lastOfSixteenAtOneDestinationDelayMs": 8000
+    },
+    {
+      "perDestination": 1,
+      "intervalMs": 1000,
+      "bytesPerTick": 6856,
+      "referenceBytesIn4_5h": 111067200,
+      "perClientLocalDecryptionsPerTick": 825,
+      "lastOfEightAtOneDestinationDelayMs": 8000,
+      "lastOfSixteenAtOneDestinationDelayMs": 16000
+    },
+    {
+      "perDestination": 1,
+      "intervalMs": 2000,
+      "bytesPerTick": 6856,
+      "referenceBytesIn4_5h": 55533600,
+      "perClientLocalDecryptionsPerTick": 825,
+      "lastOfEightAtOneDestinationDelayMs": 16000,
+      "lastOfSixteenAtOneDestinationDelayMs": 32000
+    },
+    {
+      "perDestination": 2,
+      "intervalMs": 500,
+      "bytesPerTick": 12966,
+      "referenceBytesIn4_5h": 420098400,
+      "perClientLocalDecryptionsPerTick": 1650,
+      "lastOfEightAtOneDestinationDelayMs": 2000,
+      "lastOfSixteenAtOneDestinationDelayMs": 4000
+    },
+    {
+      "perDestination": 2,
+      "intervalMs": 1000,
+      "bytesPerTick": 12966,
+      "referenceBytesIn4_5h": 210049200,
+      "perClientLocalDecryptionsPerTick": 1650,
+      "lastOfEightAtOneDestinationDelayMs": 4000,
+      "lastOfSixteenAtOneDestinationDelayMs": 8000
+    },
+    {
+      "perDestination": 2,
+      "intervalMs": 2000,
+      "bytesPerTick": 12966,
+      "referenceBytesIn4_5h": 105024600,
+      "perClientLocalDecryptionsPerTick": 1650,
+      "lastOfEightAtOneDestinationDelayMs": 8000,
+      "lastOfSixteenAtOneDestinationDelayMs": 16000
+    },
+    {
+      "perDestination": 4,
+      "intervalMs": 500,
+      "bytesPerTick": 25126,
+      "referenceBytesIn4_5h": 814082400,
+      "perClientLocalDecryptionsPerTick": 3300,
+      "lastOfEightAtOneDestinationDelayMs": 1000,
+      "lastOfSixteenAtOneDestinationDelayMs": 2000
+    },
+    {
+      "perDestination": 4,
+      "intervalMs": 1000,
+      "bytesPerTick": 25126,
+      "referenceBytesIn4_5h": 407041200,
+      "perClientLocalDecryptionsPerTick": 3300,
+      "lastOfEightAtOneDestinationDelayMs": 2000,
+      "lastOfSixteenAtOneDestinationDelayMs": 4000
+    },
+    {
+      "perDestination": 4,
+      "intervalMs": 2000,
+      "bytesPerTick": 25126,
+      "referenceBytesIn4_5h": 203520600,
+      "perClientLocalDecryptionsPerTick": 3300,
+      "lastOfEightAtOneDestinationDelayMs": 4000,
+      "lastOfSixteenAtOneDestinationDelayMs": 8000
+    },
+    {
+      "perDestination": 8,
+      "intervalMs": 500,
+      "bytesPerTick": 49446,
+      "referenceBytesIn4_5h": 1602050400,
+      "perClientLocalDecryptionsPerTick": 6600,
+      "lastOfEightAtOneDestinationDelayMs": 500,
+      "lastOfSixteenAtOneDestinationDelayMs": 1000
+    },
+    {
+      "perDestination": 8,
+      "intervalMs": 1000,
+      "bytesPerTick": 49446,
+      "referenceBytesIn4_5h": 801025200,
+      "perClientLocalDecryptionsPerTick": 6600,
+      "lastOfEightAtOneDestinationDelayMs": 1000,
+      "lastOfSixteenAtOneDestinationDelayMs": 2000
+    },
+    {
+      "perDestination": 8,
+      "intervalMs": 2000,
+      "bytesPerTick": 49446,
+      "referenceBytesIn4_5h": 400512600,
+      "perClientLocalDecryptionsPerTick": 6600,
+      "lastOfEightAtOneDestinationDelayMs": 2000,
+      "lastOfSixteenAtOneDestinationDelayMs": 4000
+    }
+  ],
+  "semantics": "one dedicated random key per modeled front, generation and route; inbox or ACK fetch still needs separate admission; authorized malicious relay can force bounded work",
+  "assumptions": "anonymous 64-byte cells in server-originated binary WS frames, one TLS record per batch, no compression, 3 entries, 5 destinations, 16 desktops, one entry per desktop; resident healthy keys and no reconnects",
+  "omissions": "registration, clock/order padding, sparse and offline recipients, mix anonymity, original ACK wire, TLS setup, receipt completion, power and packet audit; queue delay is a synchronized single-stage burst sensitivity"
+}
