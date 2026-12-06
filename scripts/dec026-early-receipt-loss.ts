@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { FixtureReceiptFallback } from './dec026-receipt-fallback.js';
 
 const mode = process.argv[2];
-assert(mode === 'alternate' || mode === 'no-alternate');
+assert(['alternate', 'no-alternate', 'offline-front'].includes(mode));
 const hints = new FixtureReceiptFallback();
 const senderWakes = new Set<number>();
 let interruptedFront: number | undefined;
@@ -15,17 +15,19 @@ let fallbackRequests = 0;
 const key = Symbol.for('resonance.dec026.early-ack-evaluation');
 assert(!Reflect.has(globalThis, key));
 const hook = {
-  installed(event: { pair: number; front: number; closeConnection(): void }) {
+  async installed(event: { pair: number; front: number; closeConnection(): void; closeFront(): Promise<void> }) {
     assert.equal(event.pair, 0);
     if (interruptedFront === undefined) {
       interruptedFront = event.front;
-      event.closeConnection(); // authenticated original destination has already charged the read
+      // The original destination has already authenticated and charged this read.
+      if (mode === 'offline-front') await event.closeFront();
+      else event.closeConnection();
     }
   },
   onVerifiedSenderWake(event: { pair: number; front: number }) {
     assert.equal(event.pair, 0);
     senderWakes.add(event.front);
-    if (mode === 'alternate' || event.front === interruptedFront) hints.noteVerifiedWake(event.front);
+    if (mode !== 'no-alternate' || event.front === interruptedFront) hints.noteVerifiedWake(event.front);
   },
   async afterPrimaryReadFailure(event: { pair: number; front: number; originalMonotonicDeadlineMs: number }) {
     assert.equal(event.pair, 0);
@@ -66,7 +68,8 @@ const checks: Record<string, boolean> = {
   firstPendingReadInterrupted: Number.isInteger(interruptedFront),
   recoveryRequestedOnce: fallbackRequests === 1,
   originalPaidDeposits: accepted('mailbox-deposit') === 5,
-  allRecipientAcknowledgments: driver.postCommitCounts[0].relayAcks === 5,
+  observedCoverage: mode === 'offline-front'
+    ? driver.postCommitCounts[0].relayAcks < 5 : driver.postCommitCounts[0].relayAcks === 5,
   firstReceiptReadFailed: calls.length > 0 && !calls[0].ok,
   originalAdmissionDeadline: driver.offers.length === 1 && !!driver.timingProfile,
 };
@@ -78,6 +81,15 @@ if (mode === 'alternate') {
     freshPaidRead: accepted('mailbox-fetch') === 7,
     exactSenderProofAfterReopen: driver.reopened.length === 1 && driver.reopened[0].exactSenderAck
       && driver.reopened[0].inboxRows === 1 && driver.reopened[0].pendingAcks === 0,
+  });
+} else if (mode === 'offline-front') {
+  const alternateRead = calls.find((r: { ok: boolean; status?: string }) => r.ok && r.status === 'acknowledged');
+  Object.assign(checks, {
+    fiveFrontCoverageIncomplete: driver.failure !== null && !driver.offers[0].ok,
+    senderStateMatchesPaidEvidence: driver.finalOutboxes.length === 1 && driver.finalOutboxes[0].reopened
+      && driver.finalOutboxes[0].exactSenderAck === !!alternateRead,
+    anyAlternateWasSignaled: !alternateRead || (alternateRead.front !== interruptedFront && senderWakes.has(alternateRead.front)),
+    atMostOneAdditionalRead: calls.length <= 2,
   });
 } else {
   Object.assign(checks, {
