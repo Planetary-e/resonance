@@ -41,6 +41,32 @@ check(!filter(randomBytes(cellBytes),alice,0) && !filter(damaged,alice,0),'paddi
 check(!filter(target,bob,0) && filter(target,alice,0)===1,'same broadcast cell dispatches only at the holder of its scope key');
 check(!filter(target,alice,0) && !filter(wake(last,cap+1),alice,0),'duplicate and over-budget wake rejected');
 check(!filter(wake(last,2),alice,100),'owner rejects expired watch even when relay has correct key');
+// A returning desktop requests a public batch interval, without telling the
+// entry which mailbox it owns. The caller treats an evicted interval as a gap.
+const batches: {epoch:number; cells:Buffer[]}[] = [];
+function publish(epoch: number, cells: Buffer[]) {
+  assert(cells.length === 5 && cells.every(c => c.length === cellBytes));
+  assert(!batches.length || epoch === batches.at(-1)!.epoch+1);
+  batches.push({epoch,cells});
+  if (batches.length > 4) batches.shift();
+}
+function replay(after: number) {
+  if (!batches.length || after < batches[0].epoch-1 || after > batches.at(-1)!.epoch)
+    return { gap:true, batches:[] };
+  return { gap:false, batches:batches.filter(b=>b.epoch>after) };
+}
+for (let epoch=1;epoch<=5;epoch++) {
+  const cells = Array.from({length:5},()=>randomBytes(cellBytes));
+  if (epoch===3) cells[2] = wake(last,2);
+  publish(epoch,cells);
+}
+const recovery = replay(2);
+check(!recovery.gap && recovery.batches.length===3,'reconnect obtains a retained contiguous public interval');
+const restored = recovery.batches.flatMap(b=>b.cells);
+check(restored.reduce((n,c)=>n+filter(c,alice,1),0)===1 && restored.every(c=>!filter(c,bob,1)),
+  'same retained interval recovers only the addressed wake without per-mailbox registration');
+check(restored.every(c=>!filter(c,alice,1)) && replay(0).gap && replay(6).gap,
+  'replay is idempotent and a pruned or future cursor explicitly reports missing coverage');
 const before = attempts;
 const padding = Array.from({length:100},()=>randomBytes(cellBytes));
 const start = performance.now();
@@ -67,4 +93,4 @@ console.log(JSON.stringify({ kind:'offline-common-feed-header-control', qualifie
   scopedKeysPerFullRequester:scopes,wallMsFor100Cells,opensFor100Cells:100*scopes,model,
   semantics:'one dedicated random key per modeled front, generation and route; inbox or ACK fetch still needs separate admission; authorized malicious relay can force bounded work',
   assumptions:'anonymous 64-byte cells in server-originated binary WS frames, one TLS record per batch, no compression, 3 entries, 5 destinations, 16 desktops, one entry per desktop; resident healthy keys and no reconnects',
-  omissions:'registration, clock/order padding, sparse and offline recipients, mix anonymity, original ACK wire, TLS setup, receipt completion, power and packet audit; queue delay is a synchronized single-stage burst sensitivity' },null,2));
+  omissions:'registration, clock/order padding, sparse and offline recipients, mix anonymity, original ACK wire, historical replay traffic and persistence, TLS setup, receipt completion, power and packet audit; queue delay is a synchronized single-stage burst sensitivity' },null,2));

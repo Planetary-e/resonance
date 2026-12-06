@@ -5,11 +5,14 @@
     "padding and altered ciphertext trigger no dispatch",
     "same broadcast cell dispatches only at the holder of its scope key",
     "duplicate and over-budget wake rejected",
-    "owner rejects expired watch even when relay has correct key"
+    "owner rejects expired watch even when relay has correct key",
+    "reconnect obtains a retained contiguous public interval",
+    "same retained interval recovers only the addressed wake without per-mailbox registration",
+    "replay is idempotent and a pruned or future cursor explicitly reports missing coverage"
   ],
   "cellBytes": 64,
   "scopedKeysPerFullRequester": 165,
-  "wallMsFor100Cells": 18.463416999999993,
+  "wallMsFor100Cells": 12.671832999999992,
   "opensFor100Cells": 16500,
   "model": [
     {
@@ -123,5 +126,5 @@
   ],
   "semantics": "one dedicated random key per modeled front, generation and route; inbox or ACK fetch still needs separate admission; authorized malicious relay can force bounded work",
   "assumptions": "anonymous 64-byte cells in server-originated binary WS frames, one TLS record per batch, no compression, 3 entries, 5 destinations, 16 desktops, one entry per desktop; resident healthy keys and no reconnects",
-  "omissions": "registration, clock/order padding, sparse and offline recipients, mix anonymity, original ACK wire, TLS setup, receipt completion, power and packet audit; queue delay is a synchronized single-stage burst sensitivity"
+  "omissions": "registration, clock/order padding, sparse and offline recipients, mix anonymity, original ACK wire, historical replay traffic and persistence, TLS setup, receipt completion, power and packet audit; queue delay is a synchronized single-stage burst sensitivity"
 }
