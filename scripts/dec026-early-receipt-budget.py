@@ -104,6 +104,16 @@ def compose():
     token_bodies = 472 * mailbox_offers
     fallback_allowance = (healthy_remaining - extra_dwell - token_bodies) / mailbox_offers
     mature_gap = next(row for row in case['recoveryCases'] if not row['replacementCoupons'])
+    gap_calls = mature_gap['additionalRPCs']
+    token_floor = mature_gap['additionalRequesterTokenBodyFloor']
+
+    def gap_feed_bytes(extra_calls):
+        seconds = (service_ms(reads + extra_calls) + 999) // 1000
+        return (seconds - base_seconds) * case['bytesPerFeedTick']
+
+    gap_price = mature_gap['additionalRPCReferenceBytes'] / gap_calls
+    affordable_calls = max(n for n in range(gap_calls + 1)
+                           if token_floor + gap_price * n + gap_feed_bytes(n) <= healthy_remaining)
     return {**summary, 'healthyProjectionAvailable': True,
             'observedMeanRpcBytesPerMailbox': per_offer, 'meanUsedForPricing': sample_price,
             'assumedMailboxOffers': mailbox_offers, 'favorableServiceFloorSeconds': base_seconds,
@@ -111,6 +121,13 @@ def compose():
             'peakHealthyRequesterAuthorizations': max(row['requester'] for row in case['inventory']),
             'peakHealthyOwnerAuthorizations': max(row['owner'] for row in case['inventory']),
             'remainingAfterModeledMatureGap': mature_gap['remainingAtThatFloor'] - mailbox_offers * (sample_price - reference_price),
+            'modeledMatureGapBreakEven': {
+                'originalCatchupCalls': gap_calls, 'referencePricePerCall': gap_price,
+                'tokenBodyFloorKept': token_floor, 'additionalFeedBytesAtOriginalCallCount': gap_feed_bytes(gap_calls),
+                'maxMeanRpcBytesAtOriginalCallCount': (healthy_remaining - token_floor - gap_feed_bytes(gap_calls)) / gap_calls,
+                'maxCallsAtReferencePrice': affordable_calls,
+                'minimumCallsRemovedAtReferencePrice': gap_calls - affordable_calls,
+            },
             'oneAdditionalReadOnEveryMailbox': {
                 'peakRequesterAuthorizations': max(twice_funded),
                 'peakOwnerAuthorizations': max(row['owner'] for row in case['inventory']),
@@ -121,6 +138,7 @@ def compose():
             },
             'limits': [
                 'These are projections at the original favorable service floor. Absolute dwell, remote feature opt-in, physical overhead, idle resources and unpriced work are not measured here.',
+                'The gap break-even keeps the full original token-body floor and recomputes feed dwell at each hypothetical call count. It measures the minimum required improvement before omitted costs, not permission to skip any publication.',
                 'The fallback sensitivity adds a complete reference-price read to each otherwise healthy chain plus incremental feed dwell and one token body. Actual failed first attempts can have a different size and duration.',
             ]}
 
