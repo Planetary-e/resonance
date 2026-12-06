@@ -2063,8 +2063,29 @@ describe('ClientHeldRuntime content and lifecycle', () => {
       expiresAt: now + 60_000,
     });
     await owner.runOnce();
-    const renewedGrant = await owner.grantContent({ requestId: renewedId, createdAt: now, expiresAt: now + 60_000 });
-    expect(renewedGrant.status).toBe('granted');
+    // A grant can be durably prepared after an already-running maintenance
+    // pass scanned its outbox. Concurrent status reads must recover that grant.
+    const ownerStore = (owner as unknown as { contentStore(): { listPendingOperations(): readonly unknown[] } }).contentStore();
+    const ownerScanned = vi.spyOn(ownerStore, 'listPendingOperations');
+    const ownerPoll = network.gateNextContentPoll();
+    const ownerRun = owner.runOnce();
+    try {
+      await ownerPoll.entered;
+      await vi.waitFor(() => expect(ownerScanned).toHaveBeenCalled());
+      network.failNextContentSend = true;
+      await expect(owner.grantContent({ requestId: renewedId, createdAt: now, expiresAt: now + 60_000 }))
+        .rejects.toThrow('injected content send failure');
+      expect(owner.listContentPendingOperations()).toMatchObject([{ kind: 'response', requestId: renewedId }]);
+      const firstRead = owner.runThroughContentPolls();
+      const secondRead = owner.runThroughContentPolls();
+      expect(secondRead.completion).toBe(firstRead.completion);
+      await vi.waitFor(() => expect(owner.listContentPendingOperations()).toEqual([]));
+      expect(owner.listContentGrants().filter(grant => grant.requestId === renewedId)).toHaveLength(1);
+    } finally {
+      ownerScanned.mockRestore();
+      ownerPoll.release();
+      await ownerRun;
+    }
     await requester.runOnce();
     expect(new TextDecoder().decode(requester.receivedContent(renewedId))).toBe('runtime exact original');
 

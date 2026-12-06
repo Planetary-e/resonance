@@ -348,10 +348,11 @@ export class ClientHeldRuntime {
   runThroughContentPolls(): { contentPolled: Promise<void>; completion: Promise<ClientHeldRunReport> } {
     const joined = this.runFlight;
     const run = this.startRun(true, !this.options.experimentalScopedContentStatus);
-    // A request may have become durable after the joined run scanned its outbox.
+    // A request or an explicitly granted response may have become durable after
+    // this run scanned its outbox. Concurrent readers share the same exact retry.
     const recovery = joined === run ? this.track(async epoch => {
       for (const operation of this.contentStore().listPendingOperations()) {
-        if (operation.kind === 'request') await this.retryPendingContent(operation, epoch, run.recovery);
+        await this.retryPendingContent(operation, epoch, run.recovery);
       }
     }) : Promise.resolve();
     if (joined === run) {
