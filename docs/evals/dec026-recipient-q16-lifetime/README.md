@@ -1,6 +1,6 @@
 # Sixteen-request recipient lifetime under a q16 alternative
 
-Separate healthy fixture from a5e9647. Strict standalone TypeScript and **525 checks passed**. No product file, original quota, original rate threshold or q6 standing-grant implementation is changed.
+Historical healthy fixture at d047419, from a5e9647. Strict standalone TypeScript and **525 checks passed** in the retained original `control.json`. The fixed source has separate current healthy and lost-hint receipts below. No product file, original quota, original rate threshold or q6 standing-grant implementation is changed.
 
 Sixteen legitimate encrypted incoming requests are independently admitted and durably stored at five real mailbox fronts. Each arrival on each front crosses its original client-initiated loopback WSS connection as a signed wake, causes a newly admitted targeted recipient fetch and reaches the original durable owner receive/ACK path. All 80 reads and 80 original relay ACKs execute: the local duplicate guard yields 16 inbox records and 64 duplicate receives but never suppresses a front's fetch or ACK. Owner-store restart retains 16 records and zero pending ACKs. Reopened front stores have no pending payload, and 80 signed diagnostic checks find the exact correct ACK for every request/front pair.
 
@@ -26,3 +26,21 @@ npx tsx scripts/dec026-recipient-q16-lifetime.ts > /tmp/dec026-recipient-q16.jso
 ```
 
 Only anonymous counts and source hashes are exported. No keys, identities, fingerprints, operation bytes, grant receipts or private digests are published. The first setup attempt compared absent storage directly with `null`; the final control uses the original handler's `undefined`-to-`null` normalization. That initial setup is not reported as passing.
+
+## Monotonic sequence fix and real lost-hint arm
+
+The historical healthy receipt `control.json` remains unchanged and is pinned to d047419. Its contiguous check (`sequence === highWater+1`) incorrectly rejected every later notification after one missing sequence. The current q16-specific predicate accepts a signature-valid, correctly scoped **safe integer above the last accepted sequence and at most 16**. It still rejects replays, malformed numbers and budget overflow. The high-water mark advances only after the paid read/ACK work completes.
+
+Run the current healthy regression normally, or the added fault arm with:
+
+```sh
+npx tsx scripts/dec026-recipient-q16-lifetime.ts --lost-hint > /tmp/dec026-q16-lost.json
+```
+
+The lost-hint arm discards the first actual authenticated WSS frame at each of the five clients while all original links remain open. No paid fetch occurs for a discarded frame. The relay retries only because its own durable store still has pending work; it does not use a client callback result. Each sequence 2 is accepted after highWater 0, directly distinguishing the previous contiguous-only bug.
+
+All grants retain the original q16 cap. The first loss consumes one emission per front, so the first 15 arrivals use 16 emissions. On the final arrival, cap exhaustion closes that route. Its client close handler waits for prior receive work and performs **one fresh paid, scope-authorized catch-up**. The route remains down; no permission is renewed or re-funded. This covers the requested one-discard-per-front fault, not arbitrary future loss or ongoing service after closure.
+
+The retained `lost-hint.json` passes 533 checks: 80 real WSS wake frames received, including 5 deliberately discarded and 75 accepted; 5 durable-state retry frames; 5 cap closures and 5 paid catch-ups. All 80 nonempty paid reads, 80 original durable ACKs and80 exact reopened-front ACK checks complete. The reopened owner inbox has 16 records. There are zero empty paid reads, grant renewals, per-success registrations or global scans. Ordinary owner reservations remain 95, plus the same 5 separately priced coupons: 100 of 128. All failed frames consume actual q16 slots and are included in transport counters. Cap-closure events are counted; their WebSocket/TLS/control bytes are not measured by the application-payload counters.
+
+`healthy-fixed.json` separately reruns the healthy case against the same fixed source. Both receipts retain the original quota boundary: an unfunded 17th preflight probe returns `request_limit` on each front. New q16 subscription authority, routing/privacy, physical traffic, grant/replay persistence across process death, multiple losses and a replacement route remain qualification gates. The q6 standing implementation is unchanged.
