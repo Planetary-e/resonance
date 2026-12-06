@@ -1,0 +1,1065 @@
+{
+  "kind": "fixture-only-requester-reverse-prearm",
+  "qualified": false,
+  "productChanges": 0,
+  "assertions": 73,
+  "markerPlaintextBytes": 1024,
+  "initialAllowancePerRole": 8,
+  "discoveryCostCreditedAsSaved": 0,
+  "markerIncrementHasNoNewSocket": true,
+  "commonActiveClockStartsAfterFixtureCredentialSetup": true,
+  "originalClientRegistrationObservable": false,
+  "originalEntrySupportsMultipleReplies": false,
+  "prospectiveMarkerRequiresWirePrivacyReview": true,
+  "physicalAudit": false,
+  "rows": [
+    {
+      "name": "unarmed-race",
+      "wire": "unchanged",
+      "qualified": false,
+      "sendCount": 1,
+      "responseStatus": "counterparty_offline",
+      "originalActiveCeilingMs": 10000,
+      "elapsedMs": 939.875,
+      "events": [
+        {
+          "event": "owner-poll-registered",
+          "ms": 88.884
+        },
+        {
+          "event": "reverse-poll-started",
+          "ms": 88.957
+        },
+        {
+          "event": "reverse-admission-entered",
+          "ms": 150.13
+        },
+        {
+          "event": "M1-send",
+          "ms": 150.643
+        },
+        {
+          "event": "M1-durable",
+          "ms": 239.84
+        },
+        {
+          "event": "M1-sender-ACK-success",
+          "ms": 305.794
+        },
+        {
+          "event": "M1-ACK-complete",
+          "ms": 306.326
+        },
+        {
+          "event": "explicit-owner-grant",
+          "ms": 314.826
+        },
+        {
+          "event": "owner-response-send",
+          "ms": 322.874
+        },
+        {
+          "event": "owner-response-counterparty_offline",
+          "ms": 403.826
+        },
+        {
+          "event": "reverse-registered",
+          "ms": 862.447
+        }
+      ],
+      "persisted": {
+        "requests": 1,
+        "responseReceived": false,
+        "grantsUsed": 0
+      },
+      "stats": {
+        "bytes": {
+          "entry": {
+            "data": 146822,
+            "sockets": 15,
+            "api": 151789
+          },
+          "destination": {
+            "data": 114902,
+            "sockets": 10,
+            "api": 118156
+          }
+        },
+        "admission": {
+          "mailbox-fetch:accepted": 2,
+          "mailbox-deposit:accepted": 2
+        },
+        "inventory": [
+          {
+            "available": 6,
+            "reserved": 2,
+            "total": 8
+          },
+          {
+            "available": 6,
+            "reserved": 2,
+            "total": 8
+          }
+        ],
+        "observerErrors": 0,
+        "wire": "unchanged original two-relay private protocol; full metadata included",
+        "registrationVisibleToOrdinaryClient": false
+      },
+      "cleanup": {
+        "closed": true,
+        "observedReverseStillPending": false
+      },
+      "noOfflineSendBuffering": true,
+      "helperRetries": 0,
+      "requesterFundingChanged": false,
+      "newProtocol": false,
+      "routeMetadataComparable": true,
+      "hardSharedDeadlineAbortInstalled": true
+    },
+    {
+      "name": "observer-prearm",
+      "wire": "unchanged",
+      "qualified": true,
+      "sendCount": 1,
+      "responseStatus": "ok",
+      "originalActiveCeilingMs": 10000,
+      "elapsedMs": 955.2318750000013,
+      "events": [
+        {
+          "event": "owner-poll-registered",
+          "ms": 66.055
+        },
+        {
+          "event": "reverse-poll-started",
+          "ms": 66.117
+        },
+        {
+          "event": "reverse-admission-entered",
+          "ms": 125.356
+        },
+        {
+          "event": "reverse-registered",
+          "ms": 578.469
+        },
+        {
+          "event": "test-oracle-release-M1",
+          "ms": 578.498
+        },
+        {
+          "event": "M1-send",
+          "ms": 579.401
+        },
+        {
+          "event": "M1-durable",
+          "ms": 676.075
+        },
+        {
+          "event": "M1-ACK-complete",
+          "ms": 744.773
+        },
+        {
+          "event": "explicit-owner-grant",
+          "ms": 753.028
+        },
+        {
+          "event": "owner-response-send",
+          "ms": 762.023
+        },
+        {
+          "event": "M1-sender-ACK-success",
+          "ms": 768.953
+        },
+        {
+          "event": "requester-response-durable",
+          "ms": 844.423
+        },
+        {
+          "event": "owner-response-ACK-success",
+          "ms": 914.019
+        },
+        {
+          "event": "requester-response-ACK-complete",
+          "ms": 914.632
+        }
+      ],
+      "persisted": {
+        "requests": 1,
+        "responseReceived": true,
+        "grantsUsed": 1
+      },
+      "stats": {
+        "bytes": {
+          "entry": {
+            "data": 189642,
+            "sockets": 18,
+            "api": 195648
+          },
+          "destination": {
+            "data": 151338,
+            "sockets": 12,
+            "api": 155314
+          }
+        },
+        "admission": {
+          "mailbox-fetch:accepted": 2,
+          "mailbox-deposit:accepted": 2
+        },
+        "inventory": [
+          {
+            "available": 6,
+            "reserved": 2,
+            "total": 8
+          },
+          {
+            "available": 6,
+            "reserved": 2,
+            "total": 8
+          }
+        ],
+        "observerErrors": 0,
+        "wire": "unchanged original two-relay private protocol; full metadata included",
+        "registrationVisibleToOrdinaryClient": false
+      },
+      "cleanup": {
+        "closed": true,
+        "observedReverseStillPending": false
+      },
+      "noOfflineSendBuffering": true,
+      "helperRetries": 0,
+      "requesterFundingChanged": false,
+      "newProtocol": false,
+      "routeMetadataComparable": true,
+      "hardSharedDeadlineAbortInstalled": true
+    },
+    {
+      "name": "marker-prearm",
+      "wire": "prospective-marker",
+      "qualified": true,
+      "sendCount": 1,
+      "responseStatus": "ok",
+      "originalActiveCeilingMs": 10000,
+      "elapsedMs": 726.9751670000005,
+      "events": [
+        {
+          "event": "fixture-destination-content_operation_poll",
+          "ms": 16.346
+        },
+        {
+          "event": "owner-marker-verified",
+          "ms": 24.256
+        },
+        {
+          "event": "owner-poll-registered",
+          "ms": 24.258
+        },
+        {
+          "event": "reverse-poll-started",
+          "ms": 30.085
+        },
+        {
+          "event": "fixture-destination-content_operation_poll",
+          "ms": 39.781
+        },
+        {
+          "event": "reverse-admission-entered",
+          "ms": 39.784
+        },
+        {
+          "event": "reverse-registered",
+          "ms": 497.634
+        },
+        {
+          "event": "reverse-marker-verified",
+          "ms": 506.823
+        },
+        {
+          "event": "authenticated-marker-release-M1",
+          "ms": 506.832
+        },
+        {
+          "event": "M1-send",
+          "ms": 507.302
+        },
+        {
+          "event": "fixture-destination-content_operation_send",
+          "ms": 549.84
+        },
+        {
+          "event": "fixture-matched-poll",
+          "ms": 557.519
+        },
+        {
+          "event": "M1-durable",
+          "ms": 577.409
+        },
+        {
+          "event": "fixture-destination-content_operation_ack",
+          "ms": 595.926
+        },
+        {
+          "event": "durable-ACK-at-destination",
+          "ms": 595.934
+        },
+        {
+          "event": "M1-sender-ACK-success",
+          "ms": 606.382
+        },
+        {
+          "event": "M1-ACK-complete",
+          "ms": 608.221
+        },
+        {
+          "event": "explicit-owner-grant",
+          "ms": 615.289
+        },
+        {
+          "event": "owner-response-send",
+          "ms": 626.334
+        },
+        {
+          "event": "fixture-destination-content_operation_send",
+          "ms": 656.401
+        },
+        {
+          "event": "fixture-matched-poll",
+          "ms": 662.383
+        },
+        {
+          "event": "requester-response-durable",
+          "ms": 676.333
+        },
+        {
+          "event": "fixture-destination-content_operation_ack",
+          "ms": 690.236
+        },
+        {
+          "event": "durable-ACK-at-destination",
+          "ms": 690.241
+        },
+        {
+          "event": "owner-response-ACK-success",
+          "ms": 701.322
+        },
+        {
+          "event": "requester-response-ACK-complete",
+          "ms": 702.909
+        }
+      ],
+      "persisted": {
+        "requests": 1,
+        "responseReceived": true,
+        "grantsUsed": 1
+      },
+      "stats": {
+        "bytes": {
+          "entry": {
+            "received": 92970,
+            "sent": 89704,
+            "sockets": 6
+          },
+          "destination": {
+            "received": 72732,
+            "sent": 89704,
+            "sockets": 6
+          },
+          "marker": {
+            "CE": 22426,
+            "ED": 22426,
+            "messages": 2
+          },
+          "reverseMarker": {
+            "CE": 11213,
+            "ED": 11213,
+            "messages": 1
+          }
+        },
+        "gateUnits": {
+          "entry": 6,
+          "destination": 6
+        },
+        "admission": {
+          "mailbox-fetch:accepted": 2,
+          "mailbox-deposit:accepted": 2
+        },
+        "inventory": [
+          {
+            "available": 6,
+            "reserved": 2,
+            "total": 8
+          },
+          {
+            "available": 6,
+            "reserved": 2,
+            "total": 8
+          }
+        ],
+        "wire": "prospective fixture-only two-reply carrier; trusted fresh fixture keys injected; discovery excluded",
+        "registrationVisibleToOrdinaryClient": true,
+        "pendingPolls": 0,
+        "retainedUnacknowledged": 0
+      },
+      "cleanup": {
+        "stopped": true,
+        "activeSockets": 0,
+        "pendingPolls": 0,
+        "retainedPayloads": 0
+      },
+      "noOfflineSendBuffering": true,
+      "helperRetries": 0,
+      "requesterFundingChanged": false,
+      "newProtocol": true,
+      "routeMetadataComparable": false,
+      "hardSharedDeadlineAbortInstalled": true
+    },
+    {
+      "name": "lost-marker",
+      "wire": "prospective-marker",
+      "qualified": false,
+      "sendCount": 0,
+      "responseStatus": "not-attempted",
+      "originalActiveCeilingMs": 10000,
+      "elapsedMs": 998.3248750000021,
+      "events": [
+        {
+          "event": "fixture-destination-content_operation_poll",
+          "ms": 19.252
+        },
+        {
+          "event": "owner-marker-verified",
+          "ms": 29.339
+        },
+        {
+          "event": "owner-poll-registered",
+          "ms": 29.34
+        },
+        {
+          "event": "reverse-poll-started",
+          "ms": 36.199
+        },
+        {
+          "event": "fixture-destination-content_operation_poll",
+          "ms": 46.347
+        },
+        {
+          "event": "reverse-admission-entered",
+          "ms": 46.35
+        },
+        {
+          "event": "reverse-registered",
+          "ms": 503.107
+        },
+        {
+          "event": "marker-wait-bounded-refusal",
+          "ms": 948.976
+        },
+        {
+          "event": "M1-refused-before-send",
+          "ms": 956.345
+        }
+      ],
+      "persisted": {
+        "requests": 0,
+        "responseReceived": false,
+        "grantsUsed": 0
+      },
+      "stats": {
+        "bytes": {
+          "entry": {
+            "received": 30990,
+            "sent": 11213,
+            "sockets": 2
+          },
+          "destination": {
+            "received": 24244,
+            "sent": 11213,
+            "sockets": 2
+          },
+          "marker": {
+            "CE": 11213,
+            "ED": 11213,
+            "messages": 1
+          },
+          "reverseMarker": {
+            "CE": 0,
+            "ED": 0,
+            "messages": 0
+          }
+        },
+        "gateUnits": {
+          "entry": 2,
+          "destination": 2
+        },
+        "admission": {
+          "mailbox-fetch:accepted": 2
+        },
+        "inventory": [
+          {
+            "available": 7,
+            "reserved": 1,
+            "total": 8
+          },
+          {
+            "available": 7,
+            "reserved": 1,
+            "total": 8
+          }
+        ],
+        "wire": "prospective fixture-only two-reply carrier; trusted fresh fixture keys injected; discovery excluded",
+        "registrationVisibleToOrdinaryClient": true,
+        "pendingPolls": 2,
+        "retainedUnacknowledged": 0
+      },
+      "cleanup": {
+        "stopped": true,
+        "activeSockets": 0,
+        "pendingPolls": 0,
+        "retainedPayloads": 0
+      },
+      "noOfflineSendBuffering": true,
+      "helperRetries": 0,
+      "requesterFundingChanged": false,
+      "newProtocol": true,
+      "routeMetadataComparable": false,
+      "hardSharedDeadlineAbortInstalled": true
+    },
+    {
+      "name": "expired-after-marker",
+      "wire": "prospective-marker",
+      "qualified": false,
+      "sendCount": 0,
+      "responseStatus": "not-attempted",
+      "originalActiveCeilingMs": 10000,
+      "elapsedMs": 4068.988374999997,
+      "events": [
+        {
+          "event": "fixture-destination-content_operation_poll",
+          "ms": 16.76
+        },
+        {
+          "event": "owner-marker-verified",
+          "ms": 27.343
+        },
+        {
+          "event": "owner-poll-registered",
+          "ms": 27.35
+        },
+        {
+          "event": "reverse-poll-started",
+          "ms": 34.119
+        },
+        {
+          "event": "fixture-destination-content_operation_poll",
+          "ms": 44.348
+        },
+        {
+          "event": "reverse-admission-entered",
+          "ms": 44.35
+        },
+        {
+          "event": "reverse-registered",
+          "ms": 499.431
+        },
+        {
+          "event": "reverse-marker-verified",
+          "ms": 505.967
+        },
+        {
+          "event": "authenticated-marker-release-M1",
+          "ms": 505.971
+        },
+        {
+          "event": "M1-refused-before-send",
+          "ms": 4023.006
+        }
+      ],
+      "persisted": {
+        "requests": 0,
+        "responseReceived": false,
+        "grantsUsed": 0
+      },
+      "stats": {
+        "bytes": {
+          "entry": {
+            "received": 30990,
+            "sent": 33639,
+            "sockets": 2
+          },
+          "destination": {
+            "received": 24244,
+            "sent": 33639,
+            "sockets": 2
+          },
+          "marker": {
+            "CE": 22426,
+            "ED": 22426,
+            "messages": 2
+          },
+          "reverseMarker": {
+            "CE": 11213,
+            "ED": 11213,
+            "messages": 1
+          }
+        },
+        "gateUnits": {
+          "entry": 2,
+          "destination": 2
+        },
+        "admission": {
+          "mailbox-fetch:accepted": 2
+        },
+        "inventory": [
+          {
+            "available": 7,
+            "reserved": 1,
+            "total": 8
+          },
+          {
+            "available": 7,
+            "reserved": 1,
+            "total": 8
+          }
+        ],
+        "wire": "prospective fixture-only two-reply carrier; trusted fresh fixture keys injected; discovery excluded",
+        "registrationVisibleToOrdinaryClient": true,
+        "pendingPolls": 1,
+        "retainedUnacknowledged": 0
+      },
+      "cleanup": {
+        "stopped": true,
+        "activeSockets": 0,
+        "pendingPolls": 0,
+        "retainedPayloads": 0
+      },
+      "noOfflineSendBuffering": true,
+      "helperRetries": 0,
+      "requesterFundingChanged": false,
+      "newProtocol": true,
+      "routeMetadataComparable": false,
+      "hardSharedDeadlineAbortInstalled": true
+    },
+    {
+      "name": "withdrawn-after-marker",
+      "wire": "prospective-marker",
+      "qualified": false,
+      "sendCount": 0,
+      "responseStatus": "not-attempted",
+      "originalActiveCeilingMs": 10000,
+      "elapsedMs": 562.9460829999989,
+      "events": [
+        {
+          "event": "fixture-destination-content_operation_poll",
+          "ms": 17.988
+        },
+        {
+          "event": "owner-marker-verified",
+          "ms": 26.378
+        },
+        {
+          "event": "owner-poll-registered",
+          "ms": 26.379
+        },
+        {
+          "event": "reverse-poll-started",
+          "ms": 32.172
+        },
+        {
+          "event": "fixture-destination-content_operation_poll",
+          "ms": 42.458
+        },
+        {
+          "event": "reverse-admission-entered",
+          "ms": 42.461
+        },
+        {
+          "event": "reverse-registered",
+          "ms": 499.894
+        },
+        {
+          "event": "reverse-marker-verified",
+          "ms": 510.877
+        },
+        {
+          "event": "authenticated-marker-release-M1",
+          "ms": 510.885
+        },
+        {
+          "event": "M1-refused-before-send",
+          "ms": 520.15
+        }
+      ],
+      "persisted": {
+        "requests": 0,
+        "responseReceived": false,
+        "grantsUsed": 0
+      },
+      "stats": {
+        "bytes": {
+          "entry": {
+            "received": 30990,
+            "sent": 22426,
+            "sockets": 2
+          },
+          "destination": {
+            "received": 24244,
+            "sent": 22426,
+            "sockets": 2
+          },
+          "marker": {
+            "CE": 22426,
+            "ED": 22426,
+            "messages": 2
+          },
+          "reverseMarker": {
+            "CE": 11213,
+            "ED": 11213,
+            "messages": 1
+          }
+        },
+        "gateUnits": {
+          "entry": 2,
+          "destination": 2
+        },
+        "admission": {
+          "mailbox-fetch:accepted": 2
+        },
+        "inventory": [
+          {
+            "available": 7,
+            "reserved": 1,
+            "total": 8
+          },
+          {
+            "available": 7,
+            "reserved": 1,
+            "total": 8
+          }
+        ],
+        "wire": "prospective fixture-only two-reply carrier; trusted fresh fixture keys injected; discovery excluded",
+        "registrationVisibleToOrdinaryClient": true,
+        "pendingPolls": 2,
+        "retainedUnacknowledged": 0
+      },
+      "cleanup": {
+        "stopped": true,
+        "activeSockets": 0,
+        "pendingPolls": 0,
+        "retainedPayloads": 0
+      },
+      "noOfflineSendBuffering": true,
+      "helperRetries": 0,
+      "requesterFundingChanged": false,
+      "newProtocol": true,
+      "routeMetadataComparable": false,
+      "hardSharedDeadlineAbortInstalled": true
+    },
+    {
+      "name": "cancelled-after-marker",
+      "wire": "prospective-marker",
+      "qualified": false,
+      "sendCount": 0,
+      "responseStatus": "not-attempted",
+      "originalActiveCeilingMs": 10000,
+      "elapsedMs": 554.2396249999947,
+      "events": [
+        {
+          "event": "fixture-destination-content_operation_poll",
+          "ms": 19.25
+        },
+        {
+          "event": "owner-marker-verified",
+          "ms": 27.205
+        },
+        {
+          "event": "owner-poll-registered",
+          "ms": 27.206
+        },
+        {
+          "event": "reverse-poll-started",
+          "ms": 33.113
+        },
+        {
+          "event": "fixture-destination-content_operation_poll",
+          "ms": 42.96
+        },
+        {
+          "event": "reverse-admission-entered",
+          "ms": 42.962
+        },
+        {
+          "event": "reverse-registered",
+          "ms": 499.103
+        },
+        {
+          "event": "reverse-marker-verified",
+          "ms": 508.85
+        },
+        {
+          "event": "authenticated-marker-release-M1",
+          "ms": 508.855
+        },
+        {
+          "event": "M1-refused-before-send",
+          "ms": 509.863
+        }
+      ],
+      "persisted": {
+        "requests": 0,
+        "responseReceived": false,
+        "grantsUsed": 0
+      },
+      "stats": {
+        "bytes": {
+          "entry": {
+            "received": 30990,
+            "sent": 22426,
+            "sockets": 2
+          },
+          "destination": {
+            "received": 24244,
+            "sent": 22426,
+            "sockets": 2
+          },
+          "marker": {
+            "CE": 22426,
+            "ED": 22426,
+            "messages": 2
+          },
+          "reverseMarker": {
+            "CE": 11213,
+            "ED": 11213,
+            "messages": 1
+          }
+        },
+        "gateUnits": {
+          "entry": 2,
+          "destination": 2
+        },
+        "admission": {
+          "mailbox-fetch:accepted": 2
+        },
+        "inventory": [
+          {
+            "available": 7,
+            "reserved": 1,
+            "total": 8
+          },
+          {
+            "available": 7,
+            "reserved": 1,
+            "total": 8
+          }
+        ],
+        "wire": "prospective fixture-only two-reply carrier; trusted fresh fixture keys injected; discovery excluded",
+        "registrationVisibleToOrdinaryClient": true,
+        "pendingPolls": 2,
+        "retainedUnacknowledged": 0
+      },
+      "cleanup": {
+        "stopped": true,
+        "activeSockets": 0,
+        "pendingPolls": 0,
+        "retainedPayloads": 0
+      },
+      "noOfflineSendBuffering": true,
+      "helperRetries": 0,
+      "requesterFundingChanged": false,
+      "newProtocol": true,
+      "routeMetadataComparable": false,
+      "hardSharedDeadlineAbortInstalled": true
+    },
+    {
+      "name": "cancel-on-M1-completion",
+      "wire": "prospective-marker",
+      "qualified": false,
+      "sendCount": 1,
+      "responseStatus": "counterparty_offline",
+      "originalActiveCeilingMs": 10000,
+      "elapsedMs": 717.7876669999969,
+      "events": [
+        {
+          "event": "fixture-destination-content_operation_poll",
+          "ms": 19.327
+        },
+        {
+          "event": "owner-marker-verified",
+          "ms": 26.565
+        },
+        {
+          "event": "owner-poll-registered",
+          "ms": 26.567
+        },
+        {
+          "event": "reverse-poll-started",
+          "ms": 32.223
+        },
+        {
+          "event": "fixture-destination-content_operation_poll",
+          "ms": 42.169
+        },
+        {
+          "event": "reverse-admission-entered",
+          "ms": 42.171
+        },
+        {
+          "event": "reverse-registered",
+          "ms": 499.479
+        },
+        {
+          "event": "reverse-marker-verified",
+          "ms": 509.401
+        },
+        {
+          "event": "authenticated-marker-release-M1",
+          "ms": 509.413
+        },
+        {
+          "event": "M1-send",
+          "ms": 509.918
+        },
+        {
+          "event": "fixture-destination-content_operation_send",
+          "ms": 545.838
+        },
+        {
+          "event": "fixture-matched-poll",
+          "ms": 555.293
+        },
+        {
+          "event": "M1-durable",
+          "ms": 567.529
+        },
+        {
+          "event": "fixture-destination-content_operation_ack",
+          "ms": 583.97
+        },
+        {
+          "event": "durable-ACK-at-destination",
+          "ms": 583.979
+        },
+        {
+          "event": "M1-sender-ACK-success",
+          "ms": 594.263
+        },
+        {
+          "event": "reverse-cancelled-on-M1",
+          "ms": 594.3
+        },
+        {
+          "event": "M1-ACK-complete",
+          "ms": 596.151
+        },
+        {
+          "event": "explicit-owner-grant",
+          "ms": 635.538
+        },
+        {
+          "event": "owner-response-send",
+          "ms": 647.258
+        },
+        {
+          "event": "fixture-destination-content_operation_send",
+          "ms": 673.681
+        },
+        {
+          "event": "fixture-no-poll",
+          "ms": 682.252
+        },
+        {
+          "event": "owner-response-counterparty_offline",
+          "ms": 691.357
+        }
+      ],
+      "persisted": {
+        "requests": 1,
+        "responseReceived": false,
+        "grantsUsed": 0
+      },
+      "stats": {
+        "bytes": {
+          "entry": {
+            "received": 77475,
+            "sent": 67278,
+            "sockets": 5
+          },
+          "destination": {
+            "received": 60610,
+            "sent": 67278,
+            "sockets": 5
+          },
+          "marker": {
+            "CE": 22426,
+            "ED": 22426,
+            "messages": 2
+          },
+          "reverseMarker": {
+            "CE": 11213,
+            "ED": 11213,
+            "messages": 1
+          }
+        },
+        "gateUnits": {
+          "entry": 5,
+          "destination": 5
+        },
+        "admission": {
+          "mailbox-fetch:accepted": 2,
+          "mailbox-deposit:accepted": 2
+        },
+        "inventory": [
+          {
+            "available": 6,
+            "reserved": 2,
+            "total": 8
+          },
+          {
+            "available": 6,
+            "reserved": 2,
+            "total": 8
+          }
+        ],
+        "wire": "prospective fixture-only two-reply carrier; trusted fresh fixture keys injected; discovery excluded",
+        "registrationVisibleToOrdinaryClient": true,
+        "pendingPolls": 0,
+        "retainedUnacknowledged": 0
+      },
+      "cleanup": {
+        "stopped": true,
+        "activeSockets": 0,
+        "pendingPolls": 0,
+        "retainedPayloads": 0
+      },
+      "noOfflineSendBuffering": true,
+      "helperRetries": 0,
+      "requesterFundingChanged": false,
+      "newProtocol": true,
+      "routeMetadataComparable": false,
+      "hardSharedDeadlineAbortInstalled": true
+    }
+  ],
+  "source": [
+    {
+      "path": "scripts/dec026-requester-prearm-control.ts",
+      "sha256": "4c3d418037857278b09d9e7be7b1d3ede0a94648710b2184ffec82080456bfcf"
+    },
+    {
+      "path": "packages/node/src/private-relay-client.ts",
+      "sha256": "5114bd999f27a866d340586ec485fa9a240473f6af1a2e3b607bbd0b9f2da759"
+    },
+    {
+      "path": "packages/relay/src/server.ts",
+      "sha256": "0ae8423002f1e4d5c40df7ca20ba24b72ceb580f806833d38a1a0825167f40f6"
+    },
+    {
+      "path": "packages/node/src/content-grant-store.ts",
+      "sha256": "a0d157fb52ec21af6b45813685de36ae7401803cc6ba78bb678bb40d21622125"
+    },
+    {
+      "path": "packages/core/src/private-envelope.ts",
+      "sha256": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78"
+    },
+    {
+      "path": "packages/node/src/__tests__/fixtures/dec026-configured-admission.ts",
+      "sha256": "5ebae14e5e6ff02235f4367b16866fec06d108458f64a01458a772675fb06c49"
+    }
+  ]
+}

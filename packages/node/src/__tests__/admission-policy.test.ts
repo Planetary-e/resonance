@@ -160,3 +160,18 @@ it('creates and signs a real authority configuration using the operator command'
     expect(retired.status).toBe(1); expect(retired.stderr).toContain('retired');
   } finally { rmSync(directory, { recursive: true, force: true }); }
 }, 20_000);
+
+it('keeps an exact paid reply retry subject to archived policy after a hold generation is invalidated',async()=>{
+ const directory=mkdtempSync(join(tmpdir(),'reply-hold-policy-'));let time=start;const wallet=await openManagedAdmissionWallet({directory,encryptionKey:randomBytes(32),now:()=>time});
+ try{
+  await wallet.installPolicy(await signed(),authority);
+  const batch=await wallet.requestTokens(2);await wallet.completeIssuance(await issueAdmissionBatch({request:batch,expectedProfile:profiles[0],privateKey:keys[0].privateKey}));
+  const context={relayUrl:profiles[0].relayUrls[0],action:'mailbox-deposit' as const,requestBinding:createAdmissionRequestBindingV2('mailbox-deposit',{reply:'original'})};
+  const hold=wallet.reserveReplyCapacity(start+1000,1);const paid=hold.withAllocation(context,()=>wallet.capabilityFor(context));
+  await wallet.installPolicy(await signed(nextBody()),authority);
+  expect(wallet.replyCapacityStatus()).toMatchObject({invalidated:true,active:0,funded:1});
+  expect(hold.withAllocation(context,()=>wallet.capabilityFor(context))).toEqual(paid);
+  expect(()=>hold.withAllocation({...context,requestBinding:createAdmissionRequestBindingV2('mailbox-deposit',{reply:'other'})},()=>wallet.capabilityFor({...context,requestBinding:createAdmissionRequestBindingV2('mailbox-deposit',{reply:'other'})}))).toThrow('budget unavailable');
+  time=start+300;expect(()=>hold.withAllocation(context,()=>wallet.capabilityFor(context))).toThrow('not active');
+ }finally{wallet.close();rmSync(directory,{recursive:true,force:true});}
+});

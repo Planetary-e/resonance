@@ -1,0 +1,37 @@
+# Original owner funding and incremental read alternatives
+
+This is a source-based offline bound. It changes no runtime, grants, allowance, protocol, freshness API or evaluator. The reproducible model is `scripts/dec026-owner-read-scenarios.py`; run its three distinguishing tests with `python3 -m unittest discover -s scripts -p 'test_dec026_owner_funding.py' -v` and regenerate `offline-funding-bounds.json` with `python3 scripts/dec026-owner-read-scenarios.py OUTPUT`.
+
+## Original full-shape bound
+
+The frozen evaluator issues an owner exactly 64 tokens and creates one initial owner offer. Healthy owner initialization pays ten lookups and five writes, leaving 49 tokens. A fresh five-front inbox sweep pays five different front-bound reservations; the healthy recipient offline ACK uses maintenance and pays no additional blind token. Other background work, failures after reservation, fresh channel replies and content consume additional inventory; none create new inventory. The requester has a separately sized wallet. Transferring its tokens or silently refilling the owner would change the original role allocation.
+
+A full pair has at most 48 serialized measured operations. The nominal two adaptive workers need at most 22 pairs for 1,002 offers; 22 is a source upper bound, not a guaranteed exact interleaving. The fixed eight-worker burst uses 24. The frozen `INTEGRATED_OPERATIONS` is 1,002, so its exact cycle contains 334 publications, 334 searches and 334 mailbox offers. Channel setup reuses the last mailbox match.
+
+Pigeonhole therefore places at least 16 mailbox offers on a nominal owner and at least 14 on a burst owner. Five fresh paid reads each require at least 95 or 85 owner tokens including warmup, exceeding 64 by 31 or 21. Nine complete sweeps fit (60 total); the tenth requires 65. Because the implementation submits the five fetches concurrently, the last four available tokens can still produce a valid partial tenth positive, and the evaluator can grade that positive from one durable receipt/ACK. Do not equate loss of complete sweep funding with immediate failure of that tenth positive.
+
+Even granting that partial tenth positive to every owner gives at most 220 / 240 fresh mailbox positives under the healthy all-five-reachable scan pattern. That leaves at least 114 / 94 of the 334 mailbox offers unfunded. This bound assumes all selected fronts reach capability preparation. An early route failure can avoid a reservation and change the arithmetic while leaving coverage partial. It is not a retrospective proof of why any frozen operation failed.
+
+## Positive-first incremental reads
+
+A materially cheaper candidate is a bounded permutation of the same five fronts, stopping the immediate positive-delivery phase after a genuinely new valid request is durably received and acknowledged. It must still decrypt and parse the exact original signed deposit, validate current consent/generation/expiry, and use the unchanged signed ACK. A positive proves that particular delivery; it does not prove that the other fronts have no other unsolicited request.
+
+With all five holding the new deposit, one paid read per mailbox needs 31 owner tokens for 16 mailboxes including warmup, leaving 33. Eight additional four-probe recoveries fit (63 total); a ninth requires 67 and fails. Six additional independent full refreshes fit; a seventh does not. If twelve additional owner paid operations are reserved as a sensitivity, five four-probe recoveries fit and a sixth does not. Twelve is a sensitivity, not a funded maximum or an authoritative full-run maintenance count.
+
+With exactly three truthful available stores holding the deposit and a uniformly random front order, the first positive needs at most three probes and 1.5 on average. Sixteen worst-case three-probe positives use 63 tokens, leaving only one before maintenance/content. This assumption must not be extended to missing, malicious or divergent stores. With only one actual store the worst case is five probes; with no valid positive every full absence/invalid sweep costs five. Sixteen such sweeps still require 95 tokens, so the alternative does not fund the worst case.
+
+The following controls are required before implementation:
+
+- A duplicate already durable request, a replayed page, a false-owned hint, malformed decrypted bytes, a denied/expired generation or a request for a different operation is not new progress toward a particular expected application outcome. No fabricated ACK or empty success; charge subsequent probes and preserve unknown when evidence is missing.
+- Other valid unsolicited requests must remain discoverable. Keep bounded per-front progress/fairness and a full explicit refresh. An incremental result must expose which freshness scope is complete; the existing array response cannot silently claim all-front freshness. A known positive cannot be used to suppress all future scans.
+- If every explicit status call retains its current five-fresh-front promise, positive-first merely changes response latency, not total funded work. Deferred full sweeps are still charged. Coalescing independent application outcomes is only useful when their actual deposit/receipt times permit it; the serialized original workload does not authorize assuming future outcomes were already deposited.
+- All probes share the original overall ten-second active deadline and cancellation/epoch fence. Starting a new ten-second deadline per front would be an extension. Saturated gates, a slow or malicious front, a full page, missing transport or withdrawn consent can exhaust the same budget; return bounded failure/partial unknown. Do not add a timeout retry loop.
+- Preserve independent random entry selection and normal gate charges for every request. A local permutation/progress cursor is not a new public recipient handle. Fewer reads and stopping after an ACK alter the joint observer trace; historical positive ACK visibility alone does not establish privacy equivalence. Misses, false positives, multiple unsolicited requests, withdrawal, replay, and ACK timing need an independent joint-observer comparison before activation.
+
+This candidate has a falsifiable positive token margin on replicated healthy delivery. It is not a drop-in full-freshness GET optimization and is not approved for runtime or K6.
+
+## Fixed allowance with earlier pair retirement
+
+Another funded design is to retire an owner before a new operation can overrun its remaining inventory, retaining the original role allowance for each newly initialized pair. With no other paid work, at most nine full sweeps per owner require at least 38 owners for 334 mailboxes. Relative to the maximum original 22 / 24 pairs, this lower bound adds at least 480 / 420 warmup RPCs (both peers' 15-RPC publications). Worker constraints, partially used pairs and all content/maintenance raise these bounds. For example, reserving twelve extra owner tokens leaves only seven complete sweeps, requiring at least 48 owners for the frozen workload.
+
+This is a different lifecycle/readiness schedule, with more issuance, cold setup, memory churn, time and physical bytes. It cannot inherit the original forecast, pair counts or closed evidence. No wire saving is claimed. A proper proposal must reserve inventory for the exact next owner operation and retain honest failure when that budget is unknown; it must not transfer requester funding, silently change quotas, or replace unsolicited discovery with a known-target cache.

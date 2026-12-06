@@ -1,0 +1,114 @@
+{
+  "mode": "fresh",
+  "scope": "one fresh ordinary HTTP publication; actual configured blind admission and two-hop WSS; fixed embedding only; no packet or campaign qualification",
+  "elapsedMs": 2150.167375,
+  "status": {
+    "armed": true,
+    "claimed": true,
+    "closed": true,
+    "requested": 15,
+    "begun": 15,
+    "completed": 15,
+    "unknown": 0,
+    "unused": 0,
+    "complete": true
+  },
+  "actualDiscoveryUnits": [
+    17,
+    18,
+    5,
+    5,
+    5,
+    5,
+    5
+  ],
+  "vector": [
+    {
+      "role": "destination",
+      "source": 0,
+      "units": 6
+    },
+    {
+      "role": "destination",
+      "source": 1,
+      "units": 6
+    },
+    {
+      "role": "destination",
+      "source": 2,
+      "units": 6
+    },
+    {
+      "role": "destination",
+      "source": 3,
+      "units": 6
+    },
+    {
+      "role": "destination",
+      "source": 4,
+      "units": 6
+    },
+    {
+      "role": "entry",
+      "source": 1,
+      "units": 24
+    },
+    {
+      "role": "entry",
+      "source": 0,
+      "units": 21
+    }
+  ],
+  "decisions": [
+    {
+      "search:accepted": 2,
+      "publication-write:accepted": 1
+    },
+    {
+      "search:accepted": 2,
+      "publication-write:accepted": 1
+    },
+    {
+      "search:accepted": 2,
+      "publication-write:accepted": 1
+    },
+    {
+      "search:accepted": 2,
+      "publication-write:accepted": 1
+    },
+    {
+      "search:accepted": 2,
+      "publication-write:accepted": 1
+    }
+  ],
+  "traffic": [
+    {
+      "connections": 17,
+      "streamBytes": 310085
+    },
+    {
+      "connections": 18,
+      "streamBytes": 341905
+    },
+    {
+      "connections": 5,
+      "streamBytes": 99130
+    },
+    {
+      "connections": 5,
+      "streamBytes": 99134
+    },
+    {
+      "connections": 5,
+      "streamBytes": 99128
+    },
+    {
+      "connections": 5,
+      "streamBytes": 99129
+    },
+    {
+      "connections": 5,
+      "streamBytes": 99128
+    }
+  ]
+}

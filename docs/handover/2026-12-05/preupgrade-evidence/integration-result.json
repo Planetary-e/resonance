@@ -1,0 +1,356 @@
+{
+  "status": "bounded-public-ledger-control",
+  "node": "v24.19.0",
+  "source": [
+    {
+      "path": "packages/core/src/client-held-protocol-diagnostics.ts",
+      "sha256": "14b682713971fdbe46a332e9476b69ed12f85afb6565cf754cee300db14a4ca0"
+    },
+    {
+      "path": "packages/core/src/client-held-diagnostics.ts",
+      "sha256": "9e6d3452d5fca4803ea6572eceb3c8a587ee33c1a15ba10819c041c33278eddb"
+    },
+    {
+      "path": "packages/node/src/client-held-diagnostic-socket.ts",
+      "sha256": "0ebca04ad1c27698953f8a1fb114629dcb1448ac904888b561f8e5ca3cd093f8"
+    },
+    {
+      "path": "packages/relay/src/client-held-diagnostic-socket.ts",
+      "sha256": "3072e6304fcda7d576946b9a51fc4cc7a95e3fb6b5e2ed9446870ac9aaef6246"
+    },
+    {
+      "path": "packages/relay/src/server.ts",
+      "sha256": "f1698c117aa784c31704dfda148b0940b5f05d756167042a8054fb0e80d14ad7"
+    },
+    {
+      "path": "packages/eval/src/client-held-integrated-network.ts",
+      "sha256": "c014a01666cd944e13067d17c0e13fd5a32c516b2820103c6aa54ac5046ed6b3"
+    },
+    {
+      "path": "packages/eval/src/__tests__/preupgrade-ledger.integration.test.ts",
+      "sha256": "2ab5fea1601afee69957a80d4be3a89c986753be9a45b736ed8020c516483994"
+    }
+  ],
+  "physicalPacketQualification": false,
+  "historicalEvidenceReclassified": false,
+  "receipts": [
+    {
+      "mode": "http-refusal",
+      "connections": 1,
+      "ledgerValid": true,
+      "physicalSocketBytes": 4964,
+      "semanticDataBytes": 0,
+      "unallocatedTransportBytes": 4964,
+      "protocolClass": "http-before-websocket",
+      "independentHttpObserved": [
+        true,
+        true
+      ],
+      "actualPrivateClient": true,
+      "observerErrors": 0,
+      "missingSemanticEvents": 0,
+      "rejectedControls": [
+        {
+          "label": "missing independent endpoint",
+          "reasons": [
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "accepted websocket",
+          "reasons": [
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "lost DATA occurrence",
+          "reasons": [
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "missing actual backend close",
+          "reasons": [
+            "missing_connection",
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "regressed monotonic bound",
+          "reasons": [
+            "missing_connection",
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "aliased front/back tuple",
+          "reasons": [
+            "missing_connection",
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "ambiguous reused tuple lifetime",
+          "reasons": [
+            "ambiguous_connection",
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "altered endpoint tuple",
+          "reasons": [
+            "missing_connection",
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "contradictory raw DATA",
+          "reasons": [
+            "missing_or_incomplete_wire_oracle",
+            "transport_occurrence_mismatch"
+          ]
+        },
+        {
+          "label": "impossible client HTTP without endpoint HTTP",
+          "reasons": [
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "physical coverage failure retained",
+          "reasons": [
+            "coverage_mismatch"
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "tls-established-close",
+      "connections": 1,
+      "ledgerValid": true,
+      "physicalSocketBytes": 4199,
+      "semanticDataBytes": 0,
+      "unallocatedTransportBytes": 4199,
+      "protocolClass": "http-before-websocket",
+      "independentHttpObserved": [
+        true,
+        false
+      ],
+      "actualPrivateClient": true,
+      "observerErrors": 0,
+      "missingSemanticEvents": 0,
+      "rejectedControls": [
+        {
+          "label": "missing independent endpoint",
+          "reasons": [
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "accepted websocket",
+          "reasons": [
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "lost DATA occurrence",
+          "reasons": [
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "missing actual backend close",
+          "reasons": [
+            "missing_connection",
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "regressed monotonic bound",
+          "reasons": [
+            "missing_connection",
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "aliased front/back tuple",
+          "reasons": [
+            "missing_connection",
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "ambiguous reused tuple lifetime",
+          "reasons": [
+            "ambiguous_connection",
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "altered endpoint tuple",
+          "reasons": [
+            "missing_connection",
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "contradictory raw DATA",
+          "reasons": [
+            "transport_occurrence_mismatch",
+            "missing_or_incomplete_wire_oracle"
+          ]
+        },
+        {
+          "label": "impossible client HTTP without endpoint HTTP",
+          "reasons": [
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "physical coverage failure retained",
+          "reasons": [
+            "coverage_mismatch"
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "gated-no-http",
+      "connections": 1,
+      "ledgerValid": true,
+      "physicalSocketBytes": 4025,
+      "semanticDataBytes": 0,
+      "unallocatedTransportBytes": 4025,
+      "protocolClass": "tls-established-before-http",
+      "independentHttpObserved": [
+        false,
+        false
+      ],
+      "actualPrivateClient": false,
+      "observerErrors": 0,
+      "missingSemanticEvents": 0,
+      "rejectedControls": [
+        {
+          "label": "missing independent endpoint",
+          "reasons": [
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "accepted websocket",
+          "reasons": [
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "lost DATA occurrence",
+          "reasons": [
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "missing actual backend close",
+          "reasons": [
+            "missing_connection",
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "regressed monotonic bound",
+          "reasons": [
+            "missing_connection",
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "aliased front/back tuple",
+          "reasons": [
+            "missing_connection",
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "ambiguous reused tuple lifetime",
+          "reasons": [
+            "ambiguous_connection",
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "altered endpoint tuple",
+          "reasons": [
+            "missing_connection",
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "contradictory raw DATA",
+          "reasons": [
+            "transport_occurrence_mismatch",
+            "missing_or_incomplete_wire_oracle"
+          ]
+        },
+        {
+          "label": "impossible client HTTP without endpoint HTTP",
+          "reasons": [
+            "missing_or_incomplete_wire_oracle",
+            "missing_semantic_events"
+          ]
+        },
+        {
+          "label": "physical coverage failure retained",
+          "reasons": [
+            "coverage_mismatch"
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "accepted-wss-data",
+      "ledgerValid": false,
+      "preUpgradeClassification": null,
+      "reasons": [
+        "missing_connection",
+        "observer_sequence_gap",
+        "transport_occurrence_mismatch",
+        "independent_occurrence_mismatch",
+        "missing_semantic_events"
+      ]
+    },
+    {
+      "mode": "accepted-wss-no-data",
+      "ledgerValid": false,
+      "preUpgradeClassification": null,
+      "reasons": [
+        "missing_connection",
+        "missing_semantic_events"
+      ]
+    }
+  ]
+}

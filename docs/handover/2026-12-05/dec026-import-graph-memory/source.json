@@ -1,0 +1,23 @@
+{
+  "candidate": {
+    "baseCommit": "cb448d27694f05a9e84eae0d288e16284a3ecae3",
+    "archiveSha256": "f5782f81223a58a8d6ddf6f0ba76abd3cabe511b9b2a39077a8bb6e34cd808d2",
+    "description": "selected dependency graph bundling control"
+  },
+  "image": "dec026-local-capture:native-744d426de25c",
+  "imageSha256": "afb46bb5f8aab1098e625214ef31fbd36143274a34bebad711f9bdc78a75f96c",
+  "sources": [
+    {
+      "path": "scripts/dec026-parent-import-memory.mjs",
+      "sha256": "55f4fe911278f0c8adab3eddd052c297b3adb661df83b8ab76d1325a81898bfb"
+    },
+    {
+      "path": "scripts/dec026-stage-bundled.mjs",
+      "sha256": "fd4d3032ceb82141d23e78bc9b3beb3369d601117b2c916c3ad062d4006576af"
+    },
+    {
+      "path": "scripts/dec026-launch-memory.mjs",
+      "sha256": "f6ba99c42dc209a753835bdcaefa414f0e6e4a39a30b18789ba0af657fac27cf"
+    }
+  ]
+}

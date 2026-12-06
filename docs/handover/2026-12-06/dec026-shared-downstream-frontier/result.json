@@ -1,0 +1,241 @@
+{
+  "kind": "entry-global-sharing-conditional-frontier",
+  "qualificationEligible": false,
+  "networkConnectionsOpened": 0,
+  "protocolOrRuntimeImplemented": false,
+  "fullRPCs": 26974,
+  "minimumColdBundlesConditionalOnSourceScope": 23154,
+  "metadataDataClassMinima": {
+    "first-hop-contact-discovery": 5070,
+    "first-hop-indirect-discovery": 2383,
+    "downstream-contact-discovery": 1895
+  },
+  "currentMetadataDataTemplateMin": 9348,
+  "frontiers": {
+    "original997Good": {
+      "privateDataBytes": 1220037936,
+      "freshMetadataDataBytes": 216443592,
+      "fixedBodyBytes": 1436481528,
+      "budgetBytes": 1045430272,
+      "remainingForEveryOtherCost": -391051256,
+      "maximumAffordableFirstHopResidualPerRPC": -14497.340253577519,
+      "condition": "One fresh first-hop connection per RPC; all downstream overhead and every other cost zero.",
+      "comparisonUsingObservedOriginalFirstHopResidualMin": {
+        "residualPerRPC": 5030,
+        "projectedTotal": 1572160748,
+        "margin": -526730476,
+        "status": "Sensitivity only: original JSON transport residual is not measured compact transport or a universal lower bound."
+      }
+    },
+    "revised997Good": {
+      "privateDataBytes": 1220037936,
+      "freshMetadataDataBytes": 216443592,
+      "fixedBodyBytes": 1436481528,
+      "budgetBytes": 1568145408,
+      "remainingForEveryOtherCost": 131663880,
+      "maximumAffordableFirstHopResidualPerRPC": 4881.140357381182,
+      "condition": "One fresh first-hop connection per RPC; all downstream overhead and every other cost zero.",
+      "comparisonUsingObservedOriginalFirstHopResidualMin": {
+        "residualPerRPC": 5030,
+        "projectedTotal": 1572160748,
+        "margin": -4015340,
+        "status": "Sensitivity only: original JSON transport residual is not measured compact transport or a universal lower bound."
+      }
+    }
+  },
+  "originalJsonWithEveryConnectionCostFree": {
+    "privateDataBytes": 1513569004,
+    "freshMetadataDataBytes": 216443592,
+    "total": 1730012596,
+    "marginAtRevised997Good": -161867188,
+    "condition": "Frozen healthy body/count templates and current metadata template; not an arbitrary format lower bound."
+  },
+  "fullRequesterLifetimes": {
+    "count": 16,
+    "with680InboxFetches": 4,
+    "with760InboxFetches": 12,
+    "totalExcessOverIndividual1024FromSubsetOnly": 2096
+  },
+  "originPartitionModel": {
+    "independent": {
+      "invariantUnderAll16OriginAssignments": true,
+      "distinctViews": 1
+    },
+    "entry-global": {
+      "invariantUnderAll16OriginAssignments": true,
+      "distinctViews": 1
+    },
+    "origin-partitioned": {
+      "invariantUnderAll16OriginAssignments": false,
+      "distinctViews": 8
+    }
+  },
+  "requesterFundingSubset": [
+    {
+      "inboxFetches": 680,
+      "paidUnits": 1095,
+      "excessOver1024": 71
+    },
+    {
+      "inboxFetches": 760,
+      "paidUnits": 1175,
+      "excessOver1024": 151
+    }
+  ],
+  "captures": [
+    {
+      "captureOrdinal": 0,
+      "source": "65dbe0b9e72a6fbf6c89441a3e43251119acfda7",
+      "inputSha256": "44513d28e509d8bbdc91c516dd17d7abf6028b0abb23207f3f6e081cb31de911",
+      "nativeResultSha256": "ea7ec6fcf9ddd4f1ae8fc0c149473974cf4c53a9443bbeee031f5cdcfddb1b63",
+      "artifactSha256": "6b87311368eb43e402a5eaf32bec2f59ec69f54f1573d2719db12296156de7bc",
+      "nativeReconciled": true,
+      "semanticReconciliationPass": true,
+      "categories": {
+        "downstream-contact-discovery": {
+          "count": 371,
+          "dataMin": 1895,
+          "dataMax": 1895,
+          "streamResidualMin": 5024,
+          "streamResidualMax": 5050
+        },
+        "first-hop-contact-discovery": {
+          "count": 374,
+          "dataMin": 5070,
+          "dataMax": 5070,
+          "streamResidualMin": 5028,
+          "streamResidualMax": 5054
+        },
+        "first-hop-indirect-discovery": {
+          "count": 371,
+          "dataMin": 2383,
+          "dataMax": 2383,
+          "streamResidualMin": 5031,
+          "streamResidualMax": 5058
+        },
+        "first-hop-private-entry-request": {
+          "count": 339,
+          "dataMin": 26708,
+          "dataMax": 70396,
+          "streamResidualMin": 5031,
+          "streamResidualMax": 5200
+        }
+      },
+      "excluded": {
+        "incomplete-or-mixed-raw-pair": 44,
+        "no-accepted-client-terminal": 22
+      },
+      "boundary": "Original unmodified TCP stream minus original WS DATA payload; not compact transport, not IP bytes.",
+      "destinationAcceptance": "Two opposite raw frames and one closed tuple lifetime; no terminal acceptance asserted."
+    },
+    {
+      "captureOrdinal": 1,
+      "source": "b5c24d0b871424ac587f067d1086d8902a5cdddb",
+      "inputSha256": "55de159cbc9b51f7d87a1fee808cd9705bcef3fae73166339afce3c833813f56",
+      "nativeResultSha256": "21bc423bf9efc8a2ad856f8fe2c46f7c645401b2c626018573f80b970921d738",
+      "artifactSha256": "ff77c088859da5c9e419323967036514aa879691a817fa04bc282b39fd44486a",
+      "nativeReconciled": true,
+      "semanticReconciliationPass": true,
+      "categories": {
+        "downstream-contact-discovery": {
+          "count": 311,
+          "dataMin": 1895,
+          "dataMax": 1895,
+          "streamResidualMin": 5024,
+          "streamResidualMax": 5050
+        },
+        "first-hop-contact-discovery": {
+          "count": 312,
+          "dataMin": 5070,
+          "dataMax": 5070,
+          "streamResidualMin": 5028,
+          "streamResidualMax": 5054
+        },
+        "first-hop-indirect-discovery": {
+          "count": 311,
+          "dataMin": 2383,
+          "dataMax": 2383,
+          "streamResidualMin": 5032,
+          "streamResidualMax": 5058
+        },
+        "first-hop-private-entry-request": {
+          "count": 304,
+          "dataMin": 26708,
+          "dataMax": 70396,
+          "streamResidualMin": 5054,
+          "streamResidualMax": 5200
+        }
+      },
+      "excluded": {
+        "incomplete-or-mixed-raw-pair": 28,
+        "no-accepted-client-terminal": 13
+      },
+      "boundary": "Original unmodified TCP stream minus original WS DATA payload; not compact transport, not IP bytes.",
+      "destinationAcceptance": "Two opposite raw frames and one closed tuple lifetime; no terminal acceptance asserted."
+    },
+    {
+      "captureOrdinal": 2,
+      "source": "e5ef01d31a489f0dd9137eb3af16596d4e684c13",
+      "inputSha256": "51ee2ceca3410359dac4ddb4690b6d22b1ba7cf3514fd38b6fc257a7e00b9121",
+      "nativeResultSha256": "e02289109b8fd4ff15ad0cd4d2b83f9fa3ac2e0d2f74c866db36da4f39a611c2",
+      "artifactSha256": "6e982998ecd9101cc468deaa39b21dfe87e374903f44d246c0b8bbf691737236",
+      "nativeReconciled": true,
+      "semanticReconciliationPass": true,
+      "categories": {
+        "downstream-contact-discovery": {
+          "count": 319,
+          "dataMin": 1895,
+          "dataMax": 1895,
+          "streamResidualMin": 5023,
+          "streamResidualMax": 5050
+        },
+        "first-hop-contact-discovery": {
+          "count": 325,
+          "dataMin": 5070,
+          "dataMax": 5070,
+          "streamResidualMin": 5028,
+          "streamResidualMax": 5054
+        },
+        "first-hop-indirect-discovery": {
+          "count": 319,
+          "dataMin": 2383,
+          "dataMax": 2383,
+          "streamResidualMin": 5031,
+          "streamResidualMax": 5058
+        },
+        "first-hop-private-entry-request": {
+          "count": 308,
+          "dataMin": 26708,
+          "dataMax": 70396,
+          "streamResidualMin": 5030,
+          "streamResidualMax": 5200
+        }
+      },
+      "excluded": {
+        "incomplete-or-mixed-raw-pair": 53,
+        "no-accepted-client-terminal": 11
+      },
+      "boundary": "Original unmodified TCP stream minus original WS DATA payload; not compact transport, not IP bytes.",
+      "destinationAcceptance": "Two opposite raw frames and one closed tuple lifetime; no terminal acceptance asserted."
+    }
+  ],
+  "sourceSha256": {
+    "dec026_shared_downstream_model.py": "2ac5367d161c4184926b84c798f6a21bdd4c3382753045662a0d11c681506dbc",
+    "dec026_shared_downstream_observations.py": "fe391e4457292f01818805a5e9d481dfdc24693eca56ce7d9cf42673000b6f38",
+    "dec026-shared-downstream-forecast.py": "4ccba9e3b9211911b8d095402a929dd7f680849294eeaa197818019a68f6b5d5",
+    "test_dec026_shared_downstream.py": "2e6973cf44e07a91ba6ab5a962fd81ef436eabfc7830dfbe2a859b1ec9b5c1e3",
+    "dec026_fixed_prefix_observations.py": "4fcaa5fa77f440597950dbb274f2d70b7e7452630d76874732c8a89214165879"
+  },
+  "inputs": {
+    "fixedPrefixForecastSha256": "7bd8a8828b050d04771b8c65184a7ebaf273ad8cb5ba5f740fa32fe643c8d5c8",
+    "originalMixSha256": "bc180a82729da993ad83943d539de0fce097bc1d57bad45b6ddc9426b8fc84fc"
+  },
+  "limits": [
+    "Grouping model tests a fixed public transcript, not packet timing, anonymity or K6.",
+    "Independent fresh authorization, signed challenges and active key possession remain mandatory; no metadata cached away.",
+    "Entry-global reuse needs a new reviewed transport lifecycle; current one-shot product state machines are unchanged.",
+    "All downstream transport and all other costs are set to zero solely to derive the affordability ceiling.",
+    "Every fresh global status retains every resident publication/front query and its independent paid capability.",
+    "Shared connection reset correlates formerly independent operations; no automatic replay or successful response is inferred."
+  ]
+}

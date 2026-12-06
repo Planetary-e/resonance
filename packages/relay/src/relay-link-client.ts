@@ -104,6 +104,8 @@ import {
   type RelayRelationshipMailboxSyncRequestV1,
   type RelayRelationshipMailboxSyncResponseV1,
 } from '@resonance/core';
+import { clientHeldDiagnosticObserver } from '@resonance/core';
+import { observeRelaySocket } from './client-held-diagnostic-socket.js';
 
 const MAX_TIMER_DELAY_MS = 2_147_483_647;
 const MAX_PENDING_REPLICA_REQUESTS = 128;
@@ -325,6 +327,13 @@ export function connectRelayLinkV1(
       reject(asError(error, 'Cannot open relay link'));
       return;
     }
+
+    observeRelaySocket(
+      socket,
+      undefined,
+      clientHeldDiagnosticObserver(),
+      true,
+    );
 
     const cancel = () => {
       if (!accepted) failHandshake(new Error('Relay link cancelled'));

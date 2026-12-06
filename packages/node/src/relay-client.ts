@@ -1,12 +1,16 @@
+import type { ExperimentalPublicationContactScope } from './experimental-publication-contact-scope.js';
 import type { AdmissionPolicyQuery } from '@resonance/core/admission-policy-query';
 /**
  * WebSocket client for connecting a personal node to a relay server.
  */
 
 import WebSocket from 'ws';
+import { createHash } from 'node:crypto';
+import { normalizeAdmissionRelay } from '@resonance/core/admission-policy';
 import { mailboxAcknowledgementBatches } from './mailbox-ack-batches.js';
-import { parseRelayAcknowledgement, parseRelayMailbox } from './relay-response.js';
+import { RelayOperationError, parseRelayAcknowledgement, parseRelayMailbox, relayAcknowledgementError } from './relay-response.js';
 import { createPrivateRelayClient } from './private-relay-client.js';
+import type { OfflineRequestAdmissionReservationV1 } from './offline-request-store.js';
 import type { PrivateTrafficScheduleOptions } from './private-traffic-scheduler.js';
 import type { AdmissionPolicyObservers } from '@resonance/core/admission-policy-freshness';
 import type { WalletPolicyObservation } from './wallet-policy-freshness.js';
@@ -30,6 +34,7 @@ import {
   createRelationshipMailboxRequestV2,
   decryptMatchNotice,
   decryptRelationshipMessage,
+  offlineDiscoveryAdmissionBindingV1,
   serializeMailboxDepositFrame,
   serializeMailboxRequestFrame,
   serializePublicationOperationFrame,
@@ -37,6 +42,7 @@ import {
   serializeRelationshipMailboxDepositFrameV2,
   serializeRelationshipMailboxRequestFrameV2,
   parseMessage,
+  verifyAdmissionCapabilityV2,
   verifyMessage,
   verifySearchResponsePayloadV2,
   type Identity,
@@ -68,6 +74,37 @@ import {
   type ChannelMessagePayload,
   type ChannelForwardPayload,
 } from '@resonance/core';
+import {
+  CLIENT_HELD_REPAIR_FRAME_TYPE,
+  CONTENT_ACK_FRAME_TYPE,
+  CONTENT_HANDOFF_FRAME_TYPE, createContentHandoffRequestV1, CONTENT_HANDOFF_TRANSPORT_MARGIN_MS, CONTENT_HANDOFF_LOCAL_PREPARATION_MS,
+  CONTENT_POLL_FRAME_TYPE,
+  CONTENT_SEND_FRAME_TYPE,
+  LEASED_INDEX_LOOKUP_FRAME_TYPE,
+  LEASED_INDEX_OPERATION_FRAME_TYPE,
+  LEASED_INDEX_SEARCH_FRAME_TYPE,
+  OFFLINE_ACK_FRAME_TYPE,
+  OFFLINE_ACK_FETCH_FRAME_TYPE,
+  OFFLINE_DEPOSIT_FRAME_TYPE,
+  OFFLINE_FETCH_FRAME_TYPE,
+  OFFLINE_SYNC_FRAME_TYPE,
+  parseClientHeldResponsePayloadV1,
+  parseContentChannelOperationV2,
+  parseLeasedIndexOperationV1,
+  parseOfflineDiscoveryAckV1,
+  parseOfflineDiscoveryDepositV1,
+  type ClientHeldRepairRequestV1,
+  type LeasedIndexLookupRequestV1,
+  type LeasedIndexSearchRequestV1,
+  type OfflineAckFetchRequestV1,
+  type OfflineFetchRequestV1,
+  type OfflineSyncRequestV1,
+  type ContentDeliveryAckV1,
+  type ContentHandoffResultV1,
+  type ContentPollRequestV1,
+  type OfflineDiscoveryReplicaReceiptV1,
+  type OfflineDiscoverySyncEventV1,
+} from '@resonance/core';
 
 export interface RelayClientConfig {
   relayUrl: string;
@@ -79,6 +116,11 @@ export interface RelayClientConfig {
   privateEntryUrls?: string[];
   /** Bounded batch release and timing jitter for experimental private mode. */
   privateTraffic?: PrivateTrafficScheduleOptions;
+  /** Opt-in non-session handoff sender ceiling; old peers should leave this disabled. */
+  experimentalContentHandoff?: boolean;
+  /** Local numeric budget evidence; never receives keys or message identifiers. */
+  contentHandoffDiagnostic?: (event: { remainingMs: number; releaseBy: number; transportMarginMs: number }) => void;
+  contentHandoffPreparationDiagnostic?: (event: { elapsedMs: number; limitMs: number }) => void;
   /** Deprecated compatibility input; v2 uses a short connection per operation. */
   autoReconnect?: boolean;
   /** Supplies capabilities for admitted requests and an optional local destination guard for prepaid ACKs. */
@@ -93,6 +135,23 @@ function openRelaySocket(url: string): WebSocket {
     followRedirects: false,
     perMessageDeflate: false,
   });
+}
+
+function validateOfflineReservation(
+  depositBytes: string,
+  deposit: ReturnType<typeof parseOfflineDiscoveryDepositV1>,
+  reservation: OfflineRequestAdmissionReservationV1,
+  configuredUrl: string,
+): void {
+  const digest = `sha256:${createHash('sha256').update(depositBytes).digest('hex')}`;
+  const admissionDigest = `sha256:${createHash('sha256').update(JSON.stringify(reservation.admission)).digest('hex')}`;
+  if (normalizeAdmissionRelay(configuredUrl) !== reservation.relayUrl
+    || reservation.depositDigest !== digest
+    || reservation.admissionDigest !== admissionDigest
+    || reservation.requestBinding !== offlineDiscoveryAdmissionBindingV1(deposit)
+    || !verifyAdmissionCapabilityV2(reservation.admission)) {
+    throw new Error('Offline deposit reservation does not match exact destination');
+  }
 }
 
 export interface AdmissionCapabilityRequestContextV2 {
@@ -166,6 +225,42 @@ export interface RelayClient {
   on(events: Partial<RelayClientEvents>): void;
 }
 
+export interface OfflineDepositNetworkResult {
+  status: string;
+  receipt?: OfflineDiscoveryReplicaReceiptV1;
+}
+
+export interface OfflineSyncNetworkResult {
+  events: OfflineDiscoverySyncEventV1[];
+  nextCursor: number;
+}
+
+export type OfflineAckFetchNetworkResult =
+  | { status: 'acknowledged'; ackBytes: string }
+  | { status: 'pending' | 'not_found' };
+
+export interface ClientHeldRelayClient extends RelayClient {
+  discoverPrivateDestinationId?(endpoint: string, signal?: AbortSignal): Promise<string>;
+  submitLeasedIndexOperation(operationBytes: string, contactScope?: ExperimentalPublicationContactScope): Promise<AckPayload>;
+  lookupLeasedIndex(request: LeasedIndexLookupRequestV1, contactScope?: ExperimentalPublicationContactScope): Promise<string | null>;
+  searchLeasedIndexes(request: LeasedIndexSearchRequestV1): Promise<string[]>;
+  depositOfflineDiscovery(depositBytes: string): Promise<OfflineDepositNetworkResult>;
+  depositOfflineDiscoveryReserved(
+    depositBytes: string,
+    reservation: OfflineRequestAdmissionReservationV1,
+    valid?: () => void,
+  ): Promise<OfflineDepositNetworkResult>;
+  fetchOfflineDiscovery(request: OfflineFetchRequestV1): Promise<string[]>;
+  fetchOfflineDiscoveryAck(request: OfflineAckFetchRequestV1): Promise<OfflineAckFetchNetworkResult>;
+  acknowledgeOfflineDiscovery(ackBytes: string): Promise<AckPayload>;
+  repairClientHeld(request: ClientHeldRepairRequestV1): Promise<AckPayload>;
+  syncOfflineDiscovery(request: OfflineSyncRequestV1): Promise<OfflineSyncNetworkResult>;
+  sendContentOperation(operationBytes: string, valid?: () => void): Promise<AckPayload>;
+  pollContent(request: ContentPollRequestV1): Promise<string>;
+  acknowledgeContentOperation(request: ContentDeliveryAckV1): Promise<AckPayload>;
+  handoffContentOperation?(ack: ContentDeliveryAckV1, poll: ContentPollRequestV1, signal?: AbortSignal): Promise<ContentHandoffResultV1>;
+}
+
 export interface MailboxFetchResult {
   envelopes: EncryptedMailboxEnvelope[];
   notices: Message<MatchNoticePayload>[];
@@ -176,7 +271,7 @@ export interface RelationshipMailboxFetchResult {
   envelopes: EncryptedMailboxEnvelope[];
 }
 
-export function createRelayClient(config: RelayClientConfig): RelayClient {
+export function createRelayClient(config: RelayClientConfig): ClientHeldRelayClient {
   if (config.privateEntryUrls !== undefined) return createPrivateRelayClient(config);
   const allUrls = [config.relayUrl, ...(config.fallbackUrls ?? [])];
   if (allUrls.length > 16) throw new Error('Direct relay client supports at most 16 endpoints');
@@ -197,14 +292,17 @@ export function createRelayClient(config: RelayClientConfig): RelayClient {
 
   class DisconnectedOperation extends Error {}
   class OperationTimeout extends Error { constructor() { super('Direct relay operation timeout'); } }
+  let closed = false;
   const exchanges = new Set<(error: Error) => void>();
   function rememberFailure(error: unknown): unknown {
     if (error instanceof DisconnectedOperation || error instanceof OperationTimeout) throw error;
     return error;
   }
   function directDeadline() { return performance.now() + 10_000; }
-  function exchange<T>(url: string, raw: () => string, select: (message: Message) => T, deadline: number, valid = () => {}): Promise<T> {
+  function exchange<T>(url: string, raw: () => string, select: (message: Message) => T, deadline: number, valid = () => {}, signal?: AbortSignal): Promise<T> {
     return new Promise((resolve, reject) => {
+      signal?.throwIfAborted();
+      if (closed) throw new DisconnectedOperation('Direct relay client disconnected');
       if (exchanges.size >= 64) throw new Error('Direct relay client operation capacity exhausted');
       if (performance.now() >= deadline) throw new OperationTimeout();
       valid();
@@ -214,11 +312,15 @@ export function createRelayClient(config: RelayClientConfig): RelayClient {
       if (performance.now() >= deadline) throw new OperationTimeout();
       const socket = openRelaySocket(url);
       let settled = false;
+      const abort = () => finish(signal?.reason instanceof Error ? signal.reason : new Error('Content handoff cancelled'));
       const timeout = setTimeout(() => finish(new OperationTimeout()), Math.max(1, deadline - performance.now()));
       const cancel = (error: Error) => finish(error); exchanges.add(cancel);
+      signal?.addEventListener('abort', abort, { once: true });
+      if (signal?.aborted) abort();
       function finish(error?: Error, result?: T) {
         if (settled) return; settled = true;
         clearTimeout(timeout); exchanges.delete(cancel);
+        signal?.removeEventListener('abort', abort);
         // This socket carries exactly one request/reply. Do not leave either
         // a connecting dial or an uncooperative closing peer alive afterwards.
         if (socket.readyState !== WebSocket.CLOSED) socket.terminate();
@@ -250,7 +352,7 @@ export function createRelayClient(config: RelayClientConfig): RelayClient {
     if (message.type !== MessageTypes.ACK) throw new Error('Unexpected relay acknowledgement type');
     const ack = parseRelayAcknowledgement(message.payload);
     if (ack.ref !== ref) throw new Error('Relay acknowledgement does not match request');
-    if (requireSuccess && ack.status !== 'ok') throw new Error(ack.message ?? 'Relay rejected request');
+    if (requireSuccess && ack.status !== 'ok') throw relayAcknowledgementError(ack, 'Relay rejected request');
     return ack;
   }
   function expectedMailboxReply(message: Message, request: MailboxRequest | RelationshipMailboxRequestV2): Message {
@@ -293,6 +395,57 @@ export function createRelayClient(config: RelayClientConfig): RelayClient {
     }, deadline);
   }
 
+  async function clientHeldToUrl(
+    url: string,
+    frame: unknown,
+    requestId: string,
+    kind: Parameters<typeof parseClientHeldResponsePayloadV1>[2],
+    deadline: number,
+    expectedRelayId?: string,
+    valid = () => {},
+  ) {
+    return exchange(url, () => JSON.stringify(frame), message => {
+      if (expectedRelayId && message.from !== expectedRelayId) {
+        throw new Error('Relay identity does not match offline reservation');
+      }
+      if (message.type === MessageTypes.ACK) {
+        const ack = parseRelayAcknowledgement(message.payload);
+        throw relayAcknowledgementError(ack, 'Client-held relay rejected request');
+      }
+      return parseClientHeldResponsePayloadV1(message.payload, requestId, kind);
+    }, deadline, valid);
+  }
+
+  async function clientHeldAll(
+    frame: (url: string) => unknown,
+    requestId: string,
+    kind: Parameters<typeof parseClientHeldResponsePayloadV1>[2],
+    deadline = directDeadline(),
+  ) {
+    let lastError: unknown;
+    for (const url of allUrls) {
+      try { return await clientHeldToUrl(url, frame(url), requestId, kind, deadline); }
+      catch (error) { lastError = rememberFailure(error); }
+    }
+    throw lastError instanceof Error ? lastError : new Error('All relay URLs failed');
+  }
+
+  async function clientHeldAck(
+    frame: (url: string) => unknown,
+    ref: string,
+    deadline = directDeadline(),
+    valid = () => {},
+  ): Promise<AckPayload> {
+    let lastError: unknown;
+    for (const url of allUrls) {
+      try {
+        return await exchange(url, () => JSON.stringify(frame(url)),
+          message => expectedAck(message, ref, true), deadline, valid);
+      } catch (error) { lastError = rememberFailure(error); }
+    }
+    throw lastError instanceof Error ? lastError : new Error('All relay URLs failed');
+  }
+
   async function sendMailboxRequest(request: MailboxRequest, deadline = directDeadline()): Promise<Message> {
     let lastError: unknown;
     for (const url of allUrls) {
@@ -301,12 +454,38 @@ export function createRelayClient(config: RelayClientConfig): RelayClient {
     throw lastError instanceof Error ? lastError : new Error('All relay URLs failed');
   }
 
+  async function depositOffline(
+    depositBytes: string,
+    reservation?: OfflineRequestAdmissionReservationV1,
+    valid = () => {},
+  ): Promise<OfflineDepositNetworkResult> {
+    const deposit = parseOfflineDiscoveryDepositV1(depositBytes);
+    if (reservation) validateOfflineReservation(depositBytes, deposit, reservation, config.relayUrl);
+    const payload = reservation
+      ? await clientHeldToUrl(config.relayUrl, {
+        type: OFFLINE_DEPOSIT_FRAME_TYPE,
+        depositBytes,
+        admission: reservation.admission,
+      }, deposit.requestId, 'offline-deposit', directDeadline(), reservation.relayId, valid)
+      : await clientHeldAll(url => ({
+        type: OFFLINE_DEPOSIT_FRAME_TYPE,
+        depositBytes,
+        admission: admissionFor(url, 'mailbox-deposit', deposit),
+      }), deposit.requestId, 'offline-deposit');
+    if (payload.kind !== 'offline-deposit') throw new Error('Invalid offline deposit response');
+    return {
+      status: payload.status,
+      ...(payload.receipt ? { receipt: payload.receipt as OfflineDiscoveryReplicaReceiptV1 } : {}),
+    };
+  }
+
   return {
     connect(): Promise<void> {
       return Promise.reject(new Error('Legacy relay authentication is unavailable; use protocol v2 operations'));
     },
 
     disconnect(): void {
+      closed = true;
       for (const cancel of [...exchanges]) cancel(new DisconnectedOperation('Direct relay client disconnected'));
       events.onDisconnect?.('Direct relay client disconnected');
     },
@@ -328,7 +507,7 @@ export function createRelayClient(config: RelayClientConfig): RelayClient {
       const response = await sendMailboxRequest(request);
       if (response.type === MessageTypes.ACK) {
         const ack = parseRelayAcknowledgement(response.payload);
-        throw new Error(ack.message ?? 'Relay rejected mailbox fetch');
+        throw relayAcknowledgementError(ack, 'Relay rejected mailbox fetch');
       }
       if (response.type !== MAILBOX_RESPONSE_MESSAGE_TYPE) throw new Error('Unexpected mailbox response type');
       const payload = response.payload as MailboxResponsePayload;
@@ -391,7 +570,7 @@ export function createRelayClient(config: RelayClientConfig): RelayClient {
         const response = await sendRelationshipMailboxRequestToUrl(url, request, deadline);
         if (response.type === MessageTypes.ACK) {
           const ack = parseRelayAcknowledgement(response.payload);
-          throw new Error(ack.message ?? 'Relay rejected relationship mailbox fetch');
+          throw relayAcknowledgementError(ack, 'Relay rejected relationship mailbox fetch');
         }
         if (response.type !== MAILBOX_RESPONSE_MESSAGE_TYPE) throw new Error('Unexpected relationship mailbox response');
         const payload = response.payload as MailboxResponsePayload;
@@ -452,6 +631,143 @@ export function createRelayClient(config: RelayClientConfig): RelayClient {
         try { return await searchV2ToUrl(url, request, deadline); } catch (error) { lastError = rememberFailure(error); }
       }
       throw lastError instanceof Error ? lastError : new Error('All relay URLs failed');
+    },
+
+    async submitLeasedIndexOperation(operationBytes: string, contactScope?: ExperimentalPublicationContactScope): Promise<AckPayload> {
+      if (contactScope) { contactScope.close(); throw new Error('Experimental publication contacts require private transport'); }
+      const operation = parseLeasedIndexOperationV1(operationBytes);
+      return clientHeldAck(url => ({
+        type: LEASED_INDEX_OPERATION_FRAME_TYPE,
+        operationBytes,
+        admission: admissionFor(url, 'publication-write', operation),
+      }), operation.publicationId);
+    },
+    async lookupLeasedIndex(request: LeasedIndexLookupRequestV1, contactScope?: ExperimentalPublicationContactScope): Promise<string | null> {
+      if (contactScope) { contactScope.close(); throw new Error('Experimental publication contacts require private transport'); }
+      const payload = await clientHeldAll(url => ({
+        type: LEASED_INDEX_LOOKUP_FRAME_TYPE,
+        request,
+        admission: admissionFor(url, 'search', request),
+      }), request.requestId, 'lookup');
+      return payload.kind === 'lookup' ? payload.operationBytes : null;
+    },
+    async searchLeasedIndexes(request: LeasedIndexSearchRequestV1): Promise<string[]> {
+      const payload = await clientHeldAll(url => ({
+        type: LEASED_INDEX_SEARCH_FRAME_TYPE,
+        request,
+        admission: admissionFor(url, 'search', request),
+      }), request.requestId, 'search');
+      if (payload.kind !== 'search') throw new Error('Invalid leased search response');
+      return payload.operationBytes;
+    },
+    depositOfflineDiscovery(depositBytes: string): Promise<OfflineDepositNetworkResult> {
+      return depositOffline(depositBytes);
+    },
+    depositOfflineDiscoveryReserved(
+      depositBytes: string,
+      reservation: OfflineRequestAdmissionReservationV1,
+      valid?: () => void,
+    ): Promise<OfflineDepositNetworkResult> {
+      if (!reservation) return Promise.reject(new Error('Exact destination admission reservation required'));
+      return depositOffline(depositBytes, reservation, valid);
+    },
+    async fetchOfflineDiscovery(request: OfflineFetchRequestV1): Promise<string[]> {
+      const payload = await clientHeldAll(url => ({
+        type: OFFLINE_FETCH_FRAME_TYPE,
+        request,
+        admission: admissionFor(url, 'mailbox-fetch', request),
+      }), request.requestId, 'offline-fetch');
+      if (payload.kind !== 'offline-fetch') throw new Error('Invalid offline fetch response');
+      return payload.depositBytes;
+    },
+    async fetchOfflineDiscoveryAck(request: OfflineAckFetchRequestV1): Promise<OfflineAckFetchNetworkResult> {
+      const payload = await clientHeldAll(url => ({
+        type: OFFLINE_ACK_FETCH_FRAME_TYPE,
+        request,
+        admission: admissionFor(url, 'mailbox-fetch', request),
+      }), request.requestId, 'offline-ack-fetch');
+      if (payload.kind !== 'offline-ack-fetch') throw new Error('Invalid offline ACK fetch response');
+      if (payload.status !== 'acknowledged') return { status: payload.status };
+      const ack = parseOfflineDiscoveryAckV1(payload.ackBytes!);
+      if (ack.requestId !== request.offlineRequestId || ack.clientLeaseId !== request.clientLeaseId
+        || ack.generationId !== request.generationId) throw new Error('Offline ACK does not match fetch request');
+      return { status: 'acknowledged', ackBytes: payload.ackBytes! };
+    },
+    async acknowledgeOfflineDiscovery(ackBytes: string): Promise<AckPayload> {
+      const ack = parseOfflineDiscoveryAckV1(ackBytes);
+      return clientHeldAck(() => ({ type: OFFLINE_ACK_FRAME_TYPE, ackBytes }), ack.ackId);
+    },
+    async repairClientHeld(request: ClientHeldRepairRequestV1): Promise<AckPayload> {
+      return clientHeldAck(() => ({ type: CLIENT_HELD_REPAIR_FRAME_TYPE, request }), request.requestId);
+    },
+    async syncOfflineDiscovery(request: OfflineSyncRequestV1): Promise<OfflineSyncNetworkResult> {
+      const payload = await clientHeldAll(() => ({ type: OFFLINE_SYNC_FRAME_TYPE, request }),
+        request.requestId, 'sync');
+      if (payload.kind !== 'sync') throw new Error('Invalid offline sync response');
+      return { events: payload.events, nextCursor: payload.nextCursor };
+    },
+    async sendContentOperation(operationBytes: string, valid = () => {}): Promise<AckPayload> {
+      valid();
+      const operation = parseContentChannelOperationV2(operationBytes);
+      if (!config.experimentalContentHandoff) return clientHeldAck(url => ({
+        type: CONTENT_SEND_FRAME_TYPE, operationBytes,
+        admission: admissionFor(url, 'mailbox-deposit', operation),
+      }), operation.channelId, directDeadline(), valid);
+      const deadline = directDeadline();
+      const remainingMs = Math.max(0, deadline - performance.now());
+      const releaseBy = Date.now() + Math.floor(remainingMs);
+      try { config.contentHandoffDiagnostic?.({ remainingMs, releaseBy, transportMarginMs: CONTENT_HANDOFF_TRANSPORT_MARGIN_MS }); } catch {}
+      const frame = { type: CONTENT_SEND_FRAME_TYPE, operationBytes,
+        admission: admissionFor(config.relayUrl, 'mailbox-deposit', operation) };
+      try { return await exchange(config.relayUrl, () => JSON.stringify({ ...frame, releaseBy }),
+        message => expectedAck(message, operation.channelId, true), deadline, valid); }
+      catch (error) {
+        if (!(error instanceof RelayOperationError) || error.message !== 'content_handoff_unsupported') throw error;
+        return exchange(config.relayUrl, () => JSON.stringify(frame), message => expectedAck(message, operation.channelId, true), deadline, valid);
+      }
+    },
+    async pollContent(request: ContentPollRequestV1): Promise<string> {
+      const payload = await clientHeldAll(url => ({
+        type: CONTENT_POLL_FRAME_TYPE,
+        request,
+        admission: admissionFor(url, 'mailbox-fetch', request),
+      }), request.pollId, 'content');
+      if (payload.kind !== 'content') throw new Error('Invalid content poll response');
+      return payload.operationBytes;
+    },
+    async acknowledgeContentOperation(request: ContentDeliveryAckV1): Promise<AckPayload> {
+      return clientHeldAck(() => ({ type: CONTENT_ACK_FRAME_TYPE, request }), request.ackId);
+    },
+    async handoffContentOperation(ack: ContentDeliveryAckV1, poll: ContentPollRequestV1, signal?: AbortSignal): Promise<ContentHandoffResultV1> {
+      const deadline = directDeadline();
+      config.admissionCapabilityProvider?.assertMaintenanceDestination?.(config.relayUrl);
+      try {
+        if (config.admissionCapabilityProvider?.policyObservers?.()) throw new RelayOperationError('content_handoff_local_preparation_unsupported');
+        const started = performance.now();
+        const request = createContentHandoffRequestV1(ack, poll);
+        const frame = { type: CONTENT_HANDOFF_FRAME_TYPE, request, admission: admissionFor(config.relayUrl, 'mailbox-fetch', poll) };
+        const elapsedMs = performance.now() - started;
+        try { config.contentHandoffPreparationDiagnostic?.({ elapsedMs, limitMs: CONTENT_HANDOFF_LOCAL_PREPARATION_MS }); } catch {}
+        if (elapsedMs > CONTENT_HANDOFF_LOCAL_PREPARATION_MS) throw new RelayOperationError('content_handoff_local_preparation_unsupported');
+        return await exchange(config.relayUrl, () => JSON.stringify(frame), message => {
+          if (message.type === MessageTypes.ACK) { expectedAck(message, ack.ackId, true); throw new Error('Unsupported content handoff'); }
+          const payload = parseClientHeldResponsePayloadV1(message.payload, poll.pollId, 'content-handoff');
+          if (payload.kind !== 'content-handoff' || payload.ackId !== ack.ackId) throw new Error('Content handoff ACK binding mismatch');
+          if (payload.operationBytes) {
+            const delivered = parseContentChannelOperationV2(payload.operationBytes);
+            if (delivered.channelId !== poll.channelId || delivered.recipientRelationshipId !== poll.relationshipId) throw new Error('Content handoff successor binding mismatch');
+          }
+          return payload;
+        }, deadline, undefined, signal);
+      } catch (error) {
+        signal?.throwIfAborted();
+        // Only the independently signed old ACK is safely deduplicated after an
+        // uncertain response. Never replay or downgrade successor readiness.
+        await exchange(config.relayUrl, () => JSON.stringify({ type: CONTENT_ACK_FRAME_TYPE, request: ack }),
+          message => expectedAck(message, ack.ackId, true), deadline, undefined, signal);
+        return { requestId: poll.pollId, ackId: ack.ackId, acknowledged: true,
+          status: error instanceof RelayOperationError && ['content_handoff_unsupported', 'content_handoff_local_preparation_unsupported'].includes(error.message) ? 'unsupported' : 'unconfirmed' };
+      }
     },
 
     search(): Promise<SearchResultsPayload> { return Promise.reject(new Error('Legacy search is unavailable; use searchV2')); },

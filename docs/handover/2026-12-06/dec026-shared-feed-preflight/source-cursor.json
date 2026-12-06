@@ -1,0 +1,18 @@
+{
+  "kind": "existing-source-compaction-counterexample",
+  "qualified": false,
+  "checkpointBeforeCompaction": 3,
+  "afterCompactSequence": 2,
+  "sameSequenceDifferentEvent": true,
+  "bareCursorEvents": 0,
+  "liveDepositsDuringFalseEmpty": 1,
+  "invalidAnchors": 1,
+  "localSourceReads": 6,
+  "grantEmissions": 2,
+  "confirmedOriginalRequests": 2,
+  "ordinaryAdmissions": {
+    "mailbox-deposit:accepted": 2,
+    "mailbox-fetch:accepted": 4
+  },
+  "boundary": "Single original local journal, trusted local encrypted saved event digest. A missing/replaced anchor triggers bounded replay from zero; grant ordinals are independent of mailbox sequence. This detects this compaction case, not Byzantine rollback/replica fork or complete recovery of pruned history."
+}

@@ -1,0 +1,1603 @@
+{
+  "platform": "Linux-6.12.76-linuxkit-aarch64-with-musl1",
+  "capture_command": [
+    "tcpdump",
+    "--immediate-mode",
+    "-p",
+    "-U",
+    "-i",
+    "lo",
+    "-s",
+    "128",
+    "-w",
+    "/tmp/socket-control.pcap",
+    "ip and tcp and src host 127.0.0.1 and dst host 127.0.0.1 and port 49189"
+  ],
+  "capture_stats": "73 packets captured\n146 packets received by filter\n0 packets dropped by kernel\n",
+  "controls": [
+    {
+      "name": "drained-24",
+      "port": 43600,
+      "requested": 24,
+      "disposition": "drain",
+      "initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "writes": [
+        {
+          "requested": 24,
+          "accepted": 24
+        }
+      ],
+      "accepted": 24,
+      "immediate": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 25,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 24,
+        "tcp_bytes_retrans": 0
+      },
+      "before_disposition": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 25,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 24,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_before": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 24,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 25,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 24,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 24,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "application_received": 24,
+      "after_graceful": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 26,
+        "tcp_bytes_received": 1,
+        "tcp_bytes_sent": 24,
+        "tcp_bytes_retrans": 0
+      },
+      "final": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 26,
+        "tcp_bytes_received": 1,
+        "tcp_bytes_sent": 24,
+        "tcp_bytes_retrans": 0
+      },
+      "packet": {
+        "send": {
+          "packets": 5,
+          "unique": 24,
+          "payload": 24,
+          "repeat": 0,
+          "reset_packets": 0,
+          "events": [
+            {
+              "seq": 816828799,
+              "ack": 0,
+              "flags": 2,
+              "payload": 0,
+              "seq_relative": 4294967295
+            },
+            {
+              "seq": 816828800,
+              "ack": 2970609929,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 816828800,
+              "ack": 2970609929,
+              "flags": 24,
+              "payload": 24,
+              "seq_relative": 0
+            },
+            {
+              "seq": 816828824,
+              "ack": 2970609929,
+              "flags": 17,
+              "payload": 0,
+              "seq_relative": 24
+            },
+            {
+              "seq": 816828825,
+              "ack": 2970609930,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 25
+            }
+          ]
+        },
+        "receive": {
+          "packets": 3,
+          "unique": 0,
+          "payload": 0,
+          "repeat": 0,
+          "reset_packets": 0,
+          "events": [
+            {
+              "seq": 2970609928,
+              "ack": 816828800,
+              "flags": 18,
+              "payload": 0,
+              "seq_relative": 4294967295
+            },
+            {
+              "seq": 2970609929,
+              "ack": 816828824,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 2970609929,
+              "ack": 816828825,
+              "flags": 17,
+              "payload": 0,
+              "seq_relative": 0
+            }
+          ]
+        }
+      },
+      "verified": {
+        "accepted": 24,
+        "wire_unique": 24,
+        "never_emitted": 0,
+        "before_unsent": 0,
+        "before_outstanding": 0,
+        "before_emitted_unacked": 0
+      }
+    },
+    {
+      "name": "drained-44",
+      "port": 43614,
+      "requested": 44,
+      "disposition": "drain",
+      "initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "writes": [
+        {
+          "requested": 44,
+          "accepted": 44
+        }
+      ],
+      "accepted": 44,
+      "immediate": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 45,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "before_disposition": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 45,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_before": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 44,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 45,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 44,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "application_received": 44,
+      "after_graceful": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 46,
+        "tcp_bytes_received": 1,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "final": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 46,
+        "tcp_bytes_received": 1,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "packet": {
+        "send": {
+          "packets": 5,
+          "unique": 44,
+          "payload": 44,
+          "repeat": 0,
+          "reset_packets": 0,
+          "events": [
+            {
+              "seq": 676375699,
+              "ack": 0,
+              "flags": 2,
+              "payload": 0,
+              "seq_relative": 4294967295
+            },
+            {
+              "seq": 676375700,
+              "ack": 1534220844,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 676375700,
+              "ack": 1534220844,
+              "flags": 24,
+              "payload": 44,
+              "seq_relative": 0
+            },
+            {
+              "seq": 676375744,
+              "ack": 1534220844,
+              "flags": 17,
+              "payload": 0,
+              "seq_relative": 44
+            },
+            {
+              "seq": 676375745,
+              "ack": 1534220845,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 45
+            }
+          ]
+        },
+        "receive": {
+          "packets": 3,
+          "unique": 0,
+          "payload": 0,
+          "repeat": 0,
+          "reset_packets": 0,
+          "events": [
+            {
+              "seq": 1534220843,
+              "ack": 676375700,
+              "flags": 18,
+              "payload": 0,
+              "seq_relative": 4294967295
+            },
+            {
+              "seq": 1534220844,
+              "ack": 676375744,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 1534220844,
+              "ack": 676375745,
+              "flags": 17,
+              "payload": 0,
+              "seq_relative": 0
+            }
+          ]
+        }
+      },
+      "verified": {
+        "accepted": 44,
+        "wire_unique": 44,
+        "never_emitted": 0,
+        "before_unsent": 0,
+        "before_outstanding": 0,
+        "before_emitted_unacked": 0
+      }
+    },
+    {
+      "name": "pending-drain",
+      "port": 43628,
+      "requested": 1048576,
+      "disposition": "drain",
+      "initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "writes": [
+        {
+          "requested": 1048576,
+          "accepted": 12144
+        },
+        {
+          "requested": 1036432,
+          "accepted": 2024
+        },
+        {
+          "requested": 1034408,
+          "accepted": 0,
+          "errno": 11
+        }
+      ],
+      "accepted": 14168,
+      "immediate": {
+        "state": 1,
+        "outq": 12144,
+        "unsent": 9108,
+        "tcp_unacked_segments": 3,
+        "tcp_notsent_bytes": 9108,
+        "tcp_bytes_acked": 2025,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 5060,
+        "tcp_bytes_retrans": 0
+      },
+      "before_disposition": {
+        "state": 1,
+        "outq": 9108,
+        "unsent": 9108,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 9108,
+        "tcp_bytes_acked": 5061,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 6072,
+        "tcp_bytes_retrans": 1012
+      },
+      "receiver_before": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 5060,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 14169,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 15180,
+        "tcp_bytes_retrans": 1012
+      },
+      "receiver_drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 14168,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "application_received": 14168,
+      "after_graceful": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 14170,
+        "tcp_bytes_received": 1,
+        "tcp_bytes_sent": 15180,
+        "tcp_bytes_retrans": 1012
+      },
+      "final": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 14170,
+        "tcp_bytes_received": 1,
+        "tcp_bytes_sent": 15180,
+        "tcp_bytes_retrans": 1012
+      },
+      "packet": {
+        "send": {
+          "packets": 11,
+          "unique": 14168,
+          "payload": 15180,
+          "repeat": 1012,
+          "reset_packets": 0,
+          "events": [
+            {
+              "seq": 1106083138,
+              "ack": 0,
+              "flags": 2,
+              "payload": 0,
+              "seq_relative": 4294967295
+            },
+            {
+              "seq": 1106083139,
+              "ack": 1434850831,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 1106083139,
+              "ack": 1434850831,
+              "flags": 24,
+              "payload": 2024,
+              "seq_relative": 0
+            },
+            {
+              "seq": 1106085163,
+              "ack": 1434850831,
+              "flags": 24,
+              "payload": 2024,
+              "seq_relative": 2024
+            },
+            {
+              "seq": 1106087187,
+              "ack": 1434850831,
+              "flags": 16,
+              "payload": 1012,
+              "seq_relative": 4048
+            },
+            {
+              "seq": 1106087187,
+              "ack": 1434850831,
+              "flags": 16,
+              "payload": 1012,
+              "seq_relative": 4048
+            },
+            {
+              "seq": 1106088199,
+              "ack": 1434850831,
+              "flags": 24,
+              "payload": 4048,
+              "seq_relative": 5060
+            },
+            {
+              "seq": 1106092247,
+              "ack": 1434850831,
+              "flags": 24,
+              "payload": 4048,
+              "seq_relative": 9108
+            },
+            {
+              "seq": 1106096295,
+              "ack": 1434850831,
+              "flags": 24,
+              "payload": 1012,
+              "seq_relative": 13156
+            },
+            {
+              "seq": 1106097307,
+              "ack": 1434850831,
+              "flags": 17,
+              "payload": 0,
+              "seq_relative": 14168
+            },
+            {
+              "seq": 1106097308,
+              "ack": 1434850832,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 14169
+            }
+          ]
+        },
+        "receive": {
+          "packets": 8,
+          "unique": 0,
+          "payload": 0,
+          "repeat": 0,
+          "reset_packets": 0,
+          "events": [
+            {
+              "seq": 1434850830,
+              "ack": 1106083139,
+              "flags": 18,
+              "payload": 0,
+              "seq_relative": 4294967295
+            },
+            {
+              "seq": 1434850831,
+              "ack": 1106085163,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 1434850831,
+              "ack": 1106088199,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 1434850831,
+              "ack": 1106088199,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 1434850831,
+              "ack": 1106092247,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 1434850831,
+              "ack": 1106096295,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 1434850831,
+              "ack": 1106097307,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 1434850831,
+              "ack": 1106097308,
+              "flags": 17,
+              "payload": 0,
+              "seq_relative": 0
+            }
+          ]
+        }
+      },
+      "verified": {
+        "accepted": 14168,
+        "wire_unique": 14168,
+        "never_emitted": 0,
+        "before_unsent": 9108,
+        "before_outstanding": 9108,
+        "before_emitted_unacked": 0
+      }
+    },
+    {
+      "name": "pending-reset",
+      "port": 43630,
+      "requested": 1048576,
+      "disposition": "reset-pending",
+      "initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "writes": [
+        {
+          "requested": 1048576,
+          "accepted": 12144
+        },
+        {
+          "requested": 1036432,
+          "accepted": 2024
+        },
+        {
+          "requested": 1034408,
+          "accepted": 0,
+          "errno": 11
+        }
+      ],
+      "accepted": 14168,
+      "immediate": {
+        "state": 1,
+        "outq": 12144,
+        "unsent": 9108,
+        "tcp_unacked_segments": 3,
+        "tcp_notsent_bytes": 9108,
+        "tcp_bytes_acked": 2025,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 5060,
+        "tcp_bytes_retrans": 0
+      },
+      "before_disposition": {
+        "state": 1,
+        "outq": 9108,
+        "unsent": 9108,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 9108,
+        "tcp_bytes_acked": 5061,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 6072,
+        "tcp_bytes_retrans": 1012
+      },
+      "receiver_before": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 5060,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "application_received": 0,
+      "after_reset": {
+        "state": 7,
+        "outq": 9108,
+        "unsent": 9108,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 9108,
+        "tcp_bytes_acked": 5061,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 6072,
+        "tcp_bytes_retrans": 1012
+      },
+      "post_reset_write": {
+        "accepted": 0,
+        "errno": 104
+      },
+      "final": {
+        "state": 7,
+        "outq": 9108,
+        "unsent": 9108,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 9108,
+        "tcp_bytes_acked": 5061,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 6072,
+        "tcp_bytes_retrans": 1012
+      },
+      "packet": {
+        "send": {
+          "packets": 6,
+          "unique": 5060,
+          "payload": 6072,
+          "repeat": 1012,
+          "reset_packets": 0,
+          "events": [
+            {
+              "seq": 1224053368,
+              "ack": 0,
+              "flags": 2,
+              "payload": 0,
+              "seq_relative": 4294967295
+            },
+            {
+              "seq": 1224053369,
+              "ack": 1506886162,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 1224053369,
+              "ack": 1506886162,
+              "flags": 24,
+              "payload": 2024,
+              "seq_relative": 0
+            },
+            {
+              "seq": 1224055393,
+              "ack": 1506886162,
+              "flags": 24,
+              "payload": 2024,
+              "seq_relative": 2024
+            },
+            {
+              "seq": 1224057417,
+              "ack": 1506886162,
+              "flags": 16,
+              "payload": 1012,
+              "seq_relative": 4048
+            },
+            {
+              "seq": 1224057417,
+              "ack": 1506886162,
+              "flags": 16,
+              "payload": 1012,
+              "seq_relative": 4048
+            }
+          ]
+        },
+        "receive": {
+          "packets": 4,
+          "unique": 0,
+          "payload": 0,
+          "repeat": 0,
+          "reset_packets": 1,
+          "events": [
+            {
+              "seq": 1506886161,
+              "ack": 1224053369,
+              "flags": 18,
+              "payload": 0,
+              "seq_relative": 4294967295
+            },
+            {
+              "seq": 1506886162,
+              "ack": 1224055393,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 1506886162,
+              "ack": 1224058429,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 1506886162,
+              "ack": 1224058429,
+              "flags": 20,
+              "payload": 0,
+              "seq_relative": 0
+            }
+          ]
+        }
+      },
+      "verified": {
+        "accepted": 14168,
+        "wire_unique": 5060,
+        "never_emitted": 9108,
+        "before_unsent": 9108,
+        "before_outstanding": 9108,
+        "before_emitted_unacked": 0
+      }
+    },
+    {
+      "name": "pending-reset-other-size",
+      "port": 43638,
+      "requested": 8192,
+      "disposition": "reset-pending",
+      "initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "writes": [
+        {
+          "requested": 8192,
+          "accepted": 8192
+        }
+      ],
+      "accepted": 8192,
+      "immediate": {
+        "state": 1,
+        "outq": 6168,
+        "unsent": 3132,
+        "tcp_unacked_segments": 3,
+        "tcp_notsent_bytes": 3132,
+        "tcp_bytes_acked": 2025,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 5060,
+        "tcp_bytes_retrans": 0
+      },
+      "before_disposition": {
+        "state": 1,
+        "outq": 3132,
+        "unsent": 3132,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 3132,
+        "tcp_bytes_acked": 5061,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 6072,
+        "tcp_bytes_retrans": 1012
+      },
+      "receiver_before": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 5060,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "application_received": 0,
+      "after_reset": {
+        "state": 7,
+        "outq": 3132,
+        "unsent": 3132,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 3132,
+        "tcp_bytes_acked": 5061,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 6072,
+        "tcp_bytes_retrans": 1012
+      },
+      "post_reset_write": {
+        "accepted": 0,
+        "errno": 104
+      },
+      "final": {
+        "state": 7,
+        "outq": 3132,
+        "unsent": 3132,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 3132,
+        "tcp_bytes_acked": 5061,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 6072,
+        "tcp_bytes_retrans": 1012
+      },
+      "packet": {
+        "send": {
+          "packets": 6,
+          "unique": 5060,
+          "payload": 6072,
+          "repeat": 1012,
+          "reset_packets": 0,
+          "events": [
+            {
+              "seq": 1866938801,
+              "ack": 0,
+              "flags": 2,
+              "payload": 0,
+              "seq_relative": 4294967295
+            },
+            {
+              "seq": 1866938802,
+              "ack": 45195733,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 1866938802,
+              "ack": 45195733,
+              "flags": 24,
+              "payload": 2024,
+              "seq_relative": 0
+            },
+            {
+              "seq": 1866940826,
+              "ack": 45195733,
+              "flags": 24,
+              "payload": 2024,
+              "seq_relative": 2024
+            },
+            {
+              "seq": 1866942850,
+              "ack": 45195733,
+              "flags": 16,
+              "payload": 1012,
+              "seq_relative": 4048
+            },
+            {
+              "seq": 1866942850,
+              "ack": 45195733,
+              "flags": 16,
+              "payload": 1012,
+              "seq_relative": 4048
+            }
+          ]
+        },
+        "receive": {
+          "packets": 4,
+          "unique": 0,
+          "payload": 0,
+          "repeat": 0,
+          "reset_packets": 1,
+          "events": [
+            {
+              "seq": 45195732,
+              "ack": 1866938802,
+              "flags": 18,
+              "payload": 0,
+              "seq_relative": 4294967295
+            },
+            {
+              "seq": 45195733,
+              "ack": 1866940826,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 45195733,
+              "ack": 1866943862,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 45195733,
+              "ack": 1866943862,
+              "flags": 20,
+              "payload": 0,
+              "seq_relative": 0
+            }
+          ]
+        }
+      },
+      "verified": {
+        "accepted": 8192,
+        "wire_unique": 5060,
+        "never_emitted": 3132,
+        "before_unsent": 3132,
+        "before_outstanding": 3132,
+        "before_emitted_unacked": 0
+      }
+    },
+    {
+      "name": "emitted-awaiting-ack",
+      "port": 43644,
+      "requested": 512,
+      "disposition": "delayed-ack",
+      "initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "writes": [
+        {
+          "requested": 512,
+          "accepted": 512
+        }
+      ],
+      "accepted": 512,
+      "immediate": {
+        "state": 1,
+        "outq": 512,
+        "unsent": 0,
+        "tcp_unacked_segments": 1,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 512,
+        "tcp_bytes_retrans": 0
+      },
+      "before_disposition": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 513,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 512,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_before": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 512,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 513,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 512,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 512,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "application_received": 512,
+      "after_graceful": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 514,
+        "tcp_bytes_received": 1,
+        "tcp_bytes_sent": 512,
+        "tcp_bytes_retrans": 0
+      },
+      "final": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 514,
+        "tcp_bytes_received": 1,
+        "tcp_bytes_sent": 512,
+        "tcp_bytes_retrans": 0
+      },
+      "packet": {
+        "send": {
+          "packets": 5,
+          "unique": 512,
+          "payload": 512,
+          "repeat": 0,
+          "reset_packets": 0,
+          "events": [
+            {
+              "seq": 4221001095,
+              "ack": 0,
+              "flags": 2,
+              "payload": 0,
+              "seq_relative": 4294967295
+            },
+            {
+              "seq": 4221001096,
+              "ack": 661955472,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 4221001096,
+              "ack": 661955472,
+              "flags": 24,
+              "payload": 512,
+              "seq_relative": 0
+            },
+            {
+              "seq": 4221001608,
+              "ack": 661955472,
+              "flags": 17,
+              "payload": 0,
+              "seq_relative": 512
+            },
+            {
+              "seq": 4221001609,
+              "ack": 661955473,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 513
+            }
+          ]
+        },
+        "receive": {
+          "packets": 3,
+          "unique": 0,
+          "payload": 0,
+          "repeat": 0,
+          "reset_packets": 0,
+          "events": [
+            {
+              "seq": 661955471,
+              "ack": 4221001096,
+              "flags": 18,
+              "payload": 0,
+              "seq_relative": 4294967295
+            },
+            {
+              "seq": 661955472,
+              "ack": 4221001608,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 661955472,
+              "ack": 4221001609,
+              "flags": 17,
+              "payload": 0,
+              "seq_relative": 0
+            }
+          ]
+        }
+      },
+      "verified": {
+        "accepted": 512,
+        "wire_unique": 512,
+        "never_emitted": 0,
+        "before_unsent": 0,
+        "before_outstanding": 0,
+        "before_emitted_unacked": 0
+      }
+    },
+    {
+      "name": "reset-before-write",
+      "port": 43650,
+      "requested": 44,
+      "disposition": "reset-before",
+      "initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "writes": [
+        {
+          "requested": 44,
+          "accepted": 0,
+          "errno": 104
+        }
+      ],
+      "accepted": 0,
+      "immediate": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "before_disposition": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_before": null,
+      "application_received": 0,
+      "final": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "packet": {
+        "send": {
+          "packets": 2,
+          "unique": 0,
+          "payload": 0,
+          "repeat": 0,
+          "reset_packets": 0,
+          "events": [
+            {
+              "seq": 345092097,
+              "ack": 0,
+              "flags": 2,
+              "payload": 0,
+              "seq_relative": 4294967295
+            },
+            {
+              "seq": 345092098,
+              "ack": 1133927404,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            }
+          ]
+        },
+        "receive": {
+          "packets": 2,
+          "unique": 0,
+          "payload": 0,
+          "repeat": 0,
+          "reset_packets": 1,
+          "events": [
+            {
+              "seq": 1133927403,
+              "ack": 345092098,
+              "flags": 18,
+              "payload": 0,
+              "seq_relative": 4294967295
+            },
+            {
+              "seq": 1133927404,
+              "ack": 345092098,
+              "flags": 20,
+              "payload": 0,
+              "seq_relative": 0
+            }
+          ]
+        }
+      },
+      "verified": {
+        "accepted": 0,
+        "wire_unique": 0,
+        "never_emitted": 0,
+        "before_unsent": 0,
+        "before_outstanding": 0,
+        "before_emitted_unacked": 0
+      }
+    },
+    {
+      "name": "reset-after-emission",
+      "port": 43656,
+      "requested": 44,
+      "disposition": "reset-after",
+      "initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 1,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_initial": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "writes": [
+        {
+          "requested": 44,
+          "accepted": 44
+        }
+      ],
+      "accepted": 44,
+      "immediate": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 45,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "before_disposition": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 45,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_before": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 44,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 45,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "receiver_drained": {
+        "state": 1,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 0,
+        "tcp_bytes_received": 44,
+        "tcp_bytes_sent": 0,
+        "tcp_bytes_retrans": 0
+      },
+      "application_received": 44,
+      "after_reset": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 45,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "post_reset_write": {
+        "accepted": 0,
+        "errno": 104
+      },
+      "final": {
+        "state": 7,
+        "outq": 0,
+        "unsent": 0,
+        "tcp_unacked_segments": 0,
+        "tcp_notsent_bytes": 0,
+        "tcp_bytes_acked": 45,
+        "tcp_bytes_received": 0,
+        "tcp_bytes_sent": 44,
+        "tcp_bytes_retrans": 0
+      },
+      "packet": {
+        "send": {
+          "packets": 3,
+          "unique": 44,
+          "payload": 44,
+          "repeat": 0,
+          "reset_packets": 0,
+          "events": [
+            {
+              "seq": 834775847,
+              "ack": 0,
+              "flags": 2,
+              "payload": 0,
+              "seq_relative": 4294967295
+            },
+            {
+              "seq": 834775848,
+              "ack": 820150804,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 834775848,
+              "ack": 820150804,
+              "flags": 24,
+              "payload": 44,
+              "seq_relative": 0
+            }
+          ]
+        },
+        "receive": {
+          "packets": 3,
+          "unique": 0,
+          "payload": 0,
+          "repeat": 0,
+          "reset_packets": 1,
+          "events": [
+            {
+              "seq": 820150803,
+              "ack": 834775848,
+              "flags": 18,
+              "payload": 0,
+              "seq_relative": 4294967295
+            },
+            {
+              "seq": 820150804,
+              "ack": 834775892,
+              "flags": 16,
+              "payload": 0,
+              "seq_relative": 0
+            },
+            {
+              "seq": 820150804,
+              "ack": 834775892,
+              "flags": 20,
+              "payload": 0,
+              "seq_relative": 0
+            }
+          ]
+        }
+      },
+      "verified": {
+        "accepted": 44,
+        "wire_unique": 44,
+        "never_emitted": 0,
+        "before_unsent": 0,
+        "before_outstanding": 0,
+        "before_emitted_unacked": 0
+      }
+    }
+  ],
+  "qualification": "synthetic socket accounting only; historical 380 bytes remain unknown"
+}

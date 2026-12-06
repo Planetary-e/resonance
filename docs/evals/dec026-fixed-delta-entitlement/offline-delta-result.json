@@ -1,0 +1,205 @@
+{
+  "kind": "offline-fixed-blinded-scope-deltas",
+  "networkConnections": 0,
+  "productionChanges": false,
+  "qualified": false,
+  "privacyApproved": false,
+  "existingCapabilitiesUsed": false,
+  "slotsPerFrontEpoch": 8,
+  "changesPerScopedSlot": 2,
+  "slotBytes": 204,
+  "pageBytes": 1824,
+  "openerBytes": 192,
+  "periodMs": 5000,
+  "publicationFrameBytes": 2488,
+  "operatorReceiptBytes": 271,
+  "oldOwner": {
+    "directions": [
+      12773,
+      9383,
+      19415,
+      19415
+    ],
+    "bothHopData": 60986
+  },
+  "gaps": [
+    {
+      "epochs": 1,
+      "historyMs": 5000,
+      "publicPageBytesDeliveredToReader": 9120,
+      "openerBytesDeliveredToReader": 960,
+      "oneBodyReply": 22380,
+      "entitlementReply": 549,
+      "body": {
+        "directions": [
+          12773,
+          9383,
+          41259,
+          41259
+        ],
+        "bothHopData": 104674
+      },
+      "entitlement": {
+        "directions": [
+          12773,
+          9383,
+          8491,
+          8491
+        ],
+        "bothHopData": 39138
+      },
+      "bothHopData": 261226,
+      "savingOverFiveOldReads": 43704
+    },
+    {
+      "epochs": 2,
+      "historyMs": 10000,
+      "publicPageBytesDeliveredToReader": 18240,
+      "openerBytesDeliveredToReader": 1920,
+      "oneBodyReply": 31692,
+      "entitlementReply": 741,
+      "body": {
+        "directions": [
+          12773,
+          9383,
+          41259,
+          41259
+        ],
+        "bothHopData": 104674
+      },
+      "entitlement": {
+        "directions": [
+          12773,
+          9383,
+          8491,
+          8491
+        ],
+        "bothHopData": 39138
+      },
+      "bothHopData": 261226,
+      "savingOverFiveOldReads": 43704
+    },
+    {
+      "epochs": 3,
+      "historyMs": 15000,
+      "publicPageBytesDeliveredToReader": 27360,
+      "openerBytesDeliveredToReader": 2880,
+      "oneBodyReply": 41004,
+      "entitlementReply": 933,
+      "body": {
+        "directions": [
+          12773,
+          9383,
+          84951,
+          84951
+        ],
+        "bothHopData": 192058
+      },
+      "entitlement": {
+        "directions": [
+          12773,
+          9383,
+          8491,
+          8491
+        ],
+        "bothHopData": 39138
+      },
+      "bothHopData": 348610,
+      "savingOverFiveOldReads": -43680
+    },
+    {
+      "epochs": 12,
+      "historyMs": 60000,
+      "publicPageBytesDeliveredToReader": 109440,
+      "openerBytesDeliveredToReader": 11520,
+      "oneBodyReply": 124812,
+      "entitlementReply": 2661,
+      "body": {
+        "directions": [
+          12773,
+          9383,
+          172331,
+          172331
+        ],
+        "bothHopData": 366818
+      },
+      "entitlement": {
+        "directions": [
+          12773,
+          9383,
+          8491,
+          8491
+        ],
+        "bothHopData": 39138
+      },
+      "bothHopData": 523370,
+      "savingOverFiveOldReads": -218440
+    },
+    {
+      "epochs": 60,
+      "historyMs": 300000,
+      "publicPageBytesDeliveredToReader": 547200,
+      "oneBodyReply": 571788,
+      "entitlementReply": 11877,
+      "protocolOverflow": true,
+      "fallback": "Original complete scan; no giant response or skipped history"
+    }
+  ],
+  "metadata": [
+    {
+      "seconds": 1800,
+      "epochs": 360,
+      "operatorPushes": 1440,
+      "directData": 3972960
+    },
+    {
+      "seconds": 16200,
+      "epochs": 3240,
+      "operatorPushes": 12960,
+      "directData": 35756640
+    }
+  ],
+  "ownerFunding": {
+    "freshBodyChecks": 1,
+    "freshRemoteMembershipChecks": 4,
+    "paidUnitsPerSweepUnderCurrentPolicy": 5,
+    "ownerWarmupPlusSixteenSweeps": 95,
+    "originalAllowance": 64,
+    "fixesOriginalOwnerFunding": false
+  },
+  "baseline": "Requires prior durable complete cutoff; cold/new/imported/restored scope needs charged full scan unless independently proven birth fence exists",
+  "sourceChurnLowerBounds": {
+    "mailboxOperations": 334,
+    "replicaAddsAtFiveStores": 1670,
+    "healthyOneSourceAckRemovals": 334,
+    "additionalExpiryRemovalsIfOtherFourCopiesExpire": 1336,
+    "sourceNominalConcurrentOwners": 2,
+    "sourceBurstConcurrentOwners": 8,
+    "expiryAckWithdrawAndGenerationOverlapBoundProven": false
+  },
+  "checks": [
+    "five independent committed sets from complete durable baseline",
+    "one-source ACK removes known row without requiring equal global roots",
+    "empty and changed epochs fixed public length with encrypted occupancy",
+    "independent front blinding, no shared scope tag",
+    "former closed-epoch reader gets no future opener after revocation",
+    "no future grants or free membership entitlement",
+    "missing epoch/cold imported key cannot skip to current page",
+    "fork, missing body and local lock remain incomplete",
+    "global slot and per-scope churn overflow never return empty success",
+    "no public deterministic empty-set commitment; secrecy relies on PRF and secretbox"
+  ],
+  "limitations": [
+    "Current entitlement is modeled as the existing signed-scope/paid-current-policy gate, not implemented as a new cheap endpoint.",
+    "Closed-epoch opener confidentiality/current delivery must use independently authenticated private channels.",
+    "Old legally granted closed-epoch information cannot be erased; no future keys are provided.",
+    "Public metadata is complete fixed download per reader, never a recipient-tag query; every intervening cut is charged.",
+    "A collector sees only opaque other-front slots; each author knows its own scope map. Range/age and joint timing views still need review.",
+    "All five final cursors must reach the requested fresh cut under the original deadline and be committed against the same resident roster; this per-front fixture is not a full app transaction.",
+    "Authentic omission/equivocation by a malicious front remains baseline trust/failure, not a cryptographic proof of remote honesty.",
+    "Missing protected originals, missing epochs, overflow, lock or current entitlement denial remain incomplete/full authorized fallback.",
+    "Multiple old/publication generations, expiry bursts, operator cache cold recovery and observer partition are not qualified by this fixture.",
+    "The 16200-second case is only a duration sensitivity; no actual full campaign or ten-second completion bound is inferred."
+  ],
+  "sourceSha256": "085b290ab6806f1e6198bfeec77346ab9a81b58a7add92f74d9acdd7a037acc1"
+}

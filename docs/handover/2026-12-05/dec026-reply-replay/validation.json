@@ -1,0 +1,58 @@
+{
+  "base": "91750fb",
+  "scope": "responder reply replay; no integrated smoke",
+  "composedTestsPassed": 86,
+  "publicReplyTestsPassed": 18,
+  "realWssGuardTestsPassed": 2,
+  "rootBuild": "PASS",
+  "serverBuild": "PASS",
+  "node": "24.19.0",
+  "source": [
+    {
+      "path": "packages/app/src/server/client-held-session.ts",
+      "sha256": "02641ef022aa4a5a6e57980562e49868fba430566c4dc5ef6b851ce425c01912"
+    },
+    {
+      "path": "packages/app/src/server/session.ts",
+      "sha256": "1497635b83984e553a177e21ed9601385e799e140d04f5840ab4d89db0625ffe"
+    },
+    {
+      "path": "packages/app/src/server/__tests__/client-held-reply-replay.integration.test.ts",
+      "sha256": "f1264b794f136b179aee5f65346cc317dd703e2df2de9b30f6d9b71a2dbd1d12"
+    },
+    {
+      "path": "packages/node/src/client-held-runtime.ts",
+      "sha256": "434c540fe3f0d6b632dbb592b99a5de59a8c111428d24bc86f7e40bbe2b01624"
+    },
+    {
+      "path": "packages/node/src/index.ts",
+      "sha256": "b893129e7c96c14f0d8a3de631516a9978620673fba604d48cbacf7e7be384fc"
+    },
+    {
+      "path": "packages/node/src/private-relay-client.ts",
+      "sha256": "ad1a16807c05a1ec9d42b067e511a23fdfce602fff5d874a3455bbf2ed91eb30"
+    },
+    {
+      "path": "packages/node/src/relay-client.ts",
+      "sha256": "ed495126312dfb206aa20b5fc7ef0061d24edfa75cf63e7d0f5768d5fef6ecea"
+    },
+    {
+      "path": "packages/node/src/__tests__/fixtures/client-held-runtime-transport.ts",
+      "sha256": "bcfbd7a8aabec99014967deeac816118cd716013c38adaa73ed19bf35fa3bf08"
+    },
+    {
+      "path": "packages/node/src/__tests__/offline-reservation-send-guard.integration.test.ts",
+      "sha256": "d78e7de299b8eca7ee673091d9b1edf0da36c633e25e0e5efe608782a400bb53"
+    }
+  ],
+  "localValidationLogsSha256": {
+    "/tmp/dec026-reply-final86.log": "8b45c3b6c75660a9f1db5c0031a37f7483ee62f5669d797b5a9e9345f0b99559",
+    "/tmp/dec026-reply-public-final.log": "be4c6d1384900c3cebc3eb4433ec793dc1a1156f6e66d46d045c2ef0c5f3c2e9",
+    "/tmp/dec026-reply-live-send-guards.log": "7bb40c048c7bd9e3ed8989ecc2abc11dea4911840e1b075bc6f1363056c1a2a4",
+    "/tmp/dec026-reply-build.log": "9994044577fca261598abecb0924a7e50591e7c88ca1b26e9c642ad9c9a77301",
+    "/tmp/dec026-reply-server-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "qualification": false,
+  "admission": "memory fixture permissive; real WSS send control returns verification_unavailable, no admission acceptance claimed",
+  "historicalRecovery": "wrong target, missing original evidence, duplicate/conflicting IDs or nonoriginal generations fail closed; accepted bytes/reservations remain retained"
+}

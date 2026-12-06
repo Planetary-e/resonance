@@ -327,6 +327,17 @@ export function secretboxDecrypt(
 
 /** Derive a 32-byte key from a password using Argon2id. */
 async function deriveKeyFromPassword(password: string, salt: Uint8Array): Promise<Uint8Array> {
+  // Both backends produce the v2 identity format. Native execution is opt-in
+  // while resource controls compare the lifetime of the 64 MiB scratch arena.
+  if (process.env.RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF === '1') {
+    if (!password.length) throw new Error('Password must be specified');
+    const { argon2 } = await import('node:crypto');
+    if (typeof argon2 !== 'function') throw new Error('Native identity Argon2id unavailable');
+    return new Promise<Uint8Array>((resolve, reject) => {
+      argon2('argon2id', { message: password, nonce: salt, parallelism: 1, passes: 3, memory: 65536, tagLength: 32 },
+        (error, key) => { if (error) reject(error); else resolve(key); });
+    });
+  }
   const { argon2id } = await import('hash-wasm');
   const hash = await argon2id({
     password,

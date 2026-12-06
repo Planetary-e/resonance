@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "base": "0791a0be3b4978581b7794f0bc9ae2d6367af061",
+  "scope": "diagnostic-tests-only-no-production-or-evaluator-change",
+  "fixed64FourExchangeQualification": false,
+  "vmActivations": 0,
+  "deterministicControlsPassed": 9,
+  "realPrivateWssControlsPassed": 1,
+  "rootBuild": "PASS",
+  "realWssScope": {
+    "relays": 2,
+    "configuredOwnerWalletTokens": 12,
+    "configuredOtherWalletTokens": 12,
+    "ordinaryFreshAdmissionsAccepted": 12,
+    "exactSignedRequestReplays": 1,
+    "nextDistinctRequest": "refused-no-unreserved-tokens",
+    "entryDiscoveryAcceptedUnits": 41,
+    "destinationDiscoveryAcceptedUnits": 27,
+    "discoveryRefusals": 0,
+    "normalColdRpc": {
+      "entry": 3,
+      "destination": 2
+    },
+    "unfundedColdPreparation": {
+      "entry": 2,
+      "destination": 1
+    }
+  },
+  "sourceSha256": {
+    "packages/eval/src/__tests__/fixtures/dec026-content-dispatch-plan.ts": "1bc773c8426ec197fc3295d340d6c5edfdd99c6bfd2af1f7fe4580bf5c6c9b7f",
+    "packages/eval/src/__tests__/client-held-content-dispatch-admission.test.ts": "71c399461a0e9d39cc5ad60fa240b50534ec6e1c42c9f763fa3b3bca7c0949f6",
+    "packages/eval/src/__tests__/client-held-content-dispatch-cost.integration.test.ts": "f574e5bdc23f6f3fb992ce70fa6ef473624d355155955a53acfdf33f01fbf418"
+  },
+  "limits": [
+    "No four-content exchange experiment or64-token/600s claim",
+    "No packet/native bytes or closure result",
+    "Controlled route scenarios do not allocate retained counters to RPCs",
+    "Full program/status/background transport ticket hook not implemented",
+    "No backend gate, random entry selection, consent, quota or deadline relaxed"
+  ]
+}

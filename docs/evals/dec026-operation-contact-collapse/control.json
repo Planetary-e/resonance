@@ -1,0 +1,1060 @@
+{
+  "kind": "preflight-only-same-operation-fresh-contact-control",
+  "qualified": false,
+  "productChanges": 0,
+  "privateSession": false,
+  "applicationAdmission": "genuine configured blind tokens and original recipient parser",
+  "currentProtocolSupportsReusingTheseSockets": false,
+  "publicDictionaryBytes": 9112,
+  "publicSnapshotRows": 8,
+  "metadataSlotBytes": 512,
+  "copiedPrivateIdentifiers": false,
+  "assertions": 612,
+  "controls": [
+    "wrong dictionary cannot supply fresh authority",
+    "fixed failure is incomplete, no legacy fallback",
+    "tampered metadata restored digest refused",
+    "fixed slot bound",
+    "uncompressible metadata is bounded failure",
+    "fresh nonce not replaced by public dictionary"
+  ],
+  "rows": [
+    {
+      "mode": "data-reference",
+      "fault": null,
+      "success": true,
+      "targetOrdinal": 0,
+      "entryOrdinal": 1,
+      "elapsedMs": 46.85962500000096,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 1,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 21264,
+        "ED": 17890,
+        "total": 39154
+      },
+      "webSocketBytes": {
+        "CE": 21276,
+        "ED": 17902,
+        "total": 39178
+      },
+      "metadataData": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "metadataWebSocketBytes": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "stream": {
+        "CE": 26320,
+        "ED": 22942,
+        "total": 49262
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound"
+    },
+    {
+      "mode": "same-operation-full",
+      "fault": null,
+      "success": true,
+      "targetOrdinal": 0,
+      "entryOrdinal": 1,
+      "elapsedMs": 48.58854100000099,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 28675,
+        "ED": 19779,
+        "total": 48454
+      },
+      "webSocketBytes": {
+        "CE": 28711,
+        "ED": 19803,
+        "total": 48514
+      },
+      "metadataData": {
+        "CE": 7411,
+        "ED": 1889,
+        "total": 9300
+      },
+      "metadataWebSocketBytes": {
+        "CE": 7435,
+        "ED": 1901,
+        "total": 9336
+      },
+      "stream": {
+        "CE": 33844,
+        "ED": 24888,
+        "total": 58732
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound"
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": null,
+      "success": true,
+      "targetOrdinal": 0,
+      "entryOrdinal": 1,
+      "elapsedMs": 52.49858300000051,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 23312,
+        "ED": 18914,
+        "total": 42226
+      },
+      "webSocketBytes": {
+        "CE": 23348,
+        "ED": 18938,
+        "total": 42286
+      },
+      "metadataData": {
+        "CE": 2048,
+        "ED": 1024,
+        "total": 3072
+      },
+      "metadataWebSocketBytes": {
+        "CE": 2072,
+        "ED": 1036,
+        "total": 3108
+      },
+      "stream": {
+        "CE": 28481,
+        "ED": 24023,
+        "total": 52504
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound"
+    },
+    {
+      "mode": "data-reference",
+      "fault": null,
+      "success": true,
+      "targetOrdinal": 1,
+      "entryOrdinal": 1,
+      "elapsedMs": 34.08141699999942,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 1,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 21264,
+        "ED": 17890,
+        "total": 39154
+      },
+      "webSocketBytes": {
+        "CE": 21276,
+        "ED": 17902,
+        "total": 39178
+      },
+      "metadataData": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "metadataWebSocketBytes": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "stream": {
+        "CE": 26321,
+        "ED": 22943,
+        "total": 49264
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound"
+    },
+    {
+      "mode": "same-operation-full",
+      "fault": null,
+      "success": true,
+      "targetOrdinal": 1,
+      "entryOrdinal": 1,
+      "elapsedMs": 52.65804200000093,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 28675,
+        "ED": 19779,
+        "total": 48454
+      },
+      "webSocketBytes": {
+        "CE": 28711,
+        "ED": 19803,
+        "total": 48514
+      },
+      "metadataData": {
+        "CE": 7411,
+        "ED": 1889,
+        "total": 9300
+      },
+      "metadataWebSocketBytes": {
+        "CE": 7435,
+        "ED": 1901,
+        "total": 9336
+      },
+      "stream": {
+        "CE": 33843,
+        "ED": 24888,
+        "total": 58731
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound"
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": null,
+      "success": true,
+      "targetOrdinal": 1,
+      "entryOrdinal": 1,
+      "elapsedMs": 53.2762500000008,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 23312,
+        "ED": 18914,
+        "total": 42226
+      },
+      "webSocketBytes": {
+        "CE": 23348,
+        "ED": 18938,
+        "total": 42286
+      },
+      "metadataData": {
+        "CE": 2048,
+        "ED": 1024,
+        "total": 3072
+      },
+      "metadataWebSocketBytes": {
+        "CE": 2072,
+        "ED": 1036,
+        "total": 3108
+      },
+      "stream": {
+        "CE": 28481,
+        "ED": 24022,
+        "total": 52503
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound"
+    },
+    {
+      "mode": "data-reference",
+      "fault": null,
+      "success": true,
+      "targetOrdinal": 2,
+      "entryOrdinal": 2,
+      "elapsedMs": 34.39825000000019,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 1,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 21264,
+        "ED": 17890,
+        "total": 39154
+      },
+      "webSocketBytes": {
+        "CE": 21276,
+        "ED": 17902,
+        "total": 39178
+      },
+      "metadataData": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "metadataWebSocketBytes": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "stream": {
+        "CE": 26321,
+        "ED": 22942,
+        "total": 49263
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound"
+    },
+    {
+      "mode": "same-operation-full",
+      "fault": null,
+      "success": true,
+      "targetOrdinal": 2,
+      "entryOrdinal": 2,
+      "elapsedMs": 47.474207999999635,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 28675,
+        "ED": 19779,
+        "total": 48454
+      },
+      "webSocketBytes": {
+        "CE": 28711,
+        "ED": 19803,
+        "total": 48514
+      },
+      "metadataData": {
+        "CE": 7411,
+        "ED": 1889,
+        "total": 9300
+      },
+      "metadataWebSocketBytes": {
+        "CE": 7435,
+        "ED": 1901,
+        "total": 9336
+      },
+      "stream": {
+        "CE": 33845,
+        "ED": 24888,
+        "total": 58733
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound"
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": null,
+      "success": true,
+      "targetOrdinal": 2,
+      "entryOrdinal": 2,
+      "elapsedMs": 47.76204200000029,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 23312,
+        "ED": 18914,
+        "total": 42226
+      },
+      "webSocketBytes": {
+        "CE": 23348,
+        "ED": 18938,
+        "total": 42286
+      },
+      "metadataData": {
+        "CE": 2048,
+        "ED": 1024,
+        "total": 3072
+      },
+      "metadataWebSocketBytes": {
+        "CE": 2072,
+        "ED": 1036,
+        "total": 3108
+      },
+      "stream": {
+        "CE": 28481,
+        "ED": 24023,
+        "total": 52504
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound"
+    },
+    {
+      "mode": "data-reference",
+      "fault": null,
+      "success": true,
+      "targetOrdinal": 3,
+      "entryOrdinal": 2,
+      "elapsedMs": 37.33583400000134,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 1,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 21264,
+        "ED": 17890,
+        "total": 39154
+      },
+      "webSocketBytes": {
+        "CE": 21276,
+        "ED": 17902,
+        "total": 39178
+      },
+      "metadataData": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "metadataWebSocketBytes": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "stream": {
+        "CE": 26321,
+        "ED": 22942,
+        "total": 49263
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound"
+    },
+    {
+      "mode": "same-operation-full",
+      "fault": null,
+      "success": true,
+      "targetOrdinal": 3,
+      "entryOrdinal": 2,
+      "elapsedMs": 44.67258299999958,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 28675,
+        "ED": 19779,
+        "total": 48454
+      },
+      "webSocketBytes": {
+        "CE": 28711,
+        "ED": 19803,
+        "total": 48514
+      },
+      "metadataData": {
+        "CE": 7411,
+        "ED": 1889,
+        "total": 9300
+      },
+      "metadataWebSocketBytes": {
+        "CE": 7435,
+        "ED": 1901,
+        "total": 9336
+      },
+      "stream": {
+        "CE": 33843,
+        "ED": 24888,
+        "total": 58731
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound"
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": null,
+      "success": true,
+      "targetOrdinal": 3,
+      "entryOrdinal": 2,
+      "elapsedMs": 45.548791000001074,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 23312,
+        "ED": 18914,
+        "total": 42226
+      },
+      "webSocketBytes": {
+        "CE": 23348,
+        "ED": 18938,
+        "total": 42286
+      },
+      "metadataData": {
+        "CE": 2048,
+        "ED": 1024,
+        "total": 3072
+      },
+      "metadataWebSocketBytes": {
+        "CE": 2072,
+        "ED": 1036,
+        "total": 3108
+      },
+      "stream": {
+        "CE": 28481,
+        "ED": 24023,
+        "total": 52504
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound"
+    },
+    {
+      "mode": "data-reference",
+      "fault": null,
+      "success": true,
+      "targetOrdinal": 4,
+      "entryOrdinal": 2,
+      "elapsedMs": 31.211417000000438,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 1,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 21264,
+        "ED": 17890,
+        "total": 39154
+      },
+      "webSocketBytes": {
+        "CE": 21276,
+        "ED": 17902,
+        "total": 39178
+      },
+      "metadataData": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "metadataWebSocketBytes": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "stream": {
+        "CE": 26321,
+        "ED": 22942,
+        "total": 49263
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound"
+    },
+    {
+      "mode": "same-operation-full",
+      "fault": null,
+      "success": true,
+      "targetOrdinal": 4,
+      "entryOrdinal": 2,
+      "elapsedMs": 46.40900000000147,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 28675,
+        "ED": 19779,
+        "total": 48454
+      },
+      "webSocketBytes": {
+        "CE": 28711,
+        "ED": 19803,
+        "total": 48514
+      },
+      "metadataData": {
+        "CE": 7411,
+        "ED": 1889,
+        "total": 9300
+      },
+      "metadataWebSocketBytes": {
+        "CE": 7435,
+        "ED": 1901,
+        "total": 9336
+      },
+      "stream": {
+        "CE": 33845,
+        "ED": 24889,
+        "total": 58734
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound"
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": null,
+      "success": true,
+      "targetOrdinal": 4,
+      "entryOrdinal": 2,
+      "elapsedMs": 45.84449999999924,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 23312,
+        "ED": 18914,
+        "total": 42226
+      },
+      "webSocketBytes": {
+        "CE": 23348,
+        "ED": 18938,
+        "total": 42286
+      },
+      "metadataData": {
+        "CE": 2048,
+        "ED": 1024,
+        "total": 3072
+      },
+      "metadataWebSocketBytes": {
+        "CE": 2072,
+        "ED": 1036,
+        "total": 3108
+      },
+      "stream": {
+        "CE": 28480,
+        "ED": 24022,
+        "total": 52502
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "sampled encrypted TCP bytes read by transparent proxies; opposite end destroyed on first close, not lossless drain or physical upper bound"
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": "dictionary-mismatch",
+      "success": false,
+      "targetOrdinal": 0,
+      "entryOrdinal": 1,
+      "elapsedMs": 12.423041000000012,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 0,
+        "application": 0
+      },
+      "applicationAccepted": false,
+      "data": {
+        "CE": 1024,
+        "ED": 0,
+        "total": 1024
+      },
+      "receivedData": {
+        "CE": 1024,
+        "ED": 0,
+        "total": 1024
+      },
+      "stream": {
+        "CE": 6005,
+        "ED": 0,
+        "total": 6005
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 0
+      },
+      "proxyTcpJoined": true,
+      "failureClass": "bounded-metadata-incomplete",
+      "fallback": false
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": "dictionary-overflow",
+      "success": false,
+      "targetOrdinal": 0,
+      "entryOrdinal": 1,
+      "elapsedMs": 10.729957999999897,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 0,
+        "application": 0
+      },
+      "applicationAccepted": false,
+      "data": {
+        "CE": 1024,
+        "ED": 0,
+        "total": 1024
+      },
+      "receivedData": {
+        "CE": 1024,
+        "ED": 0,
+        "total": 1024
+      },
+      "stream": {
+        "CE": 6006,
+        "ED": 0,
+        "total": 6006
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 0
+      },
+      "proxyTcpJoined": true,
+      "failureClass": "bounded-metadata-incomplete",
+      "fallback": false
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": "permission-withdrawn",
+      "success": false,
+      "targetOrdinal": 0,
+      "entryOrdinal": 2,
+      "elapsedMs": 15.343375000000378,
+      "gateUnits": {
+        "entry": 2,
+        "destination": 0,
+        "application": 0
+      },
+      "applicationAccepted": false,
+      "data": {
+        "CE": 1536,
+        "ED": 0,
+        "total": 1536
+      },
+      "receivedData": {
+        "CE": 1536,
+        "ED": 0,
+        "total": 1536
+      },
+      "stream": {
+        "CE": 6548,
+        "ED": 0,
+        "total": 6548
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 0
+      },
+      "proxyTcpJoined": true,
+      "failureClass": "bounded-metadata-incomplete",
+      "fallback": false
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": "cancel-after-proof",
+      "success": false,
+      "targetOrdinal": 0,
+      "entryOrdinal": 2,
+      "elapsedMs": 12.480583999998998,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 0,
+        "application": 0
+      },
+      "applicationAccepted": false,
+      "data": {
+        "CE": 1024,
+        "ED": 0,
+        "total": 1024
+      },
+      "receivedData": {
+        "CE": 1024,
+        "ED": 0,
+        "total": 1024
+      },
+      "stream": {
+        "CE": 6004,
+        "ED": 0,
+        "total": 6004
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 0
+      },
+      "proxyTcpJoined": true,
+      "failureClass": "bounded-metadata-incomplete",
+      "fallback": false
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": "deadline-after-proof",
+      "success": false,
+      "targetOrdinal": 0,
+      "entryOrdinal": 1,
+      "elapsedMs": 10005.827833,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 0,
+        "application": 0
+      },
+      "applicationAccepted": false,
+      "data": {
+        "CE": 1024,
+        "ED": 0,
+        "total": 1024
+      },
+      "receivedData": {
+        "CE": 1024,
+        "ED": 0,
+        "total": 1024
+      },
+      "stream": {
+        "CE": 6004,
+        "ED": 0,
+        "total": 6004
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 0
+      },
+      "proxyTcpJoined": true,
+      "failureClass": "bounded-metadata-incomplete",
+      "fallback": false
+    }
+  ],
+  "pairs": [
+    {
+      "targetOrdinal": 0,
+      "metadataData": {
+        "CE": 2048,
+        "ED": 1024,
+        "total": 3072
+      },
+      "metadataWs": {
+        "CE": 2072,
+        "ED": 1036,
+        "total": 3108
+      },
+      "dictionaryMarginalStream": {
+        "CE": 2161,
+        "ED": 1081,
+        "total": 3242
+      },
+      "fullMarginalStream": {
+        "CE": 7524,
+        "ED": 1946,
+        "total": 9470
+      },
+      "referenceResidual": {
+        "CE": 5056,
+        "ED": 5052,
+        "total": 10108
+      }
+    },
+    {
+      "targetOrdinal": 1,
+      "metadataData": {
+        "CE": 2048,
+        "ED": 1024,
+        "total": 3072
+      },
+      "metadataWs": {
+        "CE": 2072,
+        "ED": 1036,
+        "total": 3108
+      },
+      "dictionaryMarginalStream": {
+        "CE": 2160,
+        "ED": 1079,
+        "total": 3239
+      },
+      "fullMarginalStream": {
+        "CE": 7522,
+        "ED": 1945,
+        "total": 9467
+      },
+      "referenceResidual": {
+        "CE": 5057,
+        "ED": 5053,
+        "total": 10110
+      }
+    },
+    {
+      "targetOrdinal": 2,
+      "metadataData": {
+        "CE": 2048,
+        "ED": 1024,
+        "total": 3072
+      },
+      "metadataWs": {
+        "CE": 2072,
+        "ED": 1036,
+        "total": 3108
+      },
+      "dictionaryMarginalStream": {
+        "CE": 2160,
+        "ED": 1081,
+        "total": 3241
+      },
+      "fullMarginalStream": {
+        "CE": 7524,
+        "ED": 1946,
+        "total": 9470
+      },
+      "referenceResidual": {
+        "CE": 5057,
+        "ED": 5052,
+        "total": 10109
+      }
+    },
+    {
+      "targetOrdinal": 3,
+      "metadataData": {
+        "CE": 2048,
+        "ED": 1024,
+        "total": 3072
+      },
+      "metadataWs": {
+        "CE": 2072,
+        "ED": 1036,
+        "total": 3108
+      },
+      "dictionaryMarginalStream": {
+        "CE": 2160,
+        "ED": 1081,
+        "total": 3241
+      },
+      "fullMarginalStream": {
+        "CE": 7522,
+        "ED": 1946,
+        "total": 9468
+      },
+      "referenceResidual": {
+        "CE": 5057,
+        "ED": 5052,
+        "total": 10109
+      }
+    },
+    {
+      "targetOrdinal": 4,
+      "metadataData": {
+        "CE": 2048,
+        "ED": 1024,
+        "total": 3072
+      },
+      "metadataWs": {
+        "CE": 2072,
+        "ED": 1036,
+        "total": 3108
+      },
+      "dictionaryMarginalStream": {
+        "CE": 2159,
+        "ED": 1080,
+        "total": 3239
+      },
+      "fullMarginalStream": {
+        "CE": 7524,
+        "ED": 1947,
+        "total": 9471
+      },
+      "referenceResidual": {
+        "CE": 5057,
+        "ED": 5052,
+        "total": 10109
+      }
+    }
+  ],
+  "dictionaryFreshnessAuthority": false,
+  "metadataEliminated": 0,
+  "metadataConnectionsAvoidedPerColdRPC": 3,
+  "operationDeadlineMs": 10000,
+  "proxyLosslessDrainAttested": false,
+  "marginalBoundary": "paired sampled encrypted proxy-read difference; opposite end destroyed on first close; TLS variance and unobserved suffix possible, not a closed upper bound",
+  "source": [
+    {
+      "path": "scripts/dec026-fixed-prefix-codec.ts",
+      "sha256": "a59d06fb25e919643a1dd9529cc176c9f45ae9b5099b6c96b7ed7afd3114f54c"
+    },
+    {
+      "path": "scripts/dec026-operation-contact-collapse.ts",
+      "sha256": "24b772fa376090fc9774196fdd3e05982f731e3b2e32093f50c0b90eb9bd0488"
+    },
+    {
+      "path": "scripts/dec026-operation-metadata-codec.ts",
+      "sha256": "30ba09691074c8daec17b3c1a4a480c7c984c6c9cb0ae7e3bb2b5d5d48b817bf"
+    },
+    {
+      "path": "packages/core/src/relay-discovery.ts",
+      "sha256": "8d9e558e63e0c33721f7fd3bdb4733e9e57c944582a66aa6f23f2dc90b732b34"
+    },
+    {
+      "path": "packages/core/src/private-discovery.ts",
+      "sha256": "38490489a3ab3c060fb0f00749f1ba6626c889d92b1bb06bca22e8bb1a643e4b"
+    },
+    {
+      "path": "packages/core/src/private-forward.ts",
+      "sha256": "e7566635d291b5abe1dd995ebf19f8199ad8984e46ed940d72d1666b8f7611b5"
+    },
+    {
+      "path": "packages/node/src/private-relay-client.ts",
+      "sha256": "5114bd999f27a866d340586ec485fa9a240473f6af1a2e3b607bbd0b9f2da759"
+    },
+    {
+      "path": "packages/relay/src/server.ts",
+      "sha256": "0ae8423002f1e4d5c40df7ca20ba24b72ceb580f806833d38a1a0825167f40f6"
+    }
+  ]
+}

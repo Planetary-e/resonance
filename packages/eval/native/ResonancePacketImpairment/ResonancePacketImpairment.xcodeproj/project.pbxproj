@@ -1,0 +1,651 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B10000000000000000000001 /* PacketParsing.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* PacketParsing.swift */; };
+		B10000000000000000000002 /* ProfileConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* ProfileConfiguration.swift */; };
+		B10000000000000000000003 /* MonotonicScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000004 /* MonotonicScheduler.swift */; };
+		B10000000000000000000004 /* PacketShaper.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000005 /* PacketShaper.swift */; };
+		B10000000000000000000005 /* PacketShaperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000006 /* PacketShaperTests.swift */; };
+		B10000000000000000000006 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* main.swift */; };
+		B10000000000000000000007 /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000009 /* PacketTunnelProvider.swift */; };
+		B10000000000000000000008 /* PacketShaper in Frameworks */ = {isa = PBXBuildFile; fileRef = P10000000000000000000001 /* libPacketShaper.a */; };
+		B10000000000000000000009 /* ProviderConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000B /* ProviderConfiguration.swift */; };
+		B1000000000000000000000A /* AppGroupCounterStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000C /* AppGroupCounterStore.swift */; };
+		B1000000000000000000000B /* PacketTunnelBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000D /* PacketTunnelBridge.swift */; };
+		B1000000000000000000000C /* PacketTunnelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000E /* PacketTunnelController.swift */; };
+		B1000000000000000000000D /* TunnelIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000F /* TunnelIntegrationTests.swift */; };
+		B1000000000000000000000E /* PacketTunnelControl in Frameworks */ = {isa = PBXBuildFile; fileRef = P10000000000000000000005 /* libPacketTunnelControl.a */; };
+		B1000000000000000000000F /* PacketTunnelControl in Frameworks */ = {isa = PBXBuildFile; fileRef = P10000000000000000000005 /* libPacketTunnelControl.a */; };
+		B10000000000000000000010 /* PacketTunnelControl in Frameworks */ = {isa = PBXBuildFile; fileRef = P10000000000000000000005 /* libPacketTunnelControl.a */; };
+		B10000000000000000000011 /* PacketShaper in Frameworks */ = {isa = PBXBuildFile; fileRef = P10000000000000000000001 /* libPacketShaper.a */; };
+		B10000000000000000000012 /* PacketShaper in Frameworks */ = {isa = PBXBuildFile; fileRef = P10000000000000000000001 /* libPacketShaper.a */; };
+		B10000000000000000000013 /* PacketShaper in Frameworks */ = {isa = PBXBuildFile; fileRef = P10000000000000000000001 /* libPacketShaper.a */; };
+		B10000000000000000000014 /* PacketTunnel.systemextension in Embed PacketTunnel */ = {isa = PBXBuildFile; fileRef = P10000000000000000000004 /* PacketTunnel.systemextension */; };
+		B10000000000000000000015 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000012 /* main.swift */; };
+		B10000000000000000000016 /* DriverInvocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000013 /* DriverInvocation.swift */; };
+		B10000000000000000000017 /* RuntimeEvidence.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000014 /* RuntimeEvidence.swift */; };
+		B10000000000000000000018 /* RuntimeIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000015 /* RuntimeIdentity.swift */; };
+		B10000000000000000000019 /* PacketRuntimeDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000016 /* PacketRuntimeDriver.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		Q10000000000000000000001 /* Embed PacketTunnel */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "Contents/Library/SystemExtensions";
+			dstSubfolderSpec = 1;
+			files = (B10000000000000000000014 /* PacketTunnel.systemextension in Embed PacketTunnel */, );
+			name = "Embed PacketTunnel";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXContainerItemProxy section */
+		X10000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = J10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = T10000000000000000000001;
+			remoteInfo = PacketShaper;
+		};
+		X10000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = J10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = T10000000000000000000005;
+			remoteInfo = PacketTunnelControl;
+		};
+		X10000000000000000000003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = J10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = T10000000000000000000005;
+			remoteInfo = PacketTunnelControl;
+		};
+		X10000000000000000000004 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = J10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = T10000000000000000000005;
+			remoteInfo = PacketTunnelControl;
+		};
+		X10000000000000000000005 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = J10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = T10000000000000000000001;
+			remoteInfo = PacketShaper;
+		};
+		X10000000000000000000006 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = J10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = T10000000000000000000004;
+			remoteInfo = PacketTunnel;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		F10000000000000000000001 /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
+		F10000000000000000000002 /* PacketParsing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketParsing.swift; sourceTree = "<group>"; };
+		F10000000000000000000003 /* ProfileConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileConfiguration.swift; sourceTree = "<group>"; };
+		F10000000000000000000004 /* MonotonicScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonotonicScheduler.swift; sourceTree = "<group>"; };
+		F10000000000000000000005 /* PacketShaper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketShaper.swift; sourceTree = "<group>"; };
+		F10000000000000000000006 /* PacketShaperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketShaperTests.swift; sourceTree = "<group>"; };
+		F10000000000000000000007 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		F10000000000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F10000000000000000000009 /* PacketTunnelProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelProvider.swift; sourceTree = "<group>"; };
+		F1000000000000000000000A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F1000000000000000000000B /* ProviderConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderConfiguration.swift; sourceTree = "<group>"; };
+		F1000000000000000000000C /* AppGroupCounterStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroupCounterStore.swift; sourceTree = "<group>"; };
+		F1000000000000000000000D /* PacketTunnelBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelBridge.swift; sourceTree = "<group>"; };
+		F1000000000000000000000E /* PacketTunnelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelController.swift; sourceTree = "<group>"; };
+		F1000000000000000000000F /* TunnelIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelIntegrationTests.swift; sourceTree = "<group>"; };
+		F10000000000000000000010 /* ControllerApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ControllerApp.entitlements; sourceTree = "<group>"; };
+		F10000000000000000000011 /* PacketTunnel.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PacketTunnel.entitlements; sourceTree = "<group>"; };
+		F10000000000000000000012 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		F10000000000000000000013 /* DriverInvocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriverInvocation.swift; sourceTree = "<group>"; };
+		F10000000000000000000014 /* RuntimeEvidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeEvidence.swift; sourceTree = "<group>"; };
+		F10000000000000000000015 /* RuntimeIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeIdentity.swift; sourceTree = "<group>"; };
+		F10000000000000000000016 /* PacketRuntimeDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketRuntimeDriver.swift; sourceTree = "<group>"; };
+		P10000000000000000000001 /* libPacketShaper.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libPacketShaper.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		P10000000000000000000002 /* PacketShaperTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PacketShaperTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		P10000000000000000000003 /* ControllerApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ControllerApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		P10000000000000000000004 /* PacketTunnel.systemextension */ = {isa = PBXFileReference; explicitFileType = wrapper.system-extension; includeInIndex = 0; path = PacketTunnel.systemextension; sourceTree = BUILT_PRODUCTS_DIR; };
+		P10000000000000000000005 /* libPacketTunnelControl.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libPacketTunnelControl.a; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		H10000000000000000000001 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		H10000000000000000000002 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (B10000000000000000000008 /* PacketShaper in Frameworks */, B1000000000000000000000E /* PacketTunnelControl in Frameworks */, ); runOnlyForDeploymentPostprocessing = 0; };
+		H10000000000000000000003 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (B10000000000000000000011 /* PacketShaper in Frameworks */, B1000000000000000000000F /* PacketTunnelControl in Frameworks */, ); runOnlyForDeploymentPostprocessing = 0; };
+		H10000000000000000000004 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (B10000000000000000000012 /* PacketShaper in Frameworks */, B10000000000000000000010 /* PacketTunnelControl in Frameworks */, ); runOnlyForDeploymentPostprocessing = 0; };
+		H10000000000000000000005 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (B10000000000000000000013 /* PacketShaper in Frameworks */, ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		G10000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000001 /* Package.swift */,
+				G10000000000000000000002 /* Sources */,
+				G10000000000000000000004 /* Tests */,
+				G10000000000000000000006 /* ControllerApp */,
+				G10000000000000000000007 /* PacketTunnel */,
+				G10000000000000000000008 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		G10000000000000000000002 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				G10000000000000000000003 /* PacketShaper */,
+				G10000000000000000000009 /* TunnelControl */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000003 /* PacketShaper */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000002 /* PacketParsing.swift */,
+				F10000000000000000000003 /* ProfileConfiguration.swift */,
+				F10000000000000000000004 /* MonotonicScheduler.swift */,
+				F10000000000000000000005 /* PacketShaper.swift */,
+			);
+			path = PacketShaper;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000009 /* TunnelControl */ = {
+			isa = PBXGroup;
+			children = (
+				F1000000000000000000000B /* ProviderConfiguration.swift */,
+				F1000000000000000000000C /* AppGroupCounterStore.swift */,
+				F1000000000000000000000D /* PacketTunnelBridge.swift */,
+				F1000000000000000000000E /* PacketTunnelController.swift */,
+				F10000000000000000000009 /* PacketTunnelProvider.swift */,
+				F10000000000000000000013 /* DriverInvocation.swift */,
+				F10000000000000000000014 /* RuntimeEvidence.swift */,
+				F10000000000000000000015 /* RuntimeIdentity.swift */,
+				F10000000000000000000016 /* PacketRuntimeDriver.swift */,
+			);
+			path = TunnelControl;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000004 /* Tests */ = {
+			isa = PBXGroup;
+			children = (G10000000000000000000005 /* PacketShaperTests */, );
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000005 /* PacketShaperTests */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000006 /* PacketShaperTests.swift */,
+				F1000000000000000000000F /* TunnelIntegrationTests.swift */,
+			);
+			path = PacketShaperTests;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000006 /* ControllerApp */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000007 /* main.swift */,
+				F10000000000000000000008 /* Info.plist */,
+				F10000000000000000000010 /* ControllerApp.entitlements */,
+			);
+			path = ControllerApp;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000007 /* PacketTunnel */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000012 /* main.swift */,
+				F1000000000000000000000A /* Info.plist */,
+				F10000000000000000000011 /* PacketTunnel.entitlements */,
+			);
+			path = PacketTunnel;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000008 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				P10000000000000000000001 /* libPacketShaper.a */,
+				P10000000000000000000005 /* libPacketTunnelControl.a */,
+				P10000000000000000000002 /* PacketShaperTests.xctest */,
+				P10000000000000000000003 /* ControllerApp.app */,
+				P10000000000000000000004 /* PacketTunnel.systemextension */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		T10000000000000000000001 /* PacketShaper */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = L10000000000000000000001 /* Build configuration list for PBXNativeTarget "PacketShaper" */;
+			buildPhases = (
+				S10000000000000000000001 /* Sources */,
+				H10000000000000000000001 /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = PacketShaper;
+			productName = PacketShaper;
+			productReference = P10000000000000000000001 /* libPacketShaper.a */;
+			productType = "com.apple.product-type.library.static";
+		};
+		T10000000000000000000005 /* PacketTunnelControl */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = L10000000000000000000005 /* Build configuration list for PBXNativeTarget "PacketTunnelControl" */;
+			buildPhases = (
+				S10000000000000000000005 /* Sources */,
+				H10000000000000000000005 /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = (D10000000000000000000005 /* PBXTargetDependency */, );
+			name = PacketTunnelControl;
+			productName = PacketTunnelControl;
+			productReference = P10000000000000000000005 /* libPacketTunnelControl.a */;
+			productType = "com.apple.product-type.library.static";
+		};
+		T10000000000000000000002 /* PacketShaperTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = L10000000000000000000002 /* Build configuration list for PBXNativeTarget "PacketShaperTests" */;
+			buildPhases = (
+				S10000000000000000000002 /* Sources */,
+				H10000000000000000000002 /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = (
+				D10000000000000000000001 /* PBXTargetDependency */,
+				D10000000000000000000002 /* PBXTargetDependency */,
+			);
+			name = PacketShaperTests;
+			productName = PacketShaperTests;
+			productReference = P10000000000000000000002 /* PacketShaperTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		T10000000000000000000003 /* ControllerApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = L10000000000000000000003 /* Build configuration list for PBXNativeTarget "ControllerApp" */;
+			buildPhases = (
+				S10000000000000000000003 /* Sources */,
+				H10000000000000000000003 /* Frameworks */,
+				Q10000000000000000000001 /* Embed PacketTunnel */,
+			);
+			buildRules = ();
+			dependencies = (
+				D10000000000000000000003 /* PBXTargetDependency */,
+				D10000000000000000000006 /* PBXTargetDependency */,
+			);
+			name = ControllerApp;
+			productName = ControllerApp;
+			productReference = P10000000000000000000003 /* ControllerApp.app */;
+			productType = "com.apple.product-type.application";
+		};
+		T10000000000000000000004 /* PacketTunnel */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = L10000000000000000000004 /* Build configuration list for PBXNativeTarget "PacketTunnel" */;
+			buildPhases = (
+				S10000000000000000000004 /* Sources */,
+				H10000000000000000000004 /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = (D10000000000000000000004 /* PBXTargetDependency */, );
+			name = PacketTunnel;
+			productName = PacketTunnel;
+			productReference = P10000000000000000000004 /* PacketTunnel.systemextension */;
+			productType = "com.apple.product-type.system-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		J10000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					T10000000000000000000001 = { CreatedOnToolsVersion = 27.2; };
+					T10000000000000000000002 = { CreatedOnToolsVersion = 27.2; };
+					T10000000000000000000003 = { CreatedOnToolsVersion = 27.2; };
+					T10000000000000000000004 = { CreatedOnToolsVersion = 27.2; };
+					T10000000000000000000005 = { CreatedOnToolsVersion = 27.2; };
+				};
+			};
+			buildConfigurationList = L10000000000000000000000 /* Build configuration list for PBXProject "ResonancePacketImpairment" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base, );
+			mainGroup = G10000000000000000000001;
+			productRefGroup = G10000000000000000000008 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				T10000000000000000000001 /* PacketShaper */,
+				T10000000000000000000005 /* PacketTunnelControl */,
+				T10000000000000000000002 /* PacketShaperTests */,
+				T10000000000000000000003 /* ControllerApp */,
+				T10000000000000000000004 /* PacketTunnel */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		S10000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000001 /* PacketParsing.swift in Sources */,
+				B10000000000000000000002 /* ProfileConfiguration.swift in Sources */,
+				B10000000000000000000003 /* MonotonicScheduler.swift in Sources */,
+				B10000000000000000000004 /* PacketShaper.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		S10000000000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000005 /* PacketShaperTests.swift in Sources */,
+				B1000000000000000000000D /* TunnelIntegrationTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		S10000000000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (B10000000000000000000006 /* main.swift in Sources */, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		S10000000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (B10000000000000000000015 /* main.swift in Sources */, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		S10000000000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000009 /* ProviderConfiguration.swift in Sources */,
+				B1000000000000000000000A /* AppGroupCounterStore.swift in Sources */,
+				B1000000000000000000000B /* PacketTunnelBridge.swift in Sources */,
+				B1000000000000000000000C /* PacketTunnelController.swift in Sources */,
+				B10000000000000000000007 /* PacketTunnelProvider.swift in Sources */,
+				B10000000000000000000016 /* DriverInvocation.swift in Sources */,
+				B10000000000000000000017 /* RuntimeEvidence.swift in Sources */,
+				B10000000000000000000018 /* RuntimeIdentity.swift in Sources */,
+				B10000000000000000000019 /* PacketRuntimeDriver.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D10000000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = T10000000000000000000001 /* PacketShaper */;
+			targetProxy = X10000000000000000000001 /* PBXContainerItemProxy */;
+		};
+		D10000000000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = T10000000000000000000005 /* PacketTunnelControl */;
+			targetProxy = X10000000000000000000002 /* PBXContainerItemProxy */;
+		};
+		D10000000000000000000003 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = T10000000000000000000005 /* PacketTunnelControl */;
+			targetProxy = X10000000000000000000003 /* PBXContainerItemProxy */;
+		};
+		D10000000000000000000004 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = T10000000000000000000005 /* PacketTunnelControl */;
+			targetProxy = X10000000000000000000004 /* PBXContainerItemProxy */;
+		};
+		D10000000000000000000005 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = T10000000000000000000001 /* PacketShaper */;
+			targetProxy = X10000000000000000000005 /* PBXContainerItemProxy */;
+		};
+		D10000000000000000000006 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = T10000000000000000000004 /* PacketTunnel */;
+			targetProxy = X10000000000000000000006 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		C1000000000000000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGNING_REQUIRED = YES;
+				DEVELOPMENT_TEAM = RT86W9R3J5;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = ("DEBUG=1", "$(inherited)", );
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		C1000000000000000000000R /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGNING_REQUIRED = YES;
+				DEVELOPMENT_TEAM = RT86W9R3J5;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		C1000000000000000000001D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEFINES_MODULE = YES;
+				EXECUTABLE_PREFIX = lib;
+				PRODUCT_NAME = PacketShaper;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		C1000000000000000000001R /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEFINES_MODULE = YES;
+				EXECUTABLE_PREFIX = lib;
+				PRODUCT_NAME = PacketShaper;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		C1000000000000000000002D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = org.planetary.resonance.packetimpairment.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		C1000000000000000000002R /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = org.planetary.resonance.packetimpairment.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		C1000000000000000000003D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ControllerApp/ControllerApp.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ControllerApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", );
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.planetary.resonance.packetimpairment.controller;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		C1000000000000000000003R /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ControllerApp/ControllerApp.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ControllerApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", );
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.planetary.resonance.packetimpairment.controller;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		C1000000000000000000004D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = PacketTunnel/PacketTunnel.entitlements;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = PacketTunnel/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", "@executable_path/../../../../Frameworks", );
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.planetary.resonance.packetimpairment.controller.tunnel;
+				PRODUCT_NAME = PacketTunnel;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		C1000000000000000000004R /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = PacketTunnel/PacketTunnel.entitlements;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = PacketTunnel/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", "@executable_path/../../../../Frameworks", );
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.planetary.resonance.packetimpairment.controller.tunnel;
+				PRODUCT_NAME = PacketTunnel;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		C1000000000000000000005D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEFINES_MODULE = YES;
+				EXECUTABLE_PREFIX = lib;
+				PRODUCT_NAME = PacketTunnelControl;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		C1000000000000000000005R /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEFINES_MODULE = YES;
+				EXECUTABLE_PREFIX = lib;
+				PRODUCT_NAME = PacketTunnelControl;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		L10000000000000000000000 /* Build configuration list for PBXProject "ResonancePacketImpairment" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (C1000000000000000000000D /* Debug */, C1000000000000000000000R /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		L10000000000000000000001 /* Build configuration list for PBXNativeTarget "PacketShaper" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (C1000000000000000000001D /* Debug */, C1000000000000000000001R /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		L10000000000000000000002 /* Build configuration list for PBXNativeTarget "PacketShaperTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (C1000000000000000000002D /* Debug */, C1000000000000000000002R /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		L10000000000000000000003 /* Build configuration list for PBXNativeTarget "ControllerApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (C1000000000000000000003D /* Debug */, C1000000000000000000003R /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		L10000000000000000000004 /* Build configuration list for PBXNativeTarget "PacketTunnel" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (C1000000000000000000004D /* Debug */, C1000000000000000000004R /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		L10000000000000000000005 /* Build configuration list for PBXNativeTarget "PacketTunnelControl" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (C1000000000000000000005D /* Debug */, C1000000000000000000005R /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = J10000000000000000000001 /* Project object */;
+}

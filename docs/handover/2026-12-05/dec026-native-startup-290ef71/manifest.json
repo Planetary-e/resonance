@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "archive": {
+    "edges.json": {
+      "uncompressedBytes": 792948,
+      "sha256": "7d8ae6d404cc2501f0cd7321494592a392e6906d73b4b9a7819f8563b571c863",
+      "gzipBytes": 52451,
+      "gzipSha256": "40eae91759072903a006ff82f27b999abc76ace022f0bc6049407fcd1faa538f"
+    },
+    "packet-metadata.json": {
+      "uncompressedBytes": 5012682,
+      "sha256": "c2fba729c869739ff5724b23990a630a77e529b9bd21cb8b53b7a37dd70e9f56",
+      "gzipBytes": 402527,
+      "gzipSha256": "dbfcb891bf6ec3e5cbc2f0b7df9d5de474edef32d410661292d59d21dc1b4923"
+    }
+  },
+  "resultSha256": "3dba6d9b7ce8cae8d8885dc847c278f756ad831511a395a502b1a49dd935ec34",
+  "sanitizedProductSha256": {
+    "summary.json": "ac88b188d77f2ac5af71011e24d252bc11520f65d4f69714938705372c059c35",
+    "interruption.json": "c978d4e92ada157c14ea5a0e7d075e5070c25cf988df96f28d821a59d5f546cf",
+    "strict-audit.json.gz": "6b484040e6894f4eddc43c68d9553c64ce60607053523539ec0ca07a76f8e486",
+    "archive-tests.json": "600d3659d4c0552899ff2a47b014730df13fca5b1b14ca17a2609b8888777629"
+  },
+  "excludedInputs": {
+    "client-held-session-preflight-failure-smoke-nominal-run-1.json": {
+      "sha256": "b3161d29fe063a9ebefd0eeb7410f14c059b45e98e8c5637ea76828015862859",
+      "reason": "Application snapshots or raw logs may contain identifiers and signed payloads; hash only."
+    },
+    "evaluator.log": {
+      "sha256": "fe5332db0ab37ab99d12b6d8267c1ddf3b80aa3e19ed497f8a3787e773d0fdc6",
+      "reason": "Application snapshots or raw logs may contain identifiers and signed payloads; hash only."
+    }
+  },
+  "interruptionOriginalSha256": "c978d4e92ada157c14ea5a0e7d075e5070c25cf988df96f28d821a59d5f546cf",
+  "auditSourceSha256": {
+    "audit_native_smoke.py": "5186b4d8b0615d95aca8132d1d1b70ed72b44217f90616e7a5184c1c0b2a1632",
+    "native_edge_repaired_audit.py": "b577072a465318e70fc92342469ab0e793911128caab5dded511d63e1a228eb8",
+    "native_edge_capture.py": "f921905fdaf42bbd1d8da655b237b3a4c0c331a2c5484e6d0594992fc79a4cdf",
+    "native_edge_reconciliation.py": "c1f40be833f7d9d70f9dd8ba0660c6944aae9784a3ff7924425e5a9ff5cd6e65",
+    "run_native_preflight.py": "bebfcdc6ae0d99d63483f6e7cb2e2d82799869066b839586d0c5807cf08ce267"
+  },
+  "privacy": {
+    "payloadBytesRetained": false,
+    "addresses": "isolated loopback only; transport tuples/sequence metadata retained for exact audit",
+    "rawApplicationErrorsRetained": false,
+    "walletOrNativeBinaryRetained": false
+  },
+  "checks": [
+    "header parser rejects payload bytes",
+    "all packet endpoints loopback",
+    "capture count and zero drops",
+    "fixed source candidate and clean relevant tree",
+    "both expected physical failures reproduced",
+    "sanitized export forbidden-field scan",
+    "gzip roundtrip byte equality"
+  ]
+}

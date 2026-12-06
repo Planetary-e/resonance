@@ -1,0 +1,46 @@
+[
+  {
+    "candidate": "b5c24d0b871424ac587f067d1086d8902a5cdddb",
+    "edgesSha256": "55de159cbc9b51f7d87a1fee808cd9705bcef3fae73166339afce3c833813f56",
+    "eligibleReceivedFrameLengths": {
+      "entry-request": {
+        "15495": 305,
+        "59183": 15
+      },
+      "destination-request": {
+        "12127": 304,
+        "44895": 15
+      },
+      "destination-response": {
+        "11213": 291,
+        "22137": 26
+      },
+      "entry-response": {
+        "11213": 291,
+        "22137": 26
+      }
+    }
+  },
+  {
+    "candidate": "e5ef01d31a489f0dd9137eb3af16596d4e684c13",
+    "edgesSha256": "51ee2ceca3410359dac4ddb4690b6d22b1ba7cf3514fd38b6fc257a7e00b9121",
+    "eligibleReceivedFrameLengths": {
+      "entry-request": {
+        "15495": 313,
+        "59183": 15
+      },
+      "destination-request": {
+        "12127": 306,
+        "44895": 15
+      },
+      "destination-response": {
+        "11213": 294,
+        "22137": 25
+      },
+      "entry-response": {
+        "11213": 294,
+        "22137": 25
+      }
+    }
+  }
+]

@@ -1,0 +1,416 @@
+{
+  "runtimeSourceSha256": "19e122de9119cec1e552aa3ffccdf922a36bd36d6a6ce8f7708889d3d5351a4b",
+  "privateDeadlineMs": 10000,
+  "receipts": [
+    {
+      "name": "delayed-registration",
+      "M1": "ok",
+      "M2": {
+        "outcome": "counterparty_offline",
+        "elapsedMs": 58.96629199999984
+      },
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 614.718
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 673.283
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 673.332
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 741.994
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 742.528
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 808.921
+        },
+        {
+          "event": "P2-dispatched",
+          "elapsedMs": 809.243
+        },
+        {
+          "event": "P2-held",
+          "elapsedMs": 809.244
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 809.251
+        },
+        {
+          "event": "recipient-ACK-complete",
+          "elapsedMs": 809.914
+        },
+        {
+          "event": "M2-sender-counterparty_offline",
+          "elapsedMs": 868.215
+        },
+        {
+          "event": "P2-released",
+          "elapsedMs": 1061.473
+        },
+        {
+          "event": "P2-registered",
+          "elapsedMs": 1145.139
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 241715,
+          "socket": 249659,
+          "sockets": 24
+        },
+        "destination": {
+          "data": 190619,
+          "socket": 195923,
+          "sockets": 16
+        }
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 40,
+          "chargedUnits": 40,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 2,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "registered-positive",
+      "M1": "ok",
+      "M2": "ok",
+      "sendCalls": 2,
+      "recipientPollInvocations": 2,
+      "receiveCalls": 2,
+      "durableRequestsAfterReopen": 2,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 617.387
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 676.893
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 676.898
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 749.223
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 749.642
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 818.119
+        },
+        {
+          "event": "P2-dispatched",
+          "elapsedMs": 818.426
+        },
+        {
+          "event": "recipient-ACK-complete",
+          "elapsedMs": 819.069
+        },
+        {
+          "event": "P2-registered",
+          "elapsedMs": 870.052
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 870.056
+        },
+        {
+          "event": "M2-durable-received",
+          "elapsedMs": 935.127
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 935.48
+        },
+        {
+          "event": "M2-sender-ok",
+          "elapsedMs": 1002.121
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 284544,
+          "socket": 293553,
+          "sockets": 27
+        },
+        "destination": {
+          "data": 227061,
+          "socket": 233027,
+          "sockets": 18
+        }
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 45,
+          "chargedUnits": 45,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 2,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "absent-recipient",
+      "M1": "counterparty_offline",
+      "sendCalls": 1,
+      "recipientPollInvocations": 0,
+      "receiveCalls": 0,
+      "durableRequestsAfterReopen": 0,
+      "events": [
+        {
+          "event": "M1-send",
+          "elapsedMs": 580.627
+        },
+        {
+          "event": "M1-sender-counterparty_offline",
+          "elapsedMs": 649.993
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 126464,
+          "socket": 130468,
+          "sockets": 12
+        },
+        "destination": {
+          "data": 100916,
+          "socket": 103568,
+          "sockets": 8
+        }
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 20,
+          "chargedUnits": 20,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-deposit": 1
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "stopped-recipient",
+      "M1": "ok",
+      "M2": "counterparty_offline",
+      "sendCalls": 2,
+      "recipientPollInvocations": 1,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 577.2
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 638.551
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 638.562
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 704.751
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 705.193
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 769.813
+        },
+        {
+          "event": "recipient-stopped",
+          "elapsedMs": 770.538
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 770.54
+        },
+        {
+          "event": "M2-sender-counterparty_offline",
+          "elapsedMs": 830.969
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 221312,
+          "socket": 228319,
+          "sockets": 21
+        },
+        "destination": {
+          "data": 176603,
+          "socket": 181243,
+          "sockets": 14
+        }
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 35,
+          "chargedUnits": 35,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 1,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    },
+    {
+      "name": "revoked-consent",
+      "M1": "ok",
+      "M2": "counterparty_offline",
+      "consentActive": false,
+      "sendCalls": 2,
+      "recipientPollInvocations": 1,
+      "receiveCalls": 1,
+      "durableRequestsAfterReopen": 1,
+      "events": [
+        {
+          "event": "P1-dispatched",
+          "elapsedMs": 581.233
+        },
+        {
+          "event": "P1-registered",
+          "elapsedMs": 635.339
+        },
+        {
+          "event": "M1-send",
+          "elapsedMs": 635.349
+        },
+        {
+          "event": "M1-durable-received",
+          "elapsedMs": 701.44
+        },
+        {
+          "event": "recipient-ACK-start",
+          "elapsedMs": 701.83
+        },
+        {
+          "event": "recipient-ACK-complete",
+          "elapsedMs": 763.388
+        },
+        {
+          "event": "M1-sender-ok",
+          "elapsedMs": 774.094
+        },
+        {
+          "event": "consent-revoked",
+          "elapsedMs": 783.732
+        },
+        {
+          "event": "M2-send",
+          "elapsedMs": 848.072
+        },
+        {
+          "event": "M2-sender-counterparty_offline",
+          "elapsedMs": 907.602
+        }
+      ],
+      "bytes": {
+        "entry": {
+          "data": 252928,
+          "socket": 260936,
+          "sockets": 24
+        },
+        "destination": {
+          "data": 201832,
+          "socket": 207136,
+          "sockets": 16
+        }
+      },
+      "fixedWindowCharges": {
+        "discovery": {
+          "checks": 40,
+          "chargedUnits": 40,
+          "refused": 0
+        },
+        "publish": {
+          "checks": 1,
+          "chargedUnits": 1,
+          "refused": 0
+        }
+      },
+      "admissionChecks": {
+        "search": 2,
+        "publication-write": 1,
+        "mailbox-fetch": 2,
+        "mailbox-deposit": 2
+      },
+      "bytesBoundary": "Each relay-inbound endpoint once: DATA and TLS plaintext API counters, not packets/ciphertext",
+      "senderDeadlineMs": 10000,
+      "helperSenderRetries": 0
+    }
+  ]
+}

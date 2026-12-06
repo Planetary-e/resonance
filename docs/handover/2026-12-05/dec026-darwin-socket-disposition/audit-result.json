@@ -1,0 +1,12 @@
+{
+  "linux_controls": 8,
+  "negative_controls_rejected": 22,
+  "negative_families": [
+    "duplicated-accepted-write",
+    "inconsistent-native-unsent",
+    "omitted-captured-data-packet"
+  ],
+  "darwin_controls": 7,
+  "historical_380_bytes": "unresolved",
+  "qualification": "not established"
+}

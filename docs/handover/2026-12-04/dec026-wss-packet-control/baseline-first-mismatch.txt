@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/control/run.py", line 125, in <module>
+    assert pairs[edge]['unique'] == row['authoritativeBytes'], (relay,row['connectionId'],edge,pairs[edge]['unique'],row['authoritativeBytes'])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (0, 1, 'back', 7574, 7550)

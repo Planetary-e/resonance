@@ -1,8 +1,12 @@
+import { observeServerProtocol } from '@resonance/core';
 /**
  * Relay server: WebSocket + HTTP admin API.
  * Accepts self-authenticating protocol v2 operations over short connections.
  */
 
+import type { ClientHeldDiagnosticObserver } from '@resonance/core';
+import { prepareDiagnosticWire } from '@resonance/core';
+import { observeRelaySocket } from './client-held-diagnostic-socket.js';
 import { isRelayResponseLive, relayResponseDeadline, type RelayResponseDeadline } from './relay-response-deadline.js';
 import { Buffer } from 'node:buffer';
 import type { AdmissionWitness } from './admission-witness.js';
@@ -181,8 +185,45 @@ import {
   type RelayRelationshipMailboxEventV1,
   type RelayRelationshipMailboxSyncRequestV1,
 } from '@resonance/core';
+import {
+  CLIENT_HELD_RESPONSE_MESSAGE_TYPE,
+  CLIENT_HELD_REPAIR_FRAME_TYPE,
+  CONTENT_ACK_FRAME_TYPE,
+  CONTENT_HANDOFF_FRAME_TYPE,
+  CONTENT_HANDOFF_MAX_SENDER_BUDGET_MS, CONTENT_HANDOFF_CLOCK_SKEW_MS,
+  CONTENT_HANDOFF_TRANSPORT_MARGIN_MS, CONTENT_HANDOFF_ADMISSION_WAIT_MS,
+  MAX_CONTENT_HANDOFF_ADMISSIONS, verifyContentPollRequestV1, verifyAdmissionCapabilityV2,
+  type ContentHandoffStatusV1,
+  CONTENT_POLL_FRAME_TYPE,
+  CONTENT_SEND_FRAME_TYPE,
+  LEASED_INDEX_LOOKUP_FRAME_TYPE,
+  LEASED_INDEX_OPERATION_FRAME_TYPE,
+  LEASED_INDEX_SEARCH_FRAME_TYPE,
+  OFFLINE_ACK_FRAME_TYPE,
+  OFFLINE_ACK_FETCH_FRAME_TYPE,
+  OFFLINE_DEPOSIT_FRAME_TYPE,
+  OFFLINE_FETCH_FRAME_TYPE,
+  OFFLINE_SYNC_FRAME_TYPE,
+  createLeasedIndexGenerationIdV1,
+  isLeasedIndexActiveV1,
+  parseClientHeldFrameV1,
+  parseContentChannelOperationV2,
+  parseLeasedIndexOperationV1,
+  parseOfflineDiscoveryAckV1,
+  parseOfflineDiscoveryDepositV1,
+  serializeOfflineDiscoveryDepositV1,
+  type ClientHeldFrameV1,
+  type ClientHeldResponsePayloadV1,
+  type LeasedIndexOperationV1,
+  type OfflineDiscoverySyncEventV1,
+} from '@resonance/core';
+import { join } from 'node:path';
+import { LeasedIndexStore } from './leased-index-store.js';
+import { MailboxGenerationStore } from './mailbox-generation-store.js';
 import { MatchingEngine, type MatchNotification } from './matching-engine.js';
 import { RateLimiter } from './rate-limiter.js';
+
+type WithoutRequestId<T> = T extends unknown ? Omit<T, 'requestId'> : never;
 import { log, diagnosticLogStatus } from './logger.js';
 import { PublicationOperationStore, type PublicationApplyStatus } from './publication-store.js';
 import { MailboxStore } from './mailbox-store.js';
@@ -209,6 +250,7 @@ import {
 } from './relay-directory.js';
 import {
   discoverRelayContactV1,
+  RelayContactDiscoveryError,
   type RelayContactDiscoveryOptions,
   type RelayContactDiscoveryResult,
 } from './relay-discovery-client.js';
@@ -253,6 +295,26 @@ export interface RelayDiscoveryConfig {
   maxKnownRelays?: number;
   /** Descriptor lifetime; capped by the core protocol at 24 hours. */
   descriptorLifetimeMs?: number;
+}
+
+/** Opt-in local failure evidence. Peer close markers are observations, not authenticated causes. */
+export interface PrivateForwardDiagnosticEvent {
+  cause: 'timeout' | 'cancelled' | 'accounting' | 'send' | 'invalid-reply' | 'transport' | 'downstream-closed';
+  stage: 'connect' | 'request';
+  elapsedMs: number;
+  peerClose?: 'forward-refused' | 'invalid-destination' | 'other';
+  /** Evaluator-owned ephemeral socket label; present only with a semantic observer. */
+  localSocketId?: string;
+}
+
+/** An actual local admission decision; no raw request, caller identity or peer text. */
+export interface PrivateDestinationDiagnosticEvent {
+  gate: 'private-forward-discovery';
+  outcome: 'refused';
+  cause: 'discovery-capacity' | 'binary-frame';
+  retryAfterMs?: number;
+  /** Evaluator-owned ephemeral socket label; present only with a semantic observer. */
+  localSocketId?: string;
 }
 
 export interface RelayConfig {
@@ -317,12 +379,22 @@ export interface RelayConfig {
   policyTransfer?: (value: unknown, signal: AbortSignal) => Promise<AdmissionPolicyChunkReply | AdmissionPolicyEvidenceReply>;
   /** Shared queue for experimental private forwards; false is an explicit unmixed mode. */
   privateEntryMix?: PrivateEntryMixOptions | false;
+  /** One-shot ACK/poll experiment; disabled by default. */
+  experimentalContentHandoff?: boolean;
   /** Independent shared queue for encrypted private replies; enabled by default. */
   privateReplyMix?: PrivateEntryMixOptions | false;
   /** Decline discretionary first admissions while retaining existing obligations. */
   acceptNewWork?: (ingressBytes: number) => boolean;
   /** Shared meter also used by the standalone owner's total-usage policy. */
   resourceMeter?: RelayTrafficMeter;
+  /** Optional read-only semantic diagnostics; receives no plaintext, tokens, or secret keys. */
+  diagnosticObserver?: ClientHeldDiagnosticObserver;
+  /** Records observer-only failures without changing protocol control flow. */
+  diagnosticObserverError?: (error: unknown) => void;
+  /** Opt-in local evidence; excludes external identifiers/peer data, permits an ephemeral local socket label. */
+  privateForwardDiagnostic?: (event: PrivateForwardDiagnosticEvent) => void;
+  /** Opt-in destination gate evidence, emitted after initiating the existing refusal. */
+  privateDestinationDiagnostic?: (event: PrivateDestinationDiagnosticEvent) => void;
   /** Local aggregate history state; exposed only through authenticated operational stats. */
   historyHealth?: () => RelayHistoryHealth;
 }
@@ -344,6 +416,7 @@ export interface RelayStats {
   indexed_embeddings: number;
   stored_publications: number;
   active_publications: number;
+  leased_active_publications: number;
   retained_tombstones: number;
   publication_storage_quota_bytes: number;
   publication_storage_withdrawal_reserve_bytes: number;
@@ -603,6 +676,44 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   const relayIdentity = loadOrCreateRelayIdentity(cfg.persistDir, cfg.identityPassphrase);
   try { cfg.historyLinks?.bindLocalIdentity(relayIdentity.did); }
   catch (error) { relayIdentity.secretKey.fill(0); throw error; }
+  const clientHeldDirectory = join(cfg.persistDir, 'client-held');
+  const leasedIndexes = new LeasedIndexStore();
+  leasedIndexes.load(clientHeldDirectory);
+  const generationMailbox = new MailboxGenerationStore({
+    directory: join(cfg.persistDir, 'generation-mailbox'),
+    relayIdentity,
+    currentIndex: (clientLeaseId, publicationId) => publicationId
+      ? leasedIndexes.currentByPublication(publicationId)
+      : leasedIndexes.currentByLease(clientLeaseId),
+    authorizedIndex: clientLeaseId => leasedIndexes.authorizedByLease(clientLeaseId),
+    indexForGeneration: generationId => leasedIndexes.byGeneration(generationId),
+    verifyAdmission: () => true,
+  });
+  const handoffAdmissions = new Set<Promise<boolean>>();
+  const pendingContentPolls = new Map<string, {
+    pollId: string;
+    channelId: string;
+    relationshipId: string;
+    expiresAt: number;
+    deliver(raw: string): void;
+    timer: ReturnType<typeof setTimeout>;
+  }>();
+  const contentDeliveries = new Map<string, {
+    channelId: string;
+    relationshipId: string;
+    sequence: number;
+    digest: string;
+    operationBytes: string | null;
+    expiresAt: number;
+    acknowledged: boolean;
+    releaseBy?: number;
+    handoffAttempt?: { requestId: string; state: 'admitting' | 'registered' | ContentHandoffStatusV1 };
+    timer?: ReturnType<typeof setTimeout>;
+    sender?: {
+      socket: WebSocket;
+      finish(status: 'ok' | 'error', message: string): void;
+    };
+  }>();
   const replicaStorageLedger = new ReplicaStorageLedger();
   const trafficMeter = cfg.resourceMeter ?? new RelayTrafficMeter(cfg.persistDir);
 
@@ -642,6 +753,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   const privateEntryMix = cfg.privateEntryMix === false ? null : createPrivateEntryMix(cfg.privateEntryMix);
   const privateReplyMix = cfg.privateReplyMix === false ? null : createPrivateEntryMix(cfg.privateReplyMix);
   const privateForwardControllers = new Set<AbortController>();
+  const privateDiscoveryControllers = new Set<AbortController>();
   let activeTransportKey: RelayTransportKeyMaterialV1 | null = null;
   const transportKeys = new Map<string, RelayTransportKeyMaterialV1>();
   async function currentTransportKey(now: number): Promise<RelayTransportKeyMaterialV1> {
@@ -687,6 +799,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   let relayDescriptorStorageUpdatedAt = 0;
 
   let httpServer: HttpServer | HttpsServer;
+  let protocolDiagnostics: ReturnType<typeof observeServerProtocol> | undefined;
   let wss: WebSocketServer;
   const inboundSockets = new Set<Socket>();
   const inboundOperations = new Set<Promise<void>>();
@@ -2470,6 +2583,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         indexed_embeddings: stats.total,
         stored_publications: publicationStore.size,
         active_publications: publicationStore.activeRecords().length,
+        leased_active_publications: leasedIndexes.activeRecords(Date.now()).length,
         retained_tombstones: publicationStore.tombstoneCount,
         publication_storage_quota_bytes: publicationStorageQuotaBytes,
         publication_storage_withdrawal_reserve_bytes: Math.min(
@@ -3396,8 +3510,20 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         followRedirects: false,
         perMessageDeflate: false,
       });
+      const downstreamDiagnostics = observeRelaySocket(
+        downstream,
+        undefined,
+        cfg.diagnosticObserver,
+        true,
+        cfg.diagnosticObserverError,
+      );
+      const started = cfg.privateForwardDiagnostic ? performance.now() : 0;
+      let opened = false;
       let done = false;
-      const finish = (reply?: string): void => {
+      const finish = (
+        reply?: string, failure: PrivateForwardDiagnosticEvent['cause'] = 'downstream-closed',
+        peerClose?: PrivateForwardDiagnosticEvent['peerClose'],
+      ): void => {
         if (done) return;
         done = true;
         clearTimeout(timer);
@@ -3409,10 +3535,23 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           downstream.terminate();
         }
         if (!reply && client.readyState === WebSocket.OPEN) client.close(1011, 'private_forward_failed');
+        if (!reply && cfg.privateForwardDiagnostic) {
+          // Keep peer-controlled identifiers, close codes/reasons and exception
+          // messages outside the observer. A marker is not a verified cause.
+          try {
+            cfg.privateForwardDiagnostic({
+              cause: failure,
+              stage: opened ? 'request' : 'connect',
+              elapsedMs: Math.round(performance.now() - started),
+              ...(peerClose === undefined ? {} : { peerClose }),
+              ...(downstreamDiagnostics ? { localSocketId: downstreamDiagnostics.observerId } : {}),
+            });
+          } catch { /* Disposable diagnostics must not prevent forward cleanup. */ }
+        }
       };
-      const timer = setTimeout(() => finish(), timeoutMs);
+      const timer = setTimeout(() => finish(undefined, 'timeout'), timeoutMs);
       const abort = (): void => {
-        finish();
+        finish(undefined, 'cancelled');
         if (downstream.readyState !== WebSocket.CLOSED) downstream.terminate();
         if (stopping) client.terminate();
       };
@@ -3420,33 +3559,39 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       downstream.on('upgrade', response => {
         if (done) return;
         try { trafficMeter.observe(response.socket); }
-        catch { finish(); }
+        catch { finish(undefined, 'accounting'); }
       });
       downstream.on('open', () => {
+        opened = true;
         if (done || signal.aborted || stopping) return;
         try {
           downstream.send(serializeRelayPrivateForwardV1(request), error => {
-            if (error) finish();
+            if (error) finish(undefined, 'send');
           });
-        } catch { finish(); }
+        } catch { finish(undefined, 'send'); }
       });
       downstream.on('message', (data, isBinary) => {
         if (done || signal.aborted) return;
-        if (isBinary) { finish(); return; }
+        if (isBinary) { finish(undefined, 'invalid-reply'); return; }
         const raw = data.toString('utf8');
         try {
           const reply = parsePrivateResponseV1(raw);
           if (reply.destinationRelayId !== descriptor.relayId
             || reply.requestId !== destination.requestId) throw new Error('Invalid private reply');
           finish(raw);
-        } catch { finish(); }
+        } catch { finish(undefined, 'invalid-reply'); }
       });
-      downstream.on('error', () => finish());
-      downstream.on('close', () => finish());
+      downstream.on('error', () => finish(undefined, 'transport'));
+      downstream.on('close', (code, reason) => finish(undefined, 'downstream-closed',
+        code === 4008 && reason.toString() === 'private_forward_rejected' ? 'forward-refused'
+          : code === 4000 && reason.toString() === 'invalid_private_destination' ? 'invalid-destination' : 'other'));
     });
   }
 
   function handleConnection(ws: WebSocket, req: any): void {
+    protocolDiagnostics?.upgraded(req.socket);
+    const diagnostics = observeRelaySocket(ws, req.socket, cfg.diagnosticObserver, false, cfg.diagnosticObserverError,
+      undefined, protocolDiagnostics?.linked(req.socket));
     const ip = req?.socket?.remoteAddress ?? 'unknown';
     let linkedRelayId: string | null = null;
     let pendingLinkChallenge: RelayLinkChallengeV1 | null = null;
@@ -3458,6 +3603,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         ws.send(raw, () => ws.close(1000, closeReason));
         return;
       }
+      diagnostics?.inner(raw, 'application-response', 'sent', privateReply.requestId);
       void createPrivateResponseV1(
         Buffer.from(raw, 'utf8'), privateReply.responseKey,
         privateReply.requestId, relayIdentity.did,
@@ -3468,6 +3614,441 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           else ws.close(1000, closeReason);
         });
       }).catch(() => ws.close(4000, 'private_response_failed'));
+    }
+
+    function respondClientHeld(
+      requestId: string,
+      payload: WithoutRequestId<ClientHeldResponsePayloadV1>,
+    ): void {
+      sendClientResponse(serializeMessage(createMessage(
+        CLIENT_HELD_RESPONSE_MESSAGE_TYPE,
+        { ...payload, requestId },
+        relayIdentity,
+      )), 'client_held_complete');
+    }
+
+    async function handleClientHeld(frame: ClientHeldFrameV1): Promise<void> {
+      const now = Date.now();
+      if (frame.type === LEASED_INDEX_OPERATION_FRAME_TYPE) {
+        const operation = parseLeasedIndexOperationV1(frame.operationBytes);
+        if (operation.kind === 'leased-discovery-index' && !isLeasedIndexActiveV1(operation, now)) {
+          sendOperationAck(ws, operation.publicationId, 'error', 'expired'); return;
+        }
+        const exactReplay = operation.kind === 'leased-discovery-index'
+          ? leasedIndexes.getExactBytes(
+            operation.publicationId,
+            createLeasedIndexGenerationIdV1(operation),
+          ) === frame.operationBytes
+          : leasedIndexes.getExactBytes(operation.publicationId) === frame.operationBytes;
+        if (!exactReplay && cfg.acceptNewWork?.(Buffer.byteLength(frame.operationBytes)) === false) {
+          sendOperationAck(ws, operation.publicationId, 'error', 'owner_limited'); return;
+        }
+        if (!exactReplay && !await authorizeAdmission(
+          ws, operation.publicationId, frame.admission, 'publication-write', operation, now,
+        )) return;
+        if (!rateLimiter.check(`transport:${ip}`, 'publish')) {
+          sendOperationAck(ws, operation.publicationId, 'error', 'rate_limited',
+            rateLimiter.retryAfterMs(`transport:${ip}`, 'publish')); return;
+        }
+        const result = leasedIndexes.apply(frame.operationBytes, now);
+        if (['accepted', 'conflict'].includes(result.status)) leasedIndexes.save(clientHeldDirectory);
+        if (operation.kind === 'leased-discovery-withdrawal'
+          && (result.status === 'accepted' || result.status === 'duplicate')) {
+          generationMailbox.withdraw(operation);
+        }
+        sendOperationAck(ws, operation.publicationId,
+          result.status === 'accepted' || result.status === 'duplicate' ? 'ok' : 'error', result.status);
+        return;
+      }
+      if (frame.type === LEASED_INDEX_LOOKUP_FRAME_TYPE) {
+        const request = frame.request;
+        if (now < request.createdAt || now >= request.expiresAt) {
+          sendOperationAck(ws, request.requestId, 'error', 'expired'); return;
+        }
+        if (!await authorizeAdmission(ws, request.requestId, frame.admission, 'search', request, now)) return;
+        respondClientHeld(request.requestId, {
+          kind: 'lookup',
+          operationBytes: leasedIndexes.getExactBytes(request.publicationId, request.generationId) ?? null,
+        });
+        return;
+      }
+      if (frame.type === LEASED_INDEX_SEARCH_FRAME_TYPE) {
+        const request = frame.request;
+        if (now < request.createdAt || now >= request.expiresAt) {
+          sendOperationAck(ws, request.requestId, 'error', 'expired'); return;
+        }
+        if (!await authorizeAdmission(ws, request.requestId, frame.admission, 'search', request, now)) return;
+        if (!rateLimiter.check(`transport:${ip}`, 'search')) {
+          sendOperationAck(ws, request.requestId, 'error', 'rate_limited',
+            rateLimiter.retryAfterMs(`transport:${ip}`, 'search')); return;
+        }
+        const matches = leasedIndexes.matching.search(
+          decodeBase64(request.fingerprint), request.itemType, request.limit, undefined,
+          `${request.groupId}\n${request.fingerprintEpoch}`, request.requestId,
+        );
+        const operationBytes = matches.flatMap(match => {
+          if (!match.publicationId || !match.generationId) return [];
+          const bytes = leasedIndexes.getActiveExactBytes(match.publicationId, match.generationId, now);
+          return bytes ? [bytes] : [];
+        });
+        respondClientHeld(request.requestId, { kind: 'search', operationBytes });
+        return;
+      }
+      if (frame.type === OFFLINE_DEPOSIT_FRAME_TYPE) {
+        const deposit = parseOfflineDiscoveryDepositV1(frame.depositBytes);
+        let result = generationMailbox.preflightDeposit(frame.depositBytes, now);
+        if ((result.status === 'admission_required' || result.status === 'conflicting_request')
+          && cfg.acceptNewWork?.(Buffer.byteLength(frame.depositBytes)) === false) {
+          respondClientHeld(deposit.requestId, { kind: 'offline-deposit', status: 'owner_limited' });
+          return;
+        }
+        if (result.status === 'admission_required') {
+          if (!await authorizeAdmission(
+            ws, deposit.requestId, frame.admission, 'mailbox-deposit', deposit, now,
+          )) return;
+          result = generationMailbox.depositPreauthorized(frame.depositBytes, frame.admission!, now);
+        } else if (result.status === 'conflicting_request') {
+          result = generationMailbox.commitConflict(frame.depositBytes, now);
+        }
+        respondClientHeld(deposit.requestId, {
+          kind: 'offline-deposit', status: result.status, ...(result.receipt ? { receipt: result.receipt } : {}),
+        });
+        return;
+      }
+      if (frame.type === OFFLINE_FETCH_FRAME_TYPE) {
+        const request = frame.request;
+        if (now < request.createdAt || now >= request.expiresAt) {
+          sendOperationAck(ws, request.requestId, 'error', 'expired'); return;
+        }
+        const current = leasedIndexes.currentByPublication(request.publicationId);
+        if (!current || createLeasedIndexGenerationIdV1(current) !== request.generationId) {
+          sendOperationAck(ws, request.requestId, 'error', 'stale_or_quarantined'); return;
+        }
+        if (generationMailbox.isGenerationQuarantined(request.clientLeaseId, request.generationId)) {
+          sendOperationAck(ws, request.requestId, 'error', 'conflicting_request'); return;
+        }
+        if (!await authorizeAdmission(ws, request.requestId, frame.admission, 'mailbox-fetch', request, now)) return;
+        respondClientHeld(request.requestId, {
+          kind: 'offline-fetch', depositBytes: generationMailbox.fetch(request.mailboxId, now),
+        });
+        return;
+      }
+      if (frame.type === OFFLINE_ACK_FETCH_FRAME_TYPE) {
+        const request = frame.request;
+        if (now < request.createdAt || now >= request.expiresAt) {
+          sendOperationAck(ws, request.requestId, 'error', 'expired'); return;
+        }
+        if (!await authorizeAdmission(ws, request.requestId, frame.admission, 'mailbox-fetch', request, now)) return;
+        if (!rateLimiter.check(`transport:${ip}`, 'search')) {
+          sendOperationAck(ws, request.requestId, 'error', 'rate_limited',
+            rateLimiter.retryAfterMs(`transport:${ip}`, 'search')); return;
+        }
+        const result = generationMailbox.fetchAck(request, now);
+        respondClientHeld(request.requestId, {
+          kind: 'offline-ack-fetch', status: result.status,
+          ...(result.status === 'acknowledged' ? { ackBytes: result.ackBytes } : {}),
+        });
+        return;
+      }
+      if (frame.type === OFFLINE_ACK_FRAME_TYPE) {
+        const ack = parseOfflineDiscoveryAckV1(frame.ackBytes);
+        const result = generationMailbox.acknowledge(frame.ackBytes, now);
+        sendOperationAck(ws, ack.ackId,
+          result.status === 'acknowledged' || result.status === 'duplicate' ? 'ok' : 'error', result.status);
+        return;
+      }
+      if (frame.type === CLIENT_HELD_REPAIR_FRAME_TYPE) {
+        const request = frame.request;
+        if (request.targetRelayId !== relayIdentity.did
+          || !approvedInboundTargets.has(request.senderRelayId)
+          || now < request.createdAt || now >= request.expiresAt) {
+          sendOperationAck(ws, request.requestId, 'error', 'repair_unauthorized'); return;
+        }
+        const result = leasedIndexes.apply(request.operationBytes, now, true);
+        if (['accepted', 'conflict'].includes(result.status)) leasedIndexes.save(clientHeldDirectory);
+        const repairedOperation = parseLeasedIndexOperationV1(request.operationBytes);
+        if (repairedOperation.kind === 'leased-discovery-withdrawal'
+          && (result.status === 'accepted' || result.status === 'duplicate')) {
+          generationMailbox.withdraw(repairedOperation);
+        }
+        sendOperationAck(ws, request.requestId,
+          ['accepted', 'duplicate', 'conflict'].includes(result.status) ? 'ok' : 'error', result.status);
+        return;
+      }
+      if (frame.type === OFFLINE_SYNC_FRAME_TYPE) {
+        const request = frame.request;
+        if (request.targetRelayId !== relayIdentity.did
+          || !approvedInboundTargets.has(request.senderRelayId)
+          || now < request.createdAt || now >= request.expiresAt) {
+          sendOperationAck(ws, request.requestId, 'error', 'sync_unauthorized'); return;
+        }
+        for (const event of request.events) {
+          if (event.kind === 'withdrawal') continue;
+          const raw = serializeOfflineDiscoveryDepositV1(event.deposit);
+          const preflight = generationMailbox.preflightDeposit(raw, now, true);
+          if (preflight.status === 'admission_required'
+            && !await authorizeAdmission(ws, request.requestId, event.admission, 'mailbox-deposit', event.deposit, now)) return;
+        }
+        for (const event of request.events) generationMailbox.applySyncEvent(event, now);
+        const page = generationMailbox.syncEvents(request.cursor, 8);
+        respondClientHeld(request.requestId, { kind: 'sync', events: page.events, nextCursor: page.nextCursor });
+        return;
+      }
+      if (frame.type === CONTENT_POLL_FRAME_TYPE) {
+        const request = frame.request;
+        if (now < request.createdAt || now >= request.expiresAt) {
+          sendOperationAck(ws, request.pollId, 'error', 'expired'); return;
+        }
+        if (!await authorizeAdmission(ws, request.pollId, frame.admission, 'mailbox-fetch', request, now)) return;
+        // Admission can await remote/durable work. Never extend the signed poll
+        // lifetime by that wait or release retained content after it expires.
+        const admittedAt = Date.now();
+        if (ws.readyState !== WebSocket.OPEN) return;
+        if (admittedAt < request.createdAt || admittedAt >= request.expiresAt) {
+          sendOperationAck(ws, request.pollId, 'error', 'expired'); return;
+        }
+        const retained = Array.from(contentDeliveries.values()).filter(candidate => (
+          !candidate.acknowledged && candidate.operationBytes !== null && candidate.expiresAt > Date.now()
+          && candidate.channelId === request.channelId && candidate.relationshipId === request.relationshipId
+        )).sort((a, b) => a.sequence - b.sequence)[0];
+        if (retained?.operationBytes) {
+          respondClientHeld(request.pollId, { kind: 'content', operationBytes: retained.operationBytes });
+          return;
+        }
+        if (pendingContentPolls.size >= 256 && !pendingContentPolls.has(request.pollId)) {
+          sendOperationAck(ws, request.pollId, 'error', 'online_capacity'); return;
+        }
+        if (pendingContentPolls.has(request.pollId)) {
+          sendOperationAck(ws, request.pollId, 'error', 'duplicate_poll'); return;
+        }
+        const timer = setTimeout(() => {
+          pendingContentPolls.delete(request.pollId);
+          if (ws.readyState === WebSocket.OPEN) sendOperationAck(ws, request.pollId, 'error', 'poll_expired');
+        }, Math.max(0, request.expiresAt - Date.now()));
+        pendingContentPolls.set(request.pollId, {
+          pollId: request.pollId,
+          channelId: request.channelId,
+          relationshipId: request.relationshipId,
+          expiresAt: request.expiresAt,
+          timer,
+          deliver(raw: string) {
+            respondClientHeld(request.pollId, { kind: 'content', operationBytes: raw });
+          },
+        });
+        ws.once('close', () => {
+          const pending = pendingContentPolls.get(request.pollId);
+          if (pending) { clearTimeout(pending.timer); pendingContentPolls.delete(request.pollId); }
+        });
+        return;
+      }
+      if (frame.type === CONTENT_HANDOFF_FRAME_TYPE) {
+        const { ack, requestId } = frame.request;
+        if (!cfg.experimentalContentHandoff) {
+          sendOperationAck(ws, ack.ackId, 'error', 'content_handoff_unsupported'); return;
+        }
+        const delivery = contentDeliveries.get(ack.operationId);
+        if (now < ack.createdAt || now >= ack.expiresAt || !delivery
+          || delivery.channelId !== ack.channelId || delivery.relationshipId !== ack.relationshipId) {
+          sendOperationAck(ws, ack.ackId, 'error', 'unknown_operation'); return;
+        }
+        const reply = (status: ContentHandoffStatusV1, operationBytes?: string) => {
+          if (ws.readyState === WebSocket.OPEN) respondClientHeld(requestId, {
+            kind: 'content-handoff', ackId: ack.ackId, acknowledged: true, status,
+            ...(operationBytes === undefined ? {} : { operationBytes }),
+          });
+        };
+        if (delivery.acknowledged) { reply(delivery.handoffAttempt?.state === 'admitting' ? 'busy' : 'attempted'); return; }
+        // Independent receipt commit precedes successor validation/admission.
+        delivery.acknowledged = true;
+        delivery.operationBytes = null;
+        const attempt = { requestId, state: 'admitting' as 'admitting' | 'registered' | ContentHandoffStatusV1 };
+        delivery.handoffAttempt = attempt;
+        const release = () => {
+          const sender = delivery.sender; delivery.sender = undefined;
+          if (sender?.socket.readyState === WebSocket.OPEN) sender.finish('ok', 'delivered_online');
+        };
+        const refuse = (status: ContentHandoffStatusV1) => { attempt.state = status; release(); reply(status); };
+        const poll = frame.request.poll;
+        if (!verifyContentPollRequestV1(poll) || poll.pollId !== requestId
+          || poll.channelId !== ack.channelId || poll.relationshipId !== ack.relationshipId
+          || poll.relationshipKey !== ack.relationshipKey || now < poll.createdAt || now >= poll.expiresAt) {
+          refuse('refused'); return;
+        }
+        if (delivery.releaseBy === undefined) { refuse('refused'); return; }
+        const remaining = delivery.releaseBy - Date.now()
+          - CONTENT_HANDOFF_CLOCK_SKEW_MS - CONTENT_HANDOFF_TRANSPORT_MARGIN_MS;
+        const admissionWait = Math.min(CONTENT_HANDOFF_ADMISSION_WAIT_MS, remaining,
+          poll.expiresAt - Date.now(), delivery.expiresAt - Date.now());
+        const busy = () => pendingContentPolls.has(poll.pollId) || pendingContentPolls.size >= 256 || Array.from(pendingContentPolls.values()).some(
+          candidate => candidate.channelId === poll.channelId && candidate.relationshipId === poll.relationshipId,
+        ) || Array.from(contentDeliveries.values()).some(candidate => !candidate.acknowledged
+          && candidate.channelId === poll.channelId && candidate.relationshipId === poll.relationshipId);
+        if (admissionWait <= 0) { refuse('expired'); return; }
+        if (busy() || handoffAdmissions.size >= MAX_CONTENT_HANDOFF_ADMISSIONS) { refuse('busy'); return; }
+        let cancel!: (allowed: boolean) => void;
+        const cancelled = new Promise<boolean>(resolve => { cancel = resolve; });
+        const disconnected = () => {
+          if (attempt.state === 'admitting' || attempt.state === 'registered') {
+            attempt.state = 'cancelled';
+            const pending = pendingContentPolls.get(poll.pollId);
+            if (pending) { clearTimeout(pending.timer); pendingContentPolls.delete(poll.pollId); }
+            release();
+          }
+          cancel(false);
+        };
+        ws.once('close', disconnected);
+        const admissionDeadline = performance.now() + admissionWait;
+        const timer = setTimeout(() => cancel(false), admissionWait);
+        const verifier = cfg.admissionVerifier;
+        const admission = frame.admission;
+        const job = Promise.resolve().then(async () => {
+          if (!verifier) return true;
+          if (verifier.isReady?.() === false || !verifyAdmissionCapabilityV2(admission)) return false;
+          const result = await verifier.verifyAndSpend(admission, {
+            action: 'mailbox-fetch', requestBinding: createAdmissionRequestBindingV2('mailbox-fetch', poll), now,
+          });
+          return result.status === 'accepted' || result.status === 'replay';
+        }).catch(() => false);
+        handoffAdmissions.add(job);
+        void job.then(() => handoffAdmissions.delete(job));
+        const allowed = await Promise.race([job, cancelled]);
+        clearTimeout(timer);
+        if (attempt.state !== 'admitting') return;
+        if (!allowed || performance.now() >= admissionDeadline || stopping || ws.readyState !== WebSocket.OPEN || contentDeliveries.get(ack.operationId) !== delivery) {
+          refuse(ws.readyState !== WebSocket.OPEN ? 'cancelled' : Date.now() >= poll.expiresAt ? 'expired' : 'refused'); return;
+        }
+        if (Date.now() >= poll.expiresAt || Date.now() >= delivery.expiresAt
+          || Date.now() >= (delivery.releaseBy ?? 0) - CONTENT_HANDOFF_CLOCK_SKEW_MS - CONTENT_HANDOFF_TRANSPORT_MARGIN_MS) {
+          refuse('expired'); return;
+        }
+        if (busy()) { refuse('busy'); return; }
+        const expiry = setTimeout(() => {
+          pendingContentPolls.delete(poll.pollId); attempt.state = 'expired'; reply('expired');
+        }, poll.expiresAt - Date.now());
+        pendingContentPolls.set(poll.pollId, {
+          pollId: poll.pollId, channelId: poll.channelId, relationshipId: poll.relationshipId,
+          expiresAt: poll.expiresAt, timer: expiry,
+          deliver(raw) { attempt.state = 'delivered'; reply('delivered', raw); },
+        });
+        attempt.state = 'registered';
+        // No await or timer stands between actual registration and M1 release.
+        release();
+        return;
+      }
+      if (frame.type === CONTENT_ACK_FRAME_TYPE) {
+        const request = frame.request;
+        if (now < request.createdAt || now >= request.expiresAt) {
+          sendOperationAck(ws, request.ackId, 'error', 'expired'); return;
+        }
+        const delivery = contentDeliveries.get(request.operationId);
+        if (!delivery || delivery.channelId !== request.channelId
+          || delivery.relationshipId !== request.relationshipId) {
+          sendOperationAck(ws, request.ackId, 'error', 'unknown_operation'); return;
+        }
+        if (delivery.acknowledged) {
+          sendOperationAck(ws, request.ackId, 'ok', 'duplicate_delivery'); return;
+        }
+        delivery.acknowledged = true;
+        delivery.operationBytes = null;
+        const sender = delivery.sender;
+        delivery.sender = undefined;
+        if (sender?.socket.readyState === WebSocket.OPEN) sender.finish('ok', 'delivered_online');
+        sendOperationAck(ws, request.ackId, 'ok', 'acknowledged');
+        return;
+      }
+      if (frame.type === CONTENT_SEND_FRAME_TYPE) {
+        const operation = parseContentChannelOperationV2(frame.operationBytes);
+        if (frame.releaseBy !== undefined && !cfg.experimentalContentHandoff) {
+          sendOperationAck(ws, operation.channelId, 'error', 'content_handoff_unsupported'); return;
+        }
+        if (frame.releaseBy !== undefined && (frame.releaseBy < now - CONTENT_HANDOFF_CLOCK_SKEW_MS
+          || frame.releaseBy > now + CONTENT_HANDOFF_MAX_SENDER_BUDGET_MS + CONTENT_HANDOFF_CLOCK_SKEW_MS)) {
+          sendOperationAck(ws, operation.channelId, 'error', 'release_budget_invalid'); return;
+        }
+        if (now < operation.createdAt || now >= operation.expiresAt) {
+          sendOperationAck(ws, operation.channelId, 'error', 'expired'); return;
+        }
+        const digest = createHash('sha256').update(frame.operationBytes).digest('base64url');
+        let delivery = contentDeliveries.get(operation.messageId);
+        if (delivery?.acknowledged) {
+          if (delivery.digest !== digest) sendOperationAck(ws, operation.channelId, 'error', 'conflicting_operation');
+          else if (delivery.handoffAttempt?.state === 'admitting') sendOperationAck(ws, operation.channelId, 'error', 'handoff_pending');
+          else sendOperationAck(ws, operation.channelId, 'ok', 'delivered_online');
+          return;
+        }
+        if (delivery && delivery.digest !== digest) {
+          sendOperationAck(ws, operation.channelId, 'error', 'conflicting_operation'); return;
+        }
+        if (!delivery && cfg.acceptNewWork?.(Buffer.byteLength(frame.operationBytes)) === false) {
+          sendOperationAck(ws, operation.channelId, 'error', 'owner_limited'); return;
+        }
+        if (!delivery && !await authorizeAdmission(
+          ws, operation.channelId, frame.admission, 'mailbox-deposit', operation, now,
+        )) return;
+        // An awaited admission and a delayed timer callback cannot authorize an
+        // expired send or make an expired receiver registration available again.
+        const dispatchAt = Date.now();
+        if (ws.readyState !== WebSocket.OPEN) return;
+        if (dispatchAt < operation.createdAt || dispatchAt >= operation.expiresAt) {
+          sendOperationAck(ws, operation.channelId, 'error', 'expired'); return;
+        }
+        if (delivery?.sender?.socket.readyState === WebSocket.OPEN) {
+          sendOperationAck(ws, operation.channelId, 'error', 'operation_inflight'); return;
+        }
+        const pending = Array.from(pendingContentPolls.values()).find(candidate => (
+          candidate.channelId === operation.channelId
+          && candidate.relationshipId === operation.recipientRelationshipId
+          && candidate.expiresAt > dispatchAt
+        ));
+        if (!delivery && !pending) {
+          sendOperationAck(ws, operation.channelId, 'error', 'counterparty_offline'); return;
+        }
+        if (!delivery) {
+          if (contentDeliveries.size >= 256) {
+            const reclaimable = Array.from(contentDeliveries.entries()).find(([, candidate]) => (
+              candidate.acknowledged || candidate.expiresAt <= now
+            ));
+            if (reclaimable) {
+              if (reclaimable[1].timer) clearTimeout(reclaimable[1].timer);
+              contentDeliveries.delete(reclaimable[0]);
+            } else {
+              sendOperationAck(ws, operation.channelId, 'error', 'online_capacity'); return;
+            }
+          }
+          contentDeliveries.set(operation.messageId, {
+            channelId: operation.channelId,
+            relationshipId: operation.recipientRelationshipId,
+            sequence: operation.sequence,
+            digest,
+            operationBytes: frame.operationBytes,
+            expiresAt: operation.expiresAt,
+            acknowledged: false,
+            ...(frame.releaseBy === undefined ? {} : { releaseBy: frame.releaseBy }),
+          });
+          delivery = contentDeliveries.get(operation.messageId)!;
+          const created = delivery;
+          created.timer = setTimeout(() => {
+            contentDeliveries.delete(operation.messageId);
+            const sender = created.sender;
+            created.sender = undefined;
+            if (sender?.socket.readyState === WebSocket.OPEN) sender.finish(created.acknowledged ? 'ok' : 'error', created.acknowledged ? 'delivered_online' : 'delivery_expired');
+          }, Math.max(0, operation.expiresAt - Date.now()));
+        }
+        const retained = delivery!;
+        retained.sender = {
+          socket: ws,
+          finish(status, message) { sendOperationAck(ws, operation.channelId, status, message); },
+        };
+        ws.once('close', () => {
+          if (retained.sender?.socket === ws) retained.sender = undefined;
+        });
+        if (pending && pending.expiresAt > Date.now() && retained.expiresAt > Date.now() && retained.operationBytes) {
+          clearTimeout(pending.timer);
+          pendingContentPolls.delete(pending.pollId);
+          pending.deliver(retained.operationBytes);
+        }
+        return;
+      }
     }
 
     const authTimeout = setTimeout(() => {
@@ -3492,6 +4073,17 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       // a short connection and never send the user's root identity.
       let frameCandidate: unknown;
       try { frameCandidate = JSON.parse(raw); } catch { /* handled by v1 parser below */ }
+      if (isObject(frameCandidate) && new Set<string>([
+        LEASED_INDEX_OPERATION_FRAME_TYPE, LEASED_INDEX_LOOKUP_FRAME_TYPE, LEASED_INDEX_SEARCH_FRAME_TYPE,
+        OFFLINE_DEPOSIT_FRAME_TYPE, OFFLINE_FETCH_FRAME_TYPE, OFFLINE_ACK_FRAME_TYPE, OFFLINE_ACK_FETCH_FRAME_TYPE,
+        CLIENT_HELD_REPAIR_FRAME_TYPE, OFFLINE_SYNC_FRAME_TYPE, CONTENT_SEND_FRAME_TYPE, CONTENT_POLL_FRAME_TYPE,
+        CONTENT_ACK_FRAME_TYPE, CONTENT_HANDOFF_FRAME_TYPE,
+      ]).has(String(frameCandidate.type))) {
+        clearTimeout(authTimeout);
+        try { await handleClientHeld(parseClientHeldFrameV1(raw)); }
+        catch { if (ws.readyState === WebSocket.OPEN) ws.close(4000, 'client_held_request_failed'); }
+        return;
+      }
       if (isObject(frameCandidate) && (frameCandidate.type === ADMISSION_POLICY_QUERY_TYPE || frameCandidate.type === ADMISSION_POLICY_CHUNK_TYPE || frameCandidate.type === ADMISSION_POLICY_EVIDENCE_TYPE)) {
         clearTimeout(authTimeout);
         const query = frameCandidate.type === ADMISSION_POLICY_QUERY_TYPE;
@@ -3548,6 +4140,16 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         clearTimeout(authTimeout);
         if (isBinary || !rateLimiter.check(`transport:${ip}`, 'discovery')) {
           ws.close(4008, 'private_forward_rejected');
+          if (cfg.privateDestinationDiagnostic) {
+            try {
+              cfg.privateDestinationDiagnostic({
+                gate: 'private-forward-discovery', outcome: 'refused',
+                cause: isBinary ? 'binary-frame' : 'discovery-capacity',
+                ...(isBinary ? {} : { retryAfterMs: rateLimiter.retryAfterMs(`transport:${ip}`, 'discovery') }),
+                ...(diagnostics ? { localSocketId: diagnostics.observerId } : {}),
+              });
+            } catch { /* Disposable diagnostics must not prevent refusal cleanup. */ }
+          }
           return;
         }
         try {
@@ -3577,11 +4179,22 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
               ADMISSION_POLICY_QUERY_TYPE,
               ADMISSION_POLICY_CHUNK_TYPE,
               ADMISSION_POLICY_EVIDENCE_TYPE,
+              LEASED_INDEX_OPERATION_FRAME_TYPE,
+              LEASED_INDEX_LOOKUP_FRAME_TYPE,
+              LEASED_INDEX_SEARCH_FRAME_TYPE,
+              OFFLINE_DEPOSIT_FRAME_TYPE,
+              OFFLINE_FETCH_FRAME_TYPE,
+              OFFLINE_ACK_FRAME_TYPE,
+              OFFLINE_ACK_FETCH_FRAME_TYPE,
+              CONTENT_SEND_FRAME_TYPE,
+              CONTENT_POLL_FRAME_TYPE,
+              CONTENT_ACK_FRAME_TYPE, CONTENT_HANDOFF_FRAME_TYPE,
             ]).has(operation.type as string)) throw new Error('Unsupported private operation');
             privateReply = {
               responseKey: opened.responseKey,
               requestId: frame.destination.requestId,
             };
+            diagnostics?.inner(payload, 'application-request', 'received', frame.destination.requestId);
             await handleRawMessage(payload, false, true).catch(() => ws.close(4000, 'private_operation_failed'));
           }).catch(() => ws.close(4000, 'invalid_private_destination'));
         } catch { ws.close(4000, 'invalid_private_forward'); }
@@ -3669,7 +4282,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         }
         seenRelayLinks.set(request.linkId, request.expiresAt);
         if (!rateLimiter.check(`transport:${ip}`, 'discovery')) {
-          ws.close(4008, 'rate_limited');
+          ws.close(4008, `rate_limited:${rateLimiter.retryAfterMs(`transport:${ip}`, 'discovery')}`);
           return;
         }
         const remoteRelayId = request.descriptor.relayId;
@@ -3723,8 +4336,12 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       }
       if (isObject(frameCandidate) && frameCandidate.type === PRIVATE_DISCOVERY_REQUEST_TYPE) {
         clearTimeout(authTimeout);
-        if (!cfg.relayDiscovery || isBinary || !rateLimiter.check(`transport:${ip}`, 'discovery')) {
+        if (!cfg.relayDiscovery || isBinary) {
           ws.close(4008, 'private_discovery_unavailable');
+          return;
+        }
+        if (!rateLimiter.check(`transport:${ip}`, 'discovery')) {
+          ws.close(4008, `rate_limited:${rateLimiter.retryAfterMs(`transport:${ip}`, 'discovery')}`);
           return;
         }
         let request: ReturnType<typeof parsePrivateDiscoveryRequestV1>;
@@ -3748,12 +4365,16 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         }
         seenPrivateDiscoveryRequests.set(request.requestId, request.expiresAt);
         let remoteAddress = '';
-        void discoverRelayContactV1(
+        const controller = new AbortController();
+        const cancel = () => controller.abort(new Error('Indirect discovery upstream closed'));
+        privateDiscoveryControllers.add(controller);
+        ws.once('close', cancel);
+        const discovery = discoverRelayContactV1(
           createRelayContactHintV1('peer-exchange', request.targetEndpoint, candidates[0].relayId),
-          { request: request.peerRequest, timeoutMs: 5_000,
+          { request: request.peerRequest, timeoutMs: 5_000, signal: controller.signal,
             onTransportSocket: socket => { remoteAddress = socket.remoteAddress ?? ''; } },
         ).then(contact => {
-          if (ws.readyState !== WebSocket.OPEN) return;
+          if (controller.signal.aborted || stopping || ws.readyState !== WebSocket.OPEN) return;
           const response = createPrivateDiscoveryResponseV1(
             request, remoteAddress, contact.response, relayIdentity,
           );
@@ -3761,7 +4382,17 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
             if (error) ws.terminate();
             else ws.close(1000, 'private_discovery_complete');
           });
-        }).catch(() => ws.close(4004, 'private_destination_unavailable'));
+        }).catch((error: unknown) => {
+          if (controller.signal.aborted || stopping || ws.readyState !== WebSocket.OPEN) return;
+          if (error instanceof RelayContactDiscoveryError && error.retryAfterMs !== undefined) {
+            ws.close(4008, `rate_limited:${error.retryAfterMs}`);
+          } else ws.close(4004, 'private_destination_unavailable');
+        }).finally(() => {
+          ws.off('close', cancel);
+          privateDiscoveryControllers.delete(controller);
+          inboundOperations.delete(discovery);
+        });
+        inboundOperations.add(discovery);
         return;
       }
       if (isObject(frameCandidate) && frameCandidate.type === RELAY_PEER_REQUEST_FRAME_TYPE) {
@@ -3788,7 +4419,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           return;
         }
         if (!rateLimiter.check(`transport:${ip}`, 'discovery')) {
-          ws.close(4008, 'rate_limited');
+          ws.close(4008, `rate_limited:${rateLimiter.retryAfterMs(`transport:${ip}`, 'discovery')}`);
           return;
         }
         seenPeerRequests.set(request.requestId, request.expiresAt);
@@ -4265,8 +4896,12 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       ref: string,
       status: 'ok' | 'error',
       message: string,
+      retryAfterMs?: number,
     ): void {
-      const ack = createMessage<AckPayload>(MessageTypes.ACK, { ref, status, message }, relayIdentity);
+      const ack = createMessage<AckPayload>(MessageTypes.ACK, {
+        ref, status, message,
+        ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
+      }, relayIdentity);
       if (socket === ws) sendClientResponse(serializeMessage(ack), 'operation_complete');
       else socket.send(serializeMessage(ack), () => socket.close(1000, 'operation_complete'));
     }
@@ -4317,6 +4952,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       httpServer = cfg.tls
         ? createHttpsServer({ ...cfg.tls, ...httpBounds, handshakeTimeout: cfg.inboundHandshakeTimeoutMs }, handleHttpRequest)
         : createHttpServer(httpBounds, handleHttpRequest);
+      protocolDiagnostics = observeServerProtocol(httpServer, !!cfg.tls, cfg.diagnosticObserver, cfg.diagnosticObserverError);
       httpServer.maxConnections = cfg.maxInboundConnections;
       // ws clears this HTTP idle timeout when it takes ownership of an upgraded
       // socket; its first-frame deadline and authenticated heartbeat then apply.
@@ -4335,6 +4971,12 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       });
       wss = new WebSocketServer({
         server: httpServer,
+        ...(cfg.diagnosticObserver ? { WebSocket: class extends WebSocket {
+          constructor(address: any, protocols?: any, options?: any) {
+            super(address, protocols, options);
+            prepareDiagnosticWire(this);
+          }
+        } as typeof WebSocket } : {}),
         maxPayload: MAX_RELAY_DISCOVERY_FRAME_BYTES,
         perMessageDeflate: false,
       });
@@ -4426,6 +5068,13 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         privateEntryMix?.cancelAll();
         privateReplyMix?.cancelAll();
         for (const controller of privateForwardControllers) controller.abort();
+        for (const controller of privateDiscoveryControllers) controller.abort(new Error('Relay stopped during indirect discovery'));
+        for (const pending of pendingContentPolls.values()) clearTimeout(pending.timer);
+        pendingContentPolls.clear();
+        for (const delivery of contentDeliveries.values()) {
+          if (delivery.timer) clearTimeout(delivery.timer);
+        }
+        contentDeliveries.clear();
         if (publicationExpiryTimer) clearTimeout(publicationExpiryTimer);
         if (cleanupTimer) clearInterval(cleanupTimer);
         if (resourceCheckpointTimer) clearInterval(resourceCheckpointTimer);
@@ -4486,6 +5135,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         indexed_embeddings: stats.total,
         stored_publications: publicationStore.size,
         active_publications: publicationStore.activeRecords().length,
+        leased_active_publications: leasedIndexes.activeRecords(Date.now()).length,
         retained_tombstones: publicationStore.tombstoneCount,
         publication_storage_quota_bytes: publicationStorageQuotaBytes,
         publication_storage_withdrawal_reserve_bytes: Math.min(

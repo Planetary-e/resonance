@@ -1,0 +1,16 @@
+{
+  "base": "94fd7167ad53dd32b6eabc9fe42ff1e846a9576e",
+  "files": {
+    "docs/handover/2026-12-04/dec026-desktop-packet-smoke/desktop_supervisor.py": "7d91ffbc4771d88ad1e5bc50b7b0343a9beacee35bea27e207e0561a29576807",
+    "docs/handover/2026-12-04/dec026-desktop-packet-smoke/prepare_next_runner.py": "975feda91d8a24fcbd492d003870940393360f637757e0fce8a4d517b6434b5d",
+    "docs/handover/2026-12-04/dec026-desktop-packet-smoke/test_desktop_supervisor.py": "0631e1a156deb0a5592e78e13d9abd1e8b425225077519dcc1c1afe2193d3c9b",
+    "packages/eval/src/__tests__/client-held-interruption-evidence.test.ts": "e465359e1a99633d1f5d15c680c318ddb05346b293ce1a039e9bb9de9382595e",
+    "packages/eval/src/__tests__/fixtures/interruption-checkpoint.ts": "8012378ce1a3e08fc5cc7df30502d485fdc9f21126e574a7fd235ec27886170d",
+    "packages/eval/src/client-held-integrated-fixtures.ts": "3280c9e3b8faac4d57b8fc790afaa96e265e12d6e0d1dc80bd91ffbc21742212",
+    "packages/eval/src/client-held-integrated-network.ts": "589b4b7da6e41835e11e5ee3ab78a88539041e00d25227982c03028e53c1aded",
+    "packages/eval/src/client-held-integrated-resources.ts": "e513f547abb26adec0d6941964ff7b71ddf1b8f6b61347617e14df80e3f95b96",
+    "packages/eval/src/client-held-integrated-scheduler.ts": "19784985129dfa6c0367c3245759196383a198124419bed624e643e0898392cb",
+    "packages/eval/src/client-held-interruption-evidence.ts": "5daeca760060cb8d9547b5a0967fdf4f541db0e69b2e70ad288d4aacbaf2b420",
+    "packages/eval/src/client-held-retry-capacity.ts": "56374b3e48f8f0ee65943d32cd664097e92c11d8f4e0050f2876333f70fc56fc"
+  }
+}

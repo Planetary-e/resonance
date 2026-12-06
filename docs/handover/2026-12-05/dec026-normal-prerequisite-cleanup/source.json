@@ -1,0 +1,13 @@
+{
+  "baseImage": "dec026-local-capture:native-0791a0be3b49-bundled",
+  "overlayOnly": true,
+  "workloadStarted": false,
+  "sourceSha256": {
+    "scripts/dec026-normal-prerequisite-control.py": "dd783d3e27b17c11a5260cbcd20be419bff4511a319d6580fad45e92c5e9a49e",
+    "scripts/dec026-docker-start-once.py": "d34bf36076b80d65f69d363b877471d3e84f3b6dd4ad9b2d9d08ebb92c876f62",
+    "scripts/run-dec026-native-preflight.sh": "0e11aa32628f5cb81cbc9cc5ac13e0a9c96e06d706f22e090bddf0518ab96404",
+    "packages/eval/scripts/native_prerequisite_children.py": "a5a82077dabd3c21bd02d017e4c51003ea4433f74eac6bf72c3ff8ad6650fb9c",
+    "packages/eval/scripts/run_native_preflight.py": "0443a4a8778b0fc84df6fd2ca3ce817cd2875a5b070c96d25b897d9a76cdcf51"
+  },
+  "scope": "Actual normal prerequisites-only entrypoint with new Python overlays, exact base application/image and original TcpdumpCapture; never evaluator --execute."
+}

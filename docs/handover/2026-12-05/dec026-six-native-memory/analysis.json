@@ -1,0 +1,187 @@
+{
+  "candidate": "0185e9a6f9d46ebccb88ff285c6e329ace974cdb",
+  "sourceResultSha256": "111bb02ec633e83b437684e8e72ae53b0b4d88bcaad778bf6cf0ea3b49363947",
+  "observedPeak": {
+    "startMicros": 9843516380,
+    "endMicros": 9843517047,
+    "phase": "setup",
+    "totalBytes": 1343287296,
+    "byRoleBytes": {
+      "parent": 111509504,
+      "desktop": 594432000,
+      "relay": 637345792,
+      "loader-helper": 0,
+      "unknown": 0
+    },
+    "unallocatedBytes": 0,
+    "members": [
+      {
+        "pid": 58,
+        "birthTicks": 984175,
+        "role": "parent",
+        "rssBytes": 111509504
+      },
+      {
+        "pid": 87,
+        "birthTicks": 984196,
+        "role": "relay",
+        "rssBytes": 79917056
+      },
+      {
+        "pid": 99,
+        "birthTicks": 984212,
+        "role": "relay",
+        "rssBytes": 79417344
+      },
+      {
+        "pid": 111,
+        "birthTicks": 984228,
+        "role": "relay",
+        "rssBytes": 79015936
+      },
+      {
+        "pid": 123,
+        "birthTicks": 984243,
+        "role": "relay",
+        "rssBytes": 79618048
+      },
+      {
+        "pid": 135,
+        "birthTicks": 984259,
+        "role": "relay",
+        "rssBytes": 80412672
+      },
+      {
+        "pid": 147,
+        "birthTicks": 984274,
+        "role": "relay",
+        "rssBytes": 79572992
+      },
+      {
+        "pid": 159,
+        "birthTicks": 984288,
+        "role": "relay",
+        "rssBytes": 79675392
+      },
+      {
+        "pid": 171,
+        "birthTicks": 984302,
+        "role": "relay",
+        "rssBytes": 79716352
+      },
+      {
+        "pid": 183,
+        "birthTicks": 984320,
+        "role": "desktop",
+        "rssBytes": 148971520
+      },
+      {
+        "pid": 184,
+        "birthTicks": 984320,
+        "role": "desktop",
+        "rssBytes": 148148224
+      },
+      {
+        "pid": 185,
+        "birthTicks": 984321,
+        "role": "desktop",
+        "rssBytes": 148205568
+      },
+      {
+        "pid": 186,
+        "birthTicks": 984321,
+        "role": "desktop",
+        "rssBytes": 149106688
+      }
+    ]
+  },
+  "phaseSampleCounts": {
+    "unknown": 239,
+    "setup": 551,
+    "mixed": 247,
+    "foreground": 278,
+    "content": 1004,
+    "shutdown": 11
+  },
+  "exactStartBoundaryTies": 0,
+  "partialRoleSamplesExcludedFromForecast": 17,
+  "conditionalPhaseMaxima": {
+    "setup": {
+      "phase": "setup",
+      "startMicros": 9843516380,
+      "observedTotal": 1343287296,
+      "byRole": {
+        "parent": 111509504,
+        "desktop": 594432000,
+        "relay": 637345792,
+        "loader-helper": 0,
+        "unknown": 0
+      },
+      "conditional24PlusActualParent": 3126583296,
+      "excessOver2GiB": 979099648,
+      "desktopAllowanceEach": 87414272.0
+    },
+    "mixed": {
+      "phase": "mixed",
+      "startMicros": 9995668744,
+      "observedTotal": 1203896320,
+      "byRole": {
+        "parent": 115892224,
+        "desktop": 404094976,
+        "relay": 683909120,
+        "loader-helper": 0,
+        "unknown": 0
+      },
+      "conditional24PlusActualParent": 2416181248,
+      "excessOver2GiB": 268697600,
+      "desktopAllowanceEach": 84230144.0
+    },
+    "foreground": {
+      "phase": "foreground",
+      "startMicros": 10115077666,
+      "observedTotal": 1229950976,
+      "byRole": {
+        "parent": 121004032,
+        "desktop": 412577792,
+        "relay": 696369152,
+        "loader-helper": 0,
+        "unknown": 0
+      },
+      "conditional24PlusActualParent": 2467684352,
+      "excessOver2GiB": 320200704,
+      "desktopAllowanceEach": 83131904.0
+    },
+    "unknown": {
+      "phase": "unknown",
+      "startMicros": 10143281625,
+      "observedTotal": 1215942656,
+      "byRole": {
+        "parent": 121528320,
+        "desktop": 407322624,
+        "relay": 687091712,
+        "loader-helper": 0,
+        "unknown": 0
+      },
+      "conditional24PlusActualParent": 2437910528,
+      "excessOver2GiB": 290426880,
+      "desktopAllowanceEach": 83678976.0
+    },
+    "content": {
+      "phase": "content",
+      "startMicros": 10435154446,
+      "observedTotal": 1246957568,
+      "byRole": {
+        "parent": 127115264,
+        "desktop": 419131392,
+        "relay": 700710912,
+        "loader-helper": 0,
+        "unknown": 0
+      },
+      "conditional24PlusActualParent": 2504351744,
+      "excessOver2GiB": 356868096,
+      "desktopAllowanceEach": 82478592.0
+    }
+  },
+  "qualification": false,
+  "scenario": "Only samples containing four desktops/eight relays/actual parent: repeat desktop units four times, retaining concurrent real parent and relays. No measured16-desktop run, extra load/state or startup pacing claim."
+}

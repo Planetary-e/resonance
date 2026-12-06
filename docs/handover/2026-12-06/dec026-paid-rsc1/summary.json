@@ -1,0 +1,165 @@
+{
+  "qualified": false,
+  "verifiedOriginalServices": 4,
+  "rows": [
+    {
+      "receipt": "raw-one.json",
+      "sha256": "b9f283617df5a649b3bf8d3019b31b6701839b32128300567db223989b2a2cb2",
+      "pairs": 1,
+      "mode": "raw",
+      "originalRPCs": 16,
+      "actualDATATransmissions": 64,
+      "actualRestoredTransmissions": 0,
+      "actualDATABytes": 1292192,
+      "exactDATABytesSaved": 0,
+      "offeredRPC": {
+        "connections": 80,
+        "encryptedTcpPayloadBytes": 1848397,
+        "strictNaturalCloseFailures": 1,
+        "independentlyClosed": true
+      },
+      "actualActiveMs": [
+        2140
+      ],
+      "overlappingActiveIntervalMs": null,
+      "originalActualRateDebits": {
+        "entry-discovery": 48,
+        "destination-discovery": 32,
+        "destination-search": 1
+      },
+      "admissionAccepted": 11,
+      "feed": {
+        "ticks": 2,
+        "remainingQueuedTickets": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "connections": 31,
+        "encryptedTcpBytes": 197030
+      }
+    },
+    {
+      "receipt": "rsc1-one.json",
+      "sha256": "03c1d67b19b694ac4d7647ea5754e211e1c0926bdcb4534abc72bc92a76495b4",
+      "pairs": 1,
+      "mode": "rsc1",
+      "originalRPCs": 16,
+      "actualDATATransmissions": 64,
+      "actualRestoredTransmissions": 64,
+      "actualDATABytes": 1117984,
+      "exactDATABytesSaved": 174208,
+      "offeredRPC": {
+        "connections": 80,
+        "encryptedTcpPayloadBytes": 1674193,
+        "strictNaturalCloseFailures": 1,
+        "independentlyClosed": true
+      },
+      "actualActiveMs": [
+        2111
+      ],
+      "overlappingActiveIntervalMs": null,
+      "originalActualRateDebits": {
+        "entry-discovery": 48,
+        "destination-discovery": 32,
+        "destination-search": 1
+      },
+      "admissionAccepted": 11,
+      "feed": {
+        "ticks": 2,
+        "remainingQueuedTickets": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "connections": 31,
+        "encryptedTcpBytes": 197035
+      }
+    },
+    {
+      "receipt": "raw-two.json",
+      "sha256": "187f19895fa2b6c067680a2c712a445e7ed29b1bfac0ac690b3746ef65d29d84",
+      "pairs": 2,
+      "mode": "raw",
+      "originalRPCs": 32,
+      "actualDATATransmissions": 128,
+      "actualRestoredTransmissions": 0,
+      "actualDATABytes": 2584384,
+      "exactDATABytesSaved": 0,
+      "offeredRPC": {
+        "connections": 160,
+        "encryptedTcpPayloadBytes": 3696867,
+        "strictNaturalCloseFailures": 0,
+        "independentlyClosed": true
+      },
+      "actualActiveMs": [
+        2345,
+        3029
+      ],
+      "overlappingActiveIntervalMs": 2244,
+      "originalActualRateDebits": {
+        "entry-discovery": 96,
+        "destination-discovery": 64,
+        "destination-search": 2
+      },
+      "admissionAccepted": 22,
+      "feed": {
+        "ticks": 3,
+        "remainingQueuedTickets": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "connections": 31,
+        "encryptedTcpBytes": 217593
+      }
+    },
+    {
+      "receipt": "rsc1-two.json",
+      "sha256": "c5b43fdba678bd554b6382f80bd66ca8a7d9e4151cd71f499cc6c151deeddc76",
+      "pairs": 2,
+      "mode": "rsc1",
+      "originalRPCs": 32,
+      "actualDATATransmissions": 128,
+      "actualRestoredTransmissions": 128,
+      "actualDATABytes": 2235968,
+      "exactDATABytesSaved": 348416,
+      "offeredRPC": {
+        "connections": 160,
+        "encryptedTcpPayloadBytes": 3348435,
+        "strictNaturalCloseFailures": 0,
+        "independentlyClosed": true
+      },
+      "actualActiveMs": [
+        4186,
+        4067
+      ],
+      "overlappingActiveIntervalMs": 4067,
+      "originalActualRateDebits": {
+        "entry-discovery": 96,
+        "destination-discovery": 64,
+        "destination-search": 2
+      },
+      "admissionAccepted": 22,
+      "feed": {
+        "ticks": 4,
+        "remainingQueuedTickets": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "connections": 31,
+        "encryptedTcpBytes": 238162
+      }
+    }
+  ],
+  "limits": "One instrumented matched A/B per cohort, fixed routes, local preinstalled wake/publication authority. Full original paid SDK transport. Transient strict-close failures remain red where reported. No native packet/physical/full-workload or privacy qualification."
+}

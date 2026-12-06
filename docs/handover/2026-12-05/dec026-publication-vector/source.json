@@ -1,0 +1,41 @@
+{
+  "base": "25717a5",
+  "files": [
+    {
+      "path": "packages/node/src/experimental-publication-dispatch-plan.ts",
+      "sha256": "0a0a1b3423a02655bcd4840c79c1acd197c460869b8acb7d4ba2c9c0637f427c"
+    },
+    {
+      "path": "packages/node/src/experimental-publication-contact-scope.ts",
+      "sha256": "ffdb1ee505c5ca30c6d39093d2bc6715303006ffc92df82583e861a94c93f5f5"
+    },
+    {
+      "path": "packages/node/src/private-relay-client.ts",
+      "sha256": "8edf43e520756aa27947da550f1ef59678162411d8c2cba2648028f3e78077ba"
+    },
+    {
+      "path": "packages/node/src/client-held-runtime.ts",
+      "sha256": "1e1c24017f6f7c1c72d239a558bffbaa61c780fa8318e6264bf2a39f81634721"
+    },
+    {
+      "path": "packages/app/src/server/session.ts",
+      "sha256": "f0d5e841868f0f575c22363877af84136e8b67e1a2fcc7bcf7b23044d6d1967b"
+    },
+    {
+      "path": "packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts",
+      "sha256": "1a850ac85d44a1e00e5f62f9427aac31a957ddab9fe2a3884b7d41a994f4cc32"
+    },
+    {
+      "path": "packages/app/src/server/__tests__/publication-vector-wss.integration.test.ts",
+      "sha256": "7aef5a5733124a4ec5cf6206a583d33a894469346a23190547253c7e1f9adfae"
+    },
+    {
+      "path": "packages/node/src/__tests__/publication-dispatch-plan.test.ts",
+      "sha256": "49dd09490bbc4351bdfa9a56465af119e1037886f45938a675b973723af0f0ac"
+    },
+    {
+      "path": "packages/eval/src/client-held-retry-capacity.ts",
+      "sha256": "c3a58f2030af4b46efee812e1e85865f6631a613feed33f5dc0c8b8ecc9f88eb"
+    }
+  ]
+}

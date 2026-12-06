@@ -1,0 +1,176 @@
+{
+  "qualified": false,
+  "controls": [
+    {
+      "input": "one.json",
+      "sha256": "12a95baaad964a2ef961fc4a30836bda815660b5a07a443bfe36466d3ed844fd",
+      "pairs": 1,
+      "success": true,
+      "qualified": false,
+      "wholeAssemblyThroughFeedCloseMs": 11322,
+      "offeredThroughFeedCloseMs": 2323,
+      "activeMs": [
+        2136
+      ],
+      "queuedMs": [
+        0
+      ],
+      "offeredToCompletionMs": [
+        2136
+      ],
+      "rpcCounts": {
+        "deposit": 5,
+        "recipient-fetch": 5,
+        "recipient-ack": 5,
+        "sender-ack-fetch": 1
+      },
+      "entryDiscoveryUnitsIncludingCalibration": [
+        22,
+        19,
+        10
+      ],
+      "destinationDiscoveryUnitsIncludingCalibration": [
+        9,
+        7,
+        7,
+        7,
+        7
+      ],
+      "rateRefusals": 0,
+      "rpcConnections": 88,
+      "rpcObservedBytesByPhase": {
+        "offered-and-recovery": 1848386,
+        "setup": 56014
+      },
+      "rpcStrictCloseFailures": 1,
+      "allRpcEndpointsClosed": true,
+      "signedFeedTicks": 2,
+      "signedFeedConnections": 31,
+      "signedFeedNaturallyClosedBytes": 197028,
+      "combinedObservedRpcAndFeedBytes": 2101428,
+      "boundary": "TCP proxy-read sums across each actual leg once. Strict transient RPC failures retained; no packet/native or lossless physical upper-bound claim. All setup grants/publications are preinstalled and issuance is in-process; no measured full workload."
+    },
+    {
+      "input": "two.json",
+      "sha256": "c231b956427acbfb9e8bb5f6d3104079bc97265e93c7991b28f5c93c5a458a7d",
+      "pairs": 2,
+      "success": true,
+      "qualified": false,
+      "wholeAssemblyThroughFeedCloseMs": 19439,
+      "offeredThroughFeedCloseMs": 3408,
+      "activeMs": [
+        3182,
+        3075
+      ],
+      "queuedMs": [
+        0,
+        98
+      ],
+      "offeredToCompletionMs": [
+        3182,
+        3173
+      ],
+      "rpcCounts": {
+        "deposit": 10,
+        "recipient-fetch": 10,
+        "recipient-ack": 10,
+        "sender-ack-fetch": 2
+      },
+      "entryDiscoveryUnitsIncludingCalibration": [
+        43,
+        37,
+        19
+      ],
+      "destinationDiscoveryUnitsIncludingCalibration": [
+        17,
+        13,
+        13,
+        13,
+        13
+      ],
+      "rateRefusals": 0,
+      "rpcConnections": 168,
+      "rpcObservedBytesByPhase": {
+        "offered-and-recovery": 3696823,
+        "setup": 56013
+      },
+      "rpcStrictCloseFailures": 1,
+      "allRpcEndpointsClosed": true,
+      "signedFeedTicks": 3,
+      "signedFeedConnections": 31,
+      "signedFeedNaturallyClosedBytes": 217600,
+      "combinedObservedRpcAndFeedBytes": 3970436,
+      "boundary": "TCP proxy-read sums across each actual leg once. Strict transient RPC failures retained; no packet/native or lossless physical upper-bound claim. All setup grants/publications are preinstalled and issuance is in-process; no measured full workload."
+    },
+    {
+      "input": "eight.json",
+      "sha256": "05a69d7bf52fa53fe9adc04cb25ebdcd8a222876740992444f0e29def4a5bb2b",
+      "pairs": 8,
+      "success": true,
+      "qualified": false,
+      "wholeAssemblyThroughFeedCloseMs": 185807,
+      "offeredThroughFeedCloseMs": 127120,
+      "activeMs": [
+        3272,
+        3082,
+        2281,
+        2864,
+        3317,
+        2965,
+        3338,
+        2921
+      ],
+      "queuedMs": [
+        0,
+        93,
+        3175,
+        3272,
+        63051,
+        63414,
+        123228,
+        123632
+      ],
+      "offeredToCompletionMs": [
+        3272,
+        3175,
+        5456,
+        6136,
+        66368,
+        66379,
+        126566,
+        126553
+      ],
+      "rpcCounts": {
+        "deposit": 40,
+        "recipient-fetch": 40,
+        "recipient-ack": 40,
+        "sender-ack-fetch": 8
+      },
+      "entryDiscoveryUnitsIncludingCalibration": [
+        169,
+        145,
+        73
+      ],
+      "destinationDiscoveryUnitsIncludingCalibration": [
+        65,
+        49,
+        49,
+        49,
+        49
+      ],
+      "rateRefusals": 0,
+      "rpcConnections": 648,
+      "rpcObservedBytesByPhase": {
+        "offered-and-recovery": 14787291,
+        "setup": 56017
+      },
+      "rpcStrictCloseFailures": 3,
+      "allRpcEndpointsClosed": true,
+      "signedFeedTicks": 126,
+      "signedFeedConnections": 31,
+      "signedFeedNaturallyClosedBytes": 2747215,
+      "combinedObservedRpcAndFeedBytes": 17590523,
+      "boundary": "TCP proxy-read sums across each actual leg once. Strict transient RPC failures retained; no packet/native or lossless physical upper-bound claim. All setup grants/publications are preinstalled and issuance is in-process; no measured full workload."
+    }
+  ]
+}

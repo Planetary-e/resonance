@@ -1,0 +1,390 @@
+{
+  "schemaVersion": 1,
+  "qualifiedCoverage": false,
+  "defaultActivation": false,
+  "frozenCommit": "0f1577e",
+  "baseline": "a7a11f9",
+  "firstControlCommit": "6addb82",
+  "reviewedHandoffCommit": "0d5cd80",
+  "visibilityReview": "Parent reviewed durable receipt callback placement, tracked task ownership, epoch/consent checks, and unchanged bounded successor before the follow-up.",
+  "validation": {
+    "build": "passed",
+    "focusedRuntimeAttributionForecast": {
+      "files": 3,
+      "tests": 70,
+      "passed": true,
+      "durationSeconds": 21.01
+    },
+    "realTwoRelayOrderingRefusalHungLateConsentStop": {
+      "tests": 6,
+      "passed": true,
+      "durationSeconds": 7.92
+    },
+    "deterministicBaseline": {
+      "legacyControlsPassed": 2,
+      "newHandoffVisibilityControlFailed": true,
+      "cause": "Held handoff kept initial contentPolled unresolved despite durable P1.",
+      "correctedControlPassed": true
+    }
+  },
+  "followupRun": {
+    "passed": true,
+    "durationSeconds": 174.76,
+    "unchangedCheckpointsReached": [
+      "publish",
+      "search",
+      "offline discovery",
+      "channel",
+      "unauthorized content inbox rejected",
+      "first request and denial",
+      "consecutive second request",
+      "explicit grant and exact content receipt",
+      "restart state persistence",
+      "day renewal",
+      "admission pause and recovery",
+      "withdrawal",
+      "no direct downgrade",
+      "lock authorization"
+    ],
+    "contentHandoff": {
+      "activation": "Explicit experimental desktop/client/runtime/relay flags required; default off",
+      "attempts": 2,
+      "declaredOutcomes": {
+        "delivered": 1,
+        "refused": 0,
+        "expired": 0,
+        "busy": 0,
+        "cancelled": 0,
+        "attempted": 0,
+        "unsupported": 0,
+        "unconfirmed": 0,
+        "unrecognized": 0,
+        "error": 1
+      },
+      "independentlyAcknowledged": 1,
+      "interpretation": "Transport-returned status only; socket lifecycle completeness and destination registration remain separate"
+    },
+    "completeness": {
+      "complete": true,
+      "overflow": false,
+      "observedRecords": 3630,
+      "maxRecords": 12000,
+      "observerErrors": 0,
+      "missingLifecycle": 0,
+      "duplicateLifecycles": 0,
+      "occurrenceMismatches": 0
+    },
+    "qualifiedCoverage": false,
+    "sourceHashCheckAfterRun": true,
+    "pinnedWsHashCheckAfterRun": true,
+    "destinationGateAttribution": {
+      "destinationGateRecords": 1,
+      "joinScope": "observed frames and runtime scopes only",
+      "targetSocketLifecycleCoverage": "not separately exported",
+      "uniqueObserved": 1,
+      "ambiguous": 0,
+      "unknown": 0,
+      "rows": [
+        {
+          "gateSequence": 1,
+          "gate": "private-forward-discovery",
+          "gateCause": "discovery-capacity",
+          "observedAtMs": 1796484097509.025,
+          "retryAfterMs": 49550,
+          "join": "unique-observed",
+          "uniqueness": {
+            "destinationGates": 1,
+            "destinationFrames": 1,
+            "matchingDestinationFrames": 1,
+            "entryFrames": 1,
+            "matchingEntryExchanges": 1,
+            "entryFailures": 1,
+            "desktopFrames": 1,
+            "runtimeScopes": 1
+          },
+          "role": "desktop-requester",
+          "operation": "offline-ack-fetch",
+          "incarnation": 4,
+          "runtimeSequence": 3,
+          "runtimeStartedAtMs": 1796484097031.0608,
+          "runtimeFinishedAtMs": 1796484097509.4827,
+          "runtimeOutcome": "forward-failed",
+          "entryStage": "request",
+          "entryPeerClose": "forward-refused"
+        }
+      ]
+    },
+    "contentTimelineRelativeToFirstOwnerP1ReceiptMs": [
+      {
+        "role": "desktop-owner",
+        "sequence": 8,
+        "incarnation": 1,
+        "label": "content-poll",
+        "logicalScopeGroup": 6,
+        "destinationGroup": 1,
+        "parentTaskSequence": 24,
+        "outcome": "other",
+        "startedAtMs": -61474.591,
+        "finishedAtMs": -51471.2
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 11,
+        "incarnation": 1,
+        "label": "content-poll",
+        "logicalScopeGroup": 6,
+        "destinationGroup": 1,
+        "parentTaskSequence": 32,
+        "outcome": "other",
+        "startedAtMs": -50448.442,
+        "finishedAtMs": -40445.883
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 14,
+        "incarnation": 1,
+        "label": "content-poll",
+        "logicalScopeGroup": 6,
+        "destinationGroup": 1,
+        "parentTaskSequence": 40,
+        "outcome": "other",
+        "startedAtMs": -38248.795,
+        "finishedAtMs": -28247.084
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 16,
+        "incarnation": 1,
+        "label": "content-poll",
+        "logicalScopeGroup": 6,
+        "destinationGroup": 1,
+        "parentTaskSequence": 48,
+        "outcome": "other",
+        "startedAtMs": -23661.68,
+        "finishedAtMs": -13660.092
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 18,
+        "incarnation": 1,
+        "label": "content-poll",
+        "logicalScopeGroup": 6,
+        "destinationGroup": 1,
+        "parentTaskSequence": 56,
+        "outcome": "ok",
+        "startedAtMs": -8658.479,
+        "finishedAtMs": 0.0
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 12,
+        "incarnation": 1,
+        "label": "content-request",
+        "logicalScopeGroup": 9,
+        "destinationGroup": 1,
+        "outcome": "ok",
+        "startedAtMs": -364.379,
+        "finishedAtMs": 472.392
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 20,
+        "incarnation": 1,
+        "label": "content-handoff",
+        "logicalScopeGroup": 9,
+        "destinationGroup": 1,
+        "parentTaskSequence": 56,
+        "outcome": "ok",
+        "handoffStatus": "delivered",
+        "handoffAcknowledged": true,
+        "startedAtMs": 12.861,
+        "finishedAtMs": 911.729
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 13,
+        "incarnation": 1,
+        "label": "content-request",
+        "logicalScopeGroup": 10,
+        "destinationGroup": 1,
+        "outcome": "ok",
+        "startedAtMs": 513.663,
+        "finishedAtMs": 1337.028
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 21,
+        "incarnation": 1,
+        "label": "content-ack",
+        "logicalScopeGroup": 10,
+        "destinationGroup": 1,
+        "parentTaskSequence": 56,
+        "outcome": "ok",
+        "startedAtMs": 917.182,
+        "finishedAtMs": 1338.975
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 14,
+        "incarnation": 1,
+        "label": "content-poll",
+        "logicalScopeGroup": 11,
+        "destinationGroup": 1,
+        "parentTaskSequence": 36,
+        "outcome": "ok",
+        "startedAtMs": 1344.886,
+        "finishedAtMs": 1763.027
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 22,
+        "incarnation": 1,
+        "label": "content-response",
+        "logicalScopeGroup": 11,
+        "destinationGroup": 1,
+        "outcome": "ok",
+        "startedAtMs": 1366.9,
+        "finishedAtMs": 2219.15
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 17,
+        "incarnation": 1,
+        "label": "content-handoff",
+        "logicalScopeGroup": 12,
+        "destinationGroup": 1,
+        "parentTaskSequence": 36,
+        "outcome": "other",
+        "startedAtMs": 1772.946,
+        "finishedAtMs": 2242.03
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 1,
+        "incarnation": 2,
+        "label": "content-poll",
+        "logicalScopeGroup": 1,
+        "destinationGroup": 1,
+        "parentTaskSequence": 2,
+        "outcome": "other",
+        "startedAtMs": 3108.729,
+        "finishedAtMs": 13112.087
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 1,
+        "incarnation": 2,
+        "label": "content-poll",
+        "logicalScopeGroup": 1,
+        "destinationGroup": 1,
+        "parentTaskSequence": 2,
+        "outcome": "other",
+        "startedAtMs": 3123.032,
+        "finishedAtMs": 13125.813
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 7,
+        "incarnation": 2,
+        "label": "content-poll",
+        "logicalScopeGroup": 1,
+        "destinationGroup": 1,
+        "parentTaskSequence": 20,
+        "outcome": "other",
+        "startedAtMs": 14221.184,
+        "finishedAtMs": 15372.25
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 9,
+        "incarnation": 2,
+        "label": "content-poll",
+        "logicalScopeGroup": 1,
+        "destinationGroup": 1,
+        "parentTaskSequence": 24,
+        "outcome": "other",
+        "startedAtMs": 14816.458,
+        "finishedAtMs": 21421.491
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 1,
+        "incarnation": 3,
+        "label": "content-poll",
+        "logicalScopeGroup": 1,
+        "destinationGroup": 1,
+        "parentTaskSequence": 2,
+        "outcome": "other",
+        "startedAtMs": 21985.839,
+        "finishedAtMs": 21990.671
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 25,
+        "incarnation": 2,
+        "label": "content-poll",
+        "logicalScopeGroup": 1,
+        "destinationGroup": 1,
+        "parentTaskSequence": 59,
+        "outcome": "discovery-refused",
+        "startedAtMs": 24225.603,
+        "finishedAtMs": 24627.62
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 1,
+        "incarnation": 4,
+        "label": "content-poll",
+        "logicalScopeGroup": 1,
+        "destinationGroup": 1,
+        "parentTaskSequence": 2,
+        "outcome": "other",
+        "startedAtMs": 22685.399,
+        "finishedAtMs": 32689.888
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 29,
+        "incarnation": 2,
+        "label": "content-poll",
+        "logicalScopeGroup": 1,
+        "destinationGroup": 1,
+        "parentTaskSequence": 70,
+        "outcome": "other",
+        "startedAtMs": 73645.564,
+        "finishedAtMs": 74877.821
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 7,
+        "incarnation": 4,
+        "label": "content-poll",
+        "logicalScopeGroup": 1,
+        "destinationGroup": 1,
+        "parentTaskSequence": 17,
+        "outcome": "other",
+        "startedAtMs": 73183.07,
+        "finishedAtMs": 74881.092
+      }
+    ],
+    "limits": [
+      "One frozen follow-up is a bounded functional control, not a workload forecast or reliability rate.",
+      "The deterministic regression establishes the visibility barrier; uncontrolled timing differences across real runs are not an isolated statistical A/B experiment.",
+      "The delivered handoff is a transport-returned bound result; exact destination registration ordering is established by separate real two-relay controls.",
+      "The second requester handoff throws near restart; its error has no declared status or ACK/fallback confirmation, and no cause is assigned from timestamps alone.",
+      "The later unique-observed discovery gate refusal is scoped to requester offline-ack-fetch incarnation4; it does not explain earlier successful content handoff.",
+      "Socket stream and semantic DATA aggregates are not physical packet/TLS traffic totals.",
+      "ws physically resolves to original8.21.3 byte-identical frozen copy; lockfile identity alone does not establish installed package identity."
+    ]
+  },
+  "privacy": {
+    "noExternalIdentifiersOrRawBytesExported": true,
+    "inMemoryEqualityKeyAndDigestsDiscarded": true,
+    "forbiddenIdentifierKeys": 0,
+    "rawIdentifierSyntaxMatches": 0,
+    "observerOverflow": false,
+    "evidenceBytes": 663037,
+    "maximumEvidenceBytes": 1048576
+  },
+  "command": "RESONANCE_TEST_CONTENT_HANDOFF=1 RESONANCE_TEST_PRIVATE_ATTRIBUTION_OUTPUT=/private/tmp/dec026-content-handoff-desktop-followup.json RESONANCE_TEST_FORECAST_TRACE=1 NODE_EXTRA_CA_CERTS=packages/relay/src/__tests__/fixtures/tls/test-ca.crt node node_modules/vitest/vitest.mjs run --maxWorkers=1 packages/app/src/server/__tests__/client-held-lifecycle.integration.test.ts -t 'runs the configured client-held desktop vertical'"
+}

@@ -1,0 +1,61 @@
+{
+  "scope": "offline-only; no sockets/listeners/workload started",
+  "pythonUnittest": {
+    "testsPassed": 18,
+    "command": "python3 -m unittest discover -s packages/eval/scripts -p 'test_preupgrade*.py' -v"
+  },
+  "typescriptOfflineControls": {
+    "testsPassed": 8,
+    "command": "./node_modules/.bin/vitest run packages/eval/src/__tests__/server-protocol-link.offline.test.ts"
+  },
+  "typeCheck": {
+    "passed": true,
+    "command": "./node_modules/.bin/tsc -b packages/core packages/relay --pretty false"
+  },
+  "historicalResults": {
+    "16fa74e": {
+      "physical": {
+        "valid": true,
+        "directions": 1774,
+        "mappedWorkloadIpBytes": 8150927
+      },
+      "supportedSockets": 0,
+      "unknownSockets": 4
+    },
+    "290ef71": {
+      "physical": {
+        "valid": false,
+        "reason": "physical_prerequisite_failed"
+      },
+      "supportedSockets": 0,
+      "unknownSockets": null
+    },
+    "73f433a": {
+      "physical": {
+        "valid": true,
+        "directions": 3642,
+        "mappedWorkloadIpBytes": 18602990
+      },
+      "supportedSockets": 0,
+      "unknownSockets": null
+    }
+  },
+  "safeArtifactScanPassed": true,
+  "sourceSha256": {
+    "packages/eval/scripts/preupgrade_capture_bounds.py": "dad1bf93cba780eb170cb6d0de6404d412356b651721d77710fb8973e66a6e47",
+    "packages/eval/scripts/preupgrade_supplement.py": "26115faddb215037848eb1995af59bac4296178d1573cefd82749d4f44a505d2",
+    "packages/eval/scripts/test_preupgrade_capture_bounds.py": "05a60398b17145f986cc3a64b645e5b1861dcae041ab15c720ca4538b3125543",
+    "packages/eval/scripts/test_preupgrade_supplement.py": "75696418f3e0222aa47f723918237a3bae5532ea5ce923aba59bac076303b00c",
+    "packages/eval/scripts/testdata/dec026_preupgrade_input_model.json": "6939047accc40abe8ffd9e52e1496e56cf2fa35572bf55243ed7c6133281338a",
+    "packages/core/src/client-held-protocol-diagnostics.ts": "3aa245ce10f41b904a1594b856586309801a8d402aaab1c63f6a893eb793b64a",
+    "packages/relay/src/client-held-diagnostic-socket.ts": "653ab548ec21e0b279a65ffc44c07c7d4b12bb8dfe2af75c2e6ba91b5d119e8a",
+    "packages/relay/src/server.ts": "aea61d2976d05ce5ae4b5f5e6b623fea1a5603bf51d4ab6c52ed6b8298d6cb59",
+    "packages/eval/src/__tests__/server-protocol-link.offline.test.ts": "9b5f11d6cd399fcacb562441119f71c1ad2ae454eff27abae4411c96c6b259ef"
+  },
+  "historicalReductionSha256": {
+    "290ef71.json": "b89851f1ab7e41444e53c999a1205c6d2a75af4469b5a8b09d95f0189c256f5b",
+    "16fa74e.json": "835486c15aa40a95d178493f0a86cc3c6b7f8b24779af07d424651851d8c2f55",
+    "73f433a.json": "728edea55b1746ea634f17655f6bfe3e1a1fd38af1cd0385e0e7aed820f2239e"
+  },
+  "syntheticInputWarning": "Positive ownership sidecars and asymmetric server state in unit tests are fabricated input-model controls, not historical attestations."
+}

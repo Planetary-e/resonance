@@ -1,0 +1,29 @@
+{
+  "distinctOrders": 20,
+  "eligibleFrontSubsets": 31,
+  "crashOrCompletionCuts": 7,
+  "protected": 4340,
+  "oldRosterLoss": 62,
+  "partialOrdinaryReads": 3500,
+  "lostWithoutRosterCheck": {
+    "order": [
+      "pin",
+      "new",
+      "publish",
+      "deposit",
+      "cut",
+      "advance"
+    ],
+    "checkpoint": 0,
+    "fronts": [
+      0
+    ]
+  },
+  "assumptions": [
+    "Prior complete cut for the same selected signer and continuous journal era.",
+    "Fresh key registered before any disclosure; imports and unknown history require an ordinary seed.",
+    "Atomic roster and cursor validation on advancement, receipt committed before advancing.",
+    "All old resident keys scanned, including a complete ordinary read after a partial fragment group.",
+    "Quiescent recovery succeeds within coverage here; deadlines, network, dishonest omissions and cost are separate."
+  ]
+}

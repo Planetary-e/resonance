@@ -1,0 +1,53 @@
+{
+  "kind": "isolated-standing-mailbox-wake",
+  "qualified": false,
+  "checks": [
+    "invalid coupon and non-owner grant cannot install a route",
+    "dedicated blind wake coupon and exact owner grant install one bounded route",
+    "owner signatures cannot extend the current lease or increase the emission budget",
+    "occupied single-grant ledger rejects a second route for the same coupon",
+    "watch remains armed beyond fetch-grant lifetime with no idle job or network query",
+    "malformed hint is rejected before the next valid notification",
+    "silently discarded WSS hint recovered on the same connection from durable pending state",
+    "replayed accepted sequence cannot spend another fetch",
+    "reopened grant journal preserves exact-retry receipt, debit and attempt count",
+    "a commit at scheduler quiescence reaches the durable inbox and relay ACK on the original route",
+    "exhaustion terminates emissions and transport closure triggers one authorized catch-up",
+    "client detects the retired route and commits the stranded deposit without polling",
+    "revocation blocks retry of authenticated grant and hint",
+    "retired grant cannot be registered again at its expiry boundary"
+  ],
+  "counts": {
+    "wakeDebits": 1,
+    "registrationLocalChecks": 1,
+    "pendingChecksAfterWork": 10,
+    "ignoredFrames": 4,
+    "acceptedFrames": 2,
+    "capStops": 1
+  },
+  "attempts": 6,
+  "wire": {
+    "clientInitiatedConnections": 1,
+    "serverPushFrames": 6,
+    "clientReceivedFrames": 6,
+    "clientApplicationFrames": 0,
+    "serverPushPayloadBytes": 1956,
+    "peakOpenScopes": 1
+  },
+  "durableInboxDeliveries": 3,
+  "closeReconciliations": 1,
+  "routeDisconnected": true,
+  "targetedPaidReads": 3,
+  "idleWallMs": 250,
+  "idleAdditionalSimulatedMs": 15000,
+  "authorizedMs": 596538,
+  "fundedWakeCoupons": 1,
+  "ordinaryOwnerTokensIssued": 7,
+  "connectionRecovery": "one direct loopback TLS socket through silent loss recovery and the next arrival; cap closes route and triggers one scoped fetch; no replacement route installed",
+  "durability": "original inbox, relay deposit and ACK stores; atomic standalone spend journal, no host-power-loss test",
+  "admission": {
+    "mailbox-deposit:accepted": 3,
+    "mailbox-fetch:accepted": 3
+  },
+  "durableRelayAcks": 3
+}

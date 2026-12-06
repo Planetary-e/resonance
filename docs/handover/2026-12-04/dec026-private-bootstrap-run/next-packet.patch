@@ -1,0 +1,25 @@
+--- a/desktop.py
++++ b/desktop.py
+@@ -8,6 +8,7 @@
+ import subprocess
+ import sys
+ import time
++from exported_lifetimes import ExportedLifetimes, exported_socket_rows
+ from tcp_lifetimes import CaptureAmbiguity
+ from tcp_packet_capture import read_tcp_capture, take_connection
+ 
+@@ -238,7 +239,14 @@
+                 'front_read': row['clientBytesRead'], 'front_written': row['clientBytesWritten'],
+                 'back_read': row['diagnosticBackBytesRead'], 'back_written': row['diagnosticBackBytesWritten'],
+             }}), flush=True)
++lifetimes = ExportedLifetimes(lifetimes, exported_socket_rows(edges, locals_, endpoints))
+ diagnose_mappings(edges, locals_)
++if lifetimes.errors:
++    reasons = {}
++    for reason in lifetimes.errors.values():
++        reasons[reason] = reasons.get(reason, 0) + 1
++    print(json.dumps({'unmatched_packet_groups': reasons}), flush=True)
++    raise CaptureAmbiguity('Complete socket export and TCP capture do not match')
+ rows = []
+ mismatches = []
+ explained = []

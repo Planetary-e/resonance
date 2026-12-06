@@ -1,0 +1,153 @@
+--- a/packages/relay/src/server.ts
++++ b/packages/relay/src/server.ts
+@@ -383,7 +383,7 @@
+   diagnosticObserver?: ClientHeldDiagnosticObserver;
+   /** Records observer-only failures without changing protocol control flow. */
+   diagnosticObserverError?: (error: unknown) => void;
+-  /** Opt-in local evidence; excludes external identifiers/peer data, permits an ephemeral local socket label. */
++  /** Opt-in fixed-category local evidence; never receives identifiers or arbitrary peer data. */
+   privateForwardDiagnostic?: (event: PrivateForwardDiagnosticEvent) => void;
+   /** Opt-in destination gate evidence, emitted after initiating the existing refusal. */
+   privateDestinationDiagnostic?: (event: PrivateDestinationDiagnosticEvent) => void;
+--- a/packages/app/src/server/__tests__/fixtures/client-held-desktop-process.ts
++++ b/packages/app/src/server/__tests__/fixtures/client-held-desktop-process.ts
+@@ -1,6 +1,7 @@
+ import { channel } from 'node:diagnostics_channel';
+ import type { Socket } from 'node:net';
+ import { EmbeddingEngine } from '@resonance/core';
++import { installDesktopPrivateAttribution } from './private-forward-attribution.js';
+ 
+ const routePorts = (process.env.RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS ?? '').split(',')
+   .filter(Boolean).map(url => Number(new URL(url).port));
+@@ -53,8 +54,5 @@
+   });
+ });
+ 
+-if (process.env.RESONANCE_TEST_ATTRIBUTION_KEY) {
+-  const { installDesktopPrivateAttribution } = await import('./private-forward-attribution.js');
+-  installDesktopPrivateAttribution();
+-}
++installDesktopPrivateAttribution();
+ void import('../../start.js');
+--- a/packages/app/src/server/__tests__/client-held-lifecycle.integration.test.ts
++++ b/packages/app/src/server/__tests__/client-held-lifecycle.integration.test.ts
+@@ -18,7 +18,7 @@
+ import { createRelayTestEndpoints, type RelayTestEndpoint } from '../../../../relay/src/__tests__/fixtures/relay-test-endpoint.js';
+ import { discoverRelayContactV1 } from '../../../../node/src/relay-discovery-client.js';
+ 
+-import type { PrivateForwardAttribution, AttributionRole, AttributionMessage } from './fixtures/private-forward-attribution.js';
++import { PrivateForwardAttribution, type AttributionRole, type AttributionMessage } from './fixtures/private-forward-attribution.js';
+ 
+ const attributionOutput = process.env.RESONANCE_TEST_PRIVATE_ATTRIBUTION_OUTPUT;
+ let attribution: PrivateForwardAttribution | undefined;
+@@ -163,7 +163,6 @@
+ 
+ beforeEach(async () => {
+   if (attributionOutput) {
+-    const { PrivateForwardAttribution } = await import('./fixtures/private-forward-attribution.js');
+     attributionKey = randomBytes(32);
+     attribution = new PrivateForwardAttribution(attributionKey);
+     // Relay callbacks pass evaluator-owned roles below; this global observer is
+--- a/packages/app/src/server/__tests__/fixtures/private-forward-attribution.ts
++++ b/packages/app/src/server/__tests__/fixtures/private-forward-attribution.ts
+@@ -177,34 +177,30 @@
+         && row.event.phase === 'private-entry-request' && row.event.direction === 'client_to_relay'
+         && row.event.exchangeDigest === entries[0].event.exchangeDigest) : [];
+       const target = desktops.length === 1 && desktops[0].scope ? this.scopes.get(this.scopeKey(desktops[0].role, desktops[0].scope)) : undefined;
+-      const matchingDestinationGates = gate.event.localSocketId
+-        ? this.gates.filter(row => row.event.localSocketId === gate.event.localSocketId).length : 0;
+-      const duplicate = matchingDestinationGates > 1 || repeatedIncoming > 1 || repeatedEntryExchange > 1
+-        || entryFailures.length > 1 || desktops.length > 1;
++      const duplicate = repeatedIncoming > 1 || repeatedEntryExchange > 1 || entryFailures.length > 1 || desktops.length > 1;
+       const evidenceMissing = this.overflow || this.observerErrors > 0;
+-      const uniqueObserved = !duplicate && !evidenceMissing && matchingDestinationGates === 1
+-        && incoming.length === 1 && entries.length === 1 && entryFailures.length === 1 && desktops.length === 1 && !!target;
++      const exact = !duplicate && !evidenceMissing && incoming.length === 1 && entries.length === 1
++        && entryFailures.length === 1 && desktops.length === 1 && !!target;
+       return { gateSequence: index + 1, gate: gate.event.gate, gateCause: gate.event.cause,
+         observedAtMs: gate.observedAtMs, retryAfterMs: gate.event.retryAfterMs ?? null,
+-        join: uniqueObserved ? 'unique-observed' : evidenceMissing ? 'unknown' : duplicate ? 'ambiguous' : 'unknown',
+-        uniqueness: { destinationGates: matchingDestinationGates, destinationFrames: incoming.length, matchingDestinationFrames: repeatedIncoming, entryFrames: entries.length,
++        join: exact ? 'exact' : evidenceMissing ? 'unknown' : duplicate ? 'ambiguous' : 'unknown',
++        uniqueness: { destinationFrames: incoming.length, matchingDestinationFrames: repeatedIncoming, entryFrames: entries.length,
+           matchingEntryExchanges: repeatedEntryExchange, entryFailures: entryFailures.length,
+           desktopFrames: desktops.length, runtimeScopes: target ? 1 : 0 },
+-        role: uniqueObserved ? desktops[0].role : 'unknown', operation: uniqueObserved ? target!.label : 'unknown',
+-        incarnation: uniqueObserved ? target!.incarnation : null, runtimeSequence: uniqueObserved ? target!.sequence : null,
+-        runtimeStartedAtMs: uniqueObserved ? target!.startedAtMs : null, runtimeFinishedAtMs: uniqueObserved ? target!.finishedAtMs : null,
+-        runtimeOutcome: uniqueObserved ? target!.outcome : null,
++        role: exact ? desktops[0].role : 'unknown', operation: exact ? target!.label : 'unknown',
++        incarnation: exact ? target!.incarnation : null, runtimeSequence: exact ? target!.sequence : null,
++        runtimeStartedAtMs: exact ? target!.startedAtMs : null, runtimeFinishedAtMs: exact ? target!.finishedAtMs : null,
++        runtimeOutcome: exact ? target!.outcome : null,
+         entryStage: entries.length === 1 && entryFailures.length === 1 ? entryFailures[0].event.stage : null,
+         entryPeerClose: entries.length === 1 && entryFailures.length === 1 ? entryFailures[0].event.peerClose ?? null : null };
+     });
+     const missingLifecycle = [...this.sockets.keys()].filter(key => !this.closed.has(key)).length;
+     const complete = !this.overflow && !this.observerErrors && !missingLifecycle && !this.duplicateLifecycles && !this.occurrenceMismatches
+       && [...this.lifecycles.values()].every(row => row.wireInvalid === 0);
+-    const result = { schemaVersion: 2, qualifiedCoverage: false, completeness: { complete, overflow: this.overflow, observedRecords: this.records,
++    const result = { schemaVersion: 1, completeness: { complete, overflow: this.overflow, observedRecords: this.records,
+       maxRecords: this.maxRecords, observerErrors: this.observerErrors, missingLifecycle, duplicateLifecycles: this.duplicateLifecycles,
+       occurrenceMismatches: this.occurrenceMismatches },
+-      attribution: { destinationGateRecords: rows.length, joinScope: 'observed frames and runtime scopes only',
+-        targetSocketLifecycleCoverage: 'not separately exported', uniqueObserved: rows.filter(row => row.join === 'unique-observed').length,
++      attribution: { destinationRefusals: rows.length, exact: rows.filter(row => row.join === 'exact').length,
+         ambiguous: rows.filter(row => row.join === 'ambiguous').length, unknown: rows.filter(row => row.join === 'unknown').length, rows },
+       runtimeOutcomes: [...this.scopes.entries()].map(([key, result]) => ({ role: key.startsWith('desktop-owner:') ? 'desktop-owner' : 'desktop-requester', ...result })),
+       messageAggregates: [...this.aggregates.values()], socketAggregates: [...this.lifecycles.values()],
+--- a/packages/app/src/server/__tests__/private-forward-attribution.test.ts
++++ b/packages/app/src/server/__tests__/private-forward-attribution.test.ts
+@@ -26,8 +26,8 @@
+ }
+ it('matches full frames and a unique runtime-scoped private exchange without exporting equality material', () => {
+   const result = fixture().finish();
+-  expect(result.attribution).toMatchObject({ uniqueObserved: 1, ambiguous: 0, unknown: 0 });
+-  expect(result.attribution.rows[0]).toMatchObject({ join: 'unique-observed', role: 'desktop-owner', operation: 'publication-lookup',
++  expect(result.attribution).toMatchObject({ exact: 1, ambiguous: 0, unknown: 0 });
++  expect(result.attribution.rows[0]).toMatchObject({ join: 'exact', role: 'desktop-owner', operation: 'publication-lookup',
+     uniqueness: { destinationFrames: 1, entryFrames: 1, entryFailures: 1, desktopFrames: 1, runtimeScopes: 1 } });
+   const output = JSON.stringify(result);
+   for (const secret of ['hmac-sha512', 'observerId', 'frameDigest', 'exchangeDigest', 'entry-local', 'destination-local']) {
+@@ -41,7 +41,7 @@
+   // Reuse of the exchange identifier in a distinct envelope is also ambiguous.
+   if (kind === 'desktop') trace.semantic('desktop-requester', frame('second-desktop-local', 'desktop-client', 'private-entry-request', 'different-entry'));
+   const result = trace.finish();
+-  expect(result.attribution).toMatchObject({ uniqueObserved: 0, ambiguous: 1 });
++  expect(result.attribution).toMatchObject({ exact: 0, ambiguous: 1 });
+   expect(result.attribution.rows[0].operation).toBe('unknown');
+ });
+ it('does not match a different forward merely because its exchange or time agrees', () => {
+@@ -49,7 +49,7 @@
+   trace.semantic('destination', frame('d', 'relay-inbound', 'destination-forward', 'different-forward'));
+   trace.semantic('entry-owner', frame('e', 'relay-outbound', 'destination-forward'));
+   trace.gate({ gate: 'private-forward-discovery', outcome: 'refused', cause: 'discovery-capacity', localSocketId: 'd' });
+-  expect(trace.finish().attribution).toMatchObject({ uniqueObserved: 0, unknown: 1 });
++  expect(trace.finish().attribution).toMatchObject({ exact: 0, unknown: 1 });
+ });
+ it('marks overflow and missing socket lifecycle as incomplete', () => {
+   const trace = new PrivateForwardAttribution(key, 1);
+@@ -62,20 +62,10 @@
+   const trace = fixture();
+   if (repeated === 'destination-frame') trace.semantic('destination', frame('different-destination-socket', 'relay-inbound', 'destination-forward'));
+   else trace.semantic('entry-requester', frame('different-entry-socket', 'relay-outbound', 'destination-forward', 'different-forward'));
+-  expect(trace.finish().attribution).toMatchObject({ uniqueObserved: 0, ambiguous: 1 });
++  expect(trace.finish().attribution).toMatchObject({ exact: 0, ambiguous: 1 });
+ });
+-it('withholds unique-observed status when the observer reports missing evidence', () => {
++it('withholds exact uniqueness when the observer reports missing evidence', () => {
+   const trace = fixture();
+   trace.error();
+-  expect(trace.finish().attribution).toMatchObject({ uniqueObserved: 0, unknown: 1 });
++  expect(trace.finish().attribution).toMatchObject({ exact: 0, unknown: 1 });
+ });
+-
+-it('marks duplicate gate callbacks on the same socket as ambiguous rather than counting two unique joins', () => {
+-  const trace = fixture();
+-  trace.gate({ gate: 'private-forward-discovery', outcome: 'refused', cause: 'discovery-capacity',
+-    retryAfterMs: 100, localSocketId: 'destination-local' });
+-  const result = trace.finish();
+-  expect(result.attribution).toMatchObject({ destinationGateRecords: 2, uniqueObserved: 0, ambiguous: 2 });
+-  expect(result.attribution.rows.map(row => row.uniqueness.destinationGates)).toEqual([2, 2]);
+-  expect(result.qualifiedCoverage).toBe(false);
+-});

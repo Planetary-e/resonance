@@ -1,0 +1,64 @@
+{
+  "node": "v24.19.0",
+  "platform": "linux",
+  "arch": "arm64",
+  "uniqueVerified": 8,
+  "rows": [
+    {
+      "first": "sdk",
+      "blindMs": 30.37337500000001,
+      "sdkIssueMs": 223.937833,
+      "nativeIssueMs": 2.0798749999999018,
+      "finalizeMs": 4.242874999999913
+    },
+    {
+      "first": "native",
+      "blindMs": 18.55708299999992,
+      "nativeIssueMs": 0.90625,
+      "sdkIssueMs": 217.33966699999996,
+      "finalizeMs": 4.040208000000007
+    },
+    {
+      "first": "sdk",
+      "blindMs": 17.758916999999997,
+      "sdkIssueMs": 226.51750100000004,
+      "nativeIssueMs": 0.9381660000001375,
+      "finalizeMs": 3.833208999999897
+    },
+    {
+      "first": "native",
+      "blindMs": 17.824542000000065,
+      "nativeIssueMs": 0.8042500000001382,
+      "sdkIssueMs": 219.57779100000016,
+      "finalizeMs": 4.03470799999991
+    },
+    {
+      "first": "sdk",
+      "blindMs": 17.843875000000025,
+      "sdkIssueMs": 223.8268750000002,
+      "nativeIssueMs": 0.8852080000001479,
+      "finalizeMs": 3.6154999999998836
+    },
+    {
+      "first": "native",
+      "blindMs": 17.06337499999995,
+      "nativeIssueMs": 0.6297079999999369,
+      "sdkIssueMs": 216.150625,
+      "finalizeMs": 3.4969169999999394
+    },
+    {
+      "first": "sdk",
+      "blindMs": 17.344291999999996,
+      "sdkIssueMs": 213.68512499999997,
+      "nativeIssueMs": 0.9583750000001601,
+      "finalizeMs": 3.5047080000001642
+    },
+    {
+      "first": "native",
+      "blindMs": 16.325832999999875,
+      "nativeIssueMs": 0.6219169999999394,
+      "sdkIssueMs": 214.6418749999998,
+      "finalizeMs": 3.598750000000109
+    }
+  ]
+}

@@ -1,0 +1,217 @@
+{
+  "candidate": "9d06d157a6cd3f0bce7ae64de9af008e3c9127a4",
+  "qualificationEligible": false,
+  "originalExit": 1,
+  "sourceHashes": {
+    "result": "a81ed26f1982c481d101ea10aaeba075dc257837bb7bc2d42c2856f074e29d30",
+    "edges": "240b70867999ad354cd6afa62d46e5cc4a00c290546e4d9eb2a52a3828e4aee4",
+    "failure": "040980308a6baa04bc0862805f75272d75b4a8fde2df26d361fa922c99d4a90b",
+    "checkpoint": "2e2c1aa789c6b65b5b770bca77283e55ea490f00de382c35f580e08ec3cc53b6"
+  },
+  "failureClass": "run_incomplete",
+  "status": "partial-interrupted",
+  "capturedBeforeAbort": true,
+  "capturedBeforeCleanup": true,
+  "checkpoint": {
+    "stage": "load",
+    "substage": "load",
+    "phaseElapsedMs": 17200.514258000003
+  },
+  "primaryCounters": {
+    "started": 2,
+    "completed": 0,
+    "failed": 0,
+    "good": 0
+  },
+  "warmups": [
+    {
+      "pair": 0,
+      "worker": 0,
+      "role": "need",
+      "waitMs": 21.867833000000246,
+      "elapsedMs": 3223.832,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    },
+    {
+      "pair": 0,
+      "worker": 0,
+      "role": "offer",
+      "waitMs": 3251.355418000001,
+      "elapsedMs": 3066.357,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": false
+    }
+  ],
+  "partialSemantic": {
+    "valid": true,
+    "completeObservers": true,
+    "local": [
+      {
+        "valid": true,
+        "physicalBytes": 127586,
+        "semanticBytes": 123391,
+        "residualBytes": 4195,
+        "byteCoverage": true
+      },
+      {
+        "valid": true,
+        "physicalBytes": 36382,
+        "semanticBytes": 32189,
+        "residualBytes": 4193,
+        "byteCoverage": true
+      },
+      {
+        "valid": true,
+        "physicalBytes": 3235,
+        "semanticBytes": 1580,
+        "residualBytes": 1655,
+        "byteCoverage": true
+      },
+      {
+        "valid": true,
+        "physicalBytes": 35596,
+        "semanticBytes": 32007,
+        "residualBytes": 3589,
+        "byteCoverage": true
+      }
+    ]
+  },
+  "publicationPlans": [
+    {
+      "stage": "warmup",
+      "pair": 0,
+      "worker": 0,
+      "role": "need",
+      "phase": "responded",
+      "sourceUnits": [
+        {
+          "source": 0,
+          "units": 6
+        },
+        {
+          "source": 1,
+          "units": 6
+        },
+        {
+          "source": 2,
+          "units": 6
+        },
+        {
+          "source": 3,
+          "units": 6
+        },
+        {
+          "source": 4,
+          "units": 6
+        },
+        {
+          "source": 5,
+          "units": 12
+        },
+        {
+          "source": 7,
+          "units": 24
+        },
+        {
+          "source": 6,
+          "units": 9
+        }
+      ],
+      "status": {
+        "armed": true,
+        "claimed": true,
+        "closed": true,
+        "complete": true,
+        "requested": 15,
+        "begun": 15,
+        "completed": 15,
+        "unknown": 0,
+        "unused": 0
+      }
+    },
+    {
+      "stage": "warmup",
+      "pair": 0,
+      "worker": 0,
+      "role": "offer",
+      "phase": "responded",
+      "sourceUnits": [
+        {
+          "source": 0,
+          "units": 6
+        },
+        {
+          "source": 1,
+          "units": 6
+        },
+        {
+          "source": 2,
+          "units": 6
+        },
+        {
+          "source": 3,
+          "units": 6
+        },
+        {
+          "source": 4,
+          "units": 6
+        },
+        {
+          "source": 6,
+          "units": 21
+        },
+        {
+          "source": 7,
+          "units": 12
+        },
+        {
+          "source": 5,
+          "units": 12
+        }
+      ],
+      "status": {
+        "armed": true,
+        "claimed": true,
+        "closed": true,
+        "complete": false,
+        "requested": 15,
+        "begun": 15,
+        "completed": 13,
+        "unknown": 2,
+        "unused": 0
+      }
+    }
+  ],
+  "recovery": {
+    "contentAttemptsObserved": 0,
+    "ownerRecoveryGetsObserved": 0,
+    "outcome": "not_exercised"
+  },
+  "exactReplayPass": null,
+  "invalidAdmissionPass": null,
+  "physical": {
+    "originalStrict": {
+      "nativeReconciled": false,
+      "failure": "DispositionMismatch: unexplained_post_close_payload"
+    },
+    "nativeReconciled": true,
+    "captureDirections": 850,
+    "consumedDirections": 850,
+    "mappedWorkloadIpBytes": 3794242,
+    "artificialProxyBackIpBytes": 3536890,
+    "localHttpIpBytes": 219303,
+    "allObservedIpBytes": 7331132
+  },
+  "memory": {
+    "peakBytes": 1021964288,
+    "membersAtPeak": 13,
+    "samples": 76,
+    "samplingErrors": 0,
+    "finalLiveMembers": 0
+  }
+}

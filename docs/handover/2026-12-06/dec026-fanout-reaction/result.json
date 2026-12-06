@@ -1,0 +1,675 @@
+{
+  "kind": "isolated-two-leg-fanout-downstream-observer",
+  "qualified": false,
+  "productChanges": 0,
+  "assertions": 90,
+  "rows": [
+    {
+      "mode": "pull",
+      "clients": 2,
+      "chosenScopeOrdinal": 0,
+      "feedCellBytes": 64,
+      "feedEmissionsRelativeMs": [],
+      "actualBroadcastCellsPerClient": [
+        0,
+        0
+      ],
+      "identicalBroadcastCells": false,
+      "reactionConnectionsByOrigin": [
+        2,
+        1
+      ],
+      "reactionDispatches": [
+        {
+          "origin": 0,
+          "atRelativeMs": 78.751916
+        },
+        {
+          "origin": 1,
+          "atRelativeMs": 83.13541599999996
+        },
+        {
+          "origin": 0,
+          "atRelativeMs": 120.17529100000002
+        }
+      ],
+      "opportunityAtRelativeMs": 77.16412500000001,
+      "ciphertextReactionStreamBytesByOrigin": [
+        140828,
+        70411
+      ],
+      "trafficOnlySelectedOrigin": 0,
+      "clientFacingEntryEdgeObserver": "Distinct loopback address-family origins and fresh reaction socket/byte counts; no inner scope/type plaintext. The transparent proxies preserve this observer view; the entry server itself sees proxy loopback peers.",
+      "destinationObserver": {
+        "sharedEntryOrigin": true,
+        "events": [
+          {
+            "type": "fetch",
+            "scope": 0,
+            "atRelativeMs": 91.96699999999998
+          },
+          {
+            "type": "fetch",
+            "scope": 1,
+            "atRelativeMs": 95.05908299999999
+          },
+          {
+            "type": "targeted-original-ACK",
+            "scope": 0,
+            "atRelativeMs": 124.387583
+          }
+        ],
+        "clientOriginFieldAbsent": true
+      },
+      "globalWithChosenWakeKnowledgeCanAssociateScopeToOrigin": true,
+      "singleClientTrivial": false,
+      "wire": [
+        {
+          "hop": "CE",
+          "plane": "reaction",
+          "origin": 0,
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35614,
+          "closedNaturally": true
+        },
+        {
+          "hop": "CE",
+          "plane": "reaction",
+          "origin": 1,
+          "clientToServerEncryptedBytes": 34796,
+          "serverToClientEncryptedBytes": 35615,
+          "closedNaturally": true
+        },
+        {
+          "hop": "ED",
+          "plane": "reaction",
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35614,
+          "closedNaturally": true
+        },
+        {
+          "hop": "ED",
+          "plane": "reaction",
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35614,
+          "closedNaturally": true
+        },
+        {
+          "hop": "CE",
+          "plane": "reaction",
+          "origin": 0,
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35614,
+          "closedNaturally": true
+        },
+        {
+          "hop": "ED",
+          "plane": "reaction",
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35614,
+          "closedNaturally": true
+        }
+      ],
+      "originalInboxCounts": [
+        1,
+        0
+      ]
+    },
+    {
+      "mode": "fanout",
+      "clients": 2,
+      "chosenScopeOrdinal": 0,
+      "feedCellBytes": 64,
+      "feedEmissionsRelativeMs": [
+        37.89112499999999,
+        68.43287499999997,
+        104.61166600000001
+      ],
+      "actualBroadcastCellsPerClient": [
+        3,
+        3
+      ],
+      "identicalBroadcastCells": true,
+      "reactionConnectionsByOrigin": [
+        2,
+        0
+      ],
+      "reactionDispatches": [
+        {
+          "origin": 0,
+          "atRelativeMs": 73.52583300000003
+        },
+        {
+          "origin": 0,
+          "atRelativeMs": 107.55045800000005
+        }
+      ],
+      "opportunityAtRelativeMs": 68.43287499999997,
+      "ciphertextReactionStreamBytesByOrigin": [
+        140826,
+        0
+      ],
+      "trafficOnlySelectedOrigin": 0,
+      "clientFacingEntryEdgeObserver": "Distinct loopback address-family origins and fresh reaction socket/byte counts; no inner scope/type plaintext. The transparent proxies preserve this observer view; the entry server itself sees proxy loopback peers.",
+      "destinationObserver": {
+        "sharedEntryOrigin": true,
+        "events": [
+          {
+            "type": "fetch",
+            "scope": 0,
+            "atRelativeMs": 79.60183300000006
+          },
+          {
+            "type": "targeted-original-ACK",
+            "scope": 0,
+            "atRelativeMs": 112.58570800000007
+          }
+        ],
+        "clientOriginFieldAbsent": true
+      },
+      "globalWithChosenWakeKnowledgeCanAssociateScopeToOrigin": true,
+      "singleClientTrivial": false,
+      "wire": [
+        {
+          "hop": "ED",
+          "plane": "feed",
+          "clientToServerEncryptedBytes": 1882,
+          "serverToClientEncryptedBytes": 2968,
+          "closedNaturally": true
+        },
+        {
+          "hop": "CE",
+          "plane": "feed",
+          "origin": 0,
+          "clientToServerEncryptedBytes": 1882,
+          "serverToClientEncryptedBytes": 2968,
+          "closedNaturally": true
+        },
+        {
+          "hop": "CE",
+          "plane": "feed",
+          "origin": 1,
+          "clientToServerEncryptedBytes": 1878,
+          "serverToClientEncryptedBytes": 2968,
+          "closedNaturally": true
+        },
+        {
+          "hop": "CE",
+          "plane": "reaction",
+          "origin": 0,
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35613,
+          "closedNaturally": true
+        },
+        {
+          "hop": "ED",
+          "plane": "reaction",
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35615,
+          "closedNaturally": true
+        },
+        {
+          "hop": "CE",
+          "plane": "reaction",
+          "origin": 0,
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35613,
+          "closedNaturally": true
+        },
+        {
+          "hop": "ED",
+          "plane": "reaction",
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35614,
+          "closedNaturally": true
+        }
+      ],
+      "originalInboxCounts": [
+        1,
+        0
+      ]
+    },
+    {
+      "mode": "pull",
+      "clients": 2,
+      "chosenScopeOrdinal": 1,
+      "feedCellBytes": 64,
+      "feedEmissionsRelativeMs": [],
+      "actualBroadcastCellsPerClient": [
+        0,
+        0
+      ],
+      "identicalBroadcastCells": false,
+      "reactionConnectionsByOrigin": [
+        1,
+        2
+      ],
+      "reactionDispatches": [
+        {
+          "origin": 0,
+          "atRelativeMs": 69.47729199999992
+        },
+        {
+          "origin": 1,
+          "atRelativeMs": 73.424667
+        },
+        {
+          "origin": 1,
+          "atRelativeMs": 107.79724999999996
+        }
+      ],
+      "opportunityAtRelativeMs": 67.20904199999995,
+      "ciphertextReactionStreamBytesByOrigin": [
+        70414,
+        140821
+      ],
+      "trafficOnlySelectedOrigin": 1,
+      "clientFacingEntryEdgeObserver": "Distinct loopback address-family origins and fresh reaction socket/byte counts; no inner scope/type plaintext. The transparent proxies preserve this observer view; the entry server itself sees proxy loopback peers.",
+      "destinationObserver": {
+        "sharedEntryOrigin": true,
+        "events": [
+          {
+            "type": "fetch",
+            "scope": 0,
+            "atRelativeMs": 81.83654200000001
+          },
+          {
+            "type": "fetch",
+            "scope": 1,
+            "atRelativeMs": 84.84445899999992
+          },
+          {
+            "type": "targeted-original-ACK",
+            "scope": 1,
+            "atRelativeMs": 112.42333399999995
+          }
+        ],
+        "clientOriginFieldAbsent": true
+      },
+      "globalWithChosenWakeKnowledgeCanAssociateScopeToOrigin": true,
+      "singleClientTrivial": false,
+      "wire": [
+        {
+          "hop": "CE",
+          "plane": "reaction",
+          "origin": 0,
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35614,
+          "closedNaturally": true
+        },
+        {
+          "hop": "CE",
+          "plane": "reaction",
+          "origin": 1,
+          "clientToServerEncryptedBytes": 34796,
+          "serverToClientEncryptedBytes": 35614,
+          "closedNaturally": true
+        },
+        {
+          "hop": "ED",
+          "plane": "reaction",
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35614,
+          "closedNaturally": true
+        },
+        {
+          "hop": "ED",
+          "plane": "reaction",
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35614,
+          "closedNaturally": true
+        },
+        {
+          "hop": "CE",
+          "plane": "reaction",
+          "origin": 1,
+          "clientToServerEncryptedBytes": 34796,
+          "serverToClientEncryptedBytes": 35615,
+          "closedNaturally": true
+        },
+        {
+          "hop": "ED",
+          "plane": "reaction",
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35613,
+          "closedNaturally": true
+        }
+      ],
+      "originalInboxCounts": [
+        0,
+        1
+      ]
+    },
+    {
+      "mode": "fanout",
+      "clients": 2,
+      "chosenScopeOrdinal": 1,
+      "feedCellBytes": 64,
+      "feedEmissionsRelativeMs": [
+        37.723957999999925,
+        67.14783299999988,
+        101.52795800000001
+      ],
+      "actualBroadcastCellsPerClient": [
+        3,
+        3
+      ],
+      "identicalBroadcastCells": true,
+      "reactionConnectionsByOrigin": [
+        0,
+        2
+      ],
+      "reactionDispatches": [
+        {
+          "origin": 1,
+          "atRelativeMs": 73.02862500000003
+        },
+        {
+          "origin": 1,
+          "atRelativeMs": 104.3996249999999
+        }
+      ],
+      "opportunityAtRelativeMs": 67.14783299999988,
+      "ciphertextReactionStreamBytesByOrigin": [
+        0,
+        140821
+      ],
+      "trafficOnlySelectedOrigin": 1,
+      "clientFacingEntryEdgeObserver": "Distinct loopback address-family origins and fresh reaction socket/byte counts; no inner scope/type plaintext. The transparent proxies preserve this observer view; the entry server itself sees proxy loopback peers.",
+      "destinationObserver": {
+        "sharedEntryOrigin": true,
+        "events": [
+          {
+            "type": "fetch",
+            "scope": 1,
+            "atRelativeMs": 79.34462500000006
+          },
+          {
+            "type": "targeted-original-ACK",
+            "scope": 1,
+            "atRelativeMs": 109.66508299999998
+          }
+        ],
+        "clientOriginFieldAbsent": true
+      },
+      "globalWithChosenWakeKnowledgeCanAssociateScopeToOrigin": true,
+      "singleClientTrivial": false,
+      "wire": [
+        {
+          "hop": "ED",
+          "plane": "feed",
+          "clientToServerEncryptedBytes": 1882,
+          "serverToClientEncryptedBytes": 2968,
+          "closedNaturally": true
+        },
+        {
+          "hop": "CE",
+          "plane": "feed",
+          "origin": 0,
+          "clientToServerEncryptedBytes": 1882,
+          "serverToClientEncryptedBytes": 2968,
+          "closedNaturally": true
+        },
+        {
+          "hop": "CE",
+          "plane": "feed",
+          "origin": 1,
+          "clientToServerEncryptedBytes": 1878,
+          "serverToClientEncryptedBytes": 2967,
+          "closedNaturally": true
+        },
+        {
+          "hop": "CE",
+          "plane": "reaction",
+          "origin": 1,
+          "clientToServerEncryptedBytes": 34796,
+          "serverToClientEncryptedBytes": 35615,
+          "closedNaturally": true
+        },
+        {
+          "hop": "ED",
+          "plane": "reaction",
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35613,
+          "closedNaturally": true
+        },
+        {
+          "hop": "CE",
+          "plane": "reaction",
+          "origin": 1,
+          "clientToServerEncryptedBytes": 34796,
+          "serverToClientEncryptedBytes": 35614,
+          "closedNaturally": true
+        },
+        {
+          "hop": "ED",
+          "plane": "reaction",
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35615,
+          "closedNaturally": true
+        }
+      ],
+      "originalInboxCounts": [
+        0,
+        1
+      ]
+    },
+    {
+      "mode": "pull",
+      "clients": 1,
+      "chosenScopeOrdinal": 0,
+      "feedCellBytes": 64,
+      "feedEmissionsRelativeMs": [],
+      "actualBroadcastCellsPerClient": [
+        0
+      ],
+      "identicalBroadcastCells": false,
+      "reactionConnectionsByOrigin": [
+        2
+      ],
+      "reactionDispatches": [
+        {
+          "origin": 0,
+          "atRelativeMs": 66.30875000000015
+        },
+        {
+          "origin": 0,
+          "atRelativeMs": 96.19470799999999
+        }
+      ],
+      "opportunityAtRelativeMs": 64.40912500000013,
+      "ciphertextReactionStreamBytesByOrigin": [
+        140829
+      ],
+      "trafficOnlySelectedOrigin": 0,
+      "clientFacingEntryEdgeObserver": "Distinct loopback address-family origins and fresh reaction socket/byte counts; no inner scope/type plaintext. The transparent proxies preserve this observer view; the entry server itself sees proxy loopback peers.",
+      "destinationObserver": {
+        "sharedEntryOrigin": true,
+        "events": [
+          {
+            "type": "fetch",
+            "scope": 0,
+            "atRelativeMs": 72.82950000000005
+          },
+          {
+            "type": "targeted-original-ACK",
+            "scope": 0,
+            "atRelativeMs": 101.49670800000013
+          }
+        ],
+        "clientOriginFieldAbsent": true
+      },
+      "globalWithChosenWakeKnowledgeCanAssociateScopeToOrigin": true,
+      "singleClientTrivial": true,
+      "wire": [
+        {
+          "hop": "CE",
+          "plane": "reaction",
+          "origin": 0,
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35614,
+          "closedNaturally": true
+        },
+        {
+          "hop": "ED",
+          "plane": "reaction",
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35614,
+          "closedNaturally": true
+        },
+        {
+          "hop": "CE",
+          "plane": "reaction",
+          "origin": 0,
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35615,
+          "closedNaturally": true
+        },
+        {
+          "hop": "ED",
+          "plane": "reaction",
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35615,
+          "closedNaturally": true
+        }
+      ],
+      "originalInboxCounts": [
+        1
+      ]
+    },
+    {
+      "mode": "fanout",
+      "clients": 1,
+      "chosenScopeOrdinal": 0,
+      "feedCellBytes": 64,
+      "feedEmissionsRelativeMs": [
+        35.55529200000001,
+        64.91604199999983,
+        100.74791699999992
+      ],
+      "actualBroadcastCellsPerClient": [
+        3
+      ],
+      "identicalBroadcastCells": true,
+      "reactionConnectionsByOrigin": [
+        2
+      ],
+      "reactionDispatches": [
+        {
+          "origin": 0,
+          "atRelativeMs": 70.84062499999982
+        },
+        {
+          "origin": 0,
+          "atRelativeMs": 103.9375
+        }
+      ],
+      "opportunityAtRelativeMs": 64.91604199999983,
+      "ciphertextReactionStreamBytesByOrigin": [
+        140828
+      ],
+      "trafficOnlySelectedOrigin": 0,
+      "clientFacingEntryEdgeObserver": "Distinct loopback address-family origins and fresh reaction socket/byte counts; no inner scope/type plaintext. The transparent proxies preserve this observer view; the entry server itself sees proxy loopback peers.",
+      "destinationObserver": {
+        "sharedEntryOrigin": true,
+        "events": [
+          {
+            "type": "fetch",
+            "scope": 0,
+            "atRelativeMs": 78.52941699999997
+          },
+          {
+            "type": "targeted-original-ACK",
+            "scope": 0,
+            "atRelativeMs": 109.10008399999992
+          }
+        ],
+        "clientOriginFieldAbsent": true
+      },
+      "globalWithChosenWakeKnowledgeCanAssociateScopeToOrigin": true,
+      "singleClientTrivial": true,
+      "wire": [
+        {
+          "hop": "ED",
+          "plane": "feed",
+          "clientToServerEncryptedBytes": 1882,
+          "serverToClientEncryptedBytes": 2967,
+          "closedNaturally": true
+        },
+        {
+          "hop": "CE",
+          "plane": "feed",
+          "origin": 0,
+          "clientToServerEncryptedBytes": 1882,
+          "serverToClientEncryptedBytes": 2968,
+          "closedNaturally": true
+        },
+        {
+          "hop": "CE",
+          "plane": "reaction",
+          "origin": 0,
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35613,
+          "closedNaturally": true
+        },
+        {
+          "hop": "ED",
+          "plane": "reaction",
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35614,
+          "closedNaturally": true
+        },
+        {
+          "hop": "CE",
+          "plane": "reaction",
+          "origin": 0,
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35615,
+          "closedNaturally": true
+        },
+        {
+          "hop": "ED",
+          "plane": "reaction",
+          "clientToServerEncryptedBytes": 34800,
+          "serverToClientEncryptedBytes": 35614,
+          "closedNaturally": true
+        }
+      ],
+      "originalInboxCounts": [
+        1
+      ]
+    }
+  ],
+  "boundary": "Actual verified ordinary WSS on both legs with byte-only transparent TCP proxies. Two logical clients are independently keyed but share one host; loopback address families make origins distinguishable. Original signed fetch/ACK bodies and real inbox/mailbox stores; synthetic admission and fixture public-box framing. No production private protocol, ingress/admission qualification, separate hosts, packet audit, global anonymity or K6 proof.",
+  "conclusion": "Identical incoming broadcast cells do not make the entire trace identical: only recipient reacts. Matched pull already has a recipient-specific targeted ACK, so this controlled identification ability is not demonstrated to be novel. Destination plaintext scope view alone lacks transport-origin identity; combining selected-wake knowledge with origin traffic associates them in this fixture.",
+  "source": [
+    {
+      "path": "scripts/dec026-fanout-reaction-control.ts",
+      "sha256": "f890e173839f49b24d27a94489ff07e414b82092a1944334ebb4a444f6e6de8b"
+    },
+    {
+      "path": "scripts/dec026-closed-stream-proxy.ts",
+      "sha256": "30ec9ad29d5060bf628fadb0b2269dd3505b8ba1aee823995b4efd96f99955f9"
+    },
+    {
+      "path": "packages/core/src/relay-transport.ts",
+      "sha256": "ec49322646c508a531af1625b60afc6a5cad634a3bcbb2748aa1114538b86a26"
+    },
+    {
+      "path": "packages/core/src/crypto.ts",
+      "sha256": "35773c965dc231a0c0859e0d8f42be3540f129057c1967993df8a2a6d02a0c62"
+    },
+    {
+      "path": "packages/core/src/client-held-rpc-v1.ts",
+      "sha256": "96167dde76019c0748194a562feb544e75f77aa11fe430e45b1934aa8e02131f"
+    },
+    {
+      "path": "packages/node/src/offline-request-store.ts",
+      "sha256": "0bb369454be19aaace7c6502f7f4cd47fbda991646db18faeeea1abe191ab9d0"
+    },
+    {
+      "path": "packages/relay/src/mailbox-generation-store.ts",
+      "sha256": "a1f512b7e95925e3e1d09307bb8275991bd2b20f0332bc4713bfc9698963ef23"
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "frozenHead": "f10d9fe18c3d5c5dc78fafb63ed58228668d85ea",
+  "scope": "offline owner eleven-reservation depletion and funded poll delivery",
+  "qualificationEligible": false,
+  "overallApplicationPass": false,
+  "evidence": {
+    "fullSemanticPass": true,
+    "nativeReconciled": true,
+    "nativeProof": "native-brackets-fin-ack-reset-v1",
+    "originalStrictNativeReconciled": false,
+    "captureBoundsComplete": true,
+    "privateValuesExported": false
+  },
+  "wallet": {
+    "total": 64,
+    "firstAttemptBefore": {
+      "available": 14,
+      "reserved": 50
+    },
+    "firstAttemptAfter": {
+      "available": 11,
+      "reserved": 53
+    },
+    "nextAttemptBefore": {
+      "available": 0,
+      "reserved": 64
+    },
+    "firstAttemptPresentations": 4,
+    "firstAttemptNewReservedSlots": 3,
+    "interAttemptPresentations": 11,
+    "interAttemptNewReservedSlots": 11,
+    "interAttemptAllocatorEmptyOrOtherErrors": 0
+  },
+  "drain": {
+    "backgroundMailboxFetchPresentations": 5,
+    "contentPollPresentations": 6,
+    "mailboxPresentationSeconds": [
+      13.261558,
+      13.267012,
+      13.275728,
+      13.296723,
+      13.308124
+    ],
+    "pollPresentationSeconds": [
+      13.301458,
+      22.547803,
+      33.18902,
+      45.650296,
+      58.743487,
+      71.587316
+    ]
+  },
+  "secondRequest": {
+    "lastFundedPollEmittedSeconds": 71.587316,
+    "destinationArrivedSeconds": 71.617993,
+    "destinationDeliveredSeconds": 73.55372,
+    "signedDeliveryResponseBytes": 2162,
+    "secondGrantCreatedSeconds": 74.484,
+    "exactRequestPresentOnBothSides": true,
+    "consentActive": true,
+    "grantHttpStatus": 409,
+    "grantDisposition": "empty_wallet",
+    "pendingResponse": true,
+    "recoveryConsidered": false
+  },
+  "firstAttempt": {
+    "good": true,
+    "elapsedMs": 2865.069083999959,
+    "originalGrantHttpStatus": 409,
+    "originalGrantDisposition": "counterparty_offline",
+    "recoveryGetAttempts": 1,
+    "recoveryGetHttpStatus": 200,
+    "recoveryGetStartedSeconds": 0.541959,
+    "recoveryGetCompletedSeconds": 1.586441,
+    "responseRetryEmittedSeconds": 1.034672,
+    "responseRetryArrivedSeconds": 1.065115,
+    "responseRetryAcknowledgedSeconds": 1.569121,
+    "retryBothHopDataBytes": 50048,
+    "sameOriginalRequestCompletedAndGrantUsed": true,
+    "soleRecoveryGetCausality": "unknown"
+  },
+  "observedPostStartTenSecondWindowsWithActualSourceGateRefusals": 0,
+  "limits": {
+    "presentationIsNotGenerallyDistinctReservation": true,
+    "elevenEqualityUsesSeparatelyRecordedWalletAndAllocatorDeltas": true,
+    "rawRetryOperationByteEqualityIndependentlyRetained": false,
+    "retryDataExcludesHttpUpgradesTlsAndControl": true,
+    "maintenanceRingDoesNotCoverFirstAttempt": true
+  },
+  "privateInputSha256": {
+    "edges": "a0afc377b7b78a3f17e9cb6e264186ab8c8ff0808bdd1bb9bff25158b01043a4",
+    "supervisor": "cfb614208645cf123b1267dcefd26b23849f7e5be7152a1cfa8bccffd5b36d6d",
+    "application": "2e398535968d1913e8580513779ef8719536e6f25663a44ac569bc2c3a4de6ef"
+  },
+  "offlineControls": {
+    "positive": 1,
+    "negative": 8,
+    "passed": true
+  }
+}

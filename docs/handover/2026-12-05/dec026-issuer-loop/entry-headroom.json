@@ -1,0 +1,169 @@
+{
+  "entryLimit": 60,
+  "entries": 3,
+  "windowMs": 60000,
+  "scope": "one shared source, same current window at each relay, healthy successful route costs, no reset, retries, or other activity",
+  "metric": "probability that demand exceeds at least one entry budget; operation outcome and denominator remain unmeasured",
+  "scenarios": {
+    "unlockFiveTwoContactUnits": {
+      "distinctChargeVectors": 21,
+      "equalEntryHeadroomForAtMostHalfPercentAnyRefusal": 10,
+      "maximumSingleEntryUnits": 10,
+      "anyRefusalPerMillion": {
+        "fresh60_60_60": 0.0,
+        "partiallyUsed45_45_45": 0.0,
+        "oneBusy30_60_60": 0.0
+      }
+    },
+    "searchFiveCold": {
+      "distinctChargeVectors": 21,
+      "equalEntryHeadroomForAtMostHalfPercentAnyRefusal": 15,
+      "maximumSingleEntryUnits": 15,
+      "anyRefusalPerMillion": {
+        "fresh60_60_60": 0.0,
+        "partiallyUsed45_45_45": 0.0,
+        "oneBusy30_60_60": 0.0
+      }
+    },
+    "publicationFifteenCold": {
+      "distinctChargeVectors": 136,
+      "equalEntryHeadroomForAtMostHalfPercentAnyRefusal": 33,
+      "maximumSingleEntryUnits": 45,
+      "anyRefusalPerMillion": {
+        "fresh60_60_60": 0.0,
+        "partiallyUsed45_45_45": 0.0,
+        "oneBusy30_60_60": 1807.176
+      }
+    },
+    "publicationHealthyScoped": {
+      "distinctChargeVectors": 1209,
+      "equalEntryHeadroomForAtMostHalfPercentAnyRefusal": 21,
+      "maximumSingleEntryUnits": 25,
+      "anyRefusalPerMillion": {
+        "fresh60_60_60": 0.0,
+        "partiallyUsed45_45_45": 0.0,
+        "oneBusy30_60_60": 0.0
+      }
+    },
+    "twoSearches": {
+      "distinctChargeVectors": 66,
+      "equalEntryHeadroomForAtMostHalfPercentAnyRefusal": 24,
+      "maximumSingleEntryUnits": 30,
+      "anyRefusalPerMillion": {
+        "fresh60_60_60": 0.0,
+        "partiallyUsed45_45_45": 0.0,
+        "oneBusy30_60_60": 0.0
+      }
+    },
+    "twoScopedPublications": {
+      "distinctChargeVectors": 13336,
+      "equalEntryHeadroomForAtMostHalfPercentAnyRefusal": 37,
+      "maximumSingleEntryUnits": 50,
+      "anyRefusalPerMillion": {
+        "fresh60_60_60": 0.0,
+        "partiallyUsed45_45_45": 0.007,
+        "oneBusy30_60_60": 106402.175
+      }
+    },
+    "scopedPublicationAndSearch": {
+      "distinctChargeVectors": 5385,
+      "equalEntryHeadroomForAtMostHalfPercentAnyRefusal": 31,
+      "maximumSingleEntryUnits": 40,
+      "anyRefusalPerMillion": {
+        "fresh60_60_60": 0.0,
+        "partiallyUsed45_45_45": 0.0,
+        "oneBusy30_60_60": 1830.941
+      }
+    },
+    "mailbox25Cold": {
+      "distinctChargeVectors": 351,
+      "equalEntryHeadroomForAtMostHalfPercentAnyRefusal": 45,
+      "maximumSingleEntryUnits": 75,
+      "anyRefusalPerMillion": {
+        "fresh60_60_60": 0.786,
+        "partiallyUsed45_45_45": 4948.748,
+        "oneBusy30_60_60": 177985.882
+      }
+    },
+    "mailbox25AndSearchCold": {
+      "distinctChargeVectors": 496,
+      "equalEntryHeadroomForAtMostHalfPercentAnyRefusal": 54,
+      "maximumSingleEntryUnits": 90,
+      "anyRefusalPerMillion": {
+        "fresh60_60_60": 132.991,
+        "partiallyUsed45_45_45": 56385.004,
+        "oneBusy30_60_60": 415329.062
+      }
+    },
+    "twoMailboxes25Cold": {
+      "distinctChargeVectors": 1326,
+      "equalEntryHeadroomForAtMostHalfPercentAnyRefusal": 81,
+      "maximumSingleEntryUnits": 150,
+      "anyRefusalPerMillion": {
+        "fresh60_60_60": 375094.398,
+        "partiallyUsed45_45_45": 1000000.0,
+        "oneBusy30_60_60": 998027.578
+      }
+    },
+    "mailbox30Cold": {
+      "distinctChargeVectors": 496,
+      "equalEntryHeadroomForAtMostHalfPercentAnyRefusal": 54,
+      "maximumSingleEntryUnits": 90,
+      "anyRefusalPerMillion": {
+        "fresh60_60_60": 132.991,
+        "partiallyUsed45_45_45": 56385.004,
+        "oneBusy30_60_60": 415329.062
+      }
+    },
+    "mailbox30AndSearchCold": {
+      "distinctChargeVectors": 666,
+      "equalEntryHeadroomForAtMostHalfPercentAnyRefusal": 60,
+      "maximumSingleEntryUnits": 105,
+      "anyRefusalPerMillion": {
+        "fresh60_60_60": 3274.408,
+        "partiallyUsed45_45_45": 259896.942,
+        "oneBusy30_60_60": 657778.516
+      }
+    },
+    "twoMailboxes30Cold": {
+      "distinctChargeVectors": 1891,
+      "equalEntryHeadroomForAtMostHalfPercentAnyRefusal": 93,
+      "maximumSingleEntryUnits": 180,
+      "anyRefusalPerMillion": {
+        "fresh60_60_60": 986369.063,
+        "partiallyUsed45_45_45": 1000000.0,
+        "oneBusy30_60_60": 1000000.0
+      }
+    },
+    "mailbox35Cold": {
+      "distinctChargeVectors": 666,
+      "equalEntryHeadroomForAtMostHalfPercentAnyRefusal": 60,
+      "maximumSingleEntryUnits": 105,
+      "anyRefusalPerMillion": {
+        "fresh60_60_60": 3274.408,
+        "partiallyUsed45_45_45": 259896.942,
+        "oneBusy30_60_60": 657778.516
+      }
+    },
+    "mailbox35AndSearchCold": {
+      "distinctChargeVectors": 861,
+      "equalEntryHeadroomForAtMostHalfPercentAnyRefusal": 66,
+      "maximumSingleEntryUnits": 120,
+      "anyRefusalPerMillion": {
+        "fresh60_60_60": 28655.182,
+        "partiallyUsed45_45_45": 660967.677,
+        "oneBusy30_60_60": 842422.848
+      }
+    },
+    "twoMailboxes35Cold": {
+      "distinctChargeVectors": 2556,
+      "equalEntryHeadroomForAtMostHalfPercentAnyRefusal": 105,
+      "maximumSingleEntryUnits": 210,
+      "anyRefusalPerMillion": {
+        "fresh60_60_60": 1000000.0,
+        "partiallyUsed45_45_45": 1000000.0,
+        "oneBusy30_60_60": 1000000.0
+      }
+    }
+  }
+}

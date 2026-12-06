@@ -1,0 +1,143 @@
+{
+  "kind": "offline-query-target-memo-equivalence",
+  "qualified": false,
+  "productChanges": 0,
+  "assertions": 36,
+  "controls": [
+    "resource fixture ignores item role and prefix, same-text warmups have exact equal LSH",
+    "even ordinary role rewriting leaves this synthetic warmup text unchanged",
+    "identical signed returns for repeated exact warmup target",
+    "identical signed returns for repeated exact warmup target",
+    "identical signed returns for repeated exact warmup target",
+    "identical signed returns for repeated exact warmup target",
+    "identical signed returns for repeated exact warmup target",
+    "identical signed returns for repeated exact warmup target",
+    "identical signed returns for repeated exact warmup target",
+    "identical signed returns for repeated exact warmup target",
+    "existing exact cache already eliminates seven repeated fresh target searches",
+    "legal nonidentical threshold match",
+    "safe memo preserves fresh search for nonidentical threshold match",
+    "safe memo preserves fresh search for nonidentical threshold match",
+    "safe memo preserves fresh search for nonidentical threshold match",
+    "no unsupported search elimination on threshold-only matches",
+    "real signed target admitted to original index store",
+    "real signed withdrawal applied",
+    "time-valid signed candidate is not a fresh local eligibility fact",
+    "old threshold-only lookup notices withdrawal via fresh search",
+    "conservative query memo retains withdrawal refusal",
+    "naive query-keyed reuse would return withdrawn signed candidate; broader design rejected",
+    "safe memo preserves existing equality-candidate result after unseen remote withdrawal",
+    "neither identical candidate return authorizes a withdrawn protected operation",
+    "poisoned memo bytes cannot override canonical retained signed target",
+    "cross-target signed cache poisoning is refused",
+    "exact query namespace prevents type/source/target cross-key hits",
+    "exact query namespace prevents type/source/target cross-key hits",
+    "exact query namespace prevents type/source/target cross-key hits",
+    "old expiry equality refuses",
+    "memo expiry equality refuses",
+    "changed canonical target invalidates memo bytes and preserves exact new target",
+    "lock/new-session epoch drops memo alongside old retained map",
+    "session restart requires original fresh path, same signed result",
+    "query memo evicts bounded FIFO without changing canonical target map",
+    "evicted memo preserves old equality hit without paid fresh search"
+  ],
+  "actualFingerprintOrPublicationIdentifiersExported": 0,
+  "managedAdmissionsOrReadsPerformed": 0,
+  "repeatedExactQueries": 8,
+  "oldFreshSearches": 1,
+  "conservativeMemoFreshSearches": 1,
+  "paidSearchesEliminatedBeyondOld": 0,
+  "thresholdOnlyQueries": 3,
+  "oldThresholdFreshSearches": 3,
+  "conservativeThresholdFreshSearches": 3,
+  "boundedMemoCapacity": 10,
+  "broaderThresholdMemoRejected": true,
+  "signedCandidateIsFreshPolicyEvidence": false,
+  "captures": [
+    {
+      "captureOrdinal": 0,
+      "warmupCount": 4,
+      "readyWarmupCount": 4,
+      "mailboxOperations": 2,
+      "distinctMailboxPairs": 2,
+      "repeatedMailboxOperationsInSamePair": 0,
+      "reciprocalSignedSnapshotComparisons": 1,
+      "signatureValidatedIndexes": 2,
+      "missingSnapshotAttempts": 3,
+      "uniqueObservedPairs": 1,
+      "equalFingerprintPairs": 1,
+      "complementaryRolePairs": 1,
+      "equalScopePairs": 1,
+      "frozenFixtureRoleIgnored": 1,
+      "ordinaryLookupCacheHitCount": null
+    },
+    {
+      "captureOrdinal": 1,
+      "warmupCount": 4,
+      "readyWarmupCount": 4,
+      "mailboxOperations": 2,
+      "distinctMailboxPairs": 2,
+      "repeatedMailboxOperationsInSamePair": 0,
+      "reciprocalSignedSnapshotComparisons": 3,
+      "signatureValidatedIndexes": 6,
+      "missingSnapshotAttempts": 1,
+      "uniqueObservedPairs": 1,
+      "equalFingerprintPairs": 1,
+      "complementaryRolePairs": 1,
+      "equalScopePairs": 1,
+      "frozenFixtureRoleIgnored": 1,
+      "ordinaryLookupCacheHitCount": null
+    },
+    {
+      "captureOrdinal": 2,
+      "warmupCount": 4,
+      "readyWarmupCount": 4,
+      "mailboxOperations": 2,
+      "distinctMailboxPairs": 2,
+      "repeatedMailboxOperationsInSamePair": 0,
+      "reciprocalSignedSnapshotComparisons": 3,
+      "signatureValidatedIndexes": 6,
+      "missingSnapshotAttempts": 1,
+      "uniqueObservedPairs": 1,
+      "equalFingerprintPairs": 1,
+      "complementaryRolePairs": 1,
+      "equalScopePairs": 1,
+      "frozenFixtureRoleIgnored": 1,
+      "ordinaryLookupCacheHitCount": null
+    }
+  ],
+  "source": [
+    {
+      "path": "scripts/dec026-query-target-memo-control.ts",
+      "sha256": "af25360449ccca02305d215e188eb22ac496d4872e86d4a48634806d1a21e4eb"
+    },
+    {
+      "path": "packages/app/src/server/session.ts",
+      "sha256": "1f7335360151cb8fee40ca274a5b87290577b605e90bdad43de2c536c1ce130d"
+    },
+    {
+      "path": "packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts",
+      "sha256": "68169d173d1320a36c1f4e73c6a1f9ba1bcec52556abf77829c54b15df7706ec"
+    },
+    {
+      "path": "packages/eval/src/client-held-integrated-resources.ts",
+      "sha256": "bf9766759d4d800765a67d1862bbeaa870cd6f4522225fd6b5b8cf6222822086"
+    },
+    {
+      "path": "packages/core/src/embedding.ts",
+      "sha256": "33cb06b3c4c569bf0a95827d9296bbf5e2d9306da52fb478c3603ff58e07d73b"
+    },
+    {
+      "path": "packages/core/src/lsh.ts",
+      "sha256": "9a5cbb061c7ac289c56cb2e0a99b81a63c3029eadce8403c3f1a06831c29cf62"
+    },
+    {
+      "path": "packages/core/src/leased-index-v1.ts",
+      "sha256": "3fa8a6950e61450db14d02117079d4cfad018ae70dda3bb3814364712f889c48"
+    },
+    {
+      "path": "packages/relay/src/leased-index-store.ts",
+      "sha256": "4f0f584829a91d25dec67d2790d268f057a90a61f79242ece5850750a8e2bac9"
+    }
+  ]
+}
