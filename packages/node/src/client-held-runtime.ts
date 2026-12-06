@@ -876,7 +876,13 @@ export class ClientHeldRuntime {
         visible = true;
         if (--receiptsRemaining === 0) contentPolled();
       };
-      try { await this.pollContentChannel(channel.channelId, epoch, handoff, receiptVisible); }
+      try {
+        await this.pollContentChannel(channel.channelId, epoch, handoff, receiptVisible);
+        this.assertActive(epoch);
+        this.assertContentConsent(channel.channelId);
+        this.errors.delete(channel.channelId);
+        this.retryCounts.delete(channel.channelId);
+      }
       catch (error) {
         const message = errorMessage(error);
         errors.push(`${channel.channelId}: ${message}`);
@@ -981,7 +987,12 @@ export class ClientHeldRuntime {
     if (offlineInboxDue) {
       for (const publicationId of Array.from(this.publications.keys()).sort()) {
         await this.serial(`offline:inbox:${publicationId}`, epoch, async () => {
-          try { await this.receiveOffline(publicationId, epoch, observedAckSources); }
+          try {
+            if (await this.receiveOffline(publicationId, epoch, observedAckSources)) {
+              this.errors.delete(`inbox:${publicationId}`);
+              this.retryCounts.delete(`inbox:${publicationId}`);
+            }
+          }
           catch (error) {
             this.assertActive(epoch);
             offlineInboxFailed = true;
@@ -1385,9 +1396,9 @@ export class ClientHeldRuntime {
     return highest[0];
   }
 
-  private async receiveOffline(publicationId: string, epoch: number, observedAckSources: Map<string, ClientHeldRelayDestination[]>): Promise<void> {
+  private async receiveOffline(publicationId: string, epoch: number, observedAckSources: Map<string, ClientHeldRelayDestination[]>): Promise<boolean> {
     const opened = this.publication(publicationId);
-    if (opened.store.read().withdrawn) return;
+    if (opened.store.read().withdrawn) return true;
     const now = this.now();
     const operations = opened.store.read().operationBytes.map(bytes => parseLeasedIndexOperationV1(bytes))
       .filter((operation): operation is LeasedIndexV1 => operation.kind === 'leased-discovery-index'
@@ -1432,6 +1443,11 @@ export class ClientHeldRuntime {
       }
       deposits.clear();
     }
+    // allSettled alone proves nothing about unreachable fronts. A complete read
+    // (possibly via an older generation) must cover every required mailbox/front.
+    return operations.length > 0 && opened.record.selectedRelays.length > 0
+      && [...new Set(operations.map(operation => operation.mailbox.id))].every(mailbox =>
+        opened.record.selectedRelays.every(destination => scanned.get(mailbox)?.has(destination.relayId)));
   }
 
   private async submitPendingOfflineAcks(epoch: number, errors: string[], observed: ReadonlyMap<string, ClientHeldRelayDestination[]>): Promise<void> {

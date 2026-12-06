@@ -160,6 +160,82 @@ class ManualScheduler implements ClientHeldScheduler {
 }
 
 describe('ClientHeldRuntime durable lease orchestration', () => {
+  it('retires inbox retry only after every front completes, retaining partial and unreachable scans', async () => {
+    const network = new MemoryClientHeldNetwork(directory('inbox-retirement-network'), () => NOW, 5);
+    const scheduler = new ManualScheduler();
+    let mode: 'invalid' | 'unreachable' | 'partial' | 'healthy' = 'healthy';
+    let retained = '';
+    const runtime = await start(directory('inbox-retirement'), generateIdentity(), network, {
+      scheduler, autoSchedule: true, random: () => 0,
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async fetchOfflineDiscovery(request) {
+          const bytes = await client.fetchOfflineDiscovery(request);
+          retained ||= bytes[0] ?? '';
+          if (destination.relayId === network.destinations[0].relayId) {
+            if (mode === 'invalid') return ['invalid deposit'];
+            if (mode === 'unreachable') throw new Error('front unavailable');
+            if (mode === 'partial') return Array(OFFLINE_FETCH_PAGE_LIMIT).fill(retained);
+          }
+          return bytes;
+        } };
+      },
+    });
+    const publication = await runtime.publish(publicationInput(network));
+    const sender = await start(directory('inbox-retirement-sender'), generateIdentity(), network);
+    await sender.requestOfflineDiscovery({ index: currentIndex(network, publication.publicationId),
+      destinations: network.destinations, payload: 'retry evidence', replyCapability: 'reply',
+      createdAt: NOW, expiresAt: NOW + DAY });
+    mode = 'invalid';
+    expect((await runtime.runOnce()).errors.length).toBeGreaterThan(0);
+    expect(scheduler.delays.at(-1)).toBe(1000);
+    mode = 'unreachable'; await runtime.runOnce();
+    expect(scheduler.delays.at(-1)).toBe(1000);
+    mode = 'partial'; await runtime.runOnce();
+    expect(scheduler.delays.at(-1)).toBe(1000);
+    mode = 'healthy'; await runtime.runOnce();
+    expect(scheduler.delays.at(-1)).toBe(DAY);
+    expect(runtime.listOfflineInbox()).toHaveLength(1);
+  });
+
+  it('retires a recovered content-poll retry without clearing another channel failure', async () => {
+    const network = new MemoryClientHeldNetwork(directory('poll-retirement-network'), () => NOW, 1);
+    const scheduler = new ManualScheduler();
+    const owner = await start(directory('poll-retirement-owner'), generateIdentity(), network,
+      { scheduler, autoSchedule: true, random: () => 0 });
+    const sender = await start(directory('poll-retirement-sender'), generateIdentity(), network);
+    const publication = await owner.publish(publicationInput(network));
+    const senderPublication = await sender.publish({ ...publicationInput(network), itemType: 'offer' });
+    const channels: string[] = [];
+    for (const letter of ['A', 'B']) {
+      const a = generateRelationshipKeyMaterial(), b = generateRelationshipKeyMaterial();
+      const channelId = createPairwiseChannelId(`match_${letter.repeat(43)}`, a.relationshipId, b.relationshipId);
+      channels.push(channelId);
+      await owner.registerContentChannel({ channelId, localPublicationId: publication.publicationId,
+        partnerPublicationId: senderPublication.publicationId, localRelationshipKeys: a,
+        partnerRelationshipId: b.relationshipId, partnerRelationshipKey: Buffer.from(b.signingKeyPair.publicKey).toString('base64'),
+        sharedKey: deriveSharedSecret(a.channelKeyPair.secretKey, b.channelKeyPair.publicKey) });
+      await sender.registerContentChannel({ channelId, localPublicationId: senderPublication.publicationId,
+        partnerPublicationId: publication.publicationId, localRelationshipKeys: b,
+        partnerRelationshipId: a.relationshipId, partnerRelationshipKey: Buffer.from(a.signingKeyPair.publicKey).toString('base64'),
+        sharedKey: deriveSharedSecret(b.channelKeyPair.secretKey, a.channelKeyPair.publicKey) });
+    }
+    await owner.runOnce(); // Both authenticated channel polls currently have no message.
+    expect(scheduler.delays.at(-1)).toBe(1000);
+    await sender.requestContent({ channelId: channels[0], index: currentIndex(network, publication.publicationId),
+      createdAt: NOW, expiresAt: NOW + 60000 });
+    await owner.runOnce();
+    expect(scheduler.delays.at(-1)).toBe(2000); // Other channel still fails.
+    await owner.setContentConsent(channels[0], false);
+    await sender.requestContent({ channelId: channels[1], index: currentIndex(network, publication.publicationId),
+      createdAt: NOW, expiresAt: NOW + 60000 });
+    await owner.runOnce();
+    expect(scheduler.delays.at(-1)).toBe(5000); // Ordinary active-channel cadence, not a stale retry.
+    await owner.setContentConsent(channels[1], false);
+    await owner.runOnce();
+    expect(scheduler.delays.at(-1)).toBe(DAY);
+  });
+
   it('recovers ready, waiting, conflict, and withdrawn writer states without caller-held IDs', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-states'), () => now);
