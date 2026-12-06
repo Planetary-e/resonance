@@ -1,0 +1,11 @@
+# Two verified content exchanges and complete capture ownership
+
+**DEC-026 remains NO-GO.** All six primary offers passed on source `f1e9a0d74c239e34b7bd0e58c532cdc4f2f1e77e`. All four warmup publications verified on five stores. Exact replay and invalid-admission rejection passed. Two of four requested content exchanges delivered the original and durably acknowledged the grant, in 3.480 and 2.508 seconds. The 600-second supervisor stopped the run while the third exchange waited for capacity. The fourth was never offered. The retained checkpoint precedes cancellation. [Machine-readable results](checkpoint.json)
+
+The owner had 21 tokens available before the first exchange, eight after it, seven before the second and four after it. The allocator recorded zero empty-wallet exceptions through the second exchange. The run has no allocator snapshot after the final 47.2-second wait. It supplies no direct evidence of a third grant failing from wallet exhaustion.
+
+Capacity waits took 49.4 seconds for setup, 55.3 and 57.2 seconds for the two completed content offers, and 47.2 seconds for the interrupted offer. During those waits the other pair's requester emitted 88 paid search frames. It emitted another 25 during the 60-second quiet interval before replay. These are counts of observed application request frames. They identify a source of background traffic. The capture does not identify which runtime timer scheduled it.
+
+All 9,484 native packet directions reconciled, with 44,502,960 workload IP bytes. Capture ownership was complete and the message ledger reconciled across eight relays and four desktops. Peak aggregate RSS was 1,042,182,144 bytes and no sampled members survived cleanup. The original socket audit still reported unexplained post-close payload. Both mailbox deliveries exceeded six seconds (6.637 and 7.808) and met the ten-second operation deadline. The full workload funding and resource forecasts remain open. [Earlier comparison](../dec026-bundled-six-0791a0b/README.md) · [Full workload funding](../dec026-owner-funding/README.md)
+
+The run used the isolated bundled Linux control with publication contacts, content handoff, scoped content status, JITless workers and the identity KDF lane. The original 600-second deadline and owner/requester allocations of 64/256 were retained.
