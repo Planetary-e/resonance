@@ -105,6 +105,7 @@ def restore_candidate_identity():
 
 def main():
     args=argparse.ArgumentParser();args.add_argument('--execute',action='store_true');args.add_argument('--output',default='/tmp/dec026-native-preflight')
+    args.add_argument('--publication-vector-six', action='store_true')
     args.add_argument('--publication-contacts', action='store_true')
     args.add_argument('--scoped-content-status', action='store_true')
     args.add_argument('--content-handoff', action='store_true')
@@ -113,6 +114,9 @@ def main():
     args.add_argument('--jitless-workers', action='store_true')
     args.add_argument('--identity-kdf-lane', action='store_true')
     options=args.parse_args()
+    if options.publication_vector_six and (not options.bundled_native or options.pair_startup_only
+                                          or not options.publication_contacts or not options.content_handoff):
+        args.error('--publication-vector-six requires the bundled native six and both private design flags')
     if (options.jitless_workers or options.identity_kdf_lane) and (not options.bundled_native or options.pair_startup_only):
         args.error('Memory controls require the bundled native six')
     if options.pair_startup_only and not (options.publication_contacts and options.content_handoff):
@@ -166,7 +170,10 @@ def main():
     proof['wsVersion'] = installed_ws
     proof['candidate'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     proof['designControls'] = {'publicationContacts': options.publication_contacts, 'contentHandoff': options.content_handoff}
-    proof['workload'] = 'four-desktop-startup-only' if options.pair_startup_only else 'six-operation-development'
+    proof['workload'] = ('publication-vector-six-primary-development' if options.publication_vector_six else
+                         'four-desktop-startup-only' if options.pair_startup_only else 'six-operation-development')
+    if options.publication_vector_six:
+        proof['designControls']['publicationVectorSix'] = True
     if not options.execute:
         print(json.dumps({'prerequisites':proof,'workloadStarted':False},indent=2));return
     require_isolated_loopback()
@@ -184,6 +191,8 @@ def main():
     bounds.mark('captureReady')
     command=[*runner,'--mode','smoke','--session-preflight',
              '--root','/tmp/dec026-native-smoke-workload','--output',str(output/'artifacts'),'--publications','12','--operations','6','--run','1']
+    if options.publication_vector_six:
+        command.append('--publication-vector-six')
     if options.bundled_native:
         command.append('--bundled-native')
     if options.jitless_workers:
@@ -248,6 +257,8 @@ def main():
         except (OSError, ValueError, AssertionError, KeyError) as error:
             bracket_status = 'unavailable:' + type(error).__name__
     report={'prerequisites':proof,'command':command,'evaluatorExit':result,'processTreeMemory':process_memory,'capture':stats,'nativeReconciled':False,'scope':'physical-input-diagnostic-only','qualification':'NO-GO until every independent gate and forecast review passes'}
+    if options.publication_vector_six:
+        report['control'] = 'publication-vector-six-primary-development'
     report['captureOwnershipBounds'] = bracket_status
     try:report.update(reconcile_capture(json.loads(export.read_text()),metadata,stats,expected_edges=8))
     except (OSError,ValueError,KeyError,AssertionError) as error:report['reconciliationFailure']=type(error).__name__+': '+str(error)

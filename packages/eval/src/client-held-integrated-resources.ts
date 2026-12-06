@@ -1,3 +1,4 @@
+import { requirePublicationVectorSix, sixPublicationVectorsComplete, publicationVectorBuckets, type PublicationVectorRow } from './client-held-publication-vector-control.js';
 import { IntegratedIdentityLane } from './client-held-identity-lane.js';
 import { IntegratedMemoryPhases } from './client-held-memory-phases.js';
 import { IntegratedWorkerLifetime, interrupted, interruptibleDelay, killOwnedProcessGroup } from './client-held-worker-lifetime.js';
@@ -107,6 +108,7 @@ const { values: args } = parseArgs({
     publications: { type: 'string' },
     operations: { type: 'string' },
     'session-preflight': { type: 'boolean', default: false },
+    'publication-vector-six': { type: 'boolean', default: false },
     'publication-contacts': { type: 'boolean', default: false },
     'bundled-native': { type: 'boolean', default: false },
     'jitless-workers': { type: 'boolean', default: false },
@@ -150,6 +152,8 @@ if (pairStartupOnly && (!sessionPreflight || mode !== 'smoke' || publicationCoun
 if ((designControls.jitlessWorkers || designControls.identityKdfLane) && (!bundledNative || pairStartupOnly || args.profile !== 'nominal' || publicationCount !== 12 || operationCount !== 6)) {
   throw new Error('Memory controls require the fixed bundled native nominal six');
 }
+const publicationVectorSix = args['publication-vector-six'] === true;
+requirePublicationVectorSix(publicationVectorSix, { sessionPreflight, bundledNative, pairStartupOnly, mode, profile: args.profile!, publications: publicationCount, operations: operationCount, publicationContacts: designControls.publicationContacts, contentHandoff: designControls.contentHandoff });
 const identityLane = designControls.identityKdfLane ? new IntegratedIdentityLane() : undefined;
 const nativeEdgeExport = process.env.RESONANCE_EVAL_NATIVE_EDGE_EXPORT;
 const nativeObserverPath = process.env.RESONANCE_EVAL_NATIVE_SOCKET_OBSERVER;
@@ -311,7 +315,7 @@ function seed(): boolean {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
-      ...(sessionPreflight ? { designControls: { ...designControls, contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
+      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
       qualification: qualification ? 'integrated-reference-seed' : 'development-smoke-not-qualification',
       command: command(),
       candidate: identity(),
@@ -620,6 +624,7 @@ class DesktopProcess extends ForkedProcess {
       RESONANCE_EXPERIMENTAL_SCOPED_CONTENT_STATUS: designControls.scopedContentStatus ? '1' : '0',
       RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF: designControls.contentHandoff ? '1' : '0',
       RESONANCE_EXPERIMENTAL_CONTENT_POLL_HEADROOM: boundedPollHeadroom ? '1' : '0',
+      RESONANCE_EXPERIMENTAL_PUBLICATION_VECTOR: publicationVectorSix ? '1' : undefined,
       RESONANCE_EXPERIMENTAL_PUBLICATION_CONTACT_REUSE: designControls.publicationContacts ? '1' : '0',
       RESONANCE_CLIENT_HELD_DIAGNOSTICS: sessionPreflight ? '1' : undefined,
       RESONANCE_DIAGNOSTIC_DIGEST_KEY: diagnosticDigestKey,
@@ -704,13 +709,13 @@ class DesktopProcess extends ForkedProcess {
     this.readySample = sample;
   }
 
-  async refillWallet(): Promise<void> {
+  async refillWallet(deadline?: number): Promise<void> {
     await this.walletInventory?.refill(async () => {
-      const response = await this.api('/api/admission-wallet');
+      const response = await this.api('/api/admission-wallet', undefined, true, undefined, deadline);
       if (response.status !== 200 || !response.body.configured) throw new Error('Integrated wallet status unavailable');
       return response.body;
     }, async tokens => {
-      const response = await this.api('/api/admission-wallet/import', { tokens });
+      const response = await this.api('/api/admission-wallet/import', { tokens }, true, undefined, deadline);
       if (response.status !== 200) throw new Error(`Integrated wallet import failed (HTTP ${response.status})`);
       return response.body.imported;
     });
@@ -845,10 +850,40 @@ interface ActiveMeasurement {
   pairLimit: number;
   runRoot: string;
   profile: string;
+  publicationVectorAttempts: PublicationVectorAttempt[];
   warmups: Array<{
     pair: number; worker: number; role: 'need' | 'offer'; waitMs: number; elapsedMs: number; httpStatus: number;
     selected: number; exactCommits: number; ready: boolean;
   }>;
+}
+
+interface PublicationVectorAttempt {
+  stage: 'warmup' | 'operation'; pair: number; worker: number; role: 'need' | 'offer'; sequence?: number;
+  phase: 'preparing' | 'prepared' | 'offered' | 'armed' | 'responded' | 'failed';
+  sourceUnits?: Array<{ source: number; units: number }>;
+  status?: unknown; errorClass?: string;
+}
+
+async function preparePublicationOffer(desktop: DesktopProcess, input: { text: string; type: 'need' | 'offer'; privacy: 'medium'; delivery: 'send' },
+  runtime: RuntimeContext, admission: StartupAdmission, measurement: ActiveMeasurement,
+  identity: Pick<PublicationVectorAttempt, 'stage' | 'pair' | 'worker' | 'role' | 'sequence'>) {
+  const attempt: PublicationVectorAttempt = { ...identity, phase: 'preparing' };
+  measurement.publicationVectorAttempts.push(attempt);
+  try {
+    const vector = await desktop.request<PublicationVectorRow[]>('prepare-publication-vector', { input });
+    attempt.sourceUnits = publicationVectorBuckets(vector, runtime.relays.map(relay => relay.endpoint), runtime.entries.length)
+      .map(row => ({ source: row.source, units: row.weight }));
+    attempt.phase = 'prepared';
+    const permit = await scheduleIntegratedOffer(admission.publish, publicationBuckets,
+      () => admission.discovery.schedulePublicationVector(vector, runtime.relays.map(relay => relay.endpoint)));
+    attempt.phase = 'offered';
+    return { permit, attempt };
+  } catch (error) { attempt.phase = 'failed'; attempt.errorClass = errorClass(error); throw error; }
+}
+async function finishPublicationOffer(desktop: DesktopProcess, attempt: PublicationVectorAttempt | undefined) {
+  if (!attempt) return;
+  try { attempt.status = await desktop.request('publication-vector-status'); }
+  catch (error) { attempt.errorClass ??= errorClass(error); }
 }
 
 interface StartupAdmission {
@@ -863,12 +898,19 @@ async function warmupPublication(
   measurement: ActiveMeasurement, pair: number, worker: number,
 ) {
   const queued = performance.now();
-  const permit = await scheduleIntegratedOffer(admission.publish, publicationBuckets,
+  const input = { text, type, privacy: 'medium' as const, delivery: 'send' as const };
+  const planned = publicationVectorSix ? await preparePublicationOffer(desktop, input, runtime, admission, measurement,
+    { stage: 'warmup', pair, worker, role: type }) : undefined;
+  const permit = planned?.permit ?? await scheduleIntegratedOffer(admission.publish, publicationBuckets,
     () => admission.discovery.scheduleStartup('first-publication', INTEGRATED_REPLICAS));
   try {
     const waitMs = performance.now() - queued;
     const window = runtime.evidence.begin('publish', `warmup:${type}:${desktop.child.pid}`);
-    const response = await desktop.api('/api/items', { text, type, privacy: 'medium', delivery: 'send' });
+    const activeStartedMicros = evidenceMicros();
+    const deadline = publicationVectorSix ? Date.now() + INTEGRATED_TARGETS.privateOperationMs : undefined;
+    if (planned) { await desktop.request('arm-publication-vector'); planned.attempt.phase = 'armed'; }
+    const response = await desktop.api('/api/items', input, true, undefined, deadline);
+    if (planned) planned.attempt.phase = 'responded';
     const timing = response.evidenceTiming;
     runtime.evidence.close(window, timing.respondedMicros, timing.startedMicros);
     const id = response.body?.id;
@@ -876,14 +918,15 @@ async function warmupPublication(
     await collectEvidence(runtime);
     const evidence = publicationEvidence(runtime.evidence, window, id);
     const exact = exactPublicationRelays(state?.index, evidence);
-    const elapsedMs = (timing.completedMicros - timing.startedMicros) / 1000;
+    const elapsedMs = (timing.completedMicros - (planned ? activeStartedMicros : timing.startedMicros)) / 1000;
     const ready = response.status === 200 && response.body?.status === 'published'
       && state?.publication?.state === 'ready' && state.publication.selectedRelays?.length === INTEGRATED_REPLICAS
       && exact.size === INTEGRATED_REPLICAS && elapsedMs <= INTEGRATED_TARGETS.privateOperationMs;
     measurement.warmups.push({ pair, worker, role: type, waitMs, elapsedMs, httpStatus: response.status,
       selected: state?.publication?.selectedRelays?.length ?? 0, exactCommits: exact.size, ready });
     return { response, state, elapsedMs, committedRelays: [...exact], ready };
-  } finally { permit.complete(); }
+  } catch (error) { if (planned) { planned.attempt.phase = 'failed'; planned.attempt.errorClass = errorClass(error); } throw error; }
+  finally { if (planned) await finishPublicationOffer(desktop, planned.attempt); permit.complete(); }
 }
 
 async function createPair(measurement: ActiveMeasurement, runtime: RuntimeContext, worker: number, admission: StartupAdmission): Promise<DesktopPair> {
@@ -1099,7 +1142,7 @@ async function mailboxOutcome(
   const response = await pair.requester.api('/api/client-held/requests', {
     sourcePublicationId: pair.sourcePublicationId,
     targetPublicationId: pair.targetPublicationId,
-  });
+  }, true, undefined, publicationVectorSix ? deadline : undefined);
   const phases: { requestMs: number; ownerReceiveMs?: number; senderAckMs?: number } = {
     requestMs: performance.now() - phaseStarted,
   };
@@ -1121,7 +1164,7 @@ async function mailboxOutcome(
   let ownerMatches: any;
   try {
     ownerMatches = await waitForApi(
-      () => pair.owner.api('/api/matches'),
+      () => pair.owner.api('/api/matches', undefined, true, undefined, publicationVectorSix ? deadline : undefined),
       result => result.status === 200 && result.body.some((match: any) => match.id === response.body.matchId),
       deadline,
     );
@@ -1134,7 +1177,7 @@ async function mailboxOutcome(
   let offline: any;
   try {
     while (true) {
-      requesterMatches = await pair.requester.api('/api/matches');
+      requesterMatches = await pair.requester.api('/api/matches', undefined, true, undefined, publicationVectorSix ? deadline : undefined);
       requesterMatchesStatus = requesterMatches.status;
       offline = await pair.requester.request('offline', { requestId });
       if (offline?.state === 'acknowledged' && offline.generations?.at(-1)?.acknowledged === true) break;
@@ -1197,7 +1240,12 @@ async function executeOperation(
   const kind = operationKind(sequence);
   progress?.('waiting-for-schedulers');
   const scheduler = kind === 'publish' ? publishScheduler : searchScheduler;
-  const scheduled = await scheduleIntegratedOffer(scheduler, publicationBuckets, () => discoveryScheduler.schedule(kind));
+  const publicationInput = { text: `DEC-025 measured ${measurement.profile} run ${runNumber} operation ${sequence}`,
+    type: 'need' as const, privacy: 'medium' as const, delivery: 'send' as const };
+  const planned = publicationVectorSix && kind === 'publish' ? await preparePublicationOffer(pair.requester, publicationInput, runtime,
+    { publish: publishScheduler, discovery: discoveryScheduler }, measurement,
+    { stage: 'operation', pair: pair.index, worker, role: 'need', sequence }) : undefined;
+  const scheduled = planned?.permit ?? await scheduleIntegratedOffer(scheduler, publicationBuckets, () => discoveryScheduler.schedule(kind));
   progress?.('executing-operation');
   const record: IntegratedOperationRecord = {
     sequence,
@@ -1215,7 +1263,7 @@ async function executeOperation(
   let window: IntegratedEvidenceWindow | undefined;
   try {
     // Include staged funding in active operation latency and the physical HTTP ledger.
-    await pair.requester.refillWallet();
+    await pair.requester.refillWallet(publicationVectorSix ? deadline : undefined);
     if (Date.now() >= deadline) throw new Error('private_operation_deadline');
     if (kind === 'publish') {
       window = runtime.evidence.begin('publish', `operation:${sequence}`);
@@ -1224,12 +1272,9 @@ async function executeOperation(
       window = runtime.evidence.begin('search', JSON.stringify([expected.index.fingerprint.value, 'need', integratedSearchScope(expected.index.groupId, expected.index.fingerprint.epoch)]));
     }
     if (kind === 'publish') {
-      const response = await pair.requester.api('/api/items', {
-        text: `DEC-025 measured ${measurement.profile} run ${runNumber} operation ${sequence}`,
-        type: 'need',
-        privacy: 'medium',
-        delivery: 'send',
-      });
+      if (planned) { await pair.requester.request('arm-publication-vector'); planned.attempt.phase = 'armed'; }
+      const response = await pair.requester.api('/api/items', publicationInput, true, undefined, publicationVectorSix ? deadline : undefined);
+      if (planned) planned.attempt.phase = 'responded';
       record.latencyMs = performance.now() - started;
       closeApiEvidence(runtime, record, window!, response);
       if (typeof response.body?.id === 'string') record.publicationId = response.body.id;
@@ -1243,7 +1288,7 @@ async function executeOperation(
       if (state?.index) measurement.canonical.set(createLeasedIndexGenerationIdV1(state.index), state.index);
     } else if (kind === 'search') {
       const expected = records[(sequence + (runNumber - 1) * operationCount) % records.length];
-      const response = await pair.requester.api('/api/search', { text: expected.text, type: 'need', delivery: 'send' });
+      const response = await pair.requester.api('/api/search', { text: expected.text, type: 'need', delivery: 'send' }, true, undefined, publicationVectorSix ? deadline : undefined);
       record.latencyMs = performance.now() - started;
       closeApiEvidence(runtime, record, window!, response);
       const observedSearches = await pair.requester.request<any[]>('search-evidence');
@@ -1262,6 +1307,7 @@ async function executeOperation(
     // Attribution/IPC after a completed API cannot change application latency.
     if (record.latencyMs <= 0) record.latencyMs = performance.now() - started;
     record.errorClass = errorClass(error);
+    if (planned) { planned.attempt.phase = 'failed'; planned.attempt.errorClass = record.errorClass; }
     record.outcome = error instanceof IntegratedEvidenceAttributionError ? 'inconclusive' : transportErrorClass(error) ? 'uncertain' : 'refused';
     record.details = integratedOperationErrorDetails(record.details, error);
     try {
@@ -1276,6 +1322,7 @@ async function executeOperation(
       }
     } catch (evidenceError) { record.validationFailures = [{ evidence: errorClass(evidenceError) }]; }
   } finally {
+    if (planned) await finishPublicationOffer(pair.requester, planned.attempt);
     scheduled.complete();
     pair.used++;
     if (record.latencyMs <= 0) record.latencyMs = performance.now() - started;
@@ -1516,7 +1563,7 @@ async function runLoad(profile: string) {
   const interruption = new AbortController();
   const lifetime = new IntegratedWorkerLifetime<DesktopProcess>(interruption, () => progress?.capture({ kind: 'run-failure', signal: null }));
   const measurement: ActiveMeasurement = {
-    lifetime, memoryPhases, warmups: [], pairs: [], stoppedPairs: [], canonical: new Map(), nextPair: 0,
+    lifetime, memoryPhases, warmups: [], publicationVectorAttempts: [], pairs: [], stoppedPairs: [], canonical: new Map(), nextPair: 0,
     pairLimit: Math.min(INTEGRATED_PAIR_OPERATIONS, Math.max(3, Math.ceil(operationCount / concurrency))),
     runRoot, profile,
   };
@@ -1550,10 +1597,10 @@ async function runLoad(profile: string) {
     contentAttempts: [] as BoundedContentAttempt[],
   };
   const progress = sessionPreflight ? new IntegratedInterruptionEvidence(
-    join(output, `client-held-session-preflight-interruption-${profile}-run-${runNumber}.json`), profile, runNumber,
+    join(output, `client-held-session-preflight-${publicationVectorSix ? 'publication-vector-six-' : ''}interruption-${profile}-run-${runNumber}.json`), profile, runNumber,
     () => ({ schedulers: Object.fromEntries(Object.entries(schedulers).map(([purpose, scheduler]) => [purpose, scheduler.diagnosticSnapshot()])),
       edges: runtime?.proxies.map(proxy => proxy.interruptionSnapshot()) ?? [],
-      ...(boundedSix ? { boundedResults, warmups: measurement.warmups } : {}) }),
+      ...(boundedSix ? { boundedResults, warmups: measurement.warmups, ...(publicationVectorSix ? { publicationVectorAttempts: measurement.publicationVectorAttempts } : {}) } : {}) }),
   ) : undefined;
   const phase = (stage: string, substage = stage) => { measurementStage = stage; progress?.phase(stage, substage); memoryPhases?.phase(stage); };
   const onSigint = () => interruption.abort(new Error('Integrated run interrupted by SIGINT'));
@@ -1785,6 +1832,7 @@ async function runLoad(profile: string) {
       && !observerEvidenceFailed
     );
     const evaluation = {
+      ...(publicationVectorSix ? { publicationVectorPlansPass: sixPublicationVectorsComplete(measurement.publicationVectorAttempts) } : {}),
       ...(boundedSix ? {
         fixedPairsPass: measurement.nextPair === 2 && lifetime.workers.length === 4
           && measurement.warmups.length === 4 && measurement.warmups.every(row => row.ready),
@@ -1811,7 +1859,7 @@ async function runLoad(profile: string) {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
-      ...(sessionPreflight ? { designControls: { ...designControls, contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
+      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
       qualification: qualification ? 'integrated-local-quantitative-run' : 'development-smoke-not-qualification',
       profile,
       run: runNumber,
@@ -1850,6 +1898,7 @@ async function runLoad(profile: string) {
           offeredWait: 'recorded separately as offeredWaitMs and excluded from active latencyMs; included in elapsed and all network/RSS evidence',
           activeWork: 'operation and content deadlines start only after capacity is reserved; no deadline is reset after active work starts',
           backgroundAndRetries: 'actual accepted checkMany counts are read from every relay before each reservation; completed offer reservations yield to those observed counts',
+          ...(publicationVectorSix ? { publication: 'all four fresh warmups and two primary publications require a local frozen15-RPC vector; unsupported preparation refuses without fallback; every attempt/status retained; background remains independently charged' } : {}),
           content: 'channel setup and each content attempt use the existing 105-unit mailbox-class upper bound; no content traffic is suppressed',
           quietWindows: 'full offered-work completion quiet windows are retained before replay; continuously observed background demand constrains reservations but cannot postpone quiet indefinitely',
         },
@@ -1909,6 +1958,7 @@ async function runLoad(profile: string) {
         preExecMeasurementAvailable: false,
         startup,
         warmups: measurement.warmups,
+        ...(publicationVectorSix ? { publicationVectorAttempts: measurement.publicationVectorAttempts } : {}),
         parent: finalBeforeStop.parent,
         parentRecentSamples: parentSamples,
         desktops: stoppedDesktops.map(desktop => desktop.sample),
@@ -1940,7 +1990,7 @@ async function runLoad(profile: string) {
       ],
     };
     const name = sessionPreflight
-      ? `client-held-session-preflight-${boundedSix ? 'bundled-six' : 'development-smoke'}-${profile}-run-${runNumber}.json`
+      ? `client-held-session-preflight-${publicationVectorSix ? 'publication-vector-six' : boundedSix ? 'bundled-six' : 'development-smoke'}-${profile}-run-${runNumber}.json`
       : qualification
         ? `client-held-integrated-${profile}-run-${runNumber}.json`
         : `client-held-integrated-development-smoke-${profile}-run-${runNumber}.json`;
@@ -2089,7 +2139,7 @@ async function idle() {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
-      ...(sessionPreflight ? { designControls: { ...designControls, contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
+      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
       qualification: qualification ? 'integrated-bounded-30-minute-idle' : 'development-idle-not-qualification',
       command: command(),
       candidate: identity(),

@@ -1,3 +1,4 @@
+import { publicationVectorBuckets, type PublicationVectorRow } from './client-held-publication-vector-control.js';
 import { interruptibleDelay } from './client-held-worker-lifetime.js';
 import {
   FixedWindowOfferScheduler,
@@ -39,6 +40,11 @@ export class IntegratedDiscoveryScheduler {
     const weight = kind === 'publish' && this.boundedSix
       ? operationCost : Math.ceil(operationCost / this.entries);
     return this.scheduler.schedule(this.buckets(), weight);
+  }
+
+  schedulePublicationVector(vector: readonly PublicationVectorRow[], endpoints: readonly string[]) {
+    if (!this.boundedSix) throw new Error('Publication vectors require the bounded six');
+    return this.scheduler.scheduleVector(publicationVectorBuckets(vector, endpoints, this.entries));
   }
 
   /** Ready desktops in the bounded control still acquire both actual offer permits. */

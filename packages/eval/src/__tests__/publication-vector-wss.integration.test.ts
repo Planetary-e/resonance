@@ -14,6 +14,7 @@ import { admissionKeyFingerprint, signAdmissionPolicy } from '@resonance/core/ad
 import { createConfiguredAdmissionVerifier, createRelayServer, LeasedIndexStore } from '@resonance/relay';
 import { createRelayTestEndpoints } from '../../../relay/src/__tests__/fixtures/relay-test-endpoint.js';
 import { FixedWindowOfferScheduler } from '../client-held-retry-capacity.js';
+import { IntegratedDiscoveryScheduler, scheduleIntegratedOffer } from '../client-held-integrated-scheduler.js';
 import { IntegratedNativeFixtureIssuer } from '../client-held-fixture-issuer.js';
 
 const nativeLimiters = vi.hoisted(() => [] as any[]);
@@ -84,8 +85,9 @@ it.each(['fresh','nonabsent','abort','no-transport-key','bootstrap-change','poli
   const vector=await ipc('prepare-publication-vector',{input});
   expect(vector.filter((row:any)=>destinations.includes(row.endpoint)).map((row:any)=>row.units)).toEqual([6,6,6,6,6]);
   expect(vector.filter((row:any)=>entries.includes(row.endpoint)).reduce((sum:number,row:any)=>sum+row.units,0)).toBe(45);
-  const scheduler=new FixedWindowOfferScheduler({limit:60});
-  const offered=await scheduler.scheduleVector(vector.map((row:any)=>({bucket:row.endpoint,weight:row.units})));
+  const scheduler=new FixedWindowOfferScheduler({limit:10});
+  const discovery=new IntegratedDiscoveryScheduler(2,7,()=>[],undefined,true,true);
+  const offered=await scheduleIntegratedOffer(scheduler,destinations,()=>discovery.schedulePublicationVector(vector,[...destinations,...entries]));
   await ipc('arm-publication-vector');
   const applicationBefore=[...applicationFrames];
   const before=[...entryEndpoints,...destinationEndpoints].map(e=>e.traffic());
