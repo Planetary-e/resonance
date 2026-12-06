@@ -48,6 +48,8 @@ Source `e5ef01d` finished with six of six primary operations good. All four warm
 | MiB per good primary operation | 5.555 | 4.721 |
 | Owner authorizations available after fourth content attempt | 60 | 62 |
 
+In the third content exchange the immediate grant retry arrived **442 ms before** the requester’s poll reached the destination relay. The next grant retry reached the relay after the original deadline. The wallet had capacity throughout. A local recovery read returning HTTP 200 therefore cannot establish that the receiver is ready at the destination. [Exact relative timings and limits of the late acknowledgement evidence](../../../evals/dec026-guarded-third-timing/README.md)
+
 The guarded run transferred **577,560 more bytes** at the evaluator boundary. Its lower per-good ratio reflects the extra successful primary operation. The two runs had independently drawn routes, so this comparison does not isolate a causal effect size. The guarded native audit reconciled all 6,694 directions and 32,872,506 workload IP bytes. The exact replay, rejection of invalid admission and all semantic ledgers passed. The original strict socket verifier remained red. Public verification replays both native and original strict verdicts. For this run add `--guarded-budget-six` to the baseline command and point the public verifier at `guarded/physical`. [Packet accounting](guarded/physical/summary.json)
 
 ## Compact encoding
