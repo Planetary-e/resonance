@@ -109,3 +109,27 @@ it('passes the absolute owner and requester setup deadlines into every HTTP disp
   await createVisibleIntegratedClientHeldChannel(owner, requester, 'm');
   expect(observed.map(([, deadline]) => deadline)).toEqual([10_100, 10_100, 10_600]);
 });
+
+it('retains the grant refusal when its concurrent requester read fails', async () => {
+  const grantHttp = vi.fn();
+  const request = { requestId: 'fresh', channelId: 'c', direction: 'outbound' };
+  let posted = false;
+  const requester = {
+    async request() { return { requests: posted ? [request] : [] }; },
+    async api(_path: string, body?: unknown) {
+      if (!body) throw new Error('requester read expired');
+      posted = true;
+      return { status: 200, body: { requestId: request.requestId } };
+    },
+  };
+  const owner = {
+    async request() { return { grants: [] }; },
+    async api(path: string) {
+      if (path.endsWith('/grant')) return { status: 409, body: { error: 'counterparty_offline' } };
+      return { status: 200, body: [{ ...request, direction: 'inbound' }] };
+    },
+  };
+  await expect(exchangeIntegratedContent(requester, owner, 'c', 'original', Date.now() + 1000, () => {}, grantHttp))
+    .rejects.toThrow('requester read expired');
+  expect(grantHttp).toHaveBeenCalledExactlyOnceWith({ status: 409, disposition: 'counterparty_offline' });
+});

@@ -434,9 +434,15 @@ interface ContentPeer {
   request(command: string): Promise<any>;
 }
 
+export interface IntegratedGrantObservation {
+  status: number;
+  disposition: 'accepted' | 'counterparty_offline' | 'empty_wallet' | 'refused';
+}
+
 export async function exchangeIntegratedContent(
   requester: ContentPeer, owner: ContentPeer, channelId: string, expectedText: string,
   deadline: number, trace: (phase: string) => void,
+  observeGrant?: (result: IntegratedGrantObservation) => void,
 ) {
   function checkTime() {
     if (Date.now() >= deadline) throw new Error('private_operation_deadline');
@@ -513,7 +519,18 @@ export async function exchangeIntegratedContent(
         }
         return waitForIntegratedApi(() => { checkTime(); return requester.api(route); }, completed, deadline);
       },
-      () => owner.api(`${route}/${requestId}/grant`, {}),
+      async () => {
+        const response = await owner.api(`${route}/${requestId}/grant`, {});
+        if (observeGrant) {
+          const message = typeof response.body?.error === 'string' ? response.body.error : '';
+          let disposition: IntegratedGrantObservation['disposition'] = 'refused';
+          if (response.status === 200) disposition = 'accepted';
+          else if (message.includes('counterparty_offline')) disposition = 'counterparty_offline';
+          else if (message.includes('Admission wallet has no unreserved tokens')) disposition = 'empty_wallet';
+          observeGrant({ status: response.status, disposition });
+        }
+        return response;
+      },
     );
     if (![200, 409].includes(granted.status)) throw new Error('Content grant refused');
     trace('verify-grant-ack');

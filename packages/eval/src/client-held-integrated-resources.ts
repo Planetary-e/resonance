@@ -68,6 +68,7 @@ import {
   type IntegratedChannelSetupWindow,
   digest,
   errorClass,
+  type IntegratedGrantObservation,
   expectedPairTokenCount,
   IntegratedWalletInventory,
   fixedFingerprint,
@@ -1367,6 +1368,7 @@ interface BoundedContentAttempt {
   iteration: number;
   status: 'waiting-for-capacity' | 'active' | 'good' | 'failed';
   latencyMs?: number;
+  grantHttp?: IntegratedGrantObservation;
   walletBefore?: Awaited<ReturnType<typeof contentWalletCounts>>;
   walletAfter?: Awaited<ReturnType<typeof contentWalletCounts>>;
 }
@@ -1426,7 +1428,7 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
             mark(phase);
             phase = next;
             trace?.(`attempt-${iteration + 1}-${next}`);
-          });
+          }, checkpoints ? result => { checkpoint.grantHttp = attempt.grantHttp = result; } : undefined);
         mark(phase);
         Object.assign(attempt, exchange);
         const latencyMs = performance.now() - started;
