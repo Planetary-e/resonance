@@ -37,7 +37,9 @@ def compose():
                 and row['slotsPerDestination'] == 2 and row['senderAckFetchesPerMailbox'] == 1)
     previous = next(row for row in prior['byteSensitivity']['cases']
                     if row['width'] == 2 and row['senderReadsPerOffer'] == 1)
-    inputs = [REFERENCE, PRIOR, PRICES, REPLAY, SERVICE, *baseline_paths, *paths]
+    loss_dir = DOCS / 'dec026-paid-rsc1/loss'
+    loss_path, healthy_path = loss_dir / 'alternate.json', loss_dir / 'healthy.json'
+    inputs = [REFERENCE, PRIOR, PRICES, REPLAY, SERVICE, *baseline_paths, *paths, loss_path, healthy_path]
     summary = {
         'qualified': False,
         'inputs': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs},
@@ -103,6 +105,14 @@ def compose():
     fallback_rpc = read(PRICES)['referenceRpcPrices']['offline-ack-fetch']
     extra_dwell = extra_seconds * case['bytesPerFeedTick']
     token_bodies = 472 * mailbox_offers
+    lost, healthy = read(loss_path), read(healthy_path)
+    assert all(arm['pairs'] == 1 and arm['mode'] == 'rsc1' and arm['timing'] == 'ordinary'
+               and arm['receiptWait'] == 'early' and arm['originalServiceVerified']
+               and arm['exceptionClass'] is None for arm in (lost, healthy))
+    assert all(lost[key] == healthy[key] for key in ('wrapperSourceSha256', 'driverSourceSha256', 'codecSourceSha256'))
+    assert lost['lossDiagnostic']['mode'] == 'alternate' and all(lost['lossDiagnostic']['checks'].values())
+    assert healthy['lossDiagnostic'] is None
+    observed_extra = lost['rpcStream']['offered']['encryptedTcpPayloadBytes'] - healthy['rpcStream']['offered']['encryptedTcpPayloadBytes']
     fallback_allowance = (healthy_remaining - extra_dwell - token_bodies) / mailbox_offers
     mature_gap = next(row for row in case['recoveryCases'] if not row['replacementCoupons'])
     replay = read(REPLAY)
@@ -142,13 +152,16 @@ def compose():
                 'peakOwnerAuthorizations': max(row['owner'] for row in case['inventory']),
                 'additionalServiceSeconds': extra_seconds, 'additionalFeedBytes': extra_dwell,
                 'additionalTokenBodyBytes': token_bodies, 'referencePricePerExtraRead': fallback_rpc,
+                'observedIncrementalRpcBytesOneCompactComparison': observed_extra,
+                'observedLossAndHealthyStrictCloseFailures': [arm['rpcStream']['offered']['strictNaturalCloseFailures'] for arm in (lost, healthy)],
+                'remainingAtObservedSinglePairIncrement': healthy_remaining - extra_dwell - token_bodies - mailbox_offers * observed_extra,
                 'remainingAtReferencePrice': healthy_remaining - extra_dwell - token_bodies - mailbox_offers * fallback_rpc,
                 'breakEvenNetExtraRpcBytesPerMailbox': fallback_allowance,
             },
             'limits': [
                 'These are projections at the original favorable service floor. Absolute dwell, remote feature opt-in, physical overhead, idle resources and unpriced work are not measured here.',
                 'The gap break-even keeps the full original token-body floor and recomputes feed dwell at each hypothetical call count. It measures the minimum required improvement before omitted costs, not permission to skip any publication.',
-                'The fallback sensitivity adds a complete reference-price read to each otherwise healthy chain plus incremental feed dwell and one token body. Actual failed first attempts can have a different size and duration.',
+                'The fallback sensitivity adds a complete reference-price read to each otherwise healthy chain plus incremental feed dwell and one token body. The measured comparison replaces that reference RPC price with the single observed offered-RPC difference. Its extra feed tick is not added a second time. Neither price is a physical bound.',
             ]}
 
 

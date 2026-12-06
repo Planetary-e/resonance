@@ -37,12 +37,12 @@ All endpoints close before sampling, but the original proxy strict predicates fa
 
 ## Reproduction
 
-Use the unchanged shared driver and the exact root selector source. Execute each once with fresh temporary stores/wallets/relays; do not combine this diagnostic with primary ABBA statistics.
+The follow-up checkout at `435ddb1` contains the exact driver, selector and wrapper used by both runs. Execute each once with fresh temporary stores/wallets/relays; do not combine this diagnostic with primary ABBA statistics.
 
 ```sh
-paid_driver=/absolute/frozen-checkout/scripts/dec026-paced-feed-path.ts
+paid_driver="$PWD/scripts/dec026-paced-feed-path.ts"
 paid_driver_sha=5229b3dcf44aa002bbe5ff9b53d5decd383eccfe4d7045ab1fd019c32cfbf013
-fallback_module=/absolute/da70943-checkout/scripts/dec026-receipt-fallback.ts
+fallback_module="$PWD/scripts/dec026-receipt-fallback.ts"
 node_modules/.bin/tsc --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --skipLibCheck --esModuleInterop scripts/dec026-paid-rsc1-control.ts scripts/dec026-compact-receipt-loss-hook.ts
 node --import tsx scripts/dec026-paid-rsc1-control.ts --driver "$paid_driver" --driver-sha "$paid_driver_sha" --pairs 1 --mode rsc1 --timing ordinary --receipt-wait early --loss alternate --fallback-module "$fallback_module" > /tmp/compact-alternate.json
 node --import tsx scripts/dec026-paid-rsc1-control.ts --driver "$paid_driver" --driver-sha "$paid_driver_sha" --pairs 1 --mode rsc1 --timing ordinary --receipt-wait early > /tmp/compact-healthy.json
