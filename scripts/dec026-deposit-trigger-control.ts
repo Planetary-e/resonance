@@ -1,5 +1,6 @@
 /** Store-level trigger experiment only. No product push wire, session or periodic inbox scan. */
 import assert from 'node:assert/strict';
+import { exerciseStandingWake } from './dec026-standing-wake-control.js';
 import { openFixtureWakeWire } from './dec026-wake-wire-fixture.js';
 import { createHash,randomBytes } from 'node:crypto';
 import { mkdtempSync,readFileSync,rmSync } from 'node:fs';
@@ -27,7 +28,8 @@ const counts={registrations:0,registrationReadsCharged:0,registrationPendingChec
 let online=true,consent=true,skipAck=false,lastAck:string|undefined,lastHint:string|undefined;
 const hash=(x:string)=>createHash('sha256').update(x).digest('hex');
 function scope(){return createOfflineFetchRequestV1({index,createdAt:now,expiresAt:Math.min(index.expiresAt,now+10000)},keys);}
-const wire = process.argv.includes('--wss-hints') ? await openFixtureWakeWire() : undefined;
+const standing = process.argv.includes('--standing');
+const wire = standing || process.argv.includes('--wss-hints') ? await openFixtureWakeWire() : undefined;
 let idleWireObservation: { minimumDurationMs: number; storeFetchCalls: number; serverPushFrames: number; clientApplicationFrames: number } | undefined;
 let continuingFront: number | undefined;
 let rearmed: Promise<unknown> | undefined;
@@ -111,13 +113,26 @@ async function deposit(front:any,value:ReturnType<typeof newDeposit>,emit=true,d
 }
 function snapshot(name:string){rows.push({name,counts:{...counts},inboxEntries:owner.listInbox().length,pendingAcks:owner.pendingAcks().length,activeListeners:listeners.size,perFrontPending:fronts.map(f=>f.store.fetch(index.mailbox.id,now).length)});}
 try{
- for(let ordinal=0;ordinal<5;ordinal++){
+ for(let ordinal=0;ordinal<(standing?1:5);ordinal++){
   const identity=generateIdentity(),leased=new LeasedIndexStore();assert(leased.apply(serializeLeasedIndexOperationV1(index),now).status==='accepted');
-  const endpoint=`wss://front${ordinal}.example.test/`,credentials=await createHandoffAdmission(join(root,'front-'+ordinal,'funding'),endpoint,8);
+  const endpoint=`wss://front${ordinal}.example.test/`,credentials=await createHandoffAdmission(join(root,'front-'+ordinal,'funding'),endpoint,standing?7:8);
   const options={directory:join(root,'front-'+ordinal,'mailbox'),relayIdentity:identity,currentIndex:(_:string,pub?:string)=>pub?leased.currentByPublication(pub):leased.currentByLease(index.clientLeaseId),authorizedIndex:(lease:string)=>leased.authorizedByLease(lease),indexForGeneration:(gen:string)=>leased.byGeneration(gen),verifyAdmission:()=>false};
   fronts.push({ordinal,identity,leased,endpoint,credentials,options,store:new MailboxGenerationStore(options)});
  }
  now=Date.now();
+ if (standing && wire) {
+   const front = fronts[0];
+   const receipt = await exerciseStandingWake({
+     index, ownerKey: keys.signingKeyPair, relay: front.identity, front: front.ordinal, journal: join(root,'wake-grant.json'), wire,
+     now: () => now, advance: ms => { now += ms; },
+     current: () => { const current = front.leased.currentByPublication(index.publicationId);
+       return !!current && isLeasedIndexActiveV1(current,now) && createLeasedIndexGenerationIdV1(current) === createLeasedIndexGenerationIdV1(index); },
+     pending: () => front.store.fetch(index.mailbox.id,now,1).length > 0,
+     commit: async () => { assert.equal((await deposit(front,newDeposit(),false)).status,'stored'); },
+     receive: () => fetchTarget(front), inbox: () => owner.listInbox().length, paidReads: () => counts.targetedFetches,
+   });
+   console.log(JSON.stringify({ ...receipt, admission: front.credentials.stats(), durableRelayAcks:counts.ackWrites }, null, 2));
+ } else {
  const first=fronts[0],value=newDeposit(),listener=await register(first);check(owner.listInbox().length===0,'registration pending check initially empty');
  const emitted=counts.hintsEmitted;check((await deposit(first,value)).status==='stored','accepted committed deposit triggers targeted receive');
  check(counts.hintsEmitted===emitted+1&&owner.listInbox().length===1,'one postcommit hint delivers one durable original inbox request');
@@ -199,4 +214,5 @@ try{
   reconnect:'install listener then synchronous durable pending check; missed hint alone supplies no liveness guarantee',
   coverageQualified:false,quotaThresholdChanges:0,source:sourcePaths.map(path=>({path,sha256:hash(readFileSync(path,'utf8'))})),
   admission:fronts.map(f=>f.credentials.stats()),inventory:fronts.map(f=>f.credentials.inventory())},null,2));
+ }
 }finally{await wire?.close();owner.close();for(const f of fronts)await f.credentials.close();rmSync(root,{recursive:true,force:true});}

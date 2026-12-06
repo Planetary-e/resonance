@@ -1,0 +1,166 @@
+/** Isolated wake-only authority and redelivery. The socket carries only signed hints. */
+import assert from 'node:assert/strict';
+import { createHash, randomBytes } from 'node:crypto';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { setTimeout as delay } from 'node:timers/promises';
+import { createLeasedIndexGenerationIdV1, createMessage, parseMessage, publicKeyToDid, serializeMessage, verifyMessage,
+  type Identity, type LeasedIndexV1, type Message, type SigningKeyPair } from '../packages/core/src/index.js';
+import { issueFixtureWakeCoupon } from './dec026-fixture-wake-coupon.js';
+import type { openFixtureWakeWire } from './dec026-wake-wire-fixture.js';
+
+type Wire = Awaited<ReturnType<typeof openFixtureWakeWire>>;
+type Fixture = {
+  index: LeasedIndexV1; ownerKey: SigningKeyPair; relay: Identity; front: number; journal: string; wire: Wire;
+  now(): number; advance(ms: number): void; current(): boolean; pending(): boolean;
+  commit(): Promise<void>; receive(): Promise<void>; inbox(): number; paidReads(): number;
+};
+const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+const MAX_ATTEMPTS = 6;
+const RETRY_MS = 100;
+export async function exerciseStandingWake(f: Fixture) {
+  const checks: string[] = [];
+  function check(condition: unknown, name: string) { assert.ok(condition, name); checks.push(name); }
+  const coupon = await issueFixtureWakeCoupon();
+  const holder = { ...f.ownerKey, did: publicKeyToDid(f.ownerKey.publicKey) };
+  const grant = { publication: f.index.publicationId, generation: createLeasedIndexGenerationIdV1(f.index),
+    mailbox: f.index.mailbox.id, front: f.relay.did, route: randomBytes(24).toString('base64url'),
+    start: f.now(), end: Math.min(f.now() + 120_000, f.index.expiresAt), attempts: MAX_ATTEMPTS, couponHash: hash(coupon.coupon) };
+  const signed = createMessage('fixture-wake-only-grant', grant, holder);
+  type Signed = Message<typeof grant>;
+  type Row = { receipt: string; attempts: number };
+  let row: Row | undefined;
+  let revoked = false;
+  function persist(next: Row) {
+    writeFileSync(f.journal + '.next', JSON.stringify(next), { mode: 0o600 });
+    renameSync(f.journal + '.next', f.journal);
+    row = next;
+  }
+  function allowed(msg: Signed) {
+    const p = msg.payload;
+    return msg.type === 'fixture-wake-only-grant' && msg.from === publicKeyToDid(Buffer.from(f.index.publicationKey, 'base64'))
+      && verifyMessage(msg) && p.mailbox === f.index.mailbox.id && p.publication === f.index.publicationId
+      && p.generation === createLeasedIndexGenerationIdV1(f.index) && p.front === f.relay.did && f.current() && !revoked
+      && Number.isSafeInteger(p.start) && Number.isSafeInteger(p.end) && f.now() >= p.start && f.now() < p.end
+      && p.end <= Math.min(p.start + 120_000, f.index.expiresAt) && p.attempts === MAX_ATTEMPTS
+      && /^[A-Za-z0-9_-]{32}$/.test(p.route);
+  }
+  let debits = 0;
+  async function register(msg: Signed, token: string) {
+    if (!allowed(msg) || msg.payload.couponHash !== hash(token) || !await coupon.verify(token) || !allowed(msg)) return false;
+    const receipt = hash(serializeMessage(msg));
+    if (row) return row.receipt === receipt;
+    persist({ receipt, attempts: 0 });
+    debits++;
+    return true;
+  }
+  check(!await register(signed, 'invalid') && !await register(createMessage(signed.type, grant, f.relay), coupon.coupon),
+    'invalid coupon and non-owner grant cannot install a route');
+  assert(allowed(signed), 'original grant scope and signature');
+  assert(await coupon.verify(coupon.coupon), 'original blind coupon verifies against designated issuer');
+  check(await register(signed, coupon.coupon), 'dedicated blind wake coupon and exact owner grant install one bounded route');
+  const rebound = createMessage(signed.type, { ...grant, route: randomBytes(24).toString('base64url') }, holder);
+  check(!await register(rebound, coupon.coupon), 'same bearer coupon cannot buy a second route');
+  const gc = { wakeDebits: debits, registrationLocalChecks: 0, pendingChecksAfterWork: 0,
+    ignoredFrames: 0, acceptedFrames: 0, capStops: 0 };
+  let discard = 0, highWater = 0, lastAccepted = '', clientError: unknown;
+  let handling = Promise.resolve();
+  function accept(raw: string): Promise<boolean> {
+    let accepted = false;
+    handling = handling.then(async () => {
+      if (discard > 0) { discard--; gc.ignoredFrames++; return; }
+      const m = parseMessage(raw);
+      const p = m.payload as { receipt: string; sequence: number };
+      if (!allowed(signed) || m.type !== 'fixture-wake-ready' || !verifyMessage(m) || m.from !== f.relay.did
+        || !p || Object.keys(p).sort().join() !== 'receipt,sequence' || p.receipt !== hash(serializeMessage(signed))
+        || !Number.isSafeInteger(p.sequence) || p.sequence <= highWater || p.sequence > grant.attempts) return;
+      await f.receive();
+      highWater = p.sequence;
+      lastAccepted = raw;
+      gc.acceptedFrames++;
+      accepted = true;
+    });
+    return handling.then(() => accepted);
+  }
+  const exhaustedClose = 4008;
+  let disconnected = false, closeReconciliations = 0;
+  let reconciliation: Promise<void> | undefined;
+  await f.wire.bind(f.front, accept, error => { clientError = error; }, code => {
+    disconnected = true;
+    if (code !== exhaustedClose || !allowed(signed) || reconciliation) return;
+    // The verified TLS peer closed this particular wake route. Reconcile this
+    // scope once with an ordinary paid fetch. The route stays disconnected.
+    closeReconciliations++;
+    reconciliation = f.receive();
+    void reconciliation.catch(error => { clientError = error; });
+  });
+  let active: Promise<void> | undefined;
+  function schedule() {
+    if (active) return active;
+    const retry = async () => {
+      while (allowed(signed) && row) {
+        gc.pendingChecksAfterWork++;
+        if (!f.pending()) break;
+        if (row.attempts >= grant.attempts) {
+          gc.capStops++;
+          await f.wire.retire(f.front, exhaustedClose);
+          break;
+        }
+        const sequence: number = row.attempts + 1;
+        persist({ receipt: row.receipt, attempts: sequence });
+        await f.wire.sendOnly(f.front, serializeMessage(createMessage('fixture-wake-ready',
+          { receipt: row.receipt, sequence }, f.relay)));
+        // Only the relay's durable mailbox state suppresses the next emission.
+        await delay(RETRY_MS);
+      }
+    };
+    active = retry().finally(() => { active = undefined; });
+    return active;
+  }
+  async function drained(job: Promise<void>) {
+    await job;
+    await handling;
+    if (clientError) throw clientError;
+  }
+  gc.registrationLocalChecks++;
+  if (f.pending()) await drained(schedule());
+  const start = f.inbox();
+  const before = { reads: f.paidReads(), frames: f.wire.counts.serverPushFrames, checks: gc.pendingChecksAfterWork };
+  f.advance(15_000);
+  await delay(250);
+  check(allowed(signed) && f.paidReads() === before.reads && f.wire.counts.serverPushFrames === before.frames
+    && gc.pendingChecksAfterWork === before.checks, 'watch remains armed beyond fetch-grant lifetime with no idle job or network query');
+  discard = 1;
+  await f.commit();
+  await drained(schedule());
+  check(f.inbox() === start + 1 && !f.pending() && gc.ignoredFrames === 1 && gc.acceptedFrames === 1
+    && row?.attempts === 2, 'silently discarded WSS hint recovered on the same connection from durable pending state');
+  const reads = f.paidReads();
+  check(!await accept(lastAccepted) && f.paidReads() === reads, 'replayed accepted sequence cannot spend another fetch');
+  const beforeReload = JSON.stringify(row);
+  row = JSON.parse(readFileSync(f.journal, 'utf8')) as Row;
+  check(JSON.stringify(row) === beforeReload && await register(signed, coupon.coupon) && debits === 1
+    && row.attempts === 2, 'reopened grant journal preserves exact-retry receipt, debit and attempt count');
+  await f.commit();
+  await drained(schedule());
+  check(f.inbox() === start + 2 && !f.pending() && row.attempts === 3 && f.wire.counts.clientInitiatedConnections === 1,
+    'second arrival reaches durable inbox and original relay ACK on the original standing grant');
+  discard = 100;
+  await f.commit();
+  await drained(schedule());
+  await reconciliation;
+  const frames = f.wire.counts.serverPushFrames;
+  await delay(RETRY_MS * 2);
+  check(row.attempts === MAX_ATTEMPTS && !f.pending() && gc.capStops === 1 && frames === f.wire.counts.serverPushFrames,
+    'exhaustion terminates emissions and transport closure triggers one authorized catch-up');
+  check(disconnected && closeReconciliations === 1 && f.inbox() === start + 3, 'client detects the retired route and commits the stranded deposit without polling');
+  revoked = true;
+  check(!await register(signed, coupon.coupon) && !await accept(lastAccepted), 'revocation blocks retry of authenticated grant and hint');
+  revoked = false;
+  f.advance(grant.end - f.now());
+  check(!allowed(signed) && !await register(signed, coupon.coupon), 'wake authority expires at equality even on original connection');
+  return { kind: 'isolated-standing-mailbox-wake', qualified: false, checks, counts: gc, attempts: row.attempts, wire: f.wire.counts,
+    durableInboxDeliveries: f.inbox() - start, closeReconciliations, routeDisconnected: disconnected, targetedPaidReads: f.paidReads() - before.reads, idleWallMs: 250,
+    idleAdditionalSimulatedMs: 15000, authorizedMs: grant.end-grant.start, fundedWakeCoupons: 1, ordinaryOwnerTokensIssued: 7,
+    connectionRecovery: 'one direct loopback TLS socket through silent loss recovery and the next arrival; cap closes route and triggers one scoped fetch; no replacement route installed',
+    durability: 'original inbox, relay deposit and ACK stores; atomic standalone spend journal, no host-power-loss test' };
+}

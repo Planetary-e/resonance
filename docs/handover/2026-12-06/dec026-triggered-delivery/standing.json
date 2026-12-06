@@ -1,0 +1,51 @@
+{
+  "kind": "isolated-standing-mailbox-wake",
+  "qualified": false,
+  "checks": [
+    "invalid coupon and non-owner grant cannot install a route",
+    "dedicated blind wake coupon and exact owner grant install one bounded route",
+    "same bearer coupon cannot buy a second route",
+    "watch remains armed beyond fetch-grant lifetime with no idle job or network query",
+    "silently discarded WSS hint recovered on the same connection from durable pending state",
+    "replayed accepted sequence cannot spend another fetch",
+    "reopened grant journal preserves exact-retry receipt, debit and attempt count",
+    "second arrival reaches durable inbox and original relay ACK on the original standing grant",
+    "exhaustion terminates emissions and transport closure triggers one authorized catch-up",
+    "client detects the retired route and commits the stranded deposit without polling",
+    "revocation blocks retry of authenticated grant and hint",
+    "wake authority expires at equality even on original connection"
+  ],
+  "counts": {
+    "wakeDebits": 1,
+    "registrationLocalChecks": 1,
+    "pendingChecksAfterWork": 9,
+    "ignoredFrames": 5,
+    "acceptedFrames": 2,
+    "capStops": 1
+  },
+  "attempts": 6,
+  "wire": {
+    "clientInitiatedConnections": 1,
+    "serverPushFrames": 6,
+    "clientReceivedFrames": 6,
+    "clientApplicationFrames": 0,
+    "serverPushPayloadBytes": 1956,
+    "peakOpenScopes": 1
+  },
+  "durableInboxDeliveries": 3,
+  "closeReconciliations": 1,
+  "routeDisconnected": true,
+  "targetedPaidReads": 3,
+  "idleWallMs": 250,
+  "idleAdditionalSimulatedMs": 15000,
+  "authorizedMs": 120000,
+  "fundedWakeCoupons": 1,
+  "ordinaryOwnerTokensIssued": 7,
+  "connectionRecovery": "one direct loopback TLS socket through silent loss recovery and the next arrival; cap closes route and triggers one scoped fetch; no replacement route installed",
+  "durability": "original inbox, relay deposit and ACK stores; atomic standalone spend journal, no host-power-loss test",
+  "admission": {
+    "mailbox-deposit:accepted": 3,
+    "mailbox-fetch:accepted": 3
+  },
+  "durableRelayAcks": 3
+}

@@ -37,7 +37,7 @@ export async function openFixtureWakeWire() {
     counts,
     disconnect,
     reset() { for (const front of [...links.keys()]) disconnect(front); },
-    async bind(front: number, receive: (raw: string) => Promise<boolean>) {
+    async bind(front: number, receive: (raw: string) => Promise<boolean>, onError?: (error: Error) => void, onClose?: (code: number) => void) {
       disconnect(front);
       // The fixture driver serializes scope registration. Each scope has a
       // separate outbound connection; demultiplexing by account is untested.
@@ -60,17 +60,38 @@ export async function openFixtureWakeWire() {
         socket.on('error', error => link.waiting?.reject(error));
         socket.on('close', () => link.waiting?.reject(new Error('Wake channel closed')));
       }
+      if (onClose) client.once('close', onClose);
       client.on('message', async (data, binary) => {
         counts.clientReceivedFrames++;
         const waiting = link.waiting;
-        if (!waiting) return;
+
         try {
           assert.equal(binary, false);
-          waiting.resolve(await receive(data.toString()));
+          const accepted = await receive(data.toString());
+          waiting?.resolve(accepted);
         } catch (error) {
-          waiting.reject(error instanceof Error ? error : new Error('Wake delivery failed'));
+          const failure = error instanceof Error ? error : new Error('Wake delivery failed');
+          if (waiting) waiting.reject(failure);
+          else onError?.(failure);
         }
       });
+    },
+    async retire(front: number, code: number) {
+      const link = links.get(front);
+      assert(link && link.peer.readyState === WebSocket.OPEN);
+      const closed = Promise.all([link.client, link.peer].map(socket => once(socket, 'close', { signal: AbortSignal.timeout(5000) })));
+      link.peer.close(code);
+      await closed;
+      links.delete(front);
+    },
+    // This resolves at the sending socket. No result or ACK from the client
+    // callback is available to the standing-watch redelivery scheduler.
+    async sendOnly(front: number, raw: string) {
+      const link = links.get(front);
+      assert(link && !link.waiting && link.peer.readyState === WebSocket.OPEN);
+      counts.serverPushFrames++;
+      counts.serverPushPayloadBytes += Buffer.byteLength(raw);
+      await new Promise<void>((resolve, reject) => link.peer.send(raw, error => error ? reject(error) : resolve()));
     },
     async push(front: number, raw: string) {
       const link = links.get(front);
