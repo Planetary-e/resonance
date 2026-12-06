@@ -10,6 +10,7 @@ DOCS = ROOT / 'docs/handover/2026-12-06'
 REFERENCE = DOCS / 'dec026-feed-budget/signed-result.json'
 PRIOR = DOCS / 'dec026-shared-feed-preflight/result.json'
 PRICES = DOCS / 'dec026-notification-budget/result.json'
+REPLAY = DOCS / 'dec026-public-replay/result.json'
 SERVICE = ROOT / 'scripts/dec026-feed-budget.py'
 
 
@@ -36,7 +37,7 @@ def compose():
                 and row['slotsPerDestination'] == 2 and row['senderAckFetchesPerMailbox'] == 1)
     previous = next(row for row in prior['byteSensitivity']['cases']
                     if row['width'] == 2 and row['senderReadsPerOffer'] == 1)
-    inputs = [REFERENCE, PRIOR, PRICES, SERVICE, *baseline_paths, *paths]
+    inputs = [REFERENCE, PRIOR, PRICES, REPLAY, SERVICE, *baseline_paths, *paths]
     summary = {
         'qualified': False,
         'inputs': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs},
@@ -104,6 +105,9 @@ def compose():
     token_bodies = 472 * mailbox_offers
     fallback_allowance = (healthy_remaining - extra_dwell - token_bodies) / mailbox_offers
     mature_gap = next(row for row in case['recoveryCases'] if not row['replacementCoupons'])
+    replay = read(REPLAY)
+    replay_bytes_per_tick = replay['clients'] * replay['batchBytes']
+    assert replay['logicalCadenceMs'] == 1000
     gap_calls = mature_gap['additionalRPCs']
     token_floor = mature_gap['additionalRequesterTokenBodyFloor']
 
@@ -121,6 +125,11 @@ def compose():
             'peakHealthyRequesterAuthorizations': max(row['requester'] for row in case['inventory']),
             'peakHealthyOwnerAuthorizations': max(row['owner'] for row in case['inventory']),
             'remainingAfterModeledMatureGap': mature_gap['remainingAtThatFloor'] - mailbox_offers * (sample_price - reference_price),
+            'fullPublicReplayPayloadFloor': {
+                'clients': replay['clients'], 'bytesPerTickAcrossClients': replay_bytes_per_tick,
+                'maxGapSecondsAtHealthyHeadroomBeforeAllOverheads': int(healthy_remaining // replay_bytes_per_tick),
+                'sixHourPayloadBytes': 6 * 3600 * replay_bytes_per_tick,
+            },
             'modeledMatureGapBreakEven': {
                 'originalCatchupCalls': gap_calls, 'referencePricePerCall': gap_price,
                 'tokenBodyFloorKept': token_floor, 'additionalFeedBytesAtOriginalCallCount': gap_feed_bytes(gap_calls),
