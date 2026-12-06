@@ -59,6 +59,42 @@ def capture_projection(receipt, frequency, deltas):
             'conditionalTotal': original - savings, 'conditionalMiBPerGood': (original - savings) / receipt['primaryGood'] / 2**20}
 
 
+def check_closed_stream(hop, stream_bytes):
+    assert hop['connections'] == 1 and hop['errors'] == 0 and not hop['forcedCleanup']
+    front, back = hop['frontend'], hop['backend']
+    for side in (front, back):
+        assert side['endObserved'] and side['closed'] and not side['closeHadError']
+        assert side['readableResidue'] == side['writableResidue'] == 0
+        assert side['apiRead'] == side['dataBytes'] > 0
+    assert front['apiRead'] == back['apiWritten'] and back['apiRead'] == front['apiWritten']
+    assert front['apiRead'] + back['apiRead'] == stream_bytes
+
+
+def joint_cost(paid):
+    assert paid['dataRepresentation'] == 'nested-canonical' and paid['successfulArmsNaturalCloseAttested']
+    completed = [row for row in paid['rows'] if row['success']]
+    assert len(completed) == 15
+    for row in completed:
+        assert row['connections'] == {'CE': 1, 'ED': 1} and row['applicationAccepted']
+        for name in ('CE', 'ED'):
+            check_closed_stream(row['closedHops'][name], row['stream'][name])
+        assert row['stream']['CE'] + row['stream']['ED'] == row['stream']['total']
+    marginal, residual = [], []
+    for target in range(5):
+        group = [r for r in completed if r['targetOrdinal'] == target]
+        assert len(group) == 3 and len({r['entryOrdinal'] for r in group}) == 1
+        ref, = (r for r in group if r['mode'] == 'data-reference')
+        full, = (r for r in group if r['mode'] == 'same-operation-full')
+        compact, = (r for r in group if r['mode'] == 'same-operation-dictionary')
+        for row in [compact, full]:
+            assert row['gateUnits'] == {'entry': 3, 'destination': 2, 'application': 1}
+            assert row['data']['total'] - row['metadataData']['total'] == ref['data']['total']
+        assert compact['metadataData'] == {'CE': 2048, 'ED': 1024, 'total': 3072}
+        marginal.append(compact['stream']['total'] - ref['stream']['total'])
+        residual.append(ref['stream']['total'] - ref['data']['total'])
+    return max(marginal), max(residual)
+
+
 def main():
     wire = load(WIRE)
     strict = load(STRICT)
@@ -99,18 +135,12 @@ def main():
     combined_path = OUT / 'combined-wire.json'
     combined = load(combined_path)
     assert combined['dataRepresentation'] == 'nested-canonical' and not combined['qualified']
-    complete = [r for r in combined['rows'] if r['mode'] == 'same-operation-dictionary' and r['success']]
-    assert len(complete) == 5 and len({r['targetOrdinal'] for r in complete}) == 5
-    assert all(r['connections'] == {'CE': 1, 'ED': 1} and r['proxyTcpJoined'] and r['applicationAccepted']
-               and r['gateUnits'] == {'entry': 3, 'destination': 2, 'application': 1} for r in complete)
-    assert len(combined['pairs']) == 5
-    delta = max(row['dictionaryMarginalStream']['total'] for row in combined['pairs'])
-    joint_setup = max(row['referenceResidual']['total'] for row in combined['pairs'])
+    delta, joint_setup = joint_cost(combined)
     roster_path = OUT.parent / 'dec026-public-roster-control/result-tls-stream.json'
     roster = load(roster_path)
     tls = roster['tlsStream']
     assert tls['connections'] == 1 and not tls['forcedCleanup'] and not tls['tlsSessionReused'] and tls['errors'] == 0
-    assert tls['frontend']['apiRead'] + tls['backend']['apiRead'] == tls['streamBytes']
+    check_closed_stream(tls, tls['streamBytes'])
     assert roster['maximumLocalCandidateAgeMs'] == 30000
     for row in profiles:
         counts = ({k: v['calls'] for k, v in strict['methodTemplates'].items()} if row['placement'] == 'burst8'
