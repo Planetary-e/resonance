@@ -44,7 +44,7 @@ export class EvaluationDeferredAckController {
     assert(!this.permits.has(key) && this.permits.size < this.maxPending, 'bounded unique exact query permit');
     const permit = { front, request: structuredClone(request), binding: createAdmissionRequestBindingV2('mailbox-fetch', request), deadline: originalDeadlineMs };
     this.permits.set(key, permit);
-    return () => { this.held.get(key)?.cancel('permit-retired'); this.permits.delete(key); };
+    return () => { if(this.permits.get(key)!==permit)return; const held=this.held.get(key);if(held?.permit===permit)held.cancel('permit-retired');if(this.permits.get(key)===permit)this.permits.delete(key); };
   }
   private emit(kind: string, permit: Permit, status?: string, heldMs?: number, interrupt?: () => void) {
     try { this.observer?.({ kind, front: permit.front, queryId: permit.request.requestId,
