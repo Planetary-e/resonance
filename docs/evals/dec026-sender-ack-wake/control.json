@@ -1,0 +1,238 @@
+{
+  "kind": "isolated-sender-ACK-wake-control",
+  "qualified": false,
+  "componentControlPassed": true,
+  "productChanges": 0,
+  "assertions": 37,
+  "controls": [
+    "paid sender read remains pending before owner ACK",
+    "pending state cannot manufacture ACK wake",
+    "idle awaiting original ACK causes no repeated reads or messages",
+    "original scoped owner fetch contains exact deposit",
+    "owner durably receives before ACK",
+    "original recipient-signed ACK durably accepted",
+    "relay journal reopens exact ACK before wake",
+    "reopened original sender store has exact original durable ACK",
+    "correct exact original generation completes sender",
+    "original sender guard rejects correct signature bound to another request",
+    "wrong binding cannot complete pending request",
+    "duplicate WSS wake dispatches no fresh ACK read",
+    "original duplicate recipient ACK guard",
+    "exact sender ACK commit is idempotent",
+    "already settled generation requires no new registration",
+    "signed wake with wrong binding refused",
+    "wrong signer wake refused",
+    "wrong hint binding/signer cannot spend a fresh ACK read",
+    "local scope requires exact archived sender key",
+    "original relay ACK read guard rejects another signed sender key",
+    "original scoped owner fetch contains exact deposit",
+    "owner durably receives before ACK",
+    "original recipient-signed ACK durably accepted",
+    "relay journal reopens exact ACK before wake",
+    "dropped wake leaves sender honestly pending despite durable relay ACK",
+    "restart preserves completed A and unresolved B independently",
+    "relay journal reopens exact ACK before wake",
+    "reopened original sender store has exact original durable ACK",
+    "reconnect install plus pending check recovers exact ACK without scan",
+    "expired original read scope refuses before fresh funding",
+    "expired subscription cannot emit ACK hint",
+    "all paid ACK reads preserve original search gate",
+    "sender ACK flow never scans unrelated inboxes",
+    "unacknowledged deposit stays unresolved",
+    "owner exact durable ACK state survives restart",
+    "all actual signed wake frames observed with no reverse application messages",
+    "both observed sender commits follow reopened relay ACK and authenticated wake"
+  ],
+  "counts": {
+    "senderSearchGateUnits": 8,
+    "deposits": 3,
+    "ownerScopedFetches": 2,
+    "ownerACKCommits": 2,
+    "duplicateOwnerACKs": 1,
+    "senderRegistrations": 4,
+    "registrationReadsCharged": 4,
+    "registrationPendingChecks": 4,
+    "targetedACKFetches": 4,
+    "pendingACKReads": 4,
+    "notFoundACKReads": 1,
+    "senderACKCommits": 2,
+    "duplicateSenderACKChecks": 1,
+    "hintsPrepared": 3,
+    "hintsAccepted": 2,
+    "hintsRejected": 3,
+    "wakesDroppedBeforeSend": 1,
+    "settledRegistrationSkipped": 1,
+    "idleTicks": 100,
+    "periodicQueries": 0,
+    "globalInboxScans": 0
+  },
+  "events": [
+    {
+      "stage": "sender-listener-installed",
+      "ordinal": 0
+    },
+    {
+      "stage": "sender-durable-pending-check",
+      "ordinal": 1
+    },
+    {
+      "stage": "owner-inbox-durable",
+      "ordinal": 2
+    },
+    {
+      "stage": "relay-original-ACK-durable",
+      "ordinal": 3
+    },
+    {
+      "stage": "relay-ACK-reopened-before-wake",
+      "ordinal": 4
+    },
+    {
+      "stage": "sender-wake-prepared",
+      "ordinal": 5
+    },
+    {
+      "stage": "authenticated-sender-hint-accepted",
+      "ordinal": 6
+    },
+    {
+      "stage": "sender-exact-generation-ACK-durable",
+      "ordinal": 7
+    },
+    {
+      "stage": "sender-reopened-exact-ACK",
+      "ordinal": 8
+    },
+    {
+      "stage": "sender-listener-installed",
+      "ordinal": 9
+    },
+    {
+      "stage": "sender-durable-pending-check",
+      "ordinal": 10
+    },
+    {
+      "stage": "owner-inbox-durable",
+      "ordinal": 11
+    },
+    {
+      "stage": "relay-original-ACK-durable",
+      "ordinal": 12
+    },
+    {
+      "stage": "relay-ACK-reopened-before-wake",
+      "ordinal": 13
+    },
+    {
+      "stage": "sender-wake-prepared",
+      "ordinal": 14
+    },
+    {
+      "stage": "sender-listener-installed",
+      "ordinal": 15
+    },
+    {
+      "stage": "sender-durable-pending-check",
+      "ordinal": 16
+    },
+    {
+      "stage": "relay-ACK-reopened-before-wake",
+      "ordinal": 17
+    },
+    {
+      "stage": "sender-wake-prepared",
+      "ordinal": 18
+    },
+    {
+      "stage": "authenticated-sender-hint-accepted",
+      "ordinal": 19
+    },
+    {
+      "stage": "sender-exact-generation-ACK-durable",
+      "ordinal": 20
+    },
+    {
+      "stage": "sender-reopened-exact-ACK",
+      "ordinal": 21
+    },
+    {
+      "stage": "sender-listener-installed",
+      "ordinal": 22
+    },
+    {
+      "stage": "sender-durable-pending-check",
+      "ordinal": 23
+    }
+  ],
+  "wire": {
+    "clientInitiatedConnections": 4,
+    "serverPushFrames": 5,
+    "clientReceivedFrames": 5,
+    "clientApplicationFrames": 0,
+    "serverPushPayloadBytes": 1770,
+    "peakOpenScopes": 1
+  },
+  "realSocketShutdownJoined": true,
+  "scope": {
+    "knownACKHoldingFronts": 1,
+    "maximumListeners": 1,
+    "oneUsePerListener": true,
+    "registrationLifetimeMs": 10000,
+    "initialTokensPerRole": 16
+  },
+  "durable": {
+    "exactCompletedGenerations": 2,
+    "pendingGenerations": 1,
+    "ownerInboxRecords": 2
+  },
+  "admission": {
+    "mailbox-deposit:accepted": 3,
+    "mailbox-fetch:accepted": 10
+  },
+  "inventory": [
+    {
+      "available": 14,
+      "reserved": 2,
+      "total": 16
+    },
+    {
+      "available": 5,
+      "reserved": 11,
+      "total": 16
+    }
+  ],
+  "registrationAuthority": "fresh scoped read charging is a fixture assumption, not existing remote subscription permission",
+  "boundary": "actual client-initiated trusted local WSS carries signed wakes only; admission/fetch/store/ACK calls are in-process, not private-routing or physical-wire qualification",
+  "savedFiveFrontReadsClaimed": 0,
+  "quotaThresholdChanges": 0,
+  "source": [
+    {
+      "path": "scripts/dec026-sender-ack-wake-control.ts",
+      "sha256": "e8979500091a93dbc3cc61f014ef02f9dfb906c1c3277508708f74d7fdfa7c2a"
+    },
+    {
+      "path": "scripts/dec026-wake-wire-fixture.ts",
+      "sha256": "ae59330425f3e9240c9b92e7b1b42f08c613a9cb175521e1d348b504310eff85"
+    },
+    {
+      "path": "packages/node/src/offline-request-store.ts",
+      "sha256": "0bb369454be19aaace7c6502f7f4cd47fbda991646db18faeeea1abe191ab9d0"
+    },
+    {
+      "path": "packages/relay/src/mailbox-generation-store.ts",
+      "sha256": "a1f512b7e95925e3e1d09307bb8275991bd2b20f0332bc4713bfc9698963ef23"
+    },
+    {
+      "path": "packages/relay/src/rate-limiter.ts",
+      "sha256": "ee7a2e701a6c8d5089d2dc6aa7dcab534244759f36b9eaa0e9ac9bb7f900c8a7"
+    },
+    {
+      "path": "packages/core/src/client-held-rpc-v1.ts",
+      "sha256": "96167dde76019c0748194a562feb544e75f77aa11fe430e45b1934aa8e02131f"
+    },
+    {
+      "path": "packages/node/src/__tests__/fixtures/dec026-configured-admission.ts",
+      "sha256": "5ebae14e5e6ff02235f4367b16866fec06d108458f64a01458a772675fb06c49"
+    }
+  ]
+}
