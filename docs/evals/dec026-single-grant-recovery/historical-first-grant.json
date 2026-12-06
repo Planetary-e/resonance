@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "scope": "frozen first-grant refusal and late exact identity reduction",
+  "qualificationEligible": false,
+  "originalResultUnchanged": true,
+  "frozenHead": "aa67805c2dba3beddcac663195183b1b2ff1d071",
+  "privateInputSha256": {
+    "applicationArtifact": "7da2797acf608a1c47bfeb5a00589269d88e146c5bf6720e4a5943c3bd10560a",
+    "edges": "2e8fdfd350ef318af3e2c9c2478cd2d5ed8f7849fdd04ed81e5e49bd22d616ad"
+  },
+  "privacy": {
+    "rawIdentifiersExported": false,
+    "privateHmacValuesExported": false,
+    "operationBytesExported": false,
+    "timesRelativeToFirstGrant": true
+  },
+  "refusal": {
+    "bodyBytes": 98,
+    "uniqueObservedKnownErrorBodyMatch": true,
+    "knownErrorDisposition": "counterparty_offline",
+    "ownerStatusDirectlyRetained": false,
+    "ownerStatusFromFrozenRoute": 409,
+    "ownerLocalReturnedSeconds": 0.600553
+  },
+  "firstResponse": {
+    "clientEmittedSeconds": 0.543818,
+    "destinationReceivedSeconds": 0.577159,
+    "destinationRespondedSeconds": 0.585453,
+    "signedResponseBytes": 327
+  },
+  "firstRequesterPoll": {
+    "clientEmittedSeconds": 0.848937,
+    "destinationReceivedSeconds": 0.902484,
+    "destinationRespondedSeconds": 8.008458,
+    "signedResponseBytes": 319
+  },
+  "laterResponsePresentation": {
+    "clientEmittedSeconds": 9.5308,
+    "destinationReceivedSeconds": 9.584905,
+    "destinationRespondedSeconds": 10.130135,
+    "signedResponseBytes": 320
+  },
+  "laterRequesterPoll": {
+    "clientEmittedSeconds": 8.585819,
+    "destinationReceivedSeconds": 8.616349,
+    "destinationRespondedSeconds": 9.592797,
+    "signedResponseBytes": 4058
+  },
+  "originalDeadlineNoLaterThanSeconds": 9.085901,
+  "lateExactIdentity": {
+    "sameOriginalRequestCompleted": true,
+    "sameOriginalGrantUsed": true,
+    "differentFromCountedGoodRequest": true,
+    "provenByLaterFailureSnapshot": true,
+    "operationByteEqualityForLaterPresentationProven": false
+  },
+  "singleAdditionalOwnerGetWouldSucceed": "unknown",
+  "globalSemanticCoverageQualified": false
+}

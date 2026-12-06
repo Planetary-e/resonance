@@ -486,6 +486,8 @@ async function handle(message: any): Promise<void> {
       grants: current?.clientHeldRuntime.listContentGrants() ?? [],
       pendingOperations: current?.clientHeldRuntime.listContentPendingOperations() ?? [],
       channels: current?.clientHeldState.listChannels() ?? [],
+      ...(process.env.RESONANCE_EXPERIMENTAL_SINGLE_GRANT_RECOVERY === '1'
+        ? { runtimeChannels: current?.clientHeldRuntime.listContentChannels() ?? [] } : {}),
     };
   } else if (message.command === 'quiesce') {
     const boundedEvidence = boundedCleanupEvidence();

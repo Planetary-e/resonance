@@ -430,7 +430,7 @@ export function contentRequestNeedsDrive(response: { status: number; body: any }
 }
 
 interface ContentPeer {
-  api(path: string, body?: unknown): Promise<{ status: number; body: any }>;
+  api(path: string, body?: unknown, deadline?: number): Promise<{ status: number; body: any }>;
   request(command: string): Promise<any>;
 }
 
@@ -443,6 +443,7 @@ export async function exchangeIntegratedContent(
   requester: ContentPeer, owner: ContentPeer, channelId: string, expectedText: string,
   deadline: number, trace: (phase: string) => void,
   observeGrant?: (result: IntegratedGrantObservation) => void,
+  recoverGrant?: (context: { requestId: string; channelId: string; observation: IntegratedGrantObservation }) => Promise<{ grantId: string } | undefined>,
 ) {
   function checkTime() {
     if (Date.now() >= deadline) throw new Error('private_operation_deadline');
@@ -465,6 +466,7 @@ export async function exchangeIntegratedContent(
   checkTime();
   const prior = new Set(outboundIds((await requester.request('content')).requests));
   let requestId: string | undefined;
+  let recoveredGrantId: string | undefined;
   let recovery: Promise<{ ok: true; response: Awaited<ReturnType<ContentPeer['api']>> }
     | { ok: false; error: unknown }> | undefined;
   try {
@@ -521,13 +523,18 @@ export async function exchangeIntegratedContent(
       },
       async () => {
         const response = await owner.api(`${route}/${requestId}/grant`, {});
-        if (observeGrant) {
+        if (observeGrant || recoverGrant) {
           const message = typeof response.body?.error === 'string' ? response.body.error : '';
           let disposition: IntegratedGrantObservation['disposition'] = 'refused';
           if (response.status === 200) disposition = 'accepted';
           else if (message.includes('counterparty_offline')) disposition = 'counterparty_offline';
           else if (message.includes('Admission wallet has no unreserved tokens')) disposition = 'empty_wallet';
-          observeGrant({ status: response.status, disposition });
+          const observation = { status: response.status, disposition };
+          observeGrant?.(observation);
+          if (recoverGrant && requestId) {
+            const recovered = await recoverGrant({ requestId, channelId, observation });
+            recoveredGrantId = recovered?.grantId;
+          }
         }
         return response;
       },
@@ -536,7 +543,8 @@ export async function exchangeIntegratedContent(
     trace('verify-grant-ack');
     checkTime();
     const state = await owner.request('content');
-    if (!state.grants.some((grant: any) => grant.requestId === requestId && grant.state === 'used')) {
+    if (!state.grants.some((grant: any) => grant.requestId === requestId
+      && (recoveredGrantId === undefined || (grant.grantId === recoveredGrantId && grant.channelId === channelId)) && grant.state === 'used')) {
       throw new Error('Content grant lacks durable acknowledgement');
     }
     checkTime();
