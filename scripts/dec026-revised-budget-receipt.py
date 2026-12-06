@@ -17,7 +17,10 @@ def numeric_fields(row, keys):
 
 def publication_plan(row):
     plan = numeric_fields(row.get("status", {}), ["requested", "begun", "completed", "unknown", "unused", "complete"])
-    plan.update(numeric_fields(row, ["pair", "worker", "sequence"]))
+    plan.update(numeric_fields(row, ["pair", "worker", "sequence", "supportedMaintenanceRounds"]))
+    if "overCapacitySources" in row:
+        plan["overCapacitySources"] = [numeric_fields(value, ["source", "requiredUnits", "limit"])
+                                       for value in row["overCapacitySources"]]
     if row.get("admission"):
         admission = row["admission"]
         plan["admission"] = {
@@ -60,6 +63,10 @@ def summarize(root):
             if wallets:
                 outcome[moment] = {role: numeric_fields(wallets[role], ["available", "reserved", "total"])
                                    for role in ("owner", "requester")}
+                capacity = wallets["owner"].get("replyCapacity")
+                if capacity is not None:
+                    outcome[moment]["owner"]["replyCapacity"] = numeric_fields(capacity,
+                        ["enabled", "attempted", "acquired", "funded", "refused", "released", "active", "invalidated"])
         attempts.append(outcome)
     summary = {
         "candidate": candidate, "privateInputHashes": {"native": native_hash, "artifact": artifact_hash, "seed": seed_hash},

@@ -1,5 +1,5 @@
 import { singleGrantRecovery, type SingleGrantRecoveryReceipt } from './client-held-single-grant-recovery.js';
-import { requirePublicationVectorSix, sixPublicationVectorsComplete, publicationVectorBuckets, type PublicationVectorRow } from './client-held-publication-vector-control.js';
+import { requirePublicationVectorSix, sixPublicationVectorsComplete, publicationVectorBuckets, UnschedulablePublicationOfferError, type PublicationVectorRow } from './client-held-publication-vector-control.js';
 import { IntegratedIdentityLane } from './client-held-identity-lane.js';
 import { IntegratedMemoryPhases } from './client-held-memory-phases.js';
 import { IntegratedWorkerLifetime, interrupted, interruptibleDelay, killOwnedProcessGroup } from './client-held-worker-lifetime.js';
@@ -110,6 +110,7 @@ const { values: args } = parseArgs({
     operations: { type: 'string' },
     'session-preflight': { type: 'boolean', default: false },
     'publication-vector-six': { type: 'boolean', default: false },
+    'guarded-budget-six': { type: 'boolean', default: false },
     'revised-budget-six': { type: 'boolean', default: false },
     'single-grant-recovery-six': { type: 'boolean', default: false },
     'publication-contacts': { type: 'boolean', default: false },
@@ -163,7 +164,20 @@ if (revisedBudgetSix && !(singleGrantRecoverySix && designControls.scopedContent
   throw new Error('Revised budget requires the complete single-grant native comparator');
 }
 const revisedBudget = { ownerAuthorizations: 128, maximumBytesPerGoodOperation: 1_572_864 } as const;
-const boundedControlName = revisedBudgetSix ? 'revised-budget-six' : singleGrantRecoverySix ? 'single-grant-recovery-six' : publicationVectorSix ? 'publication-vector-six' : 'bundled-six';
+const guardedBudgetSix = args['guarded-budget-six'] === true;
+if (guardedBudgetSix && !revisedBudgetSix) throw new Error('Guarded budget requires the revised-budget comparator');
+const boundedControlName = guardedBudgetSix ? 'revised-budget-guarded-six'
+  : revisedBudgetSix ? 'revised-budget-six'
+  : singleGrantRecoverySix ? 'single-grant-recovery-six'
+  : publicationVectorSix ? 'publication-vector-six' : 'bundled-six';
+const preflightDesignControls = {
+  ...designControls,
+  ...(publicationVectorSix ? { publicationVectorSix: true } : {}),
+  ...(singleGrantRecoverySix ? { singleGrantRecoverySix: true } : {}),
+  ...(revisedBudgetSix ? { revisedBudget, guardedBudgetSix } : {}),
+  contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000,
+  privateOperationMs: INTEGRATED_TARGETS.privateOperationMs,
+};
 requirePublicationVectorSix(publicationVectorSix, { sessionPreflight, bundledNative, pairStartupOnly, mode, profile: args.profile!, publications: publicationCount, operations: operationCount, publicationContacts: designControls.publicationContacts, contentHandoff: designControls.contentHandoff });
 const identityLane = designControls.identityKdfLane ? new IntegratedIdentityLane() : undefined;
 const nativeEdgeExport = process.env.RESONANCE_EVAL_NATIVE_EDGE_EXPORT;
@@ -326,7 +340,7 @@ function seed(): boolean {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
-      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), ...(singleGrantRecoverySix ? { singleGrantRecoverySix: true } : {}), ...(revisedBudgetSix ? { revisedBudget } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
+      ...(sessionPreflight ? { designControls: preflightDesignControls } : {}),
       qualification: qualification ? 'integrated-reference-seed' : 'development-smoke-not-qualification',
       command: command(),
       candidate: identity(),
@@ -622,9 +636,10 @@ class DesktopProcess extends ForkedProcess {
   private quiesceFlight?: Promise<any>;
   cleanupFailure?: string;
 
-  constructor(readonly dataDir: string, route: string[], entryUrl: string, scope: unknown) {
+  constructor(readonly dataDir: string, route: string[], entryUrl: string, scope: unknown, readonly protectReplyBudget: boolean) {
     super(`integrated-desktop-${dataDir.split('/').pop()}`, fileURLToPath(new URL('../../app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts', import.meta.url)), {
       RESONANCE_DATA_DIR: dataDir,
+      RESONANCE_EXPERIMENTAL_OWNER_REPLY_BUDGET: protectReplyBudget ? '1' : '0',
       RESONANCE_EXPERIMENTAL_SINGLE_GRANT_RECOVERY: singleGrantRecoverySix ? '1' : '0',
       RESONANCE_BOUNDED_MAINTENANCE_EVIDENCE: boundedPollHeadroom && args.profile === 'nominal' ? '1' : '0',
       RESONANCE_PORT: '0',
@@ -649,9 +664,9 @@ class DesktopProcess extends ForkedProcess {
     });
   }
 
-  static async start(dataDir: string, route: string[], entryUrl: string, scope: unknown, lifetime?: IntegratedWorkerLifetime<DesktopProcess>): Promise<DesktopProcess> {
+  static async start(dataDir: string, route: string[], entryUrl: string, scope: unknown, lifetime?: IntegratedWorkerLifetime<DesktopProcess>, protectReplyBudget = false): Promise<DesktopProcess> {
     lifetime?.signal.throwIfAborted();
-    const desktop = new DesktopProcess(dataDir, route, entryUrl, scope);
+    const desktop = new DesktopProcess(dataDir, route, entryUrl, scope, protectReplyBudget);
     desktop.operationSignal = lifetime?.signal;
     lifetime?.register(desktop);
     try {
@@ -718,6 +733,7 @@ class DesktopProcess extends ForkedProcess {
     if (!sample.clientHeldDefaultOn || !sample.unlocked || !sample.wallet?.configured) {
       throw new Error('Desktop did not start with default-on runtime and configured managed wallet');
     }
+    if (this.protectReplyBudget && sample.ownerReplyBudgetSelected !== true) throw new Error('Owner reply budget was not activated');
     this.readySample = sample;
   }
 
@@ -873,6 +889,9 @@ interface PublicationVectorAttempt {
   stage: 'warmup' | 'operation'; pair: number; worker: number; role: 'need' | 'offer'; sequence?: number;
   phase: 'preparing' | 'prepared' | 'offered' | 'armed' | 'responded' | 'failed';
   sourceUnits?: Array<{ source: number; units: number }>;
+  admission?: Awaited<ReturnType<IntegratedDiscoveryScheduler['schedulePublicationVector']>>['admission'];
+  supportedMaintenanceRounds?: 0 | 1 | 2;
+  overCapacitySources?: UnschedulablePublicationOfferError['sources'];
   status?: unknown; errorClass?: string;
 }
 
@@ -885,12 +904,23 @@ async function preparePublicationOffer(desktop: DesktopProcess, input: { text: s
     const vector = await desktop.request<PublicationVectorRow[]>('prepare-publication-vector', { input });
     attempt.sourceUnits = publicationVectorBuckets(vector, runtime.relays.map(relay => relay.endpoint), runtime.entries.length)
       .map(row => ({ source: row.source, units: row.weight }));
+    const rounds = guardedBudgetSix ? (identity.stage === 'warmup' ? 1 : 2) : 0;
+    if (guardedBudgetSix) attempt.supportedMaintenanceRounds = rounds;
     attempt.phase = 'prepared';
-    const permit = await scheduleIntegratedOffer(admission.publish, publicationBuckets,
-      () => admission.discovery.schedulePublicationVector(vector, runtime.relays.map(relay => relay.endpoint)));
+    const permit = await scheduleIntegratedOffer(admission.publish, publicationBuckets, async () => {
+      const offer = await admission.discovery.schedulePublicationVector(vector, runtime.relays.map(relay => relay.endpoint),
+        { supportedConcurrentMaintenanceRounds: rounds });
+      if (guardedBudgetSix) attempt.admission = offer.admission;
+      return offer;
+    });
     attempt.phase = 'offered';
     return { permit, attempt };
-  } catch (error) { attempt.phase = 'failed'; attempt.errorClass = errorClass(error); throw error; }
+  } catch (error) {
+    attempt.phase = 'failed';
+    attempt.errorClass = error instanceof UnschedulablePublicationOfferError ? error.code : errorClass(error);
+    if (error instanceof UnschedulablePublicationOfferError) attempt.overCapacitySources = error.sources;
+    throw error;
+  }
 }
 async function finishPublicationOffer(desktop: DesktopProcess, attempt: PublicationVectorAttempt | undefined) {
   if (!attempt) return;
@@ -947,7 +977,7 @@ async function createPair(measurement: ActiveMeasurement, runtime: RuntimeContex
   const operations = Math.min(measurement.pairLimit, Math.max(1, Math.ceil(operationCount / (measurement.profile === 'burst8' ? 8 : 2))));
   const started = await Promise.allSettled([
     DesktopProcess.start(join(directory, 'requester'), runtime.route, runtime.entryUrls, runtime.issuer.scope, measurement.lifetime),
-    DesktopProcess.start(join(directory, 'owner'), runtime.route, runtime.entryUrls, runtime.issuer.scope, measurement.lifetime),
+    DesktopProcess.start(join(directory, 'owner'), runtime.route, runtime.entryUrls, runtime.issuer.scope, measurement.lifetime, guardedBudgetSix),
   ]);
   const [requesterStart, ownerStart] = started;
   if (requesterStart.status === 'rejected' || ownerStart.status === 'rejected') {
@@ -1878,7 +1908,7 @@ async function runLoad(profile: string) {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
-      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), ...(singleGrantRecoverySix ? { singleGrantRecoverySix: true } : {}), ...(revisedBudgetSix ? { revisedBudget } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
+      ...(sessionPreflight ? { designControls: preflightDesignControls } : {}),
       qualification: qualification ? 'integrated-local-quantitative-run' : 'development-smoke-not-qualification',
       profile,
       run: runNumber,
@@ -2045,6 +2075,7 @@ async function runLoad(profile: string) {
             evidenceAvailable: !!desktop.stoppedResult, evidenceFailed: !desktop.stoppedResult || desktop.stoppedResult.evidenceFailed === true,
             ...(boundedSix ? { maintenance: desktop.stoppedResult?.maintenance ?? null,
               walletAtCleanupEntry: desktop.stoppedResult?.walletAtCleanupEntry ?? null } : {}),
+            ...(guardedBudgetSix && desktop.protectReplyBudget ? { replyCapacityAtCleanup: desktop.stoppedResult?.replyCapacityAtCleanup ?? null } : {}),
             cleanupFailure: desktop.cleanupFailure ?? null, connections: desktop.stoppedResult?.localConnections ?? [],
             semanticEvidence: desktop.stoppedResult ? { events: desktop.stoppedResult.semanticEvents ?? [], observerErrors: desktop.stoppedResult.observerErrors ?? [], observerOverflow: desktop.stoppedResult.observerOverflow ?? 0 } : null,
           })),
@@ -2159,7 +2190,7 @@ async function idle() {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
-      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), ...(singleGrantRecoverySix ? { singleGrantRecoverySix: true } : {}), ...(revisedBudgetSix ? { revisedBudget } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
+      ...(sessionPreflight ? { designControls: preflightDesignControls } : {}),
       qualification: qualification ? 'integrated-bounded-30-minute-idle' : 'development-idle-not-qualification',
       command: command(),
       candidate: identity(),

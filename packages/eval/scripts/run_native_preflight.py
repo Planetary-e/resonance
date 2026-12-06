@@ -106,6 +106,7 @@ def restore_candidate_identity():
 def main():
     args=argparse.ArgumentParser();args.add_argument('--execute',action='store_true');args.add_argument('--output',default='/tmp/dec026-native-preflight')
     args.add_argument('--publication-vector-six', action='store_true')
+    args.add_argument('--guarded-budget-six', action='store_true')
     args.add_argument('--revised-budget-six', action='store_true')
     args.add_argument('--single-grant-recovery-six', action='store_true')
     args.add_argument('--publication-contacts', action='store_true')
@@ -123,6 +124,10 @@ def main():
         if not (options.single_grant_recovery_six and options.jitless_workers and options.identity_kdf_lane and options.scoped_content_status):
             args.error('--revised-budget-six requires the complete single-grant native comparator')
         publication_control = 'revised-budget-six-development'
+    if options.guarded_budget_six:
+        if not options.revised_budget_six:
+            args.error('--guarded-budget-six requires --revised-budget-six')
+        publication_control = 'revised-budget-guarded-six-development'
     if options.publication_vector_six and (not options.bundled_native or options.pair_startup_only
                                           or not options.publication_contacts or not options.content_handoff):
         args.error('--publication-vector-six requires the bundled native six and both private design flags')
@@ -187,6 +192,8 @@ def main():
         proof['designControls']['singleGrantRecoverySix'] = True
     if options.revised_budget_six:
         proof['designControls']['revisedBudget'] = {'ownerAuthorizations': 128, 'maximumBytesPerGoodOperation': 1_572_864}
+    if options.guarded_budget_six:
+        proof['designControls']['guardedBudgetSix'] = True
     if not options.execute:
         print(json.dumps({'prerequisites':proof,'workloadStarted':False},indent=2));return
     require_isolated_loopback()
@@ -210,6 +217,8 @@ def main():
         command.append('--single-grant-recovery-six')
     if options.revised_budget_six:
         command.append('--revised-budget-six')
+    if options.guarded_budget_six:
+        command.append('--guarded-budget-six')
     if options.bundled_native:
         command.append('--bundled-native')
     if options.jitless_workers:

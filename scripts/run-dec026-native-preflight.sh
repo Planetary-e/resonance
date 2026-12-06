@@ -9,7 +9,7 @@ bundled_native=0
 for flag in "$@"; do
   case "$flag" in
     --bundled-native) bundled_native=1; design_flags+=("$flag");;
-    --revised-budget-six|--single-grant-recovery-six|--publication-vector-six|--publication-contacts|--content-handoff|--scoped-content-status|--jitless-workers|--identity-kdf-lane|--pair-startup-only) design_flags+=("$flag");;
+    --guarded-budget-six|--revised-budget-six|--single-grant-recovery-six|--publication-vector-six|--publication-contacts|--content-handoff|--scoped-content-status|--jitless-workers|--identity-kdf-lane|--pair-startup-only) design_flags+=("$flag");;
     *) echo "Unsupported native preflight flag: $flag" >&2; exit 2;;
   esac
 done

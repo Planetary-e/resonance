@@ -32,6 +32,7 @@ import {
 
 // Keep only the wallet whose real reservation calls this bounded control already observed.
 let observedWallet: ManagedAdmissionWallet | undefined;
+let guardedOwnerWallet: ManagedAdmissionWallet | undefined;
 const maintenance = { fires: 0, withoutRetries: 0, pendingAtFire: {} as Record<string, number>,
   recent: [] as { monotonicAtMicros: number; pending: string[] }[] };
 if (process.env.RESONANCE_BOUNDED_MAINTENANCE_EVIDENCE === '1') {
@@ -67,7 +68,8 @@ if (process.env.RESONANCE_BOUNDED_MAINTENANCE_EVIDENCE === '1') {
 
 function boundedCleanupEvidence() {
   if (process.env.RESONANCE_BOUNDED_MAINTENANCE_EVIDENCE !== '1') return {};
-  return { maintenance, walletAtCleanupEntry: observedWalletAtCleanup(observedWallet) };
+  return { maintenance, walletAtCleanupEntry: observedWalletAtCleanup(observedWallet),
+    ...(guardedOwnerWallet ? { replyCapacityAtCleanup: guardedOwnerWallet.replyCapacityStatus() } : {}) };
 }
 
 const searchRequests: Array<Record<string, unknown>> = [];
@@ -435,7 +437,9 @@ async function handle(message: any): Promise<void> {
   const current = session.getSession();
   let result: unknown;
   if (message.command === 'sample') {
+    if (current?.experimentalOwnerReplyBudget) guardedOwnerWallet = current.admissionWallet;
     result = {
+      ...(current?.experimentalOwnerReplyBudget ? { ownerReplyBudgetSelected: true } : {}),
       ...telemetry.sample(),
       clientHeldDefaultOn: true,
       unlocked: current !== null,
@@ -479,7 +483,8 @@ async function handle(message: any): Promise<void> {
     observedWallet = current?.admissionWallet;
     const wallet = observedWallet?.status();
     result = wallet && current ? { available: wallet.available, reserved: wallet.reserved, total: wallet.total,
-      allocator: boundedWalletDecisions(current.admissionWallet) } : null;
+      allocator: boundedWalletDecisions(current.admissionWallet),
+      ...(current.experimentalOwnerReplyBudget ? { replyCapacity: current.admissionWallet.replyCapacityStatus() } : {}) } : null;
   } else if (message.command === 'content') {
     result = {
       requests: current?.clientHeldRuntime.listContentRequests() ?? [],
