@@ -39,10 +39,10 @@ The proposed bounded wait occupies an original entry-mix slot. This two-pair fix
 
 ## Reproduction
 
-Use the unchanged external driver checkout at `7376eba` and the wrapper at `ef2ee7c`. Both representations are RSC1; do not use the wrapper's separate raw-wire `--baseline` option for this semantic comparison. Omitted `--receipt-wait` keeps the historical late default; explicit late verifies the new shared driver's baseline declaration. No product import enables this path.
+The driver and wrapper tested in the two worktrees are both available in PR #37 at `ec2b5a3a5bbe6c0b92dd32d92f7f4b201accc265`. Run from that integrated checkout or use the byte-identical separate sources `7376eba` and `ef2ee7c`. Both representations are RSC1; do not use the wrapper's separate raw-wire `--baseline` option for this semantic comparison. Omitted `--receipt-wait` keeps the historical late default; explicit late verifies the new shared driver's baseline declaration. No product import enables this path.
 
 ```sh
-paid_driver=/absolute/7376eba-checkout/scripts/dec026-paced-feed-path.ts
+paid_driver="$PWD/scripts/dec026-paced-feed-path.ts"
 paid_driver_sha=5229b3dcf44aa002bbe5ff9b53d5decd383eccfe4d7045ab1fd019c32cfbf013
 node_modules/.bin/tsc --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --skipLibCheck --esModuleInterop scripts/dec026-paid-rsc1-control.ts
 python3 -m unittest scripts/test_dec026_compact_early_receipt_summary.py
