@@ -1,6 +1,6 @@
 /** Independent controller/seam controls. Store callbacks are explicit models; no admission is fabricated. */
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from './dec026-fixture-test.js';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createLeasedIndexV1,createLeasedIndexWithdrawalV1,generateLeasedIndexKeyMaterialV1,createOriginalCommitmentV1,generateOriginalCommitmentKeyV1,generateSigningKeyPair,createOfflineDiscoveryRequestV1,createOfflineDiscoveryAckV1,serializeOfflineDiscoveryAckV1,createOfflineAckFetchRequestV1,serializeLeasedIndexOperationV1,verifyOfflineAckFetchRequestV1 } from '../packages/core/src/index.js';

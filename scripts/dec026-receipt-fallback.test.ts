@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from './dec026-fixture-test.js';
 import { FixtureReceiptFallback } from './dec026-receipt-fallback.js';
 
 test('a different front signaled before transport loss can pay for recovery once', async () => {
