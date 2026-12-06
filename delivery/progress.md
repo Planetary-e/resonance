@@ -586,3 +586,7 @@ At `0791a0b` both five-store publications, both searches and both mailbox delive
 ## Two confirmed content deliveries and the remaining funding gap
 
 Source `f1e9a0d` completed all six primary offers and two durable content exchanges. The owner had four tokens available after the second exchange. The third waited for entry capacity until cutoff. An unrelated requester emitted 88 paid searches during content capacity waits and 25 during replay quiet time. A separate five-store regression reproduced a sender retry timer surviving its durable ACK. The original capture cannot identify its timer. Native capture ownership and independent wire accounting passed. The full funding and resource forecasts remain open. [Results and replay](../docs/handover/2026-12-05/dec026-bundled-six-f1e9a0d/README.md)
+
+## Completed four-attempt wallet control
+
+Source `aa67805` completed all six primary offers, both explicit controls and all four content attempts. The second delivered the original and durably acknowledged the grant. The owner was funded when the first timed out, exhausted its last token during the third and entered the fourth empty. Capture ownership and native accounting closed. One local ledger missed two empty-connection lifecycle events. [Measurements and reproduction](../docs/handover/2026-12-05/dec026-bundled-six-aa67805/README.md)

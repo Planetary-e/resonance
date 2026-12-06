@@ -73,23 +73,47 @@ def cleanup(row):
 
 def analyze(root):
     checkpoints = list((root / 'artifacts').glob('*interruption-nominal-run-1.json'))
-    if len(checkpoints) != 1:
-        raise ValueError('one bounded nominal interruption checkpoint required')
-    check = read(checkpoints[0])
+    completed = list((root / 'artifacts').glob('*bundled-six-nominal-run-1.json'))
     edges = read(root / 'edges.json')
     result = read(root / 'result.json')
     revision = result['prerequisites']['candidate']
-    if (not re.fullmatch(r'[0-9a-f]{40}', revision) or revision != edges['candidate']['head']
-            or check['qualificationEligible'] is not False or check['capturedBeforeAbort'] is not True):
-        raise ValueError('input source or pre-abort boundary mismatch')
+    if not re.fullmatch(r'[0-9a-f]{40}', revision) or revision != edges['candidate']['head']:
+        raise ValueError('input source mismatch')
     desktop_rows = edges['locals']
-    streams = [local_paid(row['semanticEvidence']['events'])
-               if row.get('semanticEvidence') is not None and not row['evidenceFailed'] else None
-               for row in desktop_rows]
-    return {
-        'candidate': revision, 'qualificationEligible': False, 'boundary': 'retained pre-abort checkpoint',
-        'waits': cutoff_waits(check, streams), 'desktopCleanup': [cleanup(row) for row in desktop_rows],
-    }
+    streams = []
+    after_http = []
+    for row in desktop_rows:
+        evidence = row.get('semanticEvidence')
+        if evidence is None or row['evidenceFailed']:
+            streams.append(None)
+            after_http.append(None)
+            continue
+        events = evidence['events']
+        stream = local_paid(events)
+        streams.append(stream)
+        responses = [event['observedAtMicros'] for event in events
+                     if event['phase'] == 'desktop-local-api' and event['direction'] == 'local_response']
+        last = max(responses) if responses else None
+        after_http.append(None if last is None else dict(sorted(collections.Counter(
+            kind for at, kind in stream if at > last).items())))
+    analysis = {'candidate': revision, 'qualificationEligible': False,
+                'desktopCleanup': [cleanup(row) for row in desktop_rows],
+                'paidAfterLastLocalHttpResponse': after_http}
+    if len(checkpoints) == 1 and not completed:
+        check = read(checkpoints[0])
+        if check['qualificationEligible'] is not False or check['capturedBeforeAbort'] is not True:
+            raise ValueError('missing pre-abort boundary')
+        analysis.update(boundary='retained pre-abort checkpoint', waits=cutoff_waits(check, streams))
+    elif len(completed) == 1 and not checkpoints:
+        report = read(completed[0])
+        if (report['candidate']['head'] != revision or report['authorization_id'] != 'DEC-026'
+                or report['qualification'] != 'development-smoke-not-qualification'
+                or report['configuration']['requestedLogicalOperations'] != 6):
+            raise ValueError('completed report source or scope mismatch')
+        analysis.update(boundary='complete bounded evaluator artifact')
+    else:
+        raise ValueError('expected one bounded nominal completion or interruption')
+    return analysis
 
 
 if __name__ == '__main__':

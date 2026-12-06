@@ -12,12 +12,12 @@
   "worktree": {
     "path": "/Users/marcos/Documents/Codex/2026-09-15/i-x20/resonance-v04",
     "branch": "feature/client-held-resource-qualification",
-    "head": "f1e9a0d",
+    "head": "aa67805",
     "dirty_tree_preserved": true,
     "session_only_installation": true
   },
   "current_feature_id": "FEAT-001",
-  "next_action": "Measure recovered retry traffic and content funding under the original limits, then test a full-workload design against the receiver funding floor and the burst resource and deadline requirements before independent review.",
+  "next_action": "Test exact grant recovery and independently verified source-specific publication scheduling, retain separate funded and unfunded outcomes, and resolve the frozen full-workload authorization and resource shortfalls before prototype review.",
   "pending_decision_ids": [],
   "approvals": {
     "product_scope": "approved",
@@ -29,6 +29,6 @@
   "session": {
     "id": "kimi-resonance-v04-20261025T190412Z",
     "started_at": "2026-10-25T19:04:12Z",
-    "updated_at": "2026-12-06T07:51:00Z"
+    "updated_at": "2026-12-06T08:13:00Z"
   }
 }
