@@ -1,0 +1,654 @@
+{
+  "baseCommit": "a7a11f9",
+  "source": [
+    {
+      "path": "packages/node/src/client-held-runtime.ts",
+      "sha256": "736517872a9fd644f4a08c5db4b6d77a7f6267cbb1c93ae6fab05ccdcc66f19b"
+    },
+    {
+      "path": "packages/node/src/offline-request-store.ts",
+      "sha256": "0bb369454be19aaace7c6502f7f4cd47fbda991646db18faeeea1abe191ab9d0"
+    },
+    {
+      "path": "packages/node/src/__tests__/fixtures/client-held-runtime-transport.ts",
+      "sha256": "d9ab00d68360bd392ac192305c42db281d2732e9c892ed55f8c68530119cb056"
+    },
+    {
+      "path": "packages/node/src/__tests__/resident-mailbox-growth.control.test.ts",
+      "sha256": "fe641597263e10a5e7e58cab19146ff08d4fd236ab540e1650cfe3162beda7e3"
+    },
+    {
+      "path": "packages/app/src/server/api.ts",
+      "sha256": "0a449aa4c083dfdf2814a0bc37383fa87eb79ab8b0700c0ec61e0aeef23f66a6"
+    },
+    {
+      "path": "packages/app/src/server/session.ts",
+      "sha256": "1f7335360151cb8fee40ca274a5b87290577b605e90bdad43de2c536c1ce130d"
+    },
+    {
+      "path": "packages/app/src/server/client-held-session.ts",
+      "sha256": "02641ef022aa4a5a6e57980562e49868fba430566c4dc5ef6b851ce425c01912"
+    },
+    {
+      "path": "packages/eval/src/client-held-integrated-resources.ts",
+      "sha256": "bf9766759d4d800765a67d1862bbeaa870cd6f4522225fd6b5b8cf6222822086"
+    },
+    {
+      "path": "packages/eval/src/client-held-integrated-fixtures.ts",
+      "sha256": "5eb193a76c01552607606d21a4449909103298cab2fb7466642a9eb8a6f19e98"
+    }
+  ],
+  "receipts": [
+    {
+      "residentPublications": 1,
+      "distinctBindingsAcrossTwoRequesterScans": 10,
+      "replicas": 5,
+      "independentPublicationKeys": 1,
+      "independentMailboxIds": 1,
+      "rows": [
+        {
+          "key": "setup:owner:publication-or-target-lookup",
+          "calls": 10,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "setup:owner:publication-write",
+          "calls": 5,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "setup:requester:publication-or-target-lookup",
+          "calls": 10,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "setup:requester:publication-write",
+          "calls": 5,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "sender-deposit:requester:deposit",
+          "calls": 5,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "owner-receive:owner:inbox-fetch",
+          "calls": 5,
+          "emptyFetches": 0,
+          "nonemptyFetches": 5,
+          "returnedDeposits": 5,
+          "returnedDepositBytes": 62080,
+          "signedRequestBytes": 2940,
+          "syntheticFrameBytes": 4275
+        },
+        {
+          "key": "owner-receive:owner:recipient-ack-write",
+          "calls": 1,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "sender-status:requester:sender-ack-fetch",
+          "calls": 5,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "sender-status:requester:inbox-fetch",
+          "calls": 5,
+          "emptyFetches": 5,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 2940,
+          "syntheticFrameBytes": 4275
+        },
+        {
+          "key": "already-acknowledged-status:requester:inbox-fetch",
+          "calls": 5,
+          "emptyFetches": 5,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 2940,
+          "syntheticFrameBytes": 4275
+        },
+        {
+          "key": "owner-drain-1:owner:inbox-fetch",
+          "calls": 5,
+          "emptyFetches": 1,
+          "nonemptyFetches": 4,
+          "returnedDeposits": 4,
+          "returnedDepositBytes": 49664,
+          "signedRequestBytes": 2940,
+          "syntheticFrameBytes": 4275
+        },
+        {
+          "key": "owner-drain-1:owner:recipient-ack-write",
+          "calls": 1,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "owner-drain-2:owner:inbox-fetch",
+          "calls": 5,
+          "emptyFetches": 2,
+          "nonemptyFetches": 3,
+          "returnedDeposits": 3,
+          "returnedDepositBytes": 37248,
+          "signedRequestBytes": 2940,
+          "syntheticFrameBytes": 4275
+        },
+        {
+          "key": "owner-drain-2:owner:recipient-ack-write",
+          "calls": 1,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "owner-drain-3:owner:inbox-fetch",
+          "calls": 5,
+          "emptyFetches": 3,
+          "nonemptyFetches": 2,
+          "returnedDeposits": 2,
+          "returnedDepositBytes": 24832,
+          "signedRequestBytes": 2940,
+          "syntheticFrameBytes": 4275
+        },
+        {
+          "key": "owner-drain-3:owner:recipient-ack-write",
+          "calls": 1,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "owner-drain-4:owner:inbox-fetch",
+          "calls": 5,
+          "emptyFetches": 4,
+          "nonemptyFetches": 1,
+          "returnedDeposits": 1,
+          "returnedDepositBytes": 12416,
+          "signedRequestBytes": 2940,
+          "syntheticFrameBytes": 4275
+        },
+        {
+          "key": "owner-drain-4:owner:recipient-ack-write",
+          "calls": 1,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        }
+      ],
+      "boundary": "Actual public ClientHeldRuntime methods, independent real relay stores and encrypted local stores; in-memory transport, synthetic admission. No socket/packet/latency/RSS claim.",
+      "exclusions": "No HTTP handler, app-level target discovery, reverse desktop channel payload, automatic scheduling, expiry/renewal, failed work, content or repeated status retries."
+    },
+    {
+      "residentPublications": 5,
+      "distinctBindingsAcrossTwoRequesterScans": 50,
+      "replicas": 5,
+      "independentPublicationKeys": 5,
+      "independentMailboxIds": 5,
+      "rows": [
+        {
+          "key": "setup:owner:publication-or-target-lookup",
+          "calls": 10,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "setup:owner:publication-write",
+          "calls": 5,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "setup:requester:publication-or-target-lookup",
+          "calls": 50,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "setup:requester:publication-write",
+          "calls": 25,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "sender-deposit:requester:deposit",
+          "calls": 5,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "owner-receive:owner:inbox-fetch",
+          "calls": 5,
+          "emptyFetches": 0,
+          "nonemptyFetches": 5,
+          "returnedDeposits": 5,
+          "returnedDepositBytes": 62080,
+          "signedRequestBytes": 2940,
+          "syntheticFrameBytes": 4275
+        },
+        {
+          "key": "owner-receive:owner:recipient-ack-write",
+          "calls": 1,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "sender-status:requester:sender-ack-fetch",
+          "calls": 5,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "sender-status:requester:inbox-fetch",
+          "calls": 25,
+          "emptyFetches": 25,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 14700,
+          "syntheticFrameBytes": 21375
+        },
+        {
+          "key": "already-acknowledged-status:requester:inbox-fetch",
+          "calls": 25,
+          "emptyFetches": 25,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 14700,
+          "syntheticFrameBytes": 21375
+        },
+        {
+          "key": "owner-drain-1:owner:inbox-fetch",
+          "calls": 5,
+          "emptyFetches": 1,
+          "nonemptyFetches": 4,
+          "returnedDeposits": 4,
+          "returnedDepositBytes": 49664,
+          "signedRequestBytes": 2940,
+          "syntheticFrameBytes": 4275
+        },
+        {
+          "key": "owner-drain-1:owner:recipient-ack-write",
+          "calls": 1,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "owner-drain-2:owner:inbox-fetch",
+          "calls": 5,
+          "emptyFetches": 2,
+          "nonemptyFetches": 3,
+          "returnedDeposits": 3,
+          "returnedDepositBytes": 37248,
+          "signedRequestBytes": 2940,
+          "syntheticFrameBytes": 4275
+        },
+        {
+          "key": "owner-drain-2:owner:recipient-ack-write",
+          "calls": 1,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "owner-drain-3:owner:inbox-fetch",
+          "calls": 5,
+          "emptyFetches": 3,
+          "nonemptyFetches": 2,
+          "returnedDeposits": 2,
+          "returnedDepositBytes": 24832,
+          "signedRequestBytes": 2940,
+          "syntheticFrameBytes": 4275
+        },
+        {
+          "key": "owner-drain-3:owner:recipient-ack-write",
+          "calls": 1,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "owner-drain-4:owner:inbox-fetch",
+          "calls": 5,
+          "emptyFetches": 4,
+          "nonemptyFetches": 1,
+          "returnedDeposits": 1,
+          "returnedDepositBytes": 12416,
+          "signedRequestBytes": 2940,
+          "syntheticFrameBytes": 4275
+        },
+        {
+          "key": "owner-drain-4:owner:recipient-ack-write",
+          "calls": 1,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "unsolicited-independent-deposit:owner:deposit",
+          "calls": 5,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "restored-global-status:requester:inbox-fetch",
+          "calls": 25,
+          "emptyFetches": 20,
+          "nonemptyFetches": 5,
+          "returnedDeposits": 5,
+          "returnedDepositBytes": 62080,
+          "signedRequestBytes": 14700,
+          "syntheticFrameBytes": 21375
+        },
+        {
+          "key": "restored-global-status:requester:recipient-ack-write",
+          "calls": 1,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        }
+      ],
+      "counterexample": {
+        "suppressedFetches": 25,
+        "candidateSawNewUnrelatedMatch": false,
+        "unchangedGlobalStatusSawIt": true,
+        "recognizedByActualDesktopProjectionHelpers": true,
+        "meaning": "Test-only targeted suppression saves routes but violates fresh global inbox visibility; not an accepted implementation."
+      },
+      "boundary": "Actual public ClientHeldRuntime methods, independent real relay stores and encrypted local stores; in-memory transport, synthetic admission. No socket/packet/latency/RSS claim.",
+      "exclusions": "No HTTP handler, app-level target discovery, reverse desktop channel payload, automatic scheduling, expiry/renewal, failed work, content or repeated status retries."
+    },
+    {
+      "residentPublications": 17,
+      "distinctBindingsAcrossTwoRequesterScans": 170,
+      "replicas": 5,
+      "independentPublicationKeys": 17,
+      "independentMailboxIds": 17,
+      "rows": [
+        {
+          "key": "setup:owner:publication-or-target-lookup",
+          "calls": 10,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "setup:owner:publication-write",
+          "calls": 5,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "setup:requester:publication-or-target-lookup",
+          "calls": 170,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "setup:requester:publication-write",
+          "calls": 85,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "sender-deposit:requester:deposit",
+          "calls": 5,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "owner-receive:owner:inbox-fetch",
+          "calls": 5,
+          "emptyFetches": 0,
+          "nonemptyFetches": 5,
+          "returnedDeposits": 5,
+          "returnedDepositBytes": 62080,
+          "signedRequestBytes": 2940,
+          "syntheticFrameBytes": 4275
+        },
+        {
+          "key": "owner-receive:owner:recipient-ack-write",
+          "calls": 1,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "sender-status:requester:sender-ack-fetch",
+          "calls": 5,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "sender-status:requester:inbox-fetch",
+          "calls": 85,
+          "emptyFetches": 85,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 49980,
+          "syntheticFrameBytes": 72675
+        },
+        {
+          "key": "already-acknowledged-status:requester:inbox-fetch",
+          "calls": 85,
+          "emptyFetches": 85,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 49980,
+          "syntheticFrameBytes": 72675
+        },
+        {
+          "key": "owner-drain-1:owner:inbox-fetch",
+          "calls": 5,
+          "emptyFetches": 1,
+          "nonemptyFetches": 4,
+          "returnedDeposits": 4,
+          "returnedDepositBytes": 49664,
+          "signedRequestBytes": 2940,
+          "syntheticFrameBytes": 4275
+        },
+        {
+          "key": "owner-drain-1:owner:recipient-ack-write",
+          "calls": 1,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "owner-drain-2:owner:inbox-fetch",
+          "calls": 5,
+          "emptyFetches": 2,
+          "nonemptyFetches": 3,
+          "returnedDeposits": 3,
+          "returnedDepositBytes": 37248,
+          "signedRequestBytes": 2940,
+          "syntheticFrameBytes": 4275
+        },
+        {
+          "key": "owner-drain-2:owner:recipient-ack-write",
+          "calls": 1,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "owner-drain-3:owner:inbox-fetch",
+          "calls": 5,
+          "emptyFetches": 3,
+          "nonemptyFetches": 2,
+          "returnedDeposits": 2,
+          "returnedDepositBytes": 24832,
+          "signedRequestBytes": 2940,
+          "syntheticFrameBytes": 4275
+        },
+        {
+          "key": "owner-drain-3:owner:recipient-ack-write",
+          "calls": 1,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        },
+        {
+          "key": "owner-drain-4:owner:inbox-fetch",
+          "calls": 5,
+          "emptyFetches": 4,
+          "nonemptyFetches": 1,
+          "returnedDeposits": 1,
+          "returnedDepositBytes": 12416,
+          "signedRequestBytes": 2940,
+          "syntheticFrameBytes": 4275
+        },
+        {
+          "key": "owner-drain-4:owner:recipient-ack-write",
+          "calls": 1,
+          "emptyFetches": 0,
+          "nonemptyFetches": 0,
+          "returnedDeposits": 0,
+          "returnedDepositBytes": 0,
+          "signedRequestBytes": 0,
+          "syntheticFrameBytes": 0
+        }
+      ],
+      "boundary": "Actual public ClientHeldRuntime methods, independent real relay stores and encrypted local stores; in-memory transport, synthetic admission. No socket/packet/latency/RSS claim.",
+      "exclusions": "No HTTP handler, app-level target discovery, reverse desktop channel payload, automatic scheduling, expiry/renewal, failed work, content or repeated status retries."
+    }
+  ],
+  "qualified": false
+}

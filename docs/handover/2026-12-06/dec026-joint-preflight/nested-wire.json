@@ -1,0 +1,1297 @@
+{
+  "kind": "isolated-canonical-envelope-WSS",
+  "qualified": false,
+  "tcpDrainAttested": false,
+  "boundary": "Actual received WS frames on two fresh TLS connections. Envelopes are generated, opened, signature checked where indicated and byte-compared in the same fixture process. Encrypted stream counters span setup through WS close and fixture teardown. The proxy closes remaining sockets, so later natural TLS/TCP drain is unmeasured. Admission, discovery, production handlers and packet counters are outside this control.",
+  "inputs": [
+    {
+      "path": "docs/handover/2026-12-05/dec026-offline-envelope-representation/frozen-mailbox-inputs.json",
+      "sha256": "52d5387050205b26e437fc3a6429fafb821fc580ed78f14ad5d91d76746c50c7"
+    },
+    {
+      "path": "scripts/dec026-offline-envelope-representation.ts",
+      "sha256": "8a8e44105e45e87b83add31612ed2768e61a291ac77468365061a99948b40259"
+    },
+    {
+      "path": "scripts/dec026-offline-envelope-codec.ts",
+      "sha256": "0ee9c008cc5e577df75d0d65c02aecc608e34037f5fe007b42cbe6862ebdcc15"
+    },
+    {
+      "path": "packages/core/src/private-envelope.ts",
+      "sha256": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78"
+    },
+    {
+      "path": "packages/core/src/private-forward.ts",
+      "sha256": "e7566635d291b5abe1dd995ebf19f8199ad8984e46ed940d72d1666b8f7611b5"
+    },
+    {
+      "path": "packages/core/src/relay-discovery.ts",
+      "sha256": "8d9e558e63e0c33721f7fd3bdb4733e9e57c944582a66aa6f23f2dc90b732b34"
+    },
+    {
+      "path": "packages/core/src/client-held-rpc-v1.ts",
+      "sha256": "96167dde76019c0748194a562feb544e75f77aa11fe430e45b1934aa8e02131f"
+    },
+    {
+      "path": "packages/core/src/protocol.ts",
+      "sha256": "78c9b18f5840b0c5c03fbc7b116b3d8c480f40c677ad19a18c98827b91ceab5b"
+    },
+    {
+      "path": "packages/core/src/admission-v2.ts",
+      "sha256": "5b99386a918a961d947049f23f41d97b14d74ea51f39b18b266b0e01f0737850"
+    },
+    {
+      "path": "packages/core/src/crypto.ts",
+      "sha256": "35773c965dc231a0c0859e0d8f42be3540f129057c1967993df8a2a6d02a0c62"
+    },
+    {
+      "path": "packages/core/src/content-delivery-v1.ts",
+      "sha256": "f30bfe5a2d4afbcda25eac5e592bfa70fd6dda699191619056d2f08ca46f146b"
+    },
+    {
+      "path": "packages/core/src/index.ts",
+      "sha256": "60fe355599a0e21e57eecebf3c9e594af45f0b4f90748725176781cd61d30750"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "2645d9a600971095a28cb7d4ad13100d051ce81ae29a286b6e0876a9b3a40987"
+    },
+    {
+      "path": "docs/handover/2026-12-05/dec026-content-handoff-desktop/followup-observation.json",
+      "sha256": "ddac75751c7f920a2a9ba4a010b8e4aae8e69fc9fdadeac746e25e3b9d67541a"
+    },
+    {
+      "path": "scripts/dec026-nested-wire.ts",
+      "sha256": "66ac5946ef67e19628be823ecb6e5acb275011a452d53b366b5c587f1bd84075"
+    },
+    {
+      "path": "packages/relay/src/__tests__/fixtures/relay-test-endpoint.ts",
+      "sha256": "f4debb7685b4c5d181998b321a7d113168403aa32c092320c10fc5853eb71aa4"
+    }
+  ],
+  "wireRows": [
+    {
+      "format": "original",
+      "request": 1150,
+      "response": 338,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59246,
+      "residual": 9220,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13942
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 13987,
+          "serverToClientBytes": 13940
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 1150,
+      "response": 338,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40604,
+      "residual": 9221,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11217
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 11218
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 1816,
+      "response": 312,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59245,
+      "residual": 9219,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13941
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 13987,
+          "serverToClientBytes": 13940
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 1816,
+      "response": 312,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40602,
+      "residual": 9219,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11217
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 11216
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 1817,
+      "response": 312,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59246,
+      "residual": 9220,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13941
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 13987,
+          "serverToClientBytes": 13941
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 1817,
+      "response": 312,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40603,
+      "residual": 9220,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11217
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 11217
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 1150,
+      "response": 1377,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59247,
+      "residual": 9221,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13941
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 13987,
+          "serverToClientBytes": 13942
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 1150,
+      "response": 1377,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40603,
+      "residual": 9220,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11217
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 11217
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 1150,
+      "response": 1378,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59270,
+      "residual": 9244,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13942
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 14011,
+          "serverToClientBytes": 13940
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 1150,
+      "response": 1378,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40604,
+      "residual": 9221,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11217
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 11218
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 1355,
+      "response": 341,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59246,
+      "residual": 9220,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13941
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 13987,
+          "serverToClientBytes": 13941
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 1355,
+      "response": 341,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40602,
+      "residual": 9219,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11217
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 11216
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 1274,
+      "response": 1380,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59270,
+      "residual": 9244,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13941
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 14011,
+          "serverToClientBytes": 13941
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 1274,
+      "response": 1380,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40603,
+      "residual": 9220,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11217
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 11217
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 13290,
+      "response": 1090,
+      "frames": [
+        59183,
+        44873,
+        11213,
+        11213
+      ],
+      "data": 126482,
+      "stream": 135813,
+      "residual": 9331,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 61131,
+          "serverToClientBytes": 13942
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 46799,
+          "serverToClientBytes": 13941
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 13290,
+      "response": 1090,
+      "frames": [
+        25435,
+        40170,
+        8489,
+        8489
+      ],
+      "data": 82583,
+      "stream": 91890,
+      "residual": 9307,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 27339,
+          "serverToClientBytes": 11216
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 42120,
+          "serverToClientBytes": 11215
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 1355,
+      "response": 12857,
+      "frames": [
+        15495,
+        12105,
+        22137,
+        22137
+      ],
+      "data": 71874,
+      "stream": 81162,
+      "residual": 9288,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 24888
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 14011,
+          "serverToClientBytes": 24886
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 1355,
+      "response": 12857,
+      "frames": [
+        7003,
+        7402,
+        16681,
+        16681
+      ],
+      "data": 47767,
+      "stream": 57030,
+      "residual": 9263,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 19431
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 19430
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 851,
+      "response": 317,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59246,
+      "residual": 9220,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13940
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 13987,
+          "serverToClientBytes": 13942
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 851,
+      "response": 317,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40628,
+      "residual": 9245,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11217
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9308,
+          "serverToClientBytes": 11218
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 1307,
+      "response": 1170,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59269,
+      "residual": 9243,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13941
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 14011,
+          "serverToClientBytes": 13940
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 1307,
+      "response": 1170,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40601,
+      "residual": 9218,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11216
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 11216
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 1219,
+      "response": 2162,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59245,
+      "residual": 9219,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13941
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 13987,
+          "serverToClientBytes": 13940
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 1219,
+      "response": 2162,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40604,
+      "residual": 9221,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11217
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 11218
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 2626,
+      "response": 320,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59246,
+      "residual": 9220,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13941
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 13987,
+          "serverToClientBytes": 13941
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 2626,
+      "response": 320,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40626,
+      "residual": 9243,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11216
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9308,
+          "serverToClientBytes": 11217
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 1814,
+      "response": 2269,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59245,
+      "residual": 9219,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13940
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 13987,
+          "serverToClientBytes": 13941
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 1814,
+      "response": 2269,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40602,
+      "residual": 9219,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11217
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 11216
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 557,
+      "response": 316,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59245,
+      "residual": 9219,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13940
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 13987,
+          "serverToClientBytes": 13941
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 557,
+      "response": 316,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40602,
+      "residual": 9219,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11216
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 11217
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 1219,
+      "response": 4050,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59246,
+      "residual": 9220,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13942
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 13987,
+          "serverToClientBytes": 13940
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 1219,
+      "response": 4050,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40602,
+      "residual": 9219,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11216
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 11217
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 4514,
+      "response": 320,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59246,
+      "residual": 9220,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13941
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 13987,
+          "serverToClientBytes": 13941
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 4514,
+      "response": 320,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40601,
+      "residual": 9218,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11216
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 11216
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 13485,
+      "response": 351,
+      "frames": [
+        59183,
+        44873,
+        11213,
+        11213
+      ],
+      "data": 126482,
+      "stream": 135837,
+      "residual": 9355,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 61131,
+          "serverToClientBytes": 13942
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 46823,
+          "serverToClientBytes": 13941
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 13485,
+      "response": 351,
+      "frames": [
+        25435,
+        40170,
+        8489,
+        8489
+      ],
+      "data": 82583,
+      "stream": 91894,
+      "residual": 9311,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 27339,
+          "serverToClientBytes": 11217
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 42120,
+          "serverToClientBytes": 11218
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 13485,
+      "response": 1090,
+      "frames": [
+        59183,
+        44873,
+        11213,
+        11213
+      ],
+      "data": 126482,
+      "stream": 135837,
+      "residual": 9355,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 61131,
+          "serverToClientBytes": 13941
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 46823,
+          "serverToClientBytes": 13942
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 13485,
+      "response": 1090,
+      "frames": [
+        25435,
+        40170,
+        8489,
+        8489
+      ],
+      "data": 82583,
+      "stream": 91869,
+      "residual": 9286,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 27339,
+          "serverToClientBytes": 11216
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 42096,
+          "serverToClientBytes": 11218
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 1307,
+      "response": 346,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59246,
+      "residual": 9220,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13941
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 13987,
+          "serverToClientBytes": 13941
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 1307,
+      "response": 346,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40628,
+      "residual": 9245,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11217
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9308,
+          "serverToClientBytes": 11218
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 1219,
+      "response": 312,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59246,
+      "residual": 9220,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13941
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 13987,
+          "serverToClientBytes": 13941
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 1219,
+      "response": 312,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40603,
+      "residual": 9220,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11217
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 11217
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 1150,
+      "response": 780,
+      "frames": [
+        15495,
+        12105,
+        11213,
+        11213
+      ],
+      "data": 50026,
+      "stream": 59245,
+      "residual": 9219,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 13940
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 13987,
+          "serverToClientBytes": 13941
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 1150,
+      "response": 780,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40602,
+      "residual": 9219,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11217
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 11216
+        }
+      ]
+    },
+    {
+      "format": "original",
+      "request": 1355,
+      "response": 13052,
+      "frames": [
+        15495,
+        12105,
+        22137,
+        22137
+      ],
+      "data": 71874,
+      "stream": 81136,
+      "residual": 9262,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 17377,
+          "serverToClientBytes": 24886
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 13987,
+          "serverToClientBytes": 24886
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "request": 1355,
+      "response": 13052,
+      "frames": [
+        7003,
+        7402,
+        16681,
+        16681
+      ],
+      "data": 47767,
+      "stream": 57031,
+      "residual": 9264,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 19431
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 19431
+        }
+      ]
+    },
+    {
+      "format": "compact",
+      "signedApplication": true,
+      "request": 719,
+      "response": 291,
+      "frames": [
+        7003,
+        7402,
+        8489,
+        8489
+      ],
+      "data": 31383,
+      "stream": 40602,
+      "residual": 9219,
+      "hops": [
+        {
+          "connections": 1,
+          "clientToServerBytes": 8885,
+          "serverToClientBytes": 11217
+        },
+        {
+          "connections": 1,
+          "clientToServerBytes": 9284,
+          "serverToClientBytes": 11216
+        }
+      ]
+    }
+  ]
+}

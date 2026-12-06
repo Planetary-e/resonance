@@ -52,6 +52,9 @@ for (const [name,next] of [['openPrivateEntryRequestV1','async function openPriv
 const compactSamples = new Map<number, original.PrivateRequestLayerV1>();
 const mailboxInputPath = 'docs/handover/2026-12-05/dec026-offline-envelope-representation/frozen-mailbox-inputs.json';
 const mailboxInputs = JSON.parse(readFileSync(mailboxInputPath,'utf8'));
+const measureWire = process.argv.includes('--measure-wire');
+const transmit = measureWire ? (await import('./dec026-nested-wire.js')).transmitEnvelope : undefined;
+const wireRows = [];
 const probes = [64,4096,5900,5940,5978,5979,5980,7000,8192,9000,12000,12123,12124,24411,24412,48987,48988,50000,98139,98140,original.MAX_PRIVATE_REQUEST_BYTES].map(request=>({request,response:request}));
 for (const row of mailboxInputs.methods) if (!probes.some(x=>x.request===row.request&&x.response===row.response)) probes.push({request:row.request,response:row.response});
 const rows: any[] = [], samples = new Map<number, { inner: original.PrivateRequestLayerV1; forward: string }>();
@@ -79,6 +82,11 @@ for (const probe of probes) {
     const receivedResponse = original.parsePrivateResponseV1(name === 'original' ? responseLegacy : unpack(responseWire).toString());
     assert.equal(JSON.stringify(receivedResponse), responseLegacy);
     assert.deepEqual(Buffer.from(await original.openPrivateResponseV1(receivedResponse, exchange.responsePrivateKey, exchange.request.requestId, destination.attestation.relayId)), responseData);
+    if (transmit && name !== 'nested' && mailboxInputs.methods.some((m: {request: number; response: number}) =>
+      m.request === size && m.response === responseSize)) {
+      wireRows.push({ format: name, request: size, response: responseSize,
+        ...await transmit(entryWire, forwardWire, responseWire, name === 'compact') });
+    }
     const reqCipher = Buffer.from(inner.ciphertext, 'base64').length, responseCipher = Buffer.from(response.ciphertext, 'base64').length;
     variants[name] = { entryRequest: entryWire.length, destinationRequest: forwardWire.length, destinationResponse: responseWire.length, entryResponse: responseWire.length,
       bothHopDataBytes: entryWire.length + forwardWire.length + 2 * responseWire.length,
@@ -152,6 +160,11 @@ const signedReply = serializeMessage(createMessage('ack', { ref: poll.pollId, st
 const appResponse = await original.createPrivateResponseV1(Buffer.from(signedReply), appOpened.responseKey, appExchange.request.requestId, destination.attestation.relayId);
 const receivedReply = await original.openPrivateResponseV1(original.parsePrivateResponseV1(unpack(pack(original.serializePrivateResponseV1(appResponse), appResponse.ciphertext)).toString()), appExchange.responsePrivateKey, appExchange.request.requestId, destination.attestation.relayId);
 assert.equal(Buffer.from(receivedReply).toString(), signedReply); assert.ok(verifyMessage(parseMessage(Buffer.from(receivedReply).toString())));
+if (transmit) {
+  wireRows.push({ format: 'compact', signedApplication: true, request: Buffer.byteLength(application), response: Buffer.byteLength(signedReply),
+    ...await transmit(pack(original.serializePrivateRequestLayerV1(appExchange.request), appExchange.request.ciphertext),
+      packCompactForward(appForwardRaw, appInner.ciphertext), pack(original.serializePrivateResponseV1(appResponse), appResponse.ciphertext), true) });
+}
 // Equivalence checks compare whole observed length vectors, not body samples.
 for (const a of rows) for (const b of rows) for (const direction of ['entryRequest', 'destinationRequest', 'destinationResponse', 'entryResponse']) {
   if (a.original[direction] === b.original[direction]) { assert.equal(a.nested[direction], b.nested[direction]); assert.equal(a.compact[direction], b.compact[direction]); }
@@ -288,4 +301,9 @@ const out = { schemaVersion: 1, kind: 'offline-reversible-envelope-representatio
   lowerBounds: [{ scope: 'Layout-conditioned only: unchanged8KiB request and response padding; no metadata/signature; not an information-theoretic optimum', total: 4 * 8192 + 5 * 65 + 5 * 16 }, { scope: 'Layout-conditioned only: compact6211B request bucket, unchanged8192B response,65B encapsulations,16B tags; no metadata/signature; not a global codec optimum', total: 2 * destinationBucketMap[0].compact + 2 * 8192 + 5 * 65 + 5 * 16 }],
   node: process.version, dependencies: ['@hpke/core','@hpke/common','tweetnacl','tsx'].map(name => { const p = `node_modules/${name}/package.json`, raw = readFileSync(p); return { name, version: JSON.parse(raw.toString()).version, packageJsonSha256: sha(raw) }; }),
   inputs: inputs.map(path => ({ path, sha256: sha(readFileSync(path)) })) };
-console.log(JSON.stringify(out, null, 2));
+if (measureWire) {
+  console.log(JSON.stringify({ kind: 'isolated-canonical-envelope-WSS', qualified: false, tcpDrainAttested: false,
+    boundary: 'Actual received WS frames on two fresh TLS connections. Envelopes are generated, opened, signature checked where indicated and byte-compared in the same fixture process. Encrypted stream counters span setup through WS close and fixture teardown. The proxy closes remaining sockets, so later natural TLS/TCP drain is unmeasured. Admission, discovery, production handlers and packet counters are outside this control.',
+    inputs: [...out.inputs, ...['scripts/dec026-nested-wire.ts', 'packages/relay/src/__tests__/fixtures/relay-test-endpoint.ts'].map(path => ({path, sha256: sha(readFileSync(path))}))],
+    wireRows }, null, 2));
+} else console.log(JSON.stringify(out, null, 2));

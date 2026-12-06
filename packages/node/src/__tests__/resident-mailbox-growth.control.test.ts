@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { generateIdentity, generateRelationshipKeyMaterial, OFFLINE_FETCH_FRAME_TYPE } from '@resonance/core';
+import { createAdmissionRequestBindingV2, generateIdentity, generateRelationshipKeyMaterial, OFFLINE_FETCH_FRAME_TYPE } from '@resonance/core';
 import { ClientHeldRuntime, CLIENT_HELD_MIN_REFRESH_INTERVAL_MS, type ClientHeldTransportFactory } from '../client-held-runtime.js';
 import { MemoryClientHeldNetwork, TEST_ADMISSION } from './fixtures/client-held-runtime-transport.js';
 
@@ -20,6 +20,7 @@ it.each([1, 5, 17])('measures global requester status with %i independent reside
   const rows = new Map<string, Counts>();
   let phase = 'setup', suppressUnrelatedInboxes = false;
   const suppressed = { calls: 0 };
+  const statusBindings = new Set<string>();
   const count = (role: string, method: string) => {
     const key = `${phase}:${role}:${method}`;
     let row = rows.get(key);
@@ -36,6 +37,11 @@ it.each([1, 5, 17])('measures global requester status with %i independent reside
       async acknowledgeOfflineDiscovery(bytes) { count(role, 'recipient-ack-write'); return client.acknowledgeOfflineDiscovery(bytes); },
       async fetchOfflineDiscovery(request) {
         if (role === 'requester' && suppressUnrelatedInboxes) { suppressed.calls++; return []; }
+        if (role === 'requester' && ['sender-status', 'already-acknowledged-status'].includes(phase)) {
+          const key = JSON.stringify([destination.relayUrl, createAdmissionRequestBindingV2('mailbox-fetch', request)]);
+          expect(statusBindings.has(key)).toBe(false);
+          statusBindings.add(key);
+        }
         const row = count(role, 'inbox-fetch');
         row.signedRequestBytes += Buffer.byteLength(JSON.stringify(request));
         row.syntheticFrameBytes += Buffer.byteLength(JSON.stringify({ type: OFFLINE_FETCH_FRAME_TYPE, request, admission: TEST_ADMISSION }));
@@ -83,6 +89,7 @@ it.each([1, 5, 17])('measures global requester status with %i independent reside
     expect((await requester.refreshMailboxes()).errors).toEqual([]);
     expect(rows.get('already-acknowledged-status:requester:inbox-fetch')?.emptyFetches).toBe(resident * 5);
     expect(rows.get('already-acknowledged-status:requester:sender-ack-fetch')).toBeUndefined();
+    expect(statusBindings.size).toBe(2 * resident * network.destinations.length);
     for (let pass = 1; pass <= 4; pass++) {
       phase = `owner-drain-${pass}`;
       expect((await owner.refreshMailboxes()).errors).toEqual([]);
@@ -107,7 +114,7 @@ it.each([1, 5, 17])('measures global requester status with %i independent reside
       counterexample = { suppressedFetches: suppressed.calls, candidateSawNewUnrelatedMatch: false, unchangedGlobalStatusSawIt: true, recognizedByActualDesktopProjectionHelpers: true,
         meaning: 'Test-only targeted suppression saves routes but violates fresh global inbox visibility; not an accepted implementation.' };
     }
-    receipts.push({ residentPublications: resident, replicas: 5, independentPublicationKeys: resident,
+    receipts.push({ residentPublications: resident, distinctBindingsAcrossTwoRequesterScans: statusBindings.size, replicas: 5, independentPublicationKeys: resident,
       independentMailboxIds: resident, rows: [...rows].map(([key, counts]) => ({ key, ...counts })), counterexample,
       boundary: 'Actual public ClientHeldRuntime methods, independent real relay stores and encrypted local stores; in-memory transport, synthetic admission. No socket/packet/latency/RSS claim.',
       exclusions: 'No HTTP handler, app-level target discovery, reverse desktop channel payload, automatic scheduling, expiry/renewal, failed work, content or repeated status retries.' });
