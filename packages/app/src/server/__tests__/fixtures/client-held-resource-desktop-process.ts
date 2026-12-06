@@ -1,4 +1,4 @@
-import { boundedWalletDecisions } from './bounded-wallet-decisions.js';
+import { boundedWalletDecisions, observedWalletAtCleanup } from './bounded-wallet-decisions.js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import fs, { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import http from 'node:http';
@@ -27,7 +27,48 @@ import {
   runWithDiagnosticTrafficClass,
   waitForDiagnosticSocketCloses,
   type ClientHeldRelayClient,
+  type ManagedAdmissionWallet,
 } from '@resonance/node';
+
+// Keep only the wallet whose real reservation calls this bounded control already observed.
+let observedWallet: ManagedAdmissionWallet | undefined;
+const maintenance = { fires: 0, withoutRetries: 0, pendingAtFire: {} as Record<string, number>,
+  recent: [] as { monotonicAtMicros: number; pending: string[] }[] };
+if (process.env.RESONANCE_BOUNDED_MAINTENANCE_EVIDENCE === '1') {
+  const prototype = ClientHeldRuntime.prototype as any;
+  const schedule = prototype.schedule;
+  const wrapped = new WeakSet<object>();
+  prototype.schedule = function () {
+    const scheduler = this.scheduler;
+    if (!wrapped.has(scheduler)) {
+      wrapped.add(scheduler);
+      const setTimer = scheduler.setTimeout.bind(scheduler);
+      scheduler.setTimeout = (callback: () => void, delay: number) => setTimer(() => {
+        const pending = new Set<string>();
+        for (const key of this.retryCounts.keys() as Iterable<string>) {
+          if (key.startsWith('sender-ack:')) pending.add('sender-ack');
+          else if (key.startsWith('inbox:')) pending.add('inbox');
+          else if (key.startsWith('content:channel:')) pending.add('content-send');
+          else if (key.startsWith('oreq_')) pending.add('offline-request');
+          else if (this.publications.has(key)) pending.add('publication');
+          else pending.add('other');
+        }
+        maintenance.fires++;
+        if (!pending.size) maintenance.withoutRetries++;
+        for (const kind of pending) maintenance.pendingAtFire[kind] = (maintenance.pendingAtFire[kind] ?? 0) + 1;
+        if (maintenance.recent.length === 16) maintenance.recent.shift();
+        maintenance.recent.push({ monotonicAtMicros: Number(process.hrtime.bigint() / 1000n), pending: [...pending].sort() });
+        callback();
+      }, delay);
+    }
+    return schedule.call(this);
+  };
+}
+
+function boundedCleanupEvidence() {
+  if (process.env.RESONANCE_BOUNDED_MAINTENANCE_EVIDENCE !== '1') return {};
+  return { maintenance, walletAtCleanupEntry: observedWalletAtCleanup(observedWallet) };
+}
 
 const searchRequests: Array<Record<string, unknown>> = [];
 const searchClients = new WeakSet<object>();
@@ -361,6 +402,7 @@ process.on('message', (message: any) => {
       process.send?.({ id: message?.id, error: 'Integrated desktop diagnostic authentication failed' }); return;
     }
     diagnosticStop ??= (async () => {
+      const boundedEvidence = boundedCleanupEvidence();
       // Do not wait behind a failed/never-ready normal session command.
       await telemetry.closeHttpSockets();
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -374,7 +416,7 @@ process.on('message', (message: any) => {
       finally { if (timer) clearTimeout(timer); }
       await telemetry.closeHttpSockets();
       const evidence = await telemetry.diagnosticEvidence();
-      return { sample: telemetry.sample(), diskEvents: (telemetry as any).events, ...evidence, partialStartup: true, sessionClosed,
+      return { sample: telemetry.sample(), diskEvents: (telemetry as any).events, ...evidence, ...boundedEvidence, partialStartup: true, sessionClosed,
         evidenceFailed: evidence.evidenceFailed || !sessionClosed };
     })();
     void diagnosticStop.then(result => process.send?.({ id: message.id, result }), error => process.send?.({ id: message.id, error: String(error) }));
@@ -412,7 +454,8 @@ async function handle(message: any): Promise<void> {
   } else if (message.command === 'replay') result = await replay(message.publicationId);
   else if (message.command === 'invalid-admission') result = await invalidAdmission();
   else if (message.command === 'wallet-counts') {
-    const wallet = current?.admissionWallet.status();
+    observedWallet = current?.admissionWallet;
+    const wallet = observedWallet?.status();
     result = wallet && current ? { available: wallet.available, reserved: wallet.reserved, total: wallet.total,
       allocator: boundedWalletDecisions(current.admissionWallet) } : null;
   } else if (message.command === 'content') {
@@ -423,10 +466,11 @@ async function handle(message: any): Promise<void> {
       channels: current?.clientHeldState.listChannels() ?? [],
     };
   } else if (message.command === 'quiesce') {
+    const boundedEvidence = boundedCleanupEvidence();
     await session.closeSession();
     await telemetry.closeHttpSockets();
     const evidence = await telemetry.diagnosticEvidence();
-    result = { sample: telemetry.sample(), diskEvents: (telemetry as any).events, ...evidence };
+    result = { sample: telemetry.sample(), diskEvents: (telemetry as any).events, ...evidence, ...boundedEvidence };
   } else throw new Error('Unknown integrated desktop fixture command');
   process.send?.({ id: message.id, result });
 }

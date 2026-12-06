@@ -609,6 +609,7 @@ class DesktopProcess extends ForkedProcess {
   constructor(readonly dataDir: string, route: string[], entryUrl: string, scope: unknown) {
     super(`integrated-desktop-${dataDir.split('/').pop()}`, fileURLToPath(new URL('../../app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts', import.meta.url)), {
       RESONANCE_DATA_DIR: dataDir,
+      RESONANCE_BOUNDED_MAINTENANCE_EVIDENCE: boundedPollHeadroom && args.profile === 'nominal' ? '1' : '0',
       RESONANCE_PORT: '0',
       RESONANCE_RELAY: route[0],
       RESONANCE_DESKTOP_IPC: '1',
@@ -1970,6 +1971,8 @@ async function runLoad(profile: string) {
           locals: lifetime.workers.map(desktop => ({
             pid: desktop.child.pid, registeredAtCreation: true, stopped: !desktop.alive(),
             evidenceAvailable: !!desktop.stoppedResult, evidenceFailed: !desktop.stoppedResult || desktop.stoppedResult.evidenceFailed === true,
+            ...(boundedSix ? { maintenance: desktop.stoppedResult?.maintenance ?? null,
+              walletAtCleanupEntry: desktop.stoppedResult?.walletAtCleanupEntry ?? null } : {}),
             cleanupFailure: desktop.cleanupFailure ?? null, connections: desktop.stoppedResult?.localConnections ?? [],
             semanticEvidence: desktop.stoppedResult ? { events: desktop.stoppedResult.semanticEvents ?? [], observerErrors: desktop.stoppedResult.observerErrors ?? [], observerOverflow: desktop.stoppedResult.observerOverflow ?? 0 } : null,
           })),

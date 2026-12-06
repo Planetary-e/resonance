@@ -34,3 +34,17 @@ export function boundedWalletDecisions(wallet: Wallet): Decisions {
   observations.set(wallet, counts);
   return { ...counts, empty: {} };
 }
+
+/** Snapshot at cleanup entry, before the fixture closes its session or sockets. */
+export function observedWalletAtCleanup(wallet?: Pick<ManagedAdmissionWallet, 'capabilityFor' | 'status'>) {
+  const counts = wallet && observations.get(wallet);
+  if (!counts || !wallet) return null;
+  const allocator = { ...counts, empty: { ...counts.empty } };
+  try {
+    const { available, reserved, total } = wallet.status();
+    return { available, reserved, total, allocator };
+  } catch {
+    // Cleanup must remain available when the protected store has already closed.
+    return { balanceUnavailable: true, allocator };
+  }
+}
