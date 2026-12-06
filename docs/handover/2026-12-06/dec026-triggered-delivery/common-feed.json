@@ -12,7 +12,7 @@
   ],
   "cellBytes": 64,
   "scopedKeysPerFullRequester": 165,
-  "wallMsFor100Cells": 12.671832999999992,
+  "wallMsFor100Cells": 12.947916999999961,
   "opensFor100Cells": 16500,
   "model": [
     {
@@ -124,6 +124,15 @@
       "lastOfSixteenAtOneDestinationDelayMs": 4000
     }
   ],
+  "uniformReturnReference": {
+    "referencePath": "docs/handover/2026-12-06/dec026-joint-preflight/nested-wire.json",
+    "sampledRequestBytes": 7003,
+    "bytesPerSecondPerDesktop": 7003,
+    "offeredDesktopHours": 72,
+    "firstLegDataBytes": 1815177600,
+    "completeBudgetBytes": 1568145408,
+    "assumptions": "All 16 desktops continuously reserve identical response bandwidth for 4.5 hours. Each can transmit five fetches and five original ACKs in a single 10 s interval with the sampled per-operation format. No transport header, second leg, feed, or other work charged. This prices one optional cover design; it is not a new privacy requirement or a general protocol lower bound."
+  },
   "semantics": "one dedicated random key per modeled front, generation and route; inbox or ACK fetch still needs separate admission; authorized malicious relay can force bounded work",
   "assumptions": "anonymous 64-byte cells in server-originated binary WS frames, one TLS record per batch, no compression, 3 entries, 5 destinations, 16 desktops, one entry per desktop; resident healthy keys and no reconnects",
   "omissions": "registration, clock/order padding, sparse and offline recipients, mix anonymity, original ACK wire, historical replay traffic and persistence, TLS setup, receipt completion, power and packet audit; queue delay is a synchronized single-stage burst sensitivity"
