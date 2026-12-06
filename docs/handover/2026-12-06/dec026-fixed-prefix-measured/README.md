@@ -26,7 +26,7 @@ The full arithmetic keeps the healthy fresh five-front burst geometry: **26,974 
 | Revised 997-good budget at 1.5 MiB | 1,568,145,408 |
 | Remaining before discovery and every other full cost | **75,062,442** |
 
-Accepted metadata connections are independently joined to exact proxy tuple lifetimes in two retained native receipts, including the latest baseline. No ambiguous lifetime is assigned. Observed complete cold-route bundles comprise entry contact, indirect request and destination contact, at **24,431–24,510 B per bundle**, including their actual metadata bodies/TLS/HTTP/WS/close. These are observed current-fixture cost templates, not a universal bound.
+The forecast joins metadata connections to exact proxy tuple lifetimes in two retained native receipts, including the budget-only baseline. Client entry-contact and indirect-discovery samples require an accepted terminal outcome. Destination-contact samples require paired frames in opposite directions. Those destination observations establish stream cost without independently establishing application acceptance. No ambiguous lifetime is assigned. Observed complete cold-route bundles comprise entry contact, indirect request and destination contact, at **24,431–24,510 B per bundle**, including their actual metadata bodies/TLS/HTTP/WS/close. These are observed current-fixture cost templates, not a universal bound.
 
 With every other full-workload cost optimistically zero, the remaining revised margin affords at most **3,072 bundles at the observed minimum**, or **3,062 at the observed maximum**. One more exceeds the available margin. The original budget is already overrun before any bundle. The break-even is an affordability ceiling, not permission to omit other costs.
 
