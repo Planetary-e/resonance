@@ -35,7 +35,9 @@ import { pack, unpack, packCompactForward, unpackCompactForward } from './dec026
 import { packFixedPrefix, unpackFixedPrefix } from './dec026-fixed-prefix-codec.js';
 import { packMetadata, unpackMetadata, metadataDictionary, METADATA_SLOT_BYTES, unavailableMetadata } from './dec026-operation-metadata-codec.js';
 import * as staticMetadata from './dec026-static-metadata-codec.js';
-const staticSchema = process.argv.includes('--static-schema');
+import * as extendedMetadata from './dec026-extended-metadata-codec.js';
+const extendedSchema = process.argv.includes('--static-extended');
+const staticSchema = process.argv.includes('--static-schema') || extendedSchema;
 assert.notEqual(process.env.NODE_TLS_REJECT_UNAUTHORIZED, '0');
 const nested = process.argv.includes('--nested-data');
 assert(!staticSchema || nested, 'static schema control requires natural-drain nested DATA');
@@ -104,8 +106,8 @@ async function open(ws:WebSocket){
 }
 async function reply(ws:WebSocket,data:string|Buffer){const next=once(ws,'message');ws.send(data,{binary:typeof data!=='string'});const [raw,binary]=await next;return{raw:Buffer.from(raw as Buffer),binary:binary as boolean};}
 async function close(ws:WebSocket){if(ws.readyState===WebSocket.CLOSED)return;const done=once(ws,'close');ws.close();await done;}
-function decodeMeta(raw:Buffer,binary:boolean,mode:Mode,phase:staticMetadata.Phase){check(binary===(mode==='same-operation-dictionary'),'fixed metadata cohort mode');return mode==='same-operation-dictionary'?(staticSchema?staticMetadata.unpackStaticMetadata(raw,phase):unpackMetadata(raw,dictionary)):raw.toString();}
-function encodeMeta(raw:string,mode:Mode,phase:staticMetadata.Phase){if(mode!=='same-operation-dictionary')return raw;try{return staticSchema?staticMetadata.packStaticMetadata(raw,phase):packMetadata(raw,dictionary);}catch{return staticSchema?staticMetadata.unavailableStaticMetadata(phase):unavailableMetadata();}}
+function decodeMeta(raw:Buffer,binary:boolean,mode:Mode,phase:staticMetadata.Phase){check(binary===(mode==='same-operation-dictionary'),'fixed metadata cohort mode');return mode==='same-operation-dictionary'?(extendedSchema?extendedMetadata.unpackExtendedMetadata(raw,phase):staticSchema?staticMetadata.unpackStaticMetadata(raw,phase):unpackMetadata(raw,dictionary)):raw.toString();}
+function encodeMeta(raw:string,mode:Mode,phase:staticMetadata.Phase){if(mode!=='same-operation-dictionary')return raw;try{return extendedSchema?extendedMetadata.packExtendedMetadata(raw,phase):staticSchema?staticMetadata.packStaticMetadata(raw,phase):packMetadata(raw,dictionary);}catch{return staticSchema?staticMetadata.unavailableStaticMetadata(phase):unavailableMetadata();}}
 function dataDecode(raw: Buffer, role: 'layer' | 'forward' | 'reply') {
   if (!nested) return unpackFixedPrefix(raw).toString();
   return (role === 'forward' ? unpackCompactForward(raw) : unpack(raw)).toString();
@@ -116,7 +118,7 @@ function dataEncode(raw: string, role: 'layer' | 'forward' | 'reply') {
   const frame = role === 'layer' ? parsePrivateRequestLayerV1(raw) : parsePrivateResponseV1(raw);
   return pack(raw, frame.ciphertext);
 }
-async function arm(target:number,entryIndex:number,mode:Mode,fault?:'dictionary-mismatch'|'dictionary-overflow'|'permission-withdrawn'|'cancel-after-proof'|'deadline-after-proof'){
+async function arm(target:number,entryIndex:number,mode:Mode,fault?:'dictionary-mismatch'|'dictionary-overflow'|'permission-withdrawn'|'cancel-after-proof'|'deadline-after-proof',wideRoster=false){
  const D=roles[target],E=roles[5+entryIndex],now=Date.now(),deadline=performance.now()+10000,started=performance.now();
  let active=true;
  const ledger={entry:0,destination:0,application:0};const payload={CE:0,ED:0,CEws:0,EDws:0,metadataCE:0,metadataED:0,metadataCEws:0,metadataEDws:0};
@@ -161,9 +163,9 @@ async function arm(target:number,entryIndex:number,mode:Mode,fault?:'dictionary-
   ws.on('message',(data,binary)=>guard(async()=>{
    const raw=Buffer.from(data as Buffer);rx('CE',raw,true,binary);bounded();charge(E,'entry');
    if(state===0){state=1;const frame=parseRelayPeerRequestFrameV1(decodeMeta(raw,binary,mode,'peer-request'));check(json(frame.request)===json(freshRequest),'fresh entry challenge');
-    const descriptors=[E,...roles.slice(0,5)].map(r=>fault==='dictionary-overflow'?createRelayDescriptorV1({...r.descriptor,sequence:r.descriptor.sequence+1,issuedAt:Date.now(),storage:{...r.descriptor.storage,availableBytes:0},...(staticSchema?{supportedGroups:Array.from({length:64},()=>randomBytes(24).toString('hex'))}:{})},r.identity):r.descriptor);
+    const descriptors=[E,...roles.slice(0,5)].map(r=>(fault==='dictionary-overflow'||wideRoster)?createRelayDescriptorV1({...r.descriptor,sequence:r.descriptor.sequence+1,issuedAt:Date.now(),storage:{...r.descriptor.storage,availableBytes:0},...(staticSchema?{supportedGroups:Array.from({length:64},()=>randomBytes(24).toString('hex'))}:{})},r.identity):r.descriptor);
     const response=createRelayPeerResponseV1(frame.request,descriptors,E.identity,Date.now(),E.material.attestation);
-    if(staticSchema&&fault==='dictionary-overflow')check(isRelayPeerResponseActiveV1(response,frame.request,Date.now()),'oversized response is originally signed and valid before carrier refusal');
+    if(staticSchema&&(fault==='dictionary-overflow'||wideRoster))check(isRelayPeerResponseActiveV1(response,frame.request,Date.now()),'oversized response is originally signed and valid before carrier refusal');
     const out=encodeMeta(serializeRelayPeerResponseFrameV1(createRelayPeerResponseFrameV1(response)),mode,'entry-response');record('CE',out,false,true);ws.send(out,{binary:typeof out!=='string'});return;}
    if(state===1){state=2;const request=parsePrivateDiscoveryRequestV1(decodeMeta(raw,binary,mode,'indirect-request'));
     check(fault!=='permission-withdrawn'&&request.targetEndpoint===D.endpoint&&roles.slice(0,5).some(r=>r.endpoint===request.targetEndpoint),'unchanged exact directory forwarding permission');
@@ -221,7 +223,7 @@ async function arm(target:number,entryIndex:number,mode:Mode,fault?:'dictionary-
     assert.equal(hop.frontend.dataBytes + hop.backend.dataBytes, stream);
    }
   }
-  rows.push({mode,fault:null,success:true,closedHops,targetOrdinal:target,entryOrdinal:entryIndex,elapsedMs:performance.now()-started,gateUnits:ledger,applicationAccepted:true,
+  rows.push({mode,fault:null,wideRoster,success:true,closedHops,targetOrdinal:target,entryOrdinal:entryIndex,elapsedMs:performance.now()-started,gateUnits:ledger,applicationAccepted:true,
    data:{CE:payload.CE,ED:payload.ED,total:payload.CE+payload.ED},webSocketBytes:{CE:payload.CEws,ED:payload.EDws,total:payload.CEws+payload.EDws},
    metadataData:{CE:payload.metadataCE,ED:payload.metadataED,total:payload.metadataCE+payload.metadataED},
    metadataWebSocketBytes:{CE:payload.metadataCEws,ED:payload.metadataEDws,total:payload.metadataCEws+payload.metadataEDws},
@@ -243,10 +245,27 @@ try{
  dictionary=staticSchema?staticMetadata.SCHEMA_DICTIONARY:metadataDictionary(roles.map(r=>({descriptor:r.descriptor,key:r.material.attestation})));
  if(staticSchema)for(const r of roles){r.material=await generateRelayTransportKeyV1(r.identity,Date.now()-1);r.descriptor=createRelayDescriptorV1({...r.descriptor,sequence:r.descriptor.sequence+1,issuedAt:Date.now(),storage:{...r.descriptor.storage,availableBytes:123456}},r.identity);}
 
- for(let i=0;i<5;i++)admissions.push(await createHandoffAdmission(join(root,'admission-'+i),roles[i].endpoint,3));
+ for(let i=0;i<5;i++)admissions.push(await createHandoffAdmission(join(root,'admission-'+i),roles[i].endpoint,extendedSchema&&i===0?4:3));
  const draws=Array.from({length:5},()=>randomInt(3));
  for(let target=0;target<5;target++)for(const mode of ['data-reference','same-operation-full','same-operation-dictionary'] as const)await arm(target,draws[target],mode);
- for(const fault of ['dictionary-mismatch','dictionary-overflow','permission-withdrawn','cancel-after-proof','deadline-after-proof'] as const)await arm(0,randomInt(3),'same-operation-dictionary',fault);
+ if(extendedSchema)await arm(0,draws[0],'same-operation-dictionary',undefined,true);
+ for(const fault of ['dictionary-mismatch','dictionary-overflow','permission-withdrawn','cancel-after-proof','deadline-after-proof'] as const){if(extendedSchema&&fault==='dictionary-overflow')continue;await arm(0,randomInt(3),'same-operation-dictionary',fault);}
+ let sameLengthCounterexample;
+ if(extendedSchema){
+  const now=Date.now(),r=roles[0],request=createRelayPeerRequestV1({supportedGroups:[],maxPeers:32,createdAt:now,expiresAt:now+10000});
+  const response=(entropy:boolean,width=64)=>{const descriptor=createRelayDescriptorV1({...r.descriptor,supportedGroups:Array.from({length:64},(_,i)=>entropy?randomBytes(width*3/4).toString('base64url'):String(i).padStart(2,'0')+'a'.repeat(width-2))},r.identity);
+   const value=createRelayPeerResponseV1(request,[descriptor],r.identity,now,r.material.attestation);check(isRelayPeerResponseActiveV1(value,request,now),'equal-length valid signed response');return serializeRelayPeerResponseFrameV1(createRelayPeerResponseFrameV1(value));};
+  const low=response(false),high=response(true);check(Buffer.byteLength(low)===Buffer.byteLength(high),'same original serialized length');
+  check(Buffer.byteLength(low)<=extendedMetadata.CUTOFFS['entry-response'],'same small public length class');
+  const small=extendedMetadata.packExtendedMetadata(low,'entry-response');check(extendedMetadata.unpackExtendedMetadata(small,'entry-response')===low,'compressible same-length original accepted');
+  rejects(()=>extendedMetadata.packExtendedMetadata(high,'entry-response'),'valid high-entropy same-length original explicitly rejected, no dynamic class');
+  sameLengthCounterexample={originalBytes:Buffer.byteLength(low),wireClass:small.length,lowAccepted:true,highAccepted:false,compressed:staticMetadata.measurements.slice(-2).map(v=>v.compressedBytes)};
+  const largeLow=response(false,128),largeHigh=response(true,128);
+  check(Buffer.byteLength(largeLow)===Buffer.byteLength(largeHigh),'large canonical originals have equal size');
+  parseRelayPeerResponseFrameV1(largeLow);parseRelayPeerResponseFrameV1(largeHigh);
+  for(const raw of [largeLow,largeHigh])extendedMetadata.extendedCodecNegatives(raw,'entry-response');
+  check(extendedMetadata.packExtendedMetadata(largeLow,'entry-response').length===extendedMetadata.packExtendedMetadata(largeHigh,'entry-response').length,'large class independent of entropy');
+ }
  const raw=serializeRelayPeerRequestFrameV1(createRelayPeerRequestFrameV1(createRelayPeerRequestV1({supportedGroups:[],maxPeers:32,createdAt:Date.now(),expiresAt:Date.now()+10000})));
  if(!staticSchema){check(unpackMetadata(packMetadata(raw,dictionary),dictionary)===raw,'lossless original fresh metadata bytes');
  rejects(()=>unpackMetadata(packMetadata(raw,dictionary),Buffer.from('wrong public dictionary')),'wrong dictionary cannot supply fresh authority');
@@ -266,12 +285,12 @@ try{
   dictionaryMarginalStream:{CE:compact.stream.CE-base.stream.CE,ED:compact.stream.ED-base.stream.ED,total:compact.stream.total-base.stream.total},
   fullMarginalStream:{CE:full.stream.CE-base.stream.CE,ED:full.stream.ED-base.stream.ED,total:full.stream.total-base.stream.total},
   referenceResidual:{CE:base.stream.CE-base.data.CE,ED:base.stream.ED-base.data.ED,total:base.stream.total-base.data.total}};});
- check(rows.length===20&&rows.filter(r=>r.success).length===15,'exactly fifteen successful and five failing arms');
+ check(rows.length===20&&rows.filter(r=>r.success).length===(extendedSchema?16:15),'expected successful and failing arms for explicit fixture mode');
  check(rows.every(r=>r.proxyTcpJoined),'all proxy endpoints closed after sampled bytes');
  check(rows.filter(r=>!r.success).every(r=>!r.applicationAccepted&&!r.fallback),'all failures incomplete without application or fallback');
- const paths=['scripts/dec026-fixed-prefix-codec.ts','scripts/dec026-operation-contact-collapse.ts','scripts/dec026-operation-metadata-codec.ts','scripts/dec026-static-metadata-codec.ts','packages/core/src/relay-discovery.ts','packages/core/src/private-discovery.ts','packages/core/src/private-forward.ts','packages/node/src/private-relay-client.ts','packages/relay/src/server.ts'];
+ const paths=['scripts/dec026-fixed-prefix-codec.ts','scripts/dec026-operation-contact-collapse.ts','scripts/dec026-operation-metadata-codec.ts','scripts/dec026-static-metadata-codec.ts','scripts/dec026-extended-metadata-codec.ts','packages/core/src/relay-discovery.ts','packages/core/src/private-discovery.ts','packages/core/src/private-forward.ts','packages/node/src/private-relay-client.ts','packages/relay/src/server.ts'];
  console.log(json({kind:'preflight-only-same-operation-fresh-contact-control',dataRepresentation:nested?'nested-canonical':'fixed-prefix',qualified:false,productChanges:0,privateSession:false,applicationAdmission:'genuine configured blind tokens and original recipient parser',
-  currentProtocolSupportsReusingTheseSockets:false,publicDictionaryBytes:dictionary.length,publicSnapshotRows:staticSchema?0:8,rotatedTransportKeysAfterDictionary:staticSchema?8:0,rotatedDescriptorsAfterDictionary:staticSchema?8:0,metadataSlotBytes:staticSchema?staticMetadata.SLOTS:METADATA_SLOT_BYTES,staticSchemaDictionary:staticSchema,
+  currentProtocolSupportsReusingTheseSockets:false,publicDictionaryBytes:dictionary.length,publicSnapshotRows:staticSchema?0:8,rotatedTransportKeysAfterDictionary:staticSchema?8:0,rotatedDescriptorsAfterDictionary:staticSchema?8:0,metadataSlotBytes:staticSchema?staticMetadata.SLOTS:METADATA_SLOT_BYTES,staticSchemaDictionary:staticSchema,extendedSchema,extendedCutoffs:extendedSchema?extendedMetadata.CUTOFFS:undefined,sameLengthCounterexample,extendedMeasurements:extendedSchema?extendedMetadata.extendedMeasurements:undefined,
   copiedPrivateIdentifiers:false,staticMetadataMeasurements:staticSchema?staticMetadata.measurements:undefined,assertions,controls,rows,pairs,
   dictionaryFreshnessAuthority:false,metadataEliminated:0,metadataConnectionsAvoidedPerColdRPC:3,operationDeadlineMs:10000,
   successfulArmsNaturalCloseAttested:nested,proxyLosslessDrainAttested:false,marginalBoundary:nested?'Paired closed TCP payload differences include TLS variation; no deployment-wide upper bound':'paired sampled encrypted proxy-read difference; opposite end destroyed on first close; TLS variance and unobserved suffix possible, not a closed upper bound',
