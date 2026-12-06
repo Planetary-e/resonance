@@ -95,7 +95,7 @@ async function register(front:any,beforeInstall?:()=>Promise<void>){
 }
 function cancelAll(){wire?.reset();for(const listener of listeners.values())listener.active=false;listeners.clear();}
 function newDeposit(){const sender=generateSigningKeyPair(),request=createOfflineDiscoveryRequestV1({requestNonce:randomBytes(16),createdAt:now,expiresAt:now+60000,payload:'synthetic bounded incoming request',replyCapability:'bounded reply'},index,sender);const deposit=createOfflineDiscoveryDepositV1(encryptOfflineDiscoveryRequestV1(request),request,sender);return{deposit,raw:serializeOfflineDiscoveryDepositV1(deposit)};}
-async function deposit(front:any,value:ReturnType<typeof newDeposit>,emit=true,drop=false,deny=false){
+async function deposit(front:any,value:ReturnType<typeof newDeposit>,emit=true,drop=false,deny=false,onStored?:()=>void){
  const before=front.store.quota(index.clientLeaseId).logicalRequests;const preflight=front.store.preflightDeposit(value.raw,now);
  if(preflight.status==='duplicate'){counts.duplicates++;check(front.store.quota(index.clientLeaseId).logicalRequests===before,'duplicate deposit does not consume quota or trigger');return preflight;}
  if(preflight.status!=='admission_required'){counts.deniedDeposits++;return preflight;}
@@ -107,6 +107,7 @@ async function deposit(front:any,value:ReturnType<typeof newDeposit>,emit=true,d
  if(result.status==='stored'){
   counts.committedDeposits++;event('deposit-returned-stored');
   const reopened=new MailboxGenerationStore(front.options);check(reopened.fetch(index.mailbox.id,now).includes(value.raw),'reopened real mailbox journal proves commit before wake');event('relay-commit-reopened');
+  onStored?.();
   if(emit)await wake(front,'commit',drop);
  }else counts.deniedDeposits++;
  return result;
@@ -128,7 +129,7 @@ try{
      current: () => { const current = front.leased.currentByPublication(index.publicationId);
        return !!current && isLeasedIndexActiveV1(current,now) && createLeasedIndexGenerationIdV1(current) === createLeasedIndexGenerationIdV1(index); },
      pending: () => front.store.fetch(index.mailbox.id,now,1).length > 0,
-     commit: async () => { assert.equal((await deposit(front,newDeposit(),false)).status,'stored'); },
+     commit: async notify => { assert.equal((await deposit(front,newDeposit(),false,false,false,notify)).status,'stored'); },
      receive: () => fetchTarget(front), inbox: () => owner.listInbox().length, paidReads: () => counts.targetedFetches,
    });
    console.log(JSON.stringify({ ...receipt, admission: front.credentials.stats(), durableRelayAcks:counts.ackWrites }, null, 2));
