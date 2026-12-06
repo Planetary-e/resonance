@@ -1,13 +1,13 @@
 import { EventEmitter } from 'node:events';
 import type { Server } from 'node:http';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { setClientHeldDiagnosticObserver, type ClientHeldSemanticEvent } from '@resonance/core';
 import { IntegratedLocalHttpTelemetry } from '../../../node/src/client-held-local-http-telemetry.js';
 import { IntegratedSemanticEventSink } from '../../../node/src/client-held-semantic-event-sink.js';
 import { reconcileIntegratedSemanticLedger } from '../client-held-integrated-network.js';
 
 // Pure HTTP event controls: no sockets/listeners/processes or application requests.
-afterEach(() => setClientHeldDiagnosticObserver(undefined));
+afterEach(() => { setClientHeldDiagnosticObserver(undefined); vi.restoreAllMocks(); });
 function fixture() {
   const sink = new IntegratedSemanticEventSink();
   setClientHeldDiagnosticObserver(sink.record, { digestKey: new Uint8Array(32).fill(83), onError: sink.recordError });
@@ -104,4 +104,29 @@ it('isolates missing diagnostic-key failure from unchanged response writes', () 
   expect(() => { request.body(); request.finish(); f.close(); }).not.toThrow();
   expect(request.writes).toEqual(['{"ok":', 'true}']);
   expect(f.sink.snapshot().evidenceFailed).toBe(true);
+});
+
+it('anchors a zero-request lifecycle to actual close, not later event emission', () => {
+  let now = 1000;
+  vi.spyOn(performance, 'now').mockImplementation(() => ++now);
+  const f = fixture(); f.socket(); f.close();
+  const snapshot = f.telemetry.snapshot();
+  const events = f.sink.snapshot().events;
+  expect(events).toHaveLength(1);
+  expect(snapshot.localConnections[0].requestSequence).toBe(0);
+  expect(snapshot.physicalBytes).toBe(0);
+  expect(events[0].observedAtMicros).toBe(snapshot.localConnections[0].closedAtMicros);
+  expect(f.ledger().valid).toBe(true);
+  // Retaining the historical emission-time error must still fail; no widened join.
+  const late = structuredClone(events); late[0].observedAtMicros += 7;
+  expect(f.ledger(late).failures.map(failure => failure.reason)).toContain('missing_connection');
+});
+
+it('does not forgive a lost HTTP DATA occurrence when its close timestamp is correct', () => {
+  const f = fixture(), request = f.request(f.socket(), 200);
+  request.body(); request.finish(); f.close();
+  const events = f.sink.snapshot().events.filter(event => event.frameKind !== 'raw');
+  const ledger = f.ledger(events);
+  expect(ledger.valid).toBe(false);
+  expect(ledger.failures.map(failure => failure.reason)).toContain('missing_semantic_events');
 });

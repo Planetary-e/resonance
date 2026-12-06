@@ -1,0 +1,57 @@
+{
+  "kind": "historical-local-http-close-timestamp-diagnosis",
+  "source": "aa67805c2dba3beddcac663195183b1b2ff1d071",
+  "run": "dec026-native-control.pKpooB",
+  "historicalReclassified": false,
+  "relayLedgerValid": true,
+  "localLedgerValidity": [
+    false,
+    true,
+    true,
+    true
+  ],
+  "observerErrors": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "observerOverflow": [
+    false,
+    false,
+    false,
+    false
+  ],
+  "rows": [
+    {
+      "localOrdinal": 0,
+      "connectionOrdinal": 11,
+      "failure": "missing_connection",
+      "frameKind": "lifecycle",
+      "sequence": 1,
+      "requestCount": 0,
+      "transportFrames": 0,
+      "authoritativeBytes": 0,
+      "lifecycleBytes": 0,
+      "lifetimeMicros": 3344,
+      "emissionAfterCloseMicros": 7
+    },
+    {
+      "localOrdinal": 0,
+      "connectionOrdinal": 15,
+      "failure": "missing_connection",
+      "frameKind": "lifecycle",
+      "sequence": 1,
+      "requestCount": 0,
+      "transportFrames": 0,
+      "authoritativeBytes": 0,
+      "lifecycleBytes": 0,
+      "lifetimeMicros": 191,
+      "emissionAfterCloseMicros": 12
+    }
+  ],
+  "inputSha256": {
+    "edges.json": "2e8fdfd350ef318af3e2c9c2478cd2d5ed8f7849fdd04ed81e5e49bd22d616ad",
+    "artifacts/client-held-session-preflight-bundled-six-nominal-run-1.json": "7da2797acf608a1c47bfeb5a00589269d88e146c5bf6720e4a5943c3bd10560a"
+  }
+}

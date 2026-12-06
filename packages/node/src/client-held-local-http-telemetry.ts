@@ -190,6 +190,7 @@ export class IntegratedLocalHttpTelemetry {
 
   private emitLifecycle(connection: LocalHttpConnection): void {
     try {
+      if (connection.closedAtMicros === null) throw new Error('Local HTTP lifecycle has no close observation');
       const observerId = `desktop-local-${process.pid}-${connection.connectionId}`;
       this.sink.record({
         schemaVersion: 1,
@@ -204,7 +205,9 @@ export class IntegratedLocalHttpTelemetry {
         observerId,
         observerRole: 'desktop-local-api',
         sequence: ++connection.eventSequence,
-        observedAtMicros: Math.floor((performance.timeOrigin + performance.now()) * 1000),
+        // This event describes the captured socket close, not later serialization.
+        // Empty accepted connections have no earlier raw frame to anchor their lifetime.
+        observedAtMicros: connection.closedAtMicros,
         operationKind: 'control',
         exchangeDigest: diagnosticDigest(observerId),
         frameDigest: diagnosticDigest(`${observerId}:lifecycle`),
