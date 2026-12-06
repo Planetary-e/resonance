@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test } from './dec026-fixture-test.js';
 import assert from 'node:assert/strict';
 import { waitForFeedCapacity } from './dec026-feed-admission-wait.js';
 test('no finite native expiry waits for real active completion without a timer',async()=>{

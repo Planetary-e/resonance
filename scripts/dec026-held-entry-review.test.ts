@@ -1,6 +1,6 @@
 /** Queue occupancy controls only: no network or new protected authorization. */
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from './dec026-fixture-test.js';
 import { createPrivateEntryMix } from '../packages/relay/src/private-entry-mix.js';
 async function saturate(count:number){
  const mix=createPrivateEntryMix(),abort=new AbortController();let started=0,ready!:()=>void;const allStarted=new Promise<void>(r=>{ready=r;});

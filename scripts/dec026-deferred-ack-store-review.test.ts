@@ -1,6 +1,6 @@
 /** Actual signed store/state tests. Fixed-test admission is a unit boundary, not a verifier/payment claim. */
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from './dec026-fixture-test.js';
 import { mkdtempSync,rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
