@@ -50,6 +50,15 @@
   "peakHealthyRequesterAuthorizations": 676,
   "peakHealthyOwnerAuthorizations": 100,
   "remainingAfterModeledMatureGap": -22498328.0,
+  "modeledMatureGapBreakEven": {
+    "originalCatchupCalls": 720,
+    "referencePricePerCall": 47878.0,
+    "tokenBodyFloorKept": 320960,
+    "additionalFeedBytesAtOriginalCallCount": 14807520,
+    "maxMeanRpcBytesAtOriginalCallCount": 16630.32222222222,
+    "maxCallsAtReferencePrice": 378,
+    "minimumCallsRemovedAtReferencePrice": 342
+  },
   "oneAdditionalReadOnEveryMailbox": {
     "peakRequesterAuthorizations": 692,
     "peakOwnerAuthorizations": 100,
@@ -62,6 +71,7 @@
   },
   "limits": [
     "These are projections at the original favorable service floor. Absolute dwell, remote feature opt-in, physical overhead, idle resources and unpriced work are not measured here.",
+    "The gap break-even keeps the full original token-body floor and recomputes feed dwell at each hypothetical call count. It measures the minimum required improvement before omitted costs, not permission to skip any publication.",
     "The fallback sensitivity adds a complete reference-price read to each otherwise healthy chain plus incremental feed dwell and one token body. Actual failed first attempts can have a different size and duration."
   ]
 }
