@@ -1255,8 +1255,16 @@ export class ClientHeldRuntime {
       entry = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId)!;
     }
     if (replayScope?.freezeOriginalGeneration) return;
-    const current = await this.currentTargetIndex(original, entry.generations.at(-1)!.reservations, epoch);
-    if (!current || createLeasedIndexGenerationIdV1(current) === entry.generations.at(-1)!.generationId) return;
+    const target = await this.currentTargetIndex(original, entry.generations.at(-1)!.reservations, epoch);
+    const current = target.index;
+    if (!current || createLeasedIndexGenerationIdV1(current) === entry.generations.at(-1)!.generationId) {
+      // A settled ACK does not prove a previous target/replay/drain problem has
+      // recovered. Require the full selected front set to agree on this exact
+      // current generation, with every older/newer retained generation ACKed.
+      if (current && target.complete && entry.generations.length > 0
+        && entry.generations.every(generation => Boolean(generation.ackBytes))) this.clearRetry(requestId);
+      return;
+    }
     const active = entry.generations.filter(generation => !generation.ackBytes
       && parseExpiry(generation.depositBytes) > this.now());
     if (active.length >= 2) {
@@ -1363,11 +1371,11 @@ export class ClientHeldRuntime {
     original: OfflineDiscoveryRequestV1,
     retainedDestinations: readonly ClientHeldRelayDestination[],
     epoch: number,
-  ): Promise<LeasedIndexV1 | undefined> {
+  ): Promise<{ index: LeasedIndexV1 | undefined; complete: boolean }> {
     for (const opened of this.publications.values()) {
       if (opened.record.publicationId !== original.publicationId) continue;
       const operation = opened.store.currentOperation();
-      return operation.kind === 'leased-discovery-index' ? operation : undefined;
+      return { index: operation.kind === 'leased-discovery-index' ? operation : undefined, complete: false };
     }
     const selected = retainedDestinations.length ? retainedDestinations : this.defaultDestinations();
     const now = this.now();
@@ -1393,7 +1401,15 @@ export class ClientHeldRuntime {
     if (new Set(highest.map(operation => JSON.stringify(operation))).size > 1) {
       throw new Error('Conflicting current generations for offline request');
     }
-    return highest[0];
+    const index = highest[0];
+    // Preserve target selection above. This stronger evidence is only for retry
+    // retirement, never a shortcut for maintenance or generation reconciliation.
+    const complete = selected.length > 0 && operations.size === 1 && Boolean(index
+      && index.publicationId === original.publicationId && verifyLeasedIndexV1(index)
+      && index.createdAt <= this.now() && index.expiresAt > this.now())
+      && responses.every(response => response.status === 'fulfilled'
+        && Boolean(response.value && operations.has(response.value)));
+    return { index, complete };
   }
 
   private async receiveOffline(publicationId: string, epoch: number, observedAckSources: Map<string, ClientHeldRelayDestination[]>): Promise<boolean> {

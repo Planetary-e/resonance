@@ -236,6 +236,68 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect(scheduler.delays.at(-1)).toBe(DAY);
   });
 
+  it('retires replay retry only after all generation ACKs and complete recovered target observations', async () => {
+    const network = new MemoryClientHeldNetwork(directory('target-retirement-network'), () => NOW, 5);
+    const scheduler = new ManualScheduler();
+    const owner = await start(directory('target-retirement-owner'), generateIdentity(), network);
+    const published = await owner.publish(publicationInput(network));
+    let failDeposit = true;
+    let targetMode: 'healthy' | 'unreachable' | 'absent' = 'healthy';
+    let targetReads = 0;
+    const sender = await start(directory('target-retirement-sender'), generateIdentity(), network, {
+      scheduler, autoSchedule: true, random: () => 0,
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client,
+          async depositOfflineDiscoveryReserved(...args) {
+            if (failDeposit) throw new Error('transient deposit transport failure');
+            return client.depositOfflineDiscoveryReserved(...args);
+          },
+          async lookupLeasedIndex(request) {
+            if (request.publicationId === published.publicationId) {
+              targetReads++;
+              if (destination.relayId === network.destinations[0].relayId) {
+                if (targetMode === 'unreachable') throw new Error('transient target lookup failure');
+                if (targetMode === 'absent') return null;
+              }
+            }
+            return client.lookupLeasedIndex(request);
+          },
+        };
+      },
+    });
+    await sender.publish({ ...publicationInput(network), itemType: 'offer' });
+    await expect(sender.requestOfflineDiscovery({ index: currentIndex(network, published.publicationId),
+      destinations: network.destinations, payload: 'exact recovered payload', replyCapability: 'reply',
+      createdAt: NOW, expiresAt: NOW + DAY })).rejects.toThrow('transient deposit');
+    expect((await sender.runOnce()).errors.some(error => error.includes('transient deposit'))).toBe(true);
+    expect(scheduler.delays.at(-1)).toBe(1000);
+    failDeposit = false;
+    await sender.runOnce();
+    expect(sender.listOfflineRequests()[0].state).toBe('queued');
+    expect(scheduler.delays.at(-1)).toBe(1000); // Full target reads alone do not retire unresolved generation work.
+    await owner.runOnce();
+    targetMode = 'unreachable';
+    const reads = targetReads;
+    await sender.runOnce();
+    expect(targetReads - reads).toBe(5);
+    expect(sender.listOfflineRequests()[0].state).toBe('acknowledged');
+    expect(scheduler.delays.at(-1)).toBe(1000); // One failed front cannot prove recovery.
+    targetMode = 'healthy';
+    const beforeStatus = targetReads;
+    await sender.refreshMailboxes();
+    expect(targetReads).toBe(beforeStatus); // Status exemption is not fresh target evidence.
+    targetMode = 'absent'; await sender.runOnce();
+    expect(scheduler.delays.at(-1)).toBe(1000);
+    targetMode = 'healthy';
+    const beforeRecovery = targetReads;
+    await sender.runOnce();
+    expect(targetReads - beforeRecovery).toBe(5);
+    expect(scheduler.delays.at(-1)).toBe(DAY);
+    expect(sender.listOfflineRequests()[0].generations).toHaveLength(1);
+    expect(network.deposits).toHaveLength(5);
+  });
+
   it('recovers ready, waiting, conflict, and withdrawn writer states without caller-held IDs', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-states'), () => now);
