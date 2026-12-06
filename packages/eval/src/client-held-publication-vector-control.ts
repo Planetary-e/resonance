@@ -44,3 +44,32 @@ export function sixPublicationVectorsComplete(attempts: readonly {
       && warmups.some(row => row.role === 'need') && warmups.some(row => row.role === 'offer');
   });
 }
+
+/**
+ * Bounded-six forecast, not an upper bound on all automatic work. One normal
+ * fresh five-front inbox scan can pay entry contact + indirect destination
+ * discovery + envelope discovery for each RPC (5 * 3 on one independently
+ * chosen entry), and two discovery actions at each destination. Reserve every
+ * possible entry: do not average independent route draws across three entries.
+ * Other scans, sender lookups/replay, publication repair and content stay live
+ * and observed, but are not bounded by this one-round allowance.
+ */
+export function publicationVectorAdmission(
+  vector: readonly PublicationVectorRow[], endpoints: readonly string[], entries: number,
+  concurrentMaintenanceScan = false,
+) {
+  const foreground = publicationVectorBuckets(vector, endpoints, entries);
+  const allowance = concurrentMaintenanceScan
+    ? endpoints.map((_, source) => ({ bucket: `integrated-relay-${source}`, source, weight: source < 5 ? 2 : 15 }))
+    : [];
+  const combined = new Map(foreground.map(row => [row.bucket, { ...row }]));
+  for (const row of allowance) {
+    const existing = combined.get(row.bucket);
+    combined.set(row.bucket, { ...row, weight: row.weight + (existing?.weight ?? 0) });
+  }
+  return {
+    foreground, allowance, total: [...combined.values()],
+    supportedConcurrentMaintenanceRounds: concurrentMaintenanceScan ? 1 : 0,
+    hardBackgroundBound: false as const,
+  };
+}

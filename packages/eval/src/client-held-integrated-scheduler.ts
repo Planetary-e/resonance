@@ -1,4 +1,4 @@
-import { publicationVectorBuckets, type PublicationVectorRow } from './client-held-publication-vector-control.js';
+import { publicationVectorAdmission, type PublicationVectorRow } from './client-held-publication-vector-control.js';
 import { interruptibleDelay } from './client-held-worker-lifetime.js';
 import {
   FixedWindowOfferScheduler,
@@ -42,9 +42,14 @@ export class IntegratedDiscoveryScheduler {
     return this.scheduler.schedule(this.buckets(), weight);
   }
 
-  schedulePublicationVector(vector: readonly PublicationVectorRow[], endpoints: readonly string[]) {
+  schedulePublicationVector(vector: readonly PublicationVectorRow[], endpoints: readonly string[],
+    options: { concurrentMaintenanceScan?: boolean } = {}) {
     if (!this.boundedSix) throw new Error('Publication vectors require the bounded six');
-    return this.scheduler.scheduleVector(publicationVectorBuckets(vector, endpoints, this.entries));
+    const admission = publicationVectorAdmission(vector, endpoints, this.entries, options.concurrentMaintenanceScan === true);
+    // The existing atomic reservation re-reads real accepted source windows after
+    // every wait and holds both foreground and allowance until complete(). No
+    // automatic work is paused, rerouted, discounted or presented as a hard cap.
+    return this.scheduler.scheduleVector(admission.total).then(permit => ({ ...permit, admission }));
   }
 
   /** Ready desktops in the bounded control still acquire both actual offer permits. */

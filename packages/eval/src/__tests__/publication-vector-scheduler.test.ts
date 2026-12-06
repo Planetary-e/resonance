@@ -51,3 +51,69 @@ it('requires both primary publication identities and both fresh warmup roles per
  expect(sixPublicationVectorsComplete(attempts.map((row,i)=>i===2?{...row,role:'need'}:row))).toBe(false);
  expect(sixPublicationVectorsComplete(attempts.map((row,i)=>i===2?{...row,status:{...status,unknown:1}}:row))).toBe(false);
 });
+
+import { vi } from 'vitest';
+import { publicationVectorAdmission } from '../client-held-publication-vector-control.js';
+
+it('prices one concurrent normal five-front scan at every possible entry, including unused foreground entries', () => {
+ const concentrated=[...vector.slice(0,5),{endpoint:endpoints[5],units:45}];
+ const admission=publicationVectorAdmission(concentrated,endpoints,3,true);
+ expect(admission.foreground.map(row=>row.weight)).toEqual([6,6,6,6,6,45]);
+ expect(admission.allowance.map(row=>row.weight)).toEqual([2,2,2,2,2,15,15,15]);
+ expect(admission.total.map(row=>row.weight)).toEqual([8,8,8,8,8,60,15,15]);
+ expect(admission.supportedConcurrentMaintenanceRounds).toBe(1);
+ expect(admission.hardBackgroundBound).toBe(false);
+ expect(publicationVectorAdmission(vector,endpoints,3).allowance).toEqual([]);
+});
+
+it('withholds the foreground-only grant in the measured overlap shape and rechecks real background after each expiry', async () => {
+ vi.useFakeTimers();vi.setSystemTime(0);
+ try {
+  let snapshots=0;
+  const known=()=>{snapshots++;const now=Date.now();return Array.from({length:now<60_000?45:now<120_000?40:0},()=>({
+   bucket:'integrated-relay-5',timestamp:now<60_000?0:60_000,windowExpiresAt:now<60_000?60_000:120_000,
+  }));};
+  // Existing vector alone fits:45 observed+9 foreground <=60. A possible normal
+  // scan adds15, exceeding60. This test never changes the relay's actual gate.
+  const original=new IntegratedDiscoveryScheduler(3,8,known,undefined,true,true);
+  const old=await original.schedulePublicationVector(vector,endpoints);old.complete();
+  const changed=new IntegratedDiscoveryScheduler(3,8,known,undefined,true,true);
+  let granted=false;
+  const pending=changed.schedulePublicationVector(vector,endpoints,{concurrentMaintenanceScan:true}).then(value=>{granted=true;return value;});
+  await vi.advanceTimersByTimeAsync(59_999);expect(granted).toBe(false);
+  await vi.advanceTimersByTimeAsync(1);expect(granted).toBe(false); // fresh40+24 still over60
+  await vi.advanceTimersByTimeAsync(60_000);const permit=await pending;
+  expect(granted).toBe(true);expect(snapshots).toBeGreaterThanOrEqual(4);
+  expect(permit.admission.total.find(row=>row.source===5)?.weight).toBe(24);
+  expect(changed.snapshot().filter(row=>row.bucket==='integrated-relay-5')).toHaveLength(24);
+  permit.complete();
+ } finally {vi.useRealTimers();}
+});
+
+it('holds the whole allowance across a window reset until the owning foreground operation completes', async () => {
+ vi.useFakeTimers();vi.setSystemTime(0);
+ try {
+  const scheduler=new IntegratedDiscoveryScheduler(3,8,()=>[],undefined,true,true);
+  const concentrated=[...vector.slice(0,5),{endpoint:endpoints[5],units:45}];
+  const first=await scheduler.schedulePublicationVector(concentrated,endpoints,{concurrentMaintenanceScan:true});
+  let granted=false;
+  const pending=scheduler.schedulePublicationVector(vector,endpoints,{concurrentMaintenanceScan:true}).then(value=>{granted=true;return value;});
+  await vi.advanceTimersByTimeAsync(120_000);expect(granted).toBe(false);
+  first.complete();const second=await pending;expect(granted).toBe(true);
+  expect(second.admission.supportedConcurrentMaintenanceRounds).toBe(1);
+  first.complete();second.complete();expect(scheduler.snapshot()).toEqual([]);
+ } finally {vi.useRealTimers();}
+});
+
+it('cancels the extra allowance wait without granting or reserving any prospective background units', async () => {
+ vi.useFakeTimers();vi.setSystemTime(0);
+ try {
+  const controller=new AbortController();
+  const scheduler=new IntegratedDiscoveryScheduler(3,8,()=>Array.from({length:45},()=>({bucket:'integrated-relay-5',timestamp:0,windowExpiresAt:60_000})),controller.signal,true,true);
+  const pending=scheduler.schedulePublicationVector(vector,endpoints,{concurrentMaintenanceScan:true});
+  const rejected=expect(pending).rejects.toThrow('cancel overlap');
+  await vi.advanceTimersByTimeAsync(1);controller.abort(Error('cancel overlap'));await rejected;
+  expect(scheduler.diagnosticSnapshot().reservationUnits).toBe(0);
+  expect(scheduler.diagnosticSnapshot().grantedPendingOperations).toBe(0);
+ } finally {vi.useRealTimers();}
+});
