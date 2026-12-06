@@ -71,6 +71,9 @@ export async function closedStreamProxy(targetPort: number) {
   });
   return {
     port: (server.address() as AddressInfo).port,
+    transferred() {
+      return (sides[0]?.dataBytes ?? 0) + (sides[1]?.dataBytes ?? 0);
+    },
     async finished(): Promise<ClosedStream> {
       let timer: ReturnType<typeof setTimeout>;
       try {

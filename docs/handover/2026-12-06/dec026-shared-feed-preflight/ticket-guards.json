@@ -1,0 +1,17 @@
+{
+  "kind": "fixture-only-wake-ticket-guards",
+  "qualified": false,
+  "checks": [
+    "changing front, generation, direction, route or expiry changes the ticket namespace",
+    "two independent grants on the same front remain distinct",
+    "cross-front copying, padding and incorrect length fail before data admission",
+    "reopened relay allocates a fresh ticket after loss",
+    "newer ticket after silent loss leaves a durable reconciliation obligation",
+    "reopen preserves pending work and rejects both delayed and duplicate ordinals",
+    "completed reconciliation clears only the handled obligation",
+    "revoked or expired scope cannot act on a genuine unused ticket",
+    "retiring a grant removes its outstanding tickets",
+    "relay exhaustion retains the original sixteen-emission limit across reopen"
+  ],
+  "limits": "Single-writer atomic-rename journal in this control. Process-state reopen only. No power-loss, multi-process, real grant issuance or privacy qualification."
+}
