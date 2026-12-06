@@ -1,5 +1,6 @@
 /** Store-level trigger experiment only. No product push wire, session or periodic inbox scan. */
 import assert from 'node:assert/strict';
+import { openFixtureWakeWire } from './dec026-wake-wire-fixture.js';
 import { createHash,randomBytes } from 'node:crypto';
 import { mkdtempSync,readFileSync,rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -26,6 +27,10 @@ const counts={registrations:0,registrationReadsCharged:0,registrationPendingChec
 let online=true,consent=true,skipAck=false,lastAck:string|undefined,lastHint:string|undefined;
 const hash=(x:string)=>createHash('sha256').update(x).digest('hex');
 function scope(){return createOfflineFetchRequestV1({index,createdAt:now,expiresAt:Math.min(index.expiresAt,now+10000)},keys);}
+const wire = process.argv.includes('--wss-hints') ? await openFixtureWakeWire() : undefined;
+let idleWireObservation: { minimumDurationMs: number; storeFetchCalls: number; serverPushFrames: number; clientApplicationFrames: number } | undefined;
+let continuingFront: number | undefined;
+let rearmed: Promise<unknown> | undefined;
 function valid(front:any,request:any){
  if(!online||!consent||!verifyOfflineFetchRequestV1(request)||now<request.createdAt||now>=request.expiresAt)return false;
  const current=front.leased.currentByPublication(request.publicationId);
@@ -61,18 +66,32 @@ async function wake(front:any,reason:'commit'|'pending-check',drop=false){
  const listener=listeners.get(front.ordinal);if(!listener||!listener.active||!valid(front,listener.request))return;
  const raw=serializeMessage(createMessage('fixture-mailbox-wake',{version:1,scope:hash(JSON.stringify(listener.request)),expiresAt:listener.request.expiresAt},front.identity));
  counts.hintsEmitted++;if(reason==='pending-check')counts.pendingReplayWakes++;lastHint=raw;event('postcommit-hint-emitted');
- if(drop){counts.wakesLost++;listener.active=false;listeners.delete(front.ordinal);return;}
- await acceptHint(front,listener,raw);
+ if(drop){wire?.disconnect(front.ordinal);counts.wakesLost++;listener.active=false;listeners.delete(front.ordinal);return;}
+ if (wire) assert(await wire.push(front.ordinal,raw), 'WSS receiver rejected the postcommit hint');
+ else await acceptHint(front,listener,raw);
 }
 async function register(front:any,beforeInstall?:()=>Promise<void>){
  const request=scope();assert(valid(front,request));await readAuthorized(front,request,true);
  if(beforeInstall)await beforeInstall();assert(valid(front,request),'authority remains current at listener install');
- assert(listeners.size<5||listeners.has(front.ordinal),'bounded one scope per front');const prior=listeners.get(front.ordinal);if(prior)prior.active=false;const listener={request,active:true};listeners.set(front.ordinal,listener);counts.registrations++;event('listener-installed');
+ assert(listeners.size<5||listeners.has(front.ordinal),'bounded one scope per front');const prior=listeners.get(front.ordinal);if(prior)prior.active=false;const listener={request,active:true};if (wire) {
+   await wire.bind(front.ordinal, async raw => {
+     const accepted = await acceptHint(front, listener, raw);
+     if (accepted && continuingFront === front.ordinal) {
+       // The client's receipt event schedules re-registration after the current
+       // message callback. No idle timer or UI request drives the next receive.
+       rearmed = new Promise<void>(done => setImmediate(done)).then(() => register(front));
+       void rearmed.catch(() => {}); // The owning control awaits this job below.
+     }
+     return accepted;
+   });
+   assert(valid(front, request), 'registration still current after TLS establishment');
+ }
+ listeners.set(front.ordinal,listener);counts.registrations++;event('listener-installed');
  // In this single-process fixture, no await separates install and durable pending read.
  const pending=front.store.fetch(request.mailboxId,now);counts.registrationPendingChecks++;event('durable-pending-check');
  if(pending.length)await wake(front,'pending-check');return listener;
 }
-function cancelAll(){for(const listener of listeners.values())listener.active=false;listeners.clear();}
+function cancelAll(){wire?.reset();for(const listener of listeners.values())listener.active=false;listeners.clear();}
 function newDeposit(){const sender=generateSigningKeyPair(),request=createOfflineDiscoveryRequestV1({requestNonce:randomBytes(16),createdAt:now,expiresAt:now+60000,payload:'synthetic bounded incoming request',replyCapability:'bounded reply'},index,sender);const deposit=createOfflineDiscoveryDepositV1(encryptOfflineDiscoveryRequestV1(request),request,sender);return{deposit,raw:serializeOfflineDiscoveryDepositV1(deposit)};}
 async function deposit(front:any,value:ReturnType<typeof newDeposit>,emit=true,drop=false,deny=false){
  const before=front.store.quota(index.clientLeaseId).logicalRequests;const preflight=front.store.preflightDeposit(value.raw,now);
@@ -107,6 +126,27 @@ try{
  const denied=newDeposit();check((await deposit(first,denied,true,false,true)).status==='admission_rejected','original admission denial has no successful trigger');snapshot('commit-and-duplicate-denial');
  cancelAll();for(const f of fronts)await register(f);const idle={fetches:counts.targetedFetches,pendingChecks:counts.registrationPendingChecks};for(let i=0;i<100;i++){counts.idleTicks++;now++;}
  check(counts.targetedFetches===idle.fetches&&counts.registrationPendingChecks===idle.pendingChecks&&counts.periodicInboxQueries===0,'empty idle performs zero repeated inbox queries');
+ if (wire) {
+   // Count calls at the actual mailbox store boundary. The explicit local
+   // control read precedes the idle observation and verifies the probe works.
+   let reads = 0;
+   const originals = fronts.map(front => front.store.fetch);
+   try {
+     fronts.forEach((front,i) => { front.store.fetch = function (...args: unknown[]) {
+       reads++;
+       return originals[i].apply(this,args);
+     }; });
+     fronts[0].store.fetch(index.mailbox.id,now);
+     assert.equal(reads,1);
+     const before = { reads, pushed:wire.counts.serverPushFrames, sent:wire.counts.clientApplicationFrames };
+     await new Promise<void>(done => setTimeout(done,250));
+     idleWireObservation = { minimumDurationMs:250, storeFetchCalls:reads-before.reads,
+       serverPushFrames:wire.counts.serverPushFrames-before.pushed,
+       clientApplicationFrames:wire.counts.clientApplicationFrames-before.sent };
+     check(idleWireObservation.storeFetchCalls===0 && idleWireObservation.serverPushFrames===0
+       && idleWireObservation.clientApplicationFrames===0,'five armed scopes stayed idle without wire messages or store fetches');
+   } finally { fronts.forEach((front,i) => { front.store.fetch=originals[i]; }); }
+ }
  const fifth=fronts[4],singleton=newDeposit();await deposit(fifth,singleton);check(owner.listInbox().length===2&&fronts.slice(0,4).every(f=>!f.store.fetch(index.mailbox.id,now).includes(singleton.raw)),'singleton fifth-front deposit is received without assuming other replicas');snapshot('all-five-listeners-singleton-fifth');
  cancelAll();const missed=newDeposit();await register(fifth);await deposit(fifth,missed,true,true);check(owner.listInbox().length===2&&fifth.store.fetch(index.mailbox.id,now).includes(missed.raw),'missed wake remains pending, never empty success');
  online=false;cancelAll();check(!valid(fifth,scope()),'offline receiver has no valid delivery scope');online=true;await register(fifth);check(owner.listInbox().length===3&&fifth.store.fetch(index.mailbox.id,now).length===0,'reconnect register plus durable pending check recovers missed wake');snapshot('missed-wake-reconnect');
@@ -127,12 +167,36 @@ try{
  check(!await acceptHint(wrongFront,fresh,forged),'wrong signer cannot trigger scoped fetch');await register(wrongFront);const oldHint=serializeMessage(createMessage('fixture-mailbox-wake',{version:1,scope:hash(JSON.stringify(fresh.request)),expiresAt:fresh.request.expiresAt},wrongFront.identity));check(!await acceptHint(wrongFront,fresh,oldHint),'replaced registration rejects an authenticated late old hint');consent=false;const beforeConsent=counts.targetedFetches;await wake(wrongFront,'commit');check(counts.targetedFetches===beforeConsent,'withdrawn local consent cannot deliver or fetch');consent=true;cancelAll();snapshot('expired-withdrawn-wrong-signer-consent');
  owner.close();owner=OfflineRequestStore.open({path:join(root,'owner.json'),encryptionKey:key,now:()=>now});check(owner.listInbox().length===5&&owner.pendingAcks().length===0,'five original inbox records and completed ACKs survive final restart');
  check(listeners.size===0&&counts.periodicInboxQueries===0,'bounded cleanup and no global periodic inbox scan');
+ if (wire) {
+   // Front 1 has sufficient independently issued tokens remaining for the
+   // two extra deposits, two event reads and three one-use registrations.
+   const participant = fronts[1];
+   continuingFront = participant.ordinal;
+   await register(participant);
+   for (let i=0; i<2; i++) {
+     rearmed = undefined;
+     const previous = owner.listInbox().length;
+     await deposit(participant,newDeposit());
+     assert(rearmed, 'incoming message must re-arm receipt without user activity');
+     await rearmed;
+     check(owner.listInbox().length === previous + 1, 'subsequent push produces one new durable inbox row');
+   }
+   continuingFront = undefined;
+   cancelAll();
+   check(wire.counts.serverPushFrames === wire.counts.clientReceivedFrames && wire.counts.clientReceivedFrames === counts.hintsAccepted,
+     'all delivered WSS hints reached an authenticated client handler');
+   check(wire.counts.clientApplicationFrames === 0, 'client emitted zero mailbox queries on wake connections');
+   check(wire.counts.peakOpenScopes === 5, 'five independent scope connections were open for singleton delivery');
+   snapshot('wss-rearm-after-two-successive-commits');
+ }
  const sourcePaths=['scripts/dec026-deposit-trigger-control.ts','packages/relay/src/mailbox-generation-store.ts','packages/node/src/offline-request-store.ts','packages/node/src/__tests__/fixtures/dec026-configured-admission.ts','packages/relay/src/server.ts'];
- console.log(JSON.stringify({kind:'fixture-only-deposit-trigger-store-control',qualified:false,productChanges:0,realNetworkSockets:0,assertions,controls,counts,rows,events,
+ if (wire) sourcePaths.push('scripts/dec026-wake-wire-fixture.ts');
+ console.log(JSON.stringify({kind:wire?'fixture-only-signed-wss-deposit-hints':'fixture-only-deposit-trigger-store-control',qualified:false,productChanges:0,
+  ...(wire?{wakeWire:wire.counts,idleWireObservation}:{realNetworkSockets:0}),assertions,controls,counts,rows,events,
   scope:{fronts:5,residentPublications:1,maximumListeners:5,oneUsePerListener:true,registrationLifetimeMs:10000,inboxPageLimitUnchanged:64,initialTokensPerRolePerFront:8},
   registrationCharging:'fixture cost assumption: original fresh signed scoped mailbox-fetch admission; not an existing subscription permission',
-  callbackBoundary:'signed process-local fixture hint, not a product push transport or protected-metadata authorization proof',
+  callbackBoundary:wire?'Signed wake frames only travel on client-initiated loopback TLS connections. Scope registration, authorized data reads and ACKs are fixture calls. No two-hop routing or physical byte audit.':'signed process-local fixture hint, not a product push transport or protected-metadata authorization proof',
   reconnect:'install listener then synchronous durable pending check; missed hint alone supplies no liveness guarantee',
   coverageQualified:false,quotaThresholdChanges:0,source:sourcePaths.map(path=>({path,sha256:hash(readFileSync(path,'utf8'))})),
   admission:fronts.map(f=>f.credentials.stats()),inventory:fronts.map(f=>f.credentials.inventory())},null,2));
-}finally{owner.close();for(const f of fronts)await f.credentials.close();rmSync(root,{recursive:true,force:true});}
+}finally{await wire?.close();owner.close();for(const f of fronts)await f.credentials.close();rmSync(root,{recursive:true,force:true});}
