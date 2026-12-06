@@ -1,0 +1,93 @@
+{
+  "schema": "dec026-receipt-wait-format-v1",
+  "scope": "isolated offline representation feasibility, not integrated authority or complete wire proof",
+  "checks": 14,
+  "passed": [
+    "two-hop exact original query and admission preserved",
+    "one original independent admission spend; exact comparison replay",
+    "stock old peer rejects unknown opt-in frame without downgrade",
+    "wrong relay rejected",
+    "wrong endpoint rejected",
+    "expired rejected",
+    "future rejected",
+    "intent signature rejected after actual two-hop open",
+    "intent expiry rejected after actual two-hop open",
+    "extra field rejected after actual two-hop open",
+    "original query rejected after actual two-hop open",
+    "original admission rejected after actual two-hop open",
+    "wrong intent signer rejected after actual two-hop open",
+    "fixture request padding classes unchanged on both hops"
+  ],
+  "sourceHashes": {
+    "scripts/dec026-receipt-wait-format.ts": "3d7ecd4c84cccde63ac4ae571aba9c9f6de5cf1a58c73f727fdd25010b7ead01",
+    "scripts/dec026-receipt-wait-format-control.ts": "ed851f5970e311f20699c20bbe62d38a1ba35726eef2b4a012fca5935092097c"
+  },
+  "original": {
+    "applicationBytes": 1298,
+    "entryRequestBytes": 15495,
+    "destinationRequestBytes": 11257,
+    "measurements": [
+      {
+        "plaintextBytes": 1948,
+        "paddedPlaintextBytes": 8192,
+        "ciphertextBytes": 8208,
+        "encapsulatedBytes": 65
+      },
+      {
+        "plaintextBytes": 11373,
+        "paddedPlaintextBytes": 11373,
+        "ciphertextBytes": 11389,
+        "encapsulatedBytes": 65
+      }
+    ]
+  },
+  "optIn": {
+    "applicationBytes": 2277,
+    "entryRequestBytes": 15495,
+    "destinationRequestBytes": 11257,
+    "measurements": [
+      {
+        "plaintextBytes": 3252,
+        "paddedPlaintextBytes": 8192,
+        "ciphertextBytes": 8208,
+        "encapsulatedBytes": 65
+      },
+      {
+        "plaintextBytes": 11373,
+        "paddedPlaintextBytes": 11373,
+        "ciphertextBytes": 11389,
+        "encapsulatedBytes": 65
+      }
+    ]
+  },
+  "marginalRequestBytes": {
+    "application": 979,
+    "entry": 0,
+    "destination": 0
+  },
+  "admissionDecisions": {
+    "mailbox-fetch:accepted": 1,
+    "mailbox-fetch:replay": 1
+  },
+  "inventory": [
+    {
+      "available": 1,
+      "reserved": 0,
+      "total": 1
+    },
+    {
+      "available": 0,
+      "reserved": 1,
+      "total": 1
+    }
+  ],
+  "limits": [
+    "No sockets, response sizing, resource grant, hold admission, freshness, cancellation or integrated deadline proof.",
+    "Original signed query expires at 10 seconds; existing HPKE envelope lifetime remains independently 30 seconds.",
+    "Synthetic correctly signed query identifiers; no mailbox contents or durable ACK claimed.",
+    "Exact capability checked once as accepted and once as same-binding replay; no new spend authorization created.",
+    "Equal size is for this finite query fixture only; larger inputs can cross padding buckets.",
+    "Unknown stock frame refusal is not authenticated feature negotiation; no automatic retry/downgrade.",
+    "Destination sees an explicit feature marker and sender intent; no privacy or K6 approval."
+  ]
+}
