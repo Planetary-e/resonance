@@ -42,7 +42,12 @@ async function server(entry:number){
    for(const row of rows)ws.send(row,{binary:true});
   });
  });
- await new Promise<void>(r=>https.listen(0,'127.0.0.1',r));const result={https,wss,port:https.address().port};servers.push(result);return result;
+ await new Promise<void>(resolve => https.listen(0, '127.0.0.1', resolve));
+ const address = https.address();
+ assert(address && typeof address !== 'string', 'public replay server must bind a TCP port');
+ const result = { https, wss, port: address.port };
+ servers.push(result);
+ return result;
 }
 async function receive(entry:number,mode:Mode){
  const proxy=await closedStreamProxy(servers[entry].port),client=new WebSocket('wss://127.0.0.1:'+proxy.port,{ca,agent:false,rejectUnauthorized:true,perMessageDeflate:false,handshakeTimeout:5000,maxPayload:4096});

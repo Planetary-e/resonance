@@ -8,10 +8,12 @@ BASE = ROOT / 'docs/handover/2026-12-06'
 GEOMETRY = BASE / 'dec026-shared-feed-preflight/wave-runs.json'
 WIRE = BASE / 'dec026-feed-wire/result.json'
 BUDGET = BASE / 'dec026-feed-budget/signed-result.json'
+REPLAY = BASE / 'dec026-public-replay/result.json'
 PACED = BASE / 'dec026-paced-feed-path/eight.json'
 CODEC = BASE / 'dec026-paid-rsc1'
 CODEC_FILES = [(CODEC / raw, CODEC / packed) for raw, packed in
-               [('raw-one.json', 'rsc1-one.json'), ('raw-two.json', 'rsc1-two.json')]]
+               [('raw-one.json', 'rsc1-one.json'), ('raw-two.json', 'rsc1-two.json'),
+                ('ordinary/raw-two.json', 'ordinary/rsc1-two.json')]]
 PRICES = BASE / 'dec026-notification-budget/result.json'
 
 
@@ -61,6 +63,16 @@ def complete_mailbox_sample(run):
     }
 
 
+def sender_confirmation_tail(driver):
+    rows = []
+    for offer in driver['offers']:
+        calls = [row for row in driver['rpcRows'] if row['pair'] == offer['pair']]
+        last_owner_reply = max(row['finishedMs'] for row in calls if row['method'] == 'recipient-ack')
+        rows.append({'allFiveAckRepliesFromAdmissionMs': last_owner_reply - offer['admittedMs'],
+                     'remainingToOperationCompleteMs': offer['completedMs'] - last_owner_reply})
+    return rows
+
+
 def paid_codec_samples():
     samples = []
     for raw_path, packed_path in CODEC_FILES:
@@ -75,13 +87,30 @@ def paid_codec_samples():
         a, b = [row['rpcStream']['offered'] for row in (raw, packed)]
         assert a['independentlyClosed'] and b['independentlyClosed']
         samples.append({
-            'pairs': pairs, 'rawMeanBytesPerMailbox': a['encryptedTcpPayloadBytes'] / pairs,
+            'pairs': pairs, 'ordinaryTiming': raw_path.parent.name == 'ordinary',
+            'activeMsRawPacked': [[r['activeMs'] for r in arm['driver']['postCommitCounts']] for arm in (raw, packed)],
+            'lastAckToCompletionRawPacked': [sender_confirmation_tail(arm['driver']) for arm in (raw, packed)],
+            'feedTicksRawPacked': [arm['driver']['feed']['ticks'] for arm in (raw, packed)],
+            'rawMeanBytesPerMailbox': a['encryptedTcpPayloadBytes'] / pairs,
             'packedMeanBytesPerMailbox': b['encryptedTcpPayloadBytes'] / pairs,
             'observedSavingPerMailbox': comparison['offeredRpcDifferencePerMailbox'],
             'exactDataSavingPerMailbox': comparison['exactCodecReductionWithinThisArm'] // pairs,
             'strictCloseFailuresRawPacked': [a['strictNaturalCloseFailures'], b['strictNaturalCloseFailures']],
         })
     return samples
+
+
+def public_replay_sample(run):
+    assert run['capacityTicks'] == 120 and run['realCadenceWait'] is False
+    assert len(run['healthy']) == run['clients'] == 16
+    assert all(r['acceptedTicks'] == 120 and r['acceptedOriginRecords'] == 600
+               and not r['rejected'] and r['naturalClose'] for r in run['healthy'])
+    assert len(run['negative']) == 6 and all(r['rejected'] and r['naturalClose'] for r in run['negative'])
+    totals = run['healthyTotals']
+    assert totals['encryptedTcpBytes'] == sum(r['encryptedTcpBytes'] for r in run['healthy'])
+    return {'reconnects': run['clients'], 'logicalSeconds': 120,
+            'cacheBytesPerEntry': run['snapshotBytesPerEntry'], 'healthyTcpBytes': totals['encryptedTcpBytes'],
+            'interpretation': 'One retained, contiguous interval of public records only. Adds all replay connection bytes to the otherwise continuously connected modeled feed. Targeted reconciles, additional dwell, authenticated heads and unretained intervals have separate costs.'}
 
 
 def compose():
@@ -92,6 +121,7 @@ def compose():
     complete = complete_mailbox_sample(read(PACED))
     reference_chain = (5 * sum(prices[key] for key in ('offline-deposit', 'nonempty-fetch', 'offline-ack'))
                        + prices['offline-ack-fetch'])
+    replay = public_replay_sample(read(REPLAY))
     codec_samples = paid_codec_samples()
     packed_price = max(row['packedMeanBytesPerMailbox'] for row in codec_samples)
     chain_premium = complete['meanRpcBytesPerMailbox'] - reference_chain
@@ -132,18 +162,22 @@ def compose():
         cases.append({'width': case['slotsPerDestination'], 'senderReadsPerOffer': case['senderAckFetchesPerMailbox'],
                       'serviceFloorSecondsRoundedUp': dwell, 'referenceRemainingBytes': headroom,
                       'remainingUsingMeasuredPackedMailboxChains': headroom - packed_adjustment,
+                      'remainingAfterOneRetainedPublicReplayWithPackedMailboxChains': (
+                          headroom - packed_adjustment - replay['healthyTcpBytes']
+                          if case['slotsPerDestination'] == 2 else None),
                       'remainingWithPackedMailboxChainsAndModeledMatureGap': recovery['remainingAtThatFloor'] - packed_adjustment,
                       'breakEvenMeanRpcBytesPerMailbox': reference_chain + headroom / mailbox_offers,
                       'remainingIfCompleteMailboxChainReplacesCompactReference': headroom - chain_premium * mailbox_offers,
                       'remainingIfMeasuredFetchAckPairReplacesCompactReference': headroom - difference * owner_reads})
     cold_rpcs = 8 * (5 + 5 + 5 + 1)
-    inputs = [GEOMETRY, WIRE, BUDGET, PRICES, PACED]
+    inputs = [GEOMETRY, WIRE, BUDGET, PRICES, PACED, REPLAY]
     for raw, packed in CODEC_FILES:
         inputs.extend((raw, packed))
     return {
         'qualified': False, 'signedGeometry': summaries, 'receiverPrivateWire': observed, 'pacedEightPairWire': complete,
+        'retainedPublicReplay': replay,
         'paidFixedPrefix': {'samples': codec_samples, 'meanPriceUsedInProjection': packed_price,
-                            'pricingRule': 'Higher of one- and two-pair offered-phase observed means, excluding feed and setup. The gap case retains its additional reads, wallet bytes and longer modeled dwell. No physical upper bound.'},
+                            'pricingRule': 'Highest offered-phase mean across the measured one- and two-pair comparisons including the ordinary timing sample, excluding feed and setup. The gap case retains its additional reads, wallet bytes and longer modeled dwell. No physical upper bound.'},
         'completeChainSensitivity': {'referenceBytes': reference_chain, 'samplePremiumPerMailbox': chain_premium,
             'interpretation': 'Replace five deposits, five paid recipient fetches, five signed ACK writes and one paid sender receipt read in each of 334 offers. Extra sender receipts stay at reference price. Excludes setup and feed from the measured substitution. Assumes the same average mailbox bytes and keeps the remaining compact workload costs and favorable modeled dwell. Distinct from the receiver-only substitution.'},
         'byteSensitivity': {'referencePair': reference_pair, 'measuredPremiumPerPair': difference, 'cases': cases,
