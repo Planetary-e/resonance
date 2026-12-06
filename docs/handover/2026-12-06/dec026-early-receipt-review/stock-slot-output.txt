@@ -1,0 +1,15 @@
+✔ actual durable direct ACK releases exact wait and survives reopen (59.516167ms)
+✔ actual durable replica ACK releases exact wait and survives reopen (28.745583ms)
+✔ pending signed withdrawal releases pending; a later retained-generation ACK is historical evidence (28.392291ms)
+✔ already durable exact proof remains readable after real signed withdrawal (23.450666ms)
+✔ unknown-generation replica evidence after withdrawal does not become a receipt (16.714167ms)
+✔ eight early holds plus eight other live forwards can exhaust the stock sixteen slots (3511.553333ms)
+✔ eight early holds alone leave stock capacity for a releasing ACK operation (1004.897167ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4712.595459

@@ -1,0 +1,37 @@
+{
+  "qualified": false,
+  "reviewedSourceCommit": "7376eba",
+  "baseCommit": "a50d19c",
+  "uniqueChecksPassed": 26,
+  "finalControllerAndSignedStoreChecks": 24,
+  "previousUnchangedStockMixChecks": 2,
+  "actualNetworkRunsByReviewer": 0,
+  "configuredAdmissionProofFromUnitStores": false,
+  "stockSlotFindings": {
+    "maxConcurrent": 16,
+    "capacity": 64,
+    "maxBytes": 8388608,
+    "windowMs": 500,
+    "maxQueuedWaitMs": 3000,
+    "sixteenHeldBlocksReleasingWork": true,
+    "eightHeldLeavesCapacity": true,
+    "fullWorkloadFailureInferred": false
+  },
+  "source": {
+    "scripts/dec026-deferred-ack-review.test.ts": "9548810c04a290f28b853ecd5a11dfe1d7cc3e4681a9321af5acc4a069bd00e9",
+    "scripts/dec026-deferred-ack-store-review.test.ts": "17dae5620085d2f2709c7c94d915b19e51a67d2cdac4507cdab28bafc24254eb",
+    "scripts/dec026-held-entry-review.test.ts": "d736271719becfd5323cb7a560b2d563efa527675f8d4c8f5e019b2ab7f7e92a",
+    "scripts/dec026-deferred-ack.ts": "1c008b3509737faa68a0320cf5c9c515211a043be39cef70f05586aae4bd1eaf",
+    "scripts/dec026-deferred-ack-server.ts": "5701d4d3da581c9bc0b0416582d19f67be52b8c929be54b0a3ba483362e68c8f",
+    "scripts/dec026-deferred-ack-notify.ts": "234553526285d1eecfceb8d0d82d3195d6141156ca9a76e5568465326bb785ed",
+    "packages/relay/src/private-entry-mix.ts": "3fc8540c3c76d840bfadb00adf45e2235bd4edd708f4e6fba179700fcbd57d37",
+    "packages/relay/src/mailbox-generation-store.ts": "a1f512b7e95925e3e1d09307bb8275991bd2b20f0332bc4713bfc9698963ef23"
+  },
+  "limits": [
+    "Real signed store tests use the same fixed-test admission boundary as repository unit tests; no configured verifier/payment claim.",
+    "Direct and applySyncEvent ACKs exercise actual notification hooks after persistence; pending withdrawal and existing history stay distinct.",
+    "The final24test invocation covers17controller and7signed-store cases. The earlier7test invocation included5now-repeatedstore cases plus2unchangedstockmix cases; only26distinctcases are counted.",
+    "Front-loss transport and paid alternate-front fallback are not run by this reviewer; context close/cancel and source implications are tested/read only.",
+    "No product sources changed; source adapter/client opt-in remains an isolated shared-process evaluation facility."
+  ]
+}

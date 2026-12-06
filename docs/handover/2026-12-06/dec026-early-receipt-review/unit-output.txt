@@ -1,0 +1,32 @@
+✔ already durable exact history remains stock immediate even after withdrawal (15.456542ms)
+✔ unregistered and not_found requests remain immediate, no new protected work (6.360208ms)
+✔ ACK between initial read and listener installation is not lost (5.913542ms)
+✔ exact deadline rejects arrival before a delayed timeout callback runs (5.540584ms)
+✔ actual bounded hold timer expires without notifications (20.28225ms)
+✔ expiry cannot be extended by registration (6.930208ms)
+✔ retirement and connection loss settle without any automatic fallback (15.912334ms)
+✔ wrong front, request and generation notification cannot release another waiter (8.666625ms)
+✔ duplicate ACK resolves once; duplicate query never replaces a held connection (7.153083ms)
+✔ invalid changed signed request cannot complete after installation (4.928625ms)
+✔ withdrawal of pending eligibility releases pending, never invents receipt (5.258334ms)
+✔ signed withdrawal removes current index but preserves historical authorization (6.779ms)
+✔ same revision signed conflict cannot provide a current waitable generation (5.5545ms)
+✔ global permit and per-front held limits remain bounded (15.063542ms)
+✔ observer failure cannot strand a settled authoritative read (5.268667ms)
+✔ synchronous close during listener registration leaves no listener or held state (4.891666ms)
+✔ old retirement closure cannot cancel an exact still-valid retry permit (5.599542ms)
+✔ actual durable direct ACK releases exact wait and survives reopen (47.909083ms)
+✔ actual durable replica ACK releases exact wait and survives reopen (25.2215ms)
+✔ pending signed withdrawal releases pending; a later retained-generation ACK is historical evidence (28.053125ms)
+✔ already durable exact proof remains readable after real signed withdrawal (26.950166ms)
+✔ unknown-generation replica evidence after withdrawal does not become a receipt (14.722459ms)
+✔ validly signed wrong sender, request or generation queries remain stock not_found (29.91675ms)
+✔ expired query cannot read even an existing durable exact proof (20.917416ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 508.75275
