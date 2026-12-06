@@ -576,8 +576,8 @@ export interface IntegratedChannelSetupWindow {
 }
 /** Preserve the original two sequential setup windows; neither is an exchange retry. */
 export async function createVisibleIntegratedClientHeldChannel(
-  owner: { api(path: string, body?: unknown): Promise<{ status: number; body: any }> },
-  requester: { api(path: string, body?: unknown): Promise<{ status: number; body: any }> },
+  owner: { api(path: string, body?: unknown, deadline?: number): Promise<{ status: number; body: any }> },
+  requester: { api(path: string, body?: unknown, deadline?: number): Promise<{ status: number; body: any }> },
   matchId: string, trace?: (substage: string) => void,
   observeWindow?: (window: IntegratedChannelSetupWindow) => void,
 ) {
@@ -587,7 +587,7 @@ export async function createVisibleIntegratedClientHeldChannel(
     let completed = false, apiCalls = 0, lastApiStatus: number | null = null, lastResponseAfterDeadline = false;
     const timedPeer = { async api(path: string, body?: unknown) {
       assertIntegratedApiDeadline(deadline); apiCalls++;
-      const response = await peer.api(path, body);
+      const response = await peer.api(path, body, deadline);
       lastApiStatus = response.status; lastResponseAfterDeadline = Date.now() >= deadline;
       return response;
     } };

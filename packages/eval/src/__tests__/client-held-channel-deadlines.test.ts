@@ -91,3 +91,21 @@ it('aborts a pending HTTP response within the shared deadline without allowing a
     await new Promise<void>(resolve => server.close(() => resolve()));
   }
 });
+
+it('passes the absolute owner and requester setup deadlines into every HTTP dispatch', async () => {
+  const time = clock(100);
+  const observed: Array<[string, number | undefined]> = [];
+  const owner = { async api(path: string, _body?: unknown, deadline?: number) {
+    observed.push([path, deadline]);
+    time.set(time.get() + 250);
+    return path === '/api/matches'
+      ? { status: 200, body: [{ id: 'm', clientHeld: true }] }
+      : { status: 200, body: { channelId: 'c' } };
+  } };
+  const requester = { async api(path: string, _body?: unknown, deadline?: number) {
+    observed.push([path, deadline]);
+    return { status: 200, body: [{ id: 'c', clientHeld: true }] };
+  } };
+  await createVisibleIntegratedClientHeldChannel(owner, requester, 'm');
+  expect(observed.map(([, deadline]) => deadline)).toEqual([10_100, 10_100, 10_600]);
+});

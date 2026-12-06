@@ -1371,9 +1371,9 @@ interface BoundedContentAttempt {
   walletAfter?: Awaited<ReturnType<typeof contentWalletCounts>>;
 }
 
-function deadlineContentPeer(desktop: DesktopProcess, deadline: number) {
+function deadlineContentPeer(desktop: DesktopProcess, deadline?: number) {
   return {
-    api: (path: string, body?: unknown) => desktop.api(path, body, true, undefined, deadline),
+    api: (path: string, body?: unknown, operationDeadline = deadline) => desktop.api(path, body, true, undefined, operationDeadline),
     request: (command: string) => desktop.request(command),
   };
 }
@@ -1395,7 +1395,7 @@ async function contentMeasurements(pair: DesktopPair | undefined, discoverySched
     const offered = await discoveryScheduler.schedule('content');
     setupOfferedWaitMs = offered.waitedMs;
     try {
-      const channel = await createVisibleIntegratedClientHeldChannel(pair.owner, pair.requester, pair.lastMatchId, markSetup,
+      const channel = await createVisibleIntegratedClientHeldChannel(deadlineContentPeer(pair.owner), deadlineContentPeer(pair.requester), pair.lastMatchId, markSetup,
         window => setupWindows.push(window));
       channelId = channel.body.channelId as string;
       setup = { status: 'ready', channelId, offeredWaitMs: setupOfferedWaitMs, windows: setupWindows };
