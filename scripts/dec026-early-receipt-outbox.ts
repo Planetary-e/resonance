@@ -40,17 +40,19 @@ try {
   sender.close();
 
   const results = [];
-  for (const order of ['ack-before-late-receipts', 'all-receipts-before-ack'] as const) {
+  for (const order of ['ack-before-late-receipts', 'all-receipts-before-ack', 'one-confirmed-copy'] as const) {
     copyFileSync(join(dir, 'start'), join(dir, order));
     const store = openSender(order);
     if (order === 'ack-before-late-receipts') store.recordGenerationAck(made.requestId, ackBytes);
-    for (const receipt of receipts.slice(1)) store.recordReceipt(made.requestId, receipt);
-    if (order === 'all-receipts-before-ack') store.recordGenerationAck(made.requestId, ackBytes);
+    if (order !== 'one-confirmed-copy') {
+      for (const receipt of receipts.slice(1)) store.recordReceipt(made.requestId, receipt);
+    }
+    if (order !== 'ack-before-late-receipts') store.recordGenerationAck(made.requestId, ackBytes);
     store.close();
     const reopened = openSender(order);
     const [row] = reopened.listOutbox();
     const exactProof = row.generations[0].ackBytes === ackBytes;
-    assert.equal(row.generations[0].receipts.length, 5);
+    assert.equal(row.generations[0].receipts.length, order === 'one-confirmed-copy' ? 1 : 5);
     assert(exactProof);
     assert.equal(row.state, order === 'ack-before-late-receipts' ? 'queued' : 'acknowledged');
     results.push({ order, receiptsAfterReopen: row.generations[0].receipts.length, exactProof, state: row.state });
