@@ -1,0 +1,48 @@
+{
+  "candidate": "9d06d157a6cd3f0bce7ae64de9af008e3c9127a4",
+  "qualificationEligible": false,
+  "desktopCleanup": [
+    {
+      "timerEvidence": {
+        "fires": 1,
+        "withoutRetries": 1,
+        "pendingAtFire": {}
+      },
+      "walletAtCleanupEntry": null
+    },
+    {
+      "timerEvidence": {
+        "fires": 1,
+        "withoutRetries": 1,
+        "pendingAtFire": {}
+      },
+      "walletAtCleanupEntry": null
+    },
+    {
+      "timerEvidence": {
+        "fires": 0,
+        "withoutRetries": 0,
+        "pendingAtFire": {}
+      },
+      "walletAtCleanupEntry": null
+    },
+    {
+      "timerEvidence": {
+        "fires": 0,
+        "withoutRetries": 0,
+        "pendingAtFire": {}
+      },
+      "walletAtCleanupEntry": null
+    }
+  ],
+  "paidAfterLastLocalHttpResponse": [
+    {
+      "mailbox": 5
+    },
+    {},
+    {},
+    {}
+  ],
+  "boundary": "retained pre-abort checkpoint",
+  "waits": []
+}
