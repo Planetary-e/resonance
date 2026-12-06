@@ -7,6 +7,7 @@ import { createServer } from 'node:https';
 import { rootCertificates, setDefaultCACertificates } from 'node:tls';
 import WebSocket, { WebSocketServer } from 'ws';
 const { Sender } = createRequire(import.meta.url)('ws');
+import { closedStreamProxy, assertClosedStream } from './dec026-closed-stream-proxy.js';
 import { generateIdentity } from '../packages/core/src/crypto.js';
 import { createRelayDescriptorV1, createRelayPeerRequestV1, createRelayPeerResponseV1,
   isRelayPeerResponseActiveV1, verifyRelayPeerRequestV1, type RelayDescriptorV1 } from '../packages/core/src/relay-discovery.js';
@@ -73,10 +74,10 @@ wss.on('connection', socket => {
 });
 await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
 const url = `wss://127.0.0.1:${(server.address() as any).port}/`;
-async function exchange(raw: string, label: string, signal?: AbortSignal, timeoutMs = 1000): Promise<Buffer> {
+async function exchange(raw: string, label: string, signal?: AbortSignal, timeoutMs = 1000, endpoint = url): Promise<Buffer> {
   signal?.throwIfAborted();
   const countBefore = serverCounters.length;
-  const socket = new WebSocket(url, { perMessageDeflate: false, followRedirects: false, rejectUnauthorized: true, maxPayload: MAX_ROSTER_BYTES, handshakeTimeout: timeoutMs });
+  const socket = new WebSocket(endpoint, { agent: false, perMessageDeflate: false, followRedirects: false, rejectUnauthorized: true, maxPayload: MAX_ROSTER_BYTES, handshakeTimeout: timeoutMs });
   let outcome = 'failed-or-cancelled';
   const closed = new Promise<void>(resolve => socket.once('close', () => {
     const tcp = (socket as any)._socket;
@@ -100,7 +101,9 @@ async function exchange(raw: string, label: string, signal?: AbortSignal, timeou
     socket.on('close', () => { if (!settled) finish(new Error('Fixture closed')); });
     socket.on('open', () => {
       if (settled || signal?.aborted || performance.now() >= deadline) { finish(new Error('Fixture deadline/cancel')); return; }
-      tcp = (socket as any)._socket; baseline = { read: tcp.bytesRead, written: tcp.bytesWritten };
+      tcp = (socket as any)._socket;
+      check(tcp.isSessionReused() === false, label+': fresh TLS handshake, no session reuse');
+      baseline = { read: tcp.bytesRead, written: tcp.bytesWritten };
       socket.send(raw);
     });
     socket.on('message', (data, binary) => {
@@ -182,18 +185,50 @@ try {
   await assert.rejects(exchange(ROSTER_REQUEST, 'timeout', undefined, 40));
   checks.push('withheld mirror response times out without candidate insertion');
   check(updated.rows[0].descriptor.sequence === 2, 'failed refresh cannot mutate prior accepted snapshot');
+  // A distinct fresh connection prices the same whole-roster body, including natural TCP teardown.
+  hold = false;
+  mirrorRows = rows;
+  const proxy = await closedStreamProxy((server.address() as any).port);
+  let tlsStream;
+  try {
+    const downloaded = await exchange(ROSTER_REQUEST, 'whole-roster-closed-TLS-stream', undefined, 1000,
+      `wss://127.0.0.1:${proxy.port}/`);
+    check(downloaded.equals(raw), 'TLS proxy transfer preserves exact original controlled roster payload');
+    candidates(downloaded, pins, Date.now());
+    const observed = await proxy.finished();
+    assertClosedStream(observed);
+    const dataBytes = ROSTER_REQUEST.length + downloaded.length;
+    const streamBytes = observed.frontend.dataBytes + observed.backend.dataBytes;
+    check(streamBytes > dataBytes, 'Closed stream separately charges TLS HTTP WS and teardown');
+    const wsBytes = wire.at(-1)!.clientRead + wire.at(-1)!.clientWritten;
+    tlsStream = { ...observed, tlsSessionReused: false, dataBytes, wsBytes, streamBytes, nonDataBytes: streamBytes-dataBytes,
+      nonWsBytes: streamBytes-wsBytes,
+      boundary: 'Both-direction encrypted TCP payload at one proxy boundary, both FIN/end and close events before sampling, zero errors/forced cleanup/residue; no packet headers/retransmission/native audit.' };
+    for (const [label, change] of [
+      ['missing FIN', (v: typeof observed) => { v.backend.endObserved = false; }],
+      ['missing close', (v: typeof observed) => { v.frontend.closed = false; }],
+      ['read counter mismatch', (v: typeof observed) => { v.frontend.apiRead++; }],
+      ['relay write mismatch', (v: typeof observed) => { v.backend.apiWritten++; }],
+      ['forced cleanup', (v: typeof observed) => { v.forcedCleanup = true; }],
+      ['socket error/reset', (v: typeof observed) => { v.errors++; }],
+      ['buffered residue', (v: typeof observed) => { v.backend.writableResidue++; }],
+    ] as const) {
+      const changed = structuredClone(observed); change(changed);
+      reject(() => assertClosedStream(changed), 'closed stream gate rejects '+label);
+    }
+  } finally { await proxy.close(); }
   await Promise.all(serverClosures);
   check(wss.clients.size === 0, 'every successful, cancelled and timed-out fixture socket joined closed');
-  const sourcePaths = ['scripts/dec026-public-roster.ts','scripts/dec026-public-roster-control.ts','packages/core/src/relay-discovery.ts','packages/core/src/private-discovery.ts','packages/core/src/private-route.ts','packages/node/src/private-relay-client.ts','packages/relay/src/server.ts'];
+  const sourcePaths = ['scripts/dec026-public-roster.ts','scripts/dec026-public-roster-control.ts','scripts/dec026-closed-stream-proxy.ts','packages/core/src/relay-discovery.ts','packages/core/src/private-discovery.ts','packages/core/src/private-route.ts','packages/node/src/private-relay-client.ts','packages/relay/src/server.ts'];
   console.log(JSON.stringify({ kind: 'isolated-public-roster-candidate-WSS', qualified: false, productionChanges: 0,
     stableApplicationClientIdentifier: false, requestOperationFields: 0, configuredRows: 8, maximumLocalCandidateAgeMs: MAX_ROSTER_AGE_MS,
     authoritativeFreshRouteContactsRemoved: 0, perCallRandomSelectionChanged: false, authorizationOrAdmissionExercised: false,
     originalNonceBoundProofHandler: 'fixture using unchanged core APIs; not relay admission/application integration',
-    checks, wire, connections, attempts, serverTerminals,
+    checks, wire, connections, attempts, serverTerminals, tlsStream,
     hypotheticalFetchCadenceScenario: { windowSeconds: 1800, fetchesAtStartAndEvery30Seconds: 61,
       maximumSampledRosterWsBytesPerFetch: Math.max(...wire.filter(r => r.label.includes('roster') || r.label.includes('mirror') || r.label.includes('refresh')).map(r => r.clientRead+r.clientWritten)),
       transportResidualOrFailureOverheadIncluded: false, authorizedFreshContactsRemoved: 0 },
-    costBoundary: 'Actual post-upgrade decrypted endpoint socket bytes include WS framing. TLS/HTTP/packet/shutdown costs are unmeasured and additive. No compact/native savings credited.',
+    costBoundary: 'Endpoint WS counters exclude TLS. tlsStream adds one closed whole-roster encrypted TCP payload measurement with natural teardown. Packet headers/retransmissions and native audit remain outside; no compact/native savings credited.',
     result: 'Roster authenticates signed public candidates only. Fixed cadence cannot prove unobserved latest descriptor/key, actual entry/destination path or fresh per-operation authorization. Original proof retained; roster is added cost.',
     source: sourcePaths.map(path => ({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')})) },null,2));
 } finally {

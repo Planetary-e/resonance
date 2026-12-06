@@ -52,3 +52,21 @@ node --import tsx scripts/dec026-public-roster-control.ts > /tmp/NEW-public-rost
 ```
 
 `result.json` includes only labels, numeric observations, boolean conclusions and source hashes. Generated identities, signatures, endpoint names, TLS secrets, payloads and credentials are not published. It retains all seven actual socket attempts including both failures. The same test does not qualify wallet spending, ingress pressure, actual destination availability, current policy or user consent: those checks remain unchanged and unexercised by this standalone control.
+
+## Incremental closed fresh-TLS stream measurement
+
+The separate `result-tls-stream.json` upgrades this fixture with **one additional whole-roster download over one new local TCP/TLS connection**, through a transparent TCP proxy. The controlled request and original full eight-row signed response are byte-identical to the first roster sample. TLS verification remains enabled; an explicit `isSessionReused() === false` assertion and `agent:false` exclude session reuse. All original seven fixture attempts remain retained; the extra transfer makes eight. The earlier `result.json` stays unchanged and bound to its original `bb98606` source.
+
+| Accounting boundary | Client→server | Server→client | Sum |
+| --- | ---: | ---: | ---: |
+| Application DATA | 54 | 9,475 | 9,529 |
+| WebSocket frames, before close frames | 60 | 9,479 | 9,539 |
+| **Closed encrypted TCP payload stream** | **1,958** | **12,203** | **14,161** |
+
+Thus the full observed stream adds **4,632 B beyond DATA**, or **4,622 B beyond the pre-close WS frames**. It includes the actually transmitted fresh TLS handshake, HTTP upgrade, encrypted WS transfer, WS close and TLS/TCP payload during natural teardown. TCP/IP headers, retransmitted/duplicate wire packets and other packet-level effects are outside these stream counters. The proxy adds no application frames. It creates a second TCP transport segment as an instrumentation boundary; those segments are not summed twice.
+
+This measurement does **not** sample after just WebSocket close or use a fixed sleep. `closedStreamProxy` counts both encrypted input directions from connection creation, records independent `net.Socket.bytesRead/bytesWritten` at close, and waits for **both** proxy sockets to receive FIN (`end`) and emit `close`. Both sides must have zero readable/writable buffer residue, no socket errors/close error and no forced cleanup. Client-side observed reads must equal backend writes and vice versa. The successful receipt is taken only after these conditions, before fallback cleanup. A 2-second teardown watchdog fails rather than qualifying a forced close. Seven deterministic mutations—missing FIN, missing close, read drift, relay-write drift, forced close, error/reset and buffered residue—are rejected by the closure gate.
+
+The proxy's data events and endpoint API counters corroborate a closed **stream** boundary; they are not an independent kernel disposition or packet-capture audit. No application physical-native reconciliation is inferred. This is a representative whole-roster bootstrap/refresh cost for these exact eight signed objects, not a universal bound for larger descriptors, different TLS stacks, longer endpoints, new metadata or failure paths. A hypothetical 61 identical fresh downloads cost **863,821 stream bytes** before packet overhead and additional failures; this is a cadence sensitivity, not a live schedule or authorization saving. Even a perfectly transported roster still removes zero currently authorized fresh-route proofs.
+
+The final incremental source passes strict standalone TypeScript checking, and the complete focused run passes **60 checks**. All eight fixture sockets and the proxy's two observed sockets close before completion. No product, evaluator, native capture or full campaign runs. The new JSON binds the helper and final control source; the earlier measured record is not rewritten.
