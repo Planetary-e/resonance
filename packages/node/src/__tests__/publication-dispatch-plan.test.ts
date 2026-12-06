@@ -1,7 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createLeasedIndexV1, generateLeasedIndexKeyMaterialV1, createOriginalCommitmentV1, generateOriginalCommitmentKeyV1, serializeLeasedIndexOperationV1, LEASED_INDEX_LOOKUP_FRAME_TYPE, LEASED_INDEX_OPERATION_FRAME_TYPE } from '@resonance/core';
 import { ExperimentalPublicationDispatchPlan } from '../experimental-publication-dispatch-plan.js';
-import { FixedWindowOfferScheduler } from '../../../eval/src/client-held-retry-capacity.js';
 const entries=['wss://entry-a/','wss://entry-b/'], destinations=Array.from({length:5},(_,i)=>`wss://destination-${i}/`);
 const plans:ExperimentalPublicationDispatchPlan[]=[];
 afterEach(()=>{plans.splice(0).forEach(p=>p.close());vi.restoreAllMocks();});
@@ -35,10 +34,4 @@ it('keeps missing dispatch unknown and rejects late completion, late send and ch
  let active=true;const f=fixture(()=>{if(!active)throw Error('locked');});f.bind();const step=f.plan.begin('lookup',destinations[0],entries,f.index.publicationId);
  expect(()=>step.complete(null)).toThrow('actual dispatch');active=false;expect(()=>step.contact('entry',step.entry,destinations[0])).toThrow('locked');active=true;
  vi.spyOn(performance,'now').mockReturnValue(performance.now()+10001);expect(()=>step.submitted()).toThrow('ended');expect(()=>step.complete(null)).toThrow('ended');expect(f.plan.snapshot().unknown).toBe(1);
-});
-it('atomic heterogeneous reservation debits exact vector and cannot grant beyond any source',async()=>{
- const scheduler=new FixedWindowOfferScheduler({limit:60});const first=await scheduler.scheduleVector([{bucket:'E',weight:45},{bucket:'D',weight:6}]);
- expect(scheduler.snapshot().filter(r=>r.bucket==='E')).toHaveLength(45);expect(scheduler.snapshot().filter(r=>r.bucket==='D')).toHaveLength(6);first.complete();
- await expect(scheduler.scheduleVector([{bucket:'E',weight:61}])).rejects.toThrow('capacity');
- await expect(scheduler.scheduleVector([{bucket:'E',weight:1},{bucket:'E',weight:1}])).rejects.toThrow('capacity');
 });

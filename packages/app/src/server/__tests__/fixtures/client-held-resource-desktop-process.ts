@@ -116,9 +116,12 @@ function fixedEmbedding(text: string): Float32Array {
   return value;
 }
 
+let publicationEmbeddingGate: { pending: Promise<void>; release: () => void; entered: boolean } | undefined;
 EmbeddingEngine.prototype.initialize = async function () {};
 EmbeddingEngine.prototype.embedForMatching = async function (text, _itemType, _prefix, options) {
   options?.signal?.throwIfAborted();
+  const gate = publicationEmbeddingGate;
+  if (gate) { gate.entered = true; await gate.pending; options?.signal?.throwIfAborted(); }
   return fixedEmbedding(text);
 };
 
@@ -442,6 +445,19 @@ async function handle(message: any): Promise<void> {
     };
   } else if (message.command === 'search-evidence') {
     result = searchRequests.map(value => ({ ...value }));
+  } else if (['hold-publication-vector-embedding', 'publication-vector-embedding-status', 'invalidate-publication-vector-bootstrap', 'release-publication-vector-embedding', 'set-publication-vector-client-held'].includes(message.command)) {
+    if (process.env.RESONANCE_EXPERIMENTAL_PUBLICATION_VECTOR !== '1' || !current) throw new Error('Publication vector diagnostic is disabled');
+    if (message.command === 'set-publication-vector-client-held') {
+      process.env.RESONANCE_CLIENT_HELD = message.enabled === true ? '1' : 'off'; result = true;
+    } else if (message.command === 'hold-publication-vector-embedding') {
+      if (publicationEmbeddingGate) throw new Error('Embedding gate already held');
+      let release!: () => void;
+      const pending = new Promise<void>(resolve => { release = resolve; });
+      publicationEmbeddingGate = { pending, release, entered: false }; result = true;
+    } else if (message.command === 'publication-vector-embedding-status') result = publicationEmbeddingGate?.entered ?? false;
+    else if (message.command === 'invalidate-publication-vector-bootstrap') {
+      current.clientHeldDiscovery = { ...current.clientHeldDiscovery, refreshRequired: true }; result = true;
+    } else { publicationEmbeddingGate?.release(); publicationEmbeddingGate = undefined; result = true; }
   } else if (message.command === 'prepare-publication-vector') {
     result = session.preparePublicationVector(message.input);
   } else if (message.command === 'arm-publication-vector') {

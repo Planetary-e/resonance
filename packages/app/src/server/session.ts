@@ -1338,7 +1338,7 @@ const publicationVectors = new WeakMap<Session, { input: string; plan: Experimen
 const publicationVectorResults = new WeakMap<Session, ReturnType<ExperimentalPublicationDispatchPlan['snapshot']>>();
 function publicationVectorOwner(): Session {
   const s = session;
-  if (!s || process.env.RESONANCE_EXPERIMENTAL_PUBLICATION_VECTOR !== '1'
+  if (!s || !clientHeldEnabled() || process.env.RESONANCE_EXPERIMENTAL_PUBLICATION_VECTOR !== '1'
     || process.env.RESONANCE_CLIENT_HELD_DIAGNOSTICS !== '1'
     || process.env.RESONANCE_EXPERIMENTAL_PUBLICATION_CONTACT_REUSE !== '1' || !s.privatePublicationRoute) {
     throw new Error('Publication vector diagnostic is disabled');
@@ -1363,7 +1363,7 @@ export function preparePublicationVector(input: PublicationVectorInput) {
   const discovery = s.clientHeldDiscovery, snapshot = JSON.stringify(roster), routeSnapshot = JSON.stringify(route);
   const runtimeGuard = s.clientHeldRuntime.capturePublicationDispatchGuard();
   const plan = new ExperimentalPublicationDispatchPlan(route.privateEntryUrls, configured, () => {
-    if (session !== s || s.clientHeldMaintenance.controller.signal.aborted || s.privatePublicationRoute !== route
+    if (publicationVectorOwner() !== s || s.clientHeldMaintenance.controller.signal.aborted || s.privatePublicationRoute !== route
       || JSON.stringify(route) !== routeSnapshot || s.clientHeldDiscovery !== discovery || discovery.refreshRequired
       || discoveryFlights.has(s) || JSON.stringify(s.clientHeldState.destinations()) !== snapshot) throw new Error('Publication vector owner or roster changed');
     runtimeGuard();
@@ -1404,7 +1404,7 @@ async function publishItemWithVector(s: Session, text: string, type: ItemType, p
   assertEmbeddingText(text); signal?.throwIfAborted(); dispatchPlan?.check();
   if (delivery === 'hold' && !s.privatePublicationRoute) throw new Error('Local hold requires the private transport pilot');
   const embedding = await s.engine.embedForMatching(text, type, 'search_document', { signal });
-  signal?.throwIfAborted();
+  signal?.throwIfAborted(); dispatchPlan?.check();
   if (session !== s) throw new Error('Session locked before saving');
   // LSH: hash the embedding instead of perturbing it
   const hash = hashEmbedding(embedding, getSharedProjectionMatrix());
@@ -1432,7 +1432,14 @@ async function publishItemWithVector(s: Session, text: string, type: ItemType, p
       createdAt: now,
       expiresAt: now + 7 * 24 * 60 * 60 * 1000,
     });
-    if (await bindInitialClientHeldPublication(s, published.publicationId, signal)) {
+    dispatchPlan?.check();
+    // The prepared authenticated roster is immutable. A planned call must never
+    // enter the ordinary bootstrap/recovery helper after an asynchronous gap.
+    const bound = dispatchPlan
+      ? (await s.clientHeldRuntime.bindInitialPublication(published.publicationId, s.clientHeldState.destinations()), true)
+      : await bindInitialClientHeldPublication(s, published.publicationId, signal);
+    dispatchPlan?.check();
+    if (bound) {
       published = await s.clientHeldRuntime.resumePublication(published.publicationId, dispatchPlan);
       // Planned failures remain visible. Fresh discovery/recovery is separate ordinary work,
       // never silently financed by the smaller frozen publication offer.

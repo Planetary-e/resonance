@@ -1,0 +1,52 @@
+{
+  "base": "478f5fa",
+  "validation": {
+    "focusedTests": 11,
+    "focusedPass": 11,
+    "durationSeconds": 31.27,
+    "build": "npm run build PASS",
+    "noEvaluatorOrVM": true
+  },
+  "files": [
+    {
+      "path": "packages/node/src/experimental-publication-dispatch-plan.ts",
+      "sha256": "0a0a1b3423a02655bcd4840c79c1acd197c460869b8acb7d4ba2c9c0637f427c"
+    },
+    {
+      "path": "packages/node/src/experimental-publication-contact-scope.ts",
+      "sha256": "ffdb1ee505c5ca30c6d39093d2bc6715303006ffc92df82583e861a94c93f5f5"
+    },
+    {
+      "path": "packages/node/src/private-relay-client.ts",
+      "sha256": "8edf43e520756aa27947da550f1ef59678162411d8c2cba2648028f3e78077ba"
+    },
+    {
+      "path": "packages/node/src/client-held-runtime.ts",
+      "sha256": "1e1c24017f6f7c1c72d239a558bffbaa61c780fa8318e6264bf2a39f81634721"
+    },
+    {
+      "path": "packages/app/src/server/session.ts",
+      "sha256": "680e77d677c038d6d05b2906965f0523c83109bab6fd58bf017e65d90b972cf6"
+    },
+    {
+      "path": "packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts",
+      "sha256": "84c0cfac83d8602ea1c5f4f4a4d5502339ecf86cbc7b89486dfddcd3af0b17e4"
+    },
+    {
+      "path": "packages/eval/src/__tests__/publication-vector-wss.integration.test.ts",
+      "sha256": "8cefaee39692e88810c6943e634ef6a5d63658a8cf1ff83ea8d7550c6d2bc027"
+    },
+    {
+      "path": "packages/eval/src/__tests__/publication-vector-scheduler.test.ts",
+      "sha256": "0ebad4549cfbdbfcfabf65b2f38a103196d9b6634069a91fb804619000376a4a"
+    },
+    {
+      "path": "packages/node/src/__tests__/publication-dispatch-plan.test.ts",
+      "sha256": "239c2fb9bd88bf888a8e5bf773c6672b4f252fcc86e263aaef1f75bdf9c0b9dc"
+    },
+    {
+      "path": "packages/eval/src/client-held-retry-capacity.ts",
+      "sha256": "c3a58f2030af4b46efee812e1e85865f6631a613feed33f5dc0c8b8ecc9f88eb"
+    }
+  ]
+}

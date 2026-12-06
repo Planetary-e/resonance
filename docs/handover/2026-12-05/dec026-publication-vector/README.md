@@ -30,8 +30,9 @@ The limiter instrumentation subclasses the original implementation and calls its
 NODE_EXTRA_CA_CERTS=packages/relay/src/__tests__/fixtures/tls/test-ca.crt \
 DEC026_PUBLICATION_VECTOR_RECEIPT=/tmp/dec026-publication-vector \
 npx vitest run \
- packages/app/src/server/__tests__/publication-vector-wss.integration.test.ts \
+ packages/eval/src/__tests__/publication-vector-wss.integration.test.ts \
  packages/node/src/__tests__/publication-dispatch-plan.test.ts \
+ packages/eval/src/__tests__/publication-vector-scheduler.test.ts \
  packages/node/src/__tests__/publication-contact-reuse.integration.test.ts \
  packages/eval/src/__tests__/client-held-retry-capacity.test.ts --maxWorkers=1
 ```
@@ -41,3 +42,17 @@ npx vitest run \
 Drawing IID choices before an offered wait preserves draw probabilities, but offer timing now depends on the selected-source vector. This can change the joint timing/entry-observer distribution and requires independent privacy review. Local diagnostic vector access is not an operator protocol or privacy credit. No cross-owner cache/coordination authority, cover traffic credit, route conditioning, ingress queue or reduced authorization is introduced.
 
 This is a selectable diagnostic instrument, not permission to change nominal/burst campaign configuration or declare a funding/deadline/privacy GO. Wider policy-query paths fail closed and need their own offered envelope. Background-after-offer pressure remains a held-out qualification requirement; earlier original-rate controls demonstrate that a real backend can still refuse such a race. No active channel is paused by this candidate.
+
+
+## Validated follow-up to 478f5fa
+
+Independent source review found two further gaps after the original 42 passing controls. The follow-up checks the plan immediately after embedding and local publication persistence, binds the already authenticated saved roster directly, and never enters ordinary bootstrap from this planned path. Preparation and every subsequent plan guard now also require ClientHeldRuntime mode and all diagnostic opt-ins; legacy/off mode cannot escape into the unplanned legacy publication API. These are diagnostic-only fuses; ordinary publication keeps its existing bootstrap and recovery paths.
+
+The follow-up passed **11/11** focused controls in 31.27s and **root `npm run build`** on 2026-12-06. Six actual desktop/private-WSS arms include the prior four plus:
+
+- Hold embedding, invalidate authenticated bootstrap state, then release: ordinary HTTP fails before local publication dispatch, zero additional TCP contacts, zero begun plan steps. No discovery is launched to repair the invalidated plan.
+- Install a genuine five-member policy-observer configuration through the normal wallet API, then publish: the unplanned policy query is refused by the actual private DATA guard before WebSocket DATA send. All five steps remain unknown; no policy/application DATA or admission spend/write occurs. The real metadata contacts remain charged: entry deltas 4+6 and destination deltas 1 each, all below their exact frozen reservations.
+
+Each real arm also switches ClientHeldRuntime off through fixture-local control, verifies preparation refuses the unsupported mode, then restores it before normal publication. The remaining five controls exercise exact phase/subject/deadline guards and heterogeneous scheduler reservation. The successful follow-up ordinary POST took 2150.17ms, completed all 15 steps, and used actual discovery units [17,18] at entries and [5,5,5,5,5] at destinations; every source was independently asserted below its frozen reservation. Follow-up JSON now retains source indices as well as roles, so the exact correspondence is reconstructible without endpoints.
+
+Test orchestration moved to the evaluator TypeScript project to avoid importing evaluator source across node/app `rootDir` boundaries. `followup-source.json` pins the final tested sources; the original `source.json` and receipts remain historical rather than being rewritten. The previously disclosed final-build and actual-policy-query validation gaps are now closed. This does not close background-after-offer, privacy/timing or campaign qualification, and does not infer a result from the independently running native control.
