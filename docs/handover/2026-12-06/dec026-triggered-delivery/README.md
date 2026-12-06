@@ -1,5 +1,7 @@
 # Publication upkeep and triggered mailbox delivery
 
+**Shared-feed preflight update.** Two signed slots carrying four single-use tickets delivered the complete eight-pair burst faster than the original two single-wake slots, at the same measured fixed feed traffic. The routed test also reproduced a source-capacity refusal and recovered with two preassigned entries. [Latency, signed bytes, recovery and remaining gates](../dec026-shared-feed-preflight/README.md)
+
 **DEC-026 remains NO-GO for the two-hop prototype.** The five-front notification experiment delivered 16 distinct requests, persisted their 80 replica ACKs and used 100 of 128 owner units at the experimental 16-emission grant price. A separate live-loss control recovered a discarded wake on the same connection. The remaining gates concern private routing, overlapping deadlines and whole-system resources. [Five-front lifetime](../../../evals/dec026-recipient-q16-lifetime/README.md) · [Standing registration and live loss](#standing-registration-and-loss-on-a-live-connection)
 
 The client owns publication permanence. Each relay owns signaling a deliverable deposit that it has accepted. The client owns committing received content locally and signing its acknowledgment. [Owner decision](../../../../delivery/decisions/DEC-026.md)
