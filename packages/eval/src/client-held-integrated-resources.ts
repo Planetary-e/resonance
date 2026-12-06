@@ -110,6 +110,7 @@ const { values: args } = parseArgs({
     operations: { type: 'string' },
     'session-preflight': { type: 'boolean', default: false },
     'publication-vector-six': { type: 'boolean', default: false },
+    'revised-budget-six': { type: 'boolean', default: false },
     'single-grant-recovery-six': { type: 'boolean', default: false },
     'publication-contacts': { type: 'boolean', default: false },
     'bundled-native': { type: 'boolean', default: false },
@@ -157,7 +158,12 @@ if ((designControls.jitlessWorkers || designControls.identityKdfLane) && (!bundl
 const publicationVectorSix = args['publication-vector-six'] === true;
 const singleGrantRecoverySix = args['single-grant-recovery-six'] === true;
 if (singleGrantRecoverySix && !publicationVectorSix) throw new Error('Single grant recovery requires the publication-vector six comparator');
-const boundedControlName = singleGrantRecoverySix ? 'single-grant-recovery-six' : publicationVectorSix ? 'publication-vector-six' : 'bundled-six';
+const revisedBudgetSix = args['revised-budget-six'] === true;
+if (revisedBudgetSix && !(singleGrantRecoverySix && designControls.scopedContentStatus && designControls.jitlessWorkers && designControls.identityKdfLane)) {
+  throw new Error('Revised budget requires the complete single-grant native comparator');
+}
+const revisedBudget = { ownerAuthorizations: 128, maximumBytesPerGoodOperation: 1_572_864 } as const;
+const boundedControlName = revisedBudgetSix ? 'revised-budget-six' : singleGrantRecoverySix ? 'single-grant-recovery-six' : publicationVectorSix ? 'publication-vector-six' : 'bundled-six';
 requirePublicationVectorSix(publicationVectorSix, { sessionPreflight, bundledNative, pairStartupOnly, mode, profile: args.profile!, publications: publicationCount, operations: operationCount, publicationContacts: designControls.publicationContacts, contentHandoff: designControls.contentHandoff });
 const identityLane = designControls.identityKdfLane ? new IntegratedIdentityLane() : undefined;
 const nativeEdgeExport = process.env.RESONANCE_EVAL_NATIVE_EDGE_EXPORT;
@@ -320,7 +326,7 @@ function seed(): boolean {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
-      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), ...(singleGrantRecoverySix ? { singleGrantRecoverySix: true } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
+      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), ...(singleGrantRecoverySix ? { singleGrantRecoverySix: true } : {}), ...(revisedBudgetSix ? { revisedBudget } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
       qualification: qualification ? 'integrated-reference-seed' : 'development-smoke-not-qualification',
       command: command(),
       candidate: identity(),
@@ -955,7 +961,7 @@ async function createPair(measurement: ActiveMeasurement, runtime: RuntimeContex
   try {
     await Promise.all([
       requester.initialize(runtime.issuer, expectedPairTokenCount(operations), admission.discovery),
-      owner.initialize(runtime.issuer, 64, admission.discovery),
+      owner.initialize(runtime.issuer, revisedBudgetSix ? revisedBudget.ownerAuthorizations : 64, admission.discovery),
     ]);
     const text = `DEC-025 live ${measurement.profile} run ${runNumber} pair ${index}`;
     const [sourceWarmup, targetWarmup] = await Promise.all([
@@ -1793,6 +1799,8 @@ async function runLoad(profile: string) {
       ? relayNetwork.totalBytes + httpBytes
       : null;
     const operationSummary = summarizeIntegratedOperations(operations);
+    const bytesPerGoodOperation = operationSummary.good > 0 && totalPhysicalBytes !== null
+      ? totalPhysicalBytes / operationSummary.good : null;
     const evidence = runtime.evidence.snapshot();
     const decisions = evidence.filter(value => value.kind === 'admission');
     const decisionLatencies = decisions.map(value => value.durationMs);
@@ -1841,6 +1849,8 @@ async function runLoad(profile: string) {
       && !observerEvidenceFailed
     );
     const evaluation = {
+      ...(revisedBudgetSix ? { revisedBudgetNetworkPass: bytesPerGoodOperation !== null
+        && bytesPerGoodOperation <= revisedBudget.maximumBytesPerGoodOperation } : {}),
       ...(publicationVectorSix ? { publicationVectorPlansPass: sixPublicationVectorsComplete(measurement.publicationVectorAttempts) } : {}),
       ...(boundedSix ? {
         fixedPairsPass: measurement.nextPair === 2 && lifetime.workers.length === 4
@@ -1868,7 +1878,7 @@ async function runLoad(profile: string) {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
-      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), ...(singleGrantRecoverySix ? { singleGrantRecoverySix: true } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
+      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), ...(singleGrantRecoverySix ? { singleGrantRecoverySix: true } : {}), ...(revisedBudgetSix ? { revisedBudget } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
       qualification: qualification ? 'integrated-local-quantitative-run' : 'development-smoke-not-qualification',
       profile,
       run: runNumber,
@@ -1934,8 +1944,7 @@ async function runLoad(profile: string) {
         relayEdges: relayNetwork.edges,
         desktopLocalApiBytes: httpBytes,
         totalPhysicalBytes,
-        bytesPerGoodOperation: operationSummary.good && totalPhysicalBytes !== null
-          ? totalPhysicalBytes / operationSummary.good : null,
+        bytesPerGoodOperation,
         coverage: 'Each physical relay edge is counted once in each direction by endpoint/socket reconciliation, including TLS, discovery, issuance-related HTTP, private forwarding, background work, retry, and failed admission. Desktop local HTTP API socket bytes from process start are included. Parent-child IPC is excluded.',
         initialization: 'Persisted reference copying before listener startup has no network traffic. Desktop init/unlock/policy/token import and pair warm-up are included in the full-lifecycle total.',
         coverageMismatches: relayNetwork.coverageMismatches,
@@ -2150,7 +2159,7 @@ async function idle() {
     const artifact = {
       schema_version: 1,
       authorization_id: sessionPreflight ? 'DEC-026' : 'DEC-025',
-      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), ...(singleGrantRecoverySix ? { singleGrantRecoverySix: true } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
+      ...(sessionPreflight ? { designControls: { ...designControls, ...(publicationVectorSix ? { publicationVectorSix: true } : {}), ...(singleGrantRecoverySix ? { singleGrantRecoverySix: true } : {}), ...(revisedBudgetSix ? { revisedBudget } : {}), contentPollHoldMs: boundedPollHeadroom ? 8_000 : 10_000, privateOperationMs: 10_000 } } : {}),
       qualification: qualification ? 'integrated-bounded-30-minute-idle' : 'development-idle-not-qualification',
       command: command(),
       candidate: identity(),

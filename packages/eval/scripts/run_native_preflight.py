@@ -106,6 +106,7 @@ def restore_candidate_identity():
 def main():
     args=argparse.ArgumentParser();args.add_argument('--execute',action='store_true');args.add_argument('--output',default='/tmp/dec026-native-preflight')
     args.add_argument('--publication-vector-six', action='store_true')
+    args.add_argument('--revised-budget-six', action='store_true')
     args.add_argument('--single-grant-recovery-six', action='store_true')
     args.add_argument('--publication-contacts', action='store_true')
     args.add_argument('--scoped-content-status', action='store_true')
@@ -118,6 +119,10 @@ def main():
     if options.single_grant_recovery_six and not options.publication_vector_six:
         args.error('--single-grant-recovery-six requires --publication-vector-six')
     publication_control = 'single-grant-recovery-six-development' if options.single_grant_recovery_six else 'publication-vector-six-primary-development'
+    if options.revised_budget_six:
+        if not (options.single_grant_recovery_six and options.jitless_workers and options.identity_kdf_lane and options.scoped_content_status):
+            args.error('--revised-budget-six requires the complete single-grant native comparator')
+        publication_control = 'revised-budget-six-development'
     if options.publication_vector_six and (not options.bundled_native or options.pair_startup_only
                                           or not options.publication_contacts or not options.content_handoff):
         args.error('--publication-vector-six requires the bundled native six and both private design flags')
@@ -180,6 +185,8 @@ def main():
         proof['designControls']['publicationVectorSix'] = True
     if options.single_grant_recovery_six:
         proof['designControls']['singleGrantRecoverySix'] = True
+    if options.revised_budget_six:
+        proof['designControls']['revisedBudget'] = {'ownerAuthorizations': 128, 'maximumBytesPerGoodOperation': 1_572_864}
     if not options.execute:
         print(json.dumps({'prerequisites':proof,'workloadStarted':False},indent=2));return
     require_isolated_loopback()
@@ -201,6 +208,8 @@ def main():
         command.append('--publication-vector-six')
     if options.single_grant_recovery_six:
         command.append('--single-grant-recovery-six')
+    if options.revised_budget_six:
+        command.append('--revised-budget-six')
     if options.bundled_native:
         command.append('--bundled-native')
     if options.jitless_workers:
