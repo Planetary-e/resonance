@@ -1,4 +1,4 @@
-import { publicationVectorAdmission, type PublicationVectorRow } from './client-held-publication-vector-control.js';
+import { publicationVectorAdmission, type PublicationVectorRow, type SupportedConcurrentMaintenanceRounds } from './client-held-publication-vector-control.js';
 import { interruptibleDelay } from './client-held-worker-lifetime.js';
 import {
   FixedWindowOfferScheduler,
@@ -43,9 +43,12 @@ export class IntegratedDiscoveryScheduler {
   }
 
   schedulePublicationVector(vector: readonly PublicationVectorRow[], endpoints: readonly string[],
-    options: { concurrentMaintenanceScan?: boolean } = {}) {
+    options: { concurrentMaintenanceScan?: boolean; supportedConcurrentMaintenanceRounds?: SupportedConcurrentMaintenanceRounds } = {}) {
     if (!this.boundedSix) throw new Error('Publication vectors require the bounded six');
-    const admission = publicationVectorAdmission(vector, endpoints, this.entries, options.concurrentMaintenanceScan === true);
+    if (options.concurrentMaintenanceScan !== undefined && options.supportedConcurrentMaintenanceRounds !== undefined
+      && (options.concurrentMaintenanceScan ? 1 : 0) !== options.supportedConcurrentMaintenanceRounds) throw new Error('Conflicting maintenance forecast options');
+    const rounds = options.supportedConcurrentMaintenanceRounds ?? (options.concurrentMaintenanceScan ? 1 : 0);
+    const admission = publicationVectorAdmission(vector, endpoints, this.entries, rounds);
     // The existing atomic reservation re-reads real accepted source windows after
     // every wait and holds both foreground and allowance until complete(). No
     // automatic work is paused, rerouted, discounted or presented as a hard cap.

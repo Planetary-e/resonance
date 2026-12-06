@@ -117,3 +117,36 @@ it('cancels the extra allowance wait without granting or reserving any prospecti
   expect(scheduler.diagnosticSnapshot().grantedPendingOperations).toBe(0);
  } finally {vi.useRealTimers();}
 });
+
+import { UnschedulablePublicationOfferError, type SupportedConcurrentMaintenanceRounds } from '../client-held-publication-vector-control.js';
+it('accepts only explicit zero, one or two rounds and preserves the previous one-round API', async () => {
+ for (const rounds of [0,1,2] as const) {
+  const scheduler=new IntegratedDiscoveryScheduler(3,8,()=>[],undefined,true,true);
+  const permit=await scheduler.schedulePublicationVector(vector,endpoints,{supportedConcurrentMaintenanceRounds:rounds});
+  expect(permit.admission.supportedConcurrentMaintenanceRounds).toBe(rounds);
+  expect(permit.admission.total.find(row=>row.source===7)?.weight).toBe(21+15*rounds);
+  permit.complete();
+ }
+ for (const invalid of [-1,0.5,3,Infinity,NaN]) expect(()=>publicationVectorAdmission(vector,endpoints,3,invalid as SupportedConcurrentMaintenanceRounds)).toThrow('Unsupported');
+ expect(publicationVectorAdmission(vector,endpoints,3,true)).toEqual(publicationVectorAdmission(vector,endpoints,3,1));
+ const scheduler=new IntegratedDiscoveryScheduler(3,8,()=>[],undefined,true,true);
+ expect(()=>scheduler.schedulePublicationVector(vector,endpoints,{concurrentMaintenanceScan:true,supportedConcurrentMaintenanceRounds:2})).toThrow('Conflicting');
+});
+
+it('admits exact60 with two rounds but rejects a frozen over60 draw with typed numeric evidence and no reservation or reroll', async () => {
+ const exact=[...vector.slice(0,5),{endpoint:endpoints[5],units:30},{endpoint:endpoints[6],units:15}];
+ const scheduler=new IntegratedDiscoveryScheduler(3,8,()=>[],undefined,true,true);
+ const permit=await scheduler.schedulePublicationVector(exact,endpoints,{supportedConcurrentMaintenanceRounds:2});
+ expect(permit.admission.total.map(row=>row.weight)).toEqual([10,10,10,10,10,60,45,30]);permit.complete();
+ const over=[...vector.slice(0,5),{endpoint:endpoints[5],units:33},{endpoint:endpoints[6],units:12}];
+ const frozen=JSON.stringify(over);
+ try {scheduler.schedulePublicationVector(over,endpoints,{supportedConcurrentMaintenanceRounds:2});throw new Error('Expected unschedulable');}
+ catch(error) {
+  expect(error).toBeInstanceOf(UnschedulablePublicationOfferError);
+  const refusal=error as UnschedulablePublicationOfferError;
+  expect(refusal.code).toBe('publication_background_capacity_exceeded');
+  expect(refusal.sources).toEqual([{source:5,requiredUnits:63,limit:60}]);
+  expect(refusal.supportedConcurrentMaintenanceRounds).toBe(2);
+ }
+ expect(JSON.stringify(over)).toBe(frozen);expect(scheduler.snapshot()).toEqual([]);
+});

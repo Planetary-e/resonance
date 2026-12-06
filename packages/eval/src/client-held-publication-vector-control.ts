@@ -45,31 +45,49 @@ export function sixPublicationVectorsComplete(attempts: readonly {
   });
 }
 
+export type SupportedConcurrentMaintenanceRounds = 0 | 1 | 2;
+
+/** A frozen route draw cannot fit this declared scenario; never reroll it. */
+export class UnschedulablePublicationOfferError extends Error {
+  readonly code = 'publication_background_capacity_exceeded';
+  constructor(readonly supportedConcurrentMaintenanceRounds: SupportedConcurrentMaintenanceRounds,
+    readonly sources: readonly { source: number; requiredUnits: number; limit: 60 }[]) {
+    super(`Publication offer unschedulable: frozen source demand plus ${supportedConcurrentMaintenanceRounds} maintenance rounds exceeds 60 units`);
+    this.name = 'UnschedulablePublicationOfferError';
+  }
+}
+
 /**
  * Bounded-six forecast, not an upper bound on all automatic work. One normal
  * fresh five-front inbox scan can pay entry contact + indirect destination
  * discovery + envelope discovery for each RPC (5 * 3 on one independently
  * chosen entry), and two discovery actions at each destination. Reserve every
  * possible entry: do not average independent route draws across three entries.
+ * Price zero, one or two such rounds, as explicitly selected by the caller.
  * Other scans, sender lookups/replay, publication repair and content stay live
- * and observed, but are not bounded by this one-round allowance.
+ * and observed, but are not bounded by this selected-round allowance.
  */
 export function publicationVectorAdmission(
   vector: readonly PublicationVectorRow[], endpoints: readonly string[], entries: number,
-  concurrentMaintenanceScan = false,
+  concurrentMaintenanceScan: boolean | SupportedConcurrentMaintenanceRounds = false,
 ) {
+  const rounds = concurrentMaintenanceScan === true ? 1 : concurrentMaintenanceScan === false ? 0 : concurrentMaintenanceScan;
+  if (rounds !== 0 && rounds !== 1 && rounds !== 2) throw new Error('Unsupported concurrent maintenance round count');
   const foreground = publicationVectorBuckets(vector, endpoints, entries);
-  const allowance = concurrentMaintenanceScan
-    ? endpoints.map((_, source) => ({ bucket: `integrated-relay-${source}`, source, weight: source < 5 ? 2 : 15 }))
+  const allowance = rounds
+    ? endpoints.map((_, source) => ({ bucket: `integrated-relay-${source}`, source, weight: rounds * (source < 5 ? 2 : 15) }))
     : [];
   const combined = new Map(foreground.map(row => [row.bucket, { ...row }]));
   for (const row of allowance) {
     const existing = combined.get(row.bucket);
     combined.set(row.bucket, { ...row, weight: row.weight + (existing?.weight ?? 0) });
   }
+  const total = [...combined.values()];
+  const overflow = total.filter(row => row.weight > 60).map(row => ({ source: row.source, requiredUnits: row.weight, limit: 60 as const }));
+  if (overflow.length) throw new UnschedulablePublicationOfferError(rounds, overflow);
   return {
-    foreground, allowance, total: [...combined.values()],
-    supportedConcurrentMaintenanceRounds: concurrentMaintenanceScan ? 1 : 0,
+    foreground, allowance, total,
+    supportedConcurrentMaintenanceRounds: rounds,
     hardBackgroundBound: false as const,
   };
 }
