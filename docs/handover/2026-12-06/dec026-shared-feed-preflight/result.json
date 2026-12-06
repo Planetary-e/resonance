@@ -1,0 +1,136 @@
+{
+  "qualified": false,
+  "signedGeometry": [
+    {
+      "arm": "sealed2",
+      "observedSignedFeedBytesPerTick": 20566,
+      "offered": 16,
+      "within6000ms": 5,
+      "within10000ms": 16,
+      "completeMsRange": [
+        5072,
+        8107
+      ],
+      "perRepeatMaxMs": [
+        8107,
+        8101
+      ],
+      "rssAfterInstallDelta": [
+        0,
+        0
+      ],
+      "ticketInitMs": [
+        0,
+        0
+      ]
+    },
+    {
+      "arm": "sealed4",
+      "observedSignedFeedBytesPerTick": 32726,
+      "offered": 16,
+      "within6000ms": 16,
+      "within10000ms": 16,
+      "completeMsRange": [
+        3542,
+        4221
+      ],
+      "perRepeatMaxMs": [
+        4221,
+        4138
+      ],
+      "rssAfterInstallDelta": [
+        0,
+        0
+      ],
+      "ticketInitMs": [
+        0,
+        0
+      ]
+    },
+    {
+      "arm": "tickets",
+      "observedSignedFeedBytesPerTick": 20566,
+      "offered": 16,
+      "within6000ms": 16,
+      "within10000ms": 16,
+      "completeMsRange": [
+        4123,
+        4315
+      ],
+      "perRepeatMaxMs": [
+        4243,
+        4315
+      ],
+      "rssAfterInstallDelta": [
+        5062656,
+        5079040
+      ],
+      "ticketInitMs": [
+        414,
+        423
+      ]
+    }
+  ],
+  "receiverPrivateWire": [
+    {
+      "width": 2,
+      "bytes": 1491030,
+      "perFetchAndAck": 186378.75,
+      "failedStrictStreamClosures": 2
+    },
+    {
+      "width": 4,
+      "bytes": 1491050,
+      "perFetchAndAck": 186381.25,
+      "failedStrictStreamClosures": 1
+    }
+  ],
+  "byteSensitivity": {
+    "referencePair": 112140,
+    "measuredPremiumPerPair": 74241.25,
+    "cases": [
+      {
+        "width": 2,
+        "senderReadsPerOffer": 1,
+        "serviceFloorSecondsRoundedUp": 17881,
+        "referenceRemainingBytes": 217455592,
+        "remainingIfMeasuredFetchAckPairReplacesCompactReference": 93472704.5
+      },
+      {
+        "width": 4,
+        "senderReadsPerOffer": 1,
+        "serviceFloorSecondsRoundedUp": 17881,
+        "referenceRemainingBytes": 22632,
+        "remainingIfMeasuredFetchAckPairReplacesCompactReference": -123960255.5
+      },
+      {
+        "width": 2,
+        "senderReadsPerOffer": 5,
+        "serviceFloorSecondsRoundedUp": 19261,
+        "referenceRemainingBytes": 124478912,
+        "remainingIfMeasuredFetchAckPairReplacesCompactReference": 496024.5
+      },
+      {
+        "width": 4,
+        "senderReadsPerOffer": 5,
+        "serviceFloorSecondsRoundedUp": 19261,
+        "referenceRemainingBytes": -109734848,
+        "remainingIfMeasuredFetchAckPairReplacesCompactReference": -233717735.5
+      }
+    ],
+    "interpretation": "One uncompressed one-front loopback measured pair is substituted 1,670 times in the otherwise compact reference. Descriptive sensitivity, not a physical bound or measured full workload."
+  },
+  "eightSimultaneousAllFive": {
+    "coldRPCs": 128,
+    "entryUnits": 384,
+    "entryCapacityAcrossFavorableReset": 360,
+    "excess": 24,
+    "limits": "Existing shared source buckets and fresh private routing for all operations. Even favorable resets cannot serve this particular active wave in ten seconds. Original mixed offers and admission pacing are separate."
+  },
+  "inputs": {
+    "docs/handover/2026-12-06/dec026-shared-feed-preflight/wave-runs.json": "e6d2d93006ded4f8f1791e6ee2493308533ff0d6f3cabc950a5f71c5424f8586",
+    "docs/handover/2026-12-06/dec026-feed-wire/result.json": "592c6ff5267daf75991d8ea55751999ee3e61ac9ddad1e311fe936220e4683a1",
+    "docs/handover/2026-12-06/dec026-feed-budget/signed-result.json": "288c7f9d6f581f28fe7a90f2bb881eeb5ca1f2b450e4ba23e727561eae5f387a",
+    "docs/handover/2026-12-06/dec026-notification-budget/result.json": "af05a6e30cd6d4e1a1ec5355cce864daa9ebd9563ae700eb3d64c67839183a09"
+  }
+}
