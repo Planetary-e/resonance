@@ -8,6 +8,10 @@ BASE = ROOT / 'docs/handover/2026-12-06'
 GEOMETRY = BASE / 'dec026-shared-feed-preflight/wave-runs.json'
 WIRE = BASE / 'dec026-feed-wire/result.json'
 BUDGET = BASE / 'dec026-feed-budget/signed-result.json'
+PACED = BASE / 'dec026-paced-feed-path/eight.json'
+CODEC = BASE / 'dec026-paid-rsc1'
+CODEC_FILES = [(CODEC / raw, CODEC / packed) for raw, packed in
+               [('raw-one.json', 'rsc1-one.json'), ('raw-two.json', 'rsc1-two.json')]]
 PRICES = BASE / 'dec026-notification-budget/result.json'
 
 
@@ -34,11 +38,63 @@ def measured_pairs(arms):
     return observed
 
 
+def complete_mailbox_sample(run):
+    offers = run['offers']
+    pairs = len(offers)
+    assert pairs == run['pairs'] and all(row['ok'] for row in offers)
+    assert run['failure'] is None and len(run['rpcRows']) == pairs * 16
+    assert len(run['reopened']) == pairs and all(row['exactSenderAck'] for row in run['reopened'])
+    assert all(row['deposits'] == row['recipientReceives'] == row['relayAcks'] == 5
+               for row in run['postCommitCounts'])
+    streams = [row for proxy in run['rpcStreams'] for row in proxy['records']]
+    offered = [row for row in streams if row['phase'] == 'offered-and-recovery']
+    total = sum(row['up'] + row['down'] for row in offered)
+    assert offered and all(row['independentlyClosed'] for row in streams)
+    return {
+        'pairs': pairs, 'completeChainRpcCount': len(run['rpcRows']),
+        'offeredRpcBytes': total, 'meanRpcBytesPerMailbox': total / pairs,
+        'failedStrictStreamClosuresAllPhases': sum(not row['naturalClosePass'] for row in streams),
+        'maxActiveMs': max(row['activeMs'] for row in run['postCommitCounts']),
+        'maxQueuedMs': max(row['admittedMs'] - row['offeredMs'] for row in offers),
+        'lastCompleteFromOfferMs': max(row['completedMs'] - row['offeredMs'] for row in offers),
+        'completeFromOfferWithin10s': sum(row['completedMs'] - row['offeredMs'] <= 10000 for row in offers),
+    }
+
+
+def paid_codec_samples():
+    samples = []
+    for raw_path, packed_path in CODEC_FILES:
+        raw, packed = read(raw_path), read(packed_path)
+        pairs = raw['pairs']
+        comparison = packed['comparison']
+        assert pairs == packed['pairs'] and comparison['bothOriginalServicesVerified']
+        assert comparison['baselineSha256'] == hashlib.sha256(raw_path.read_bytes()).hexdigest()
+        assert raw['originalServiceVerified'] and packed['originalServiceVerified']
+        assert packed['transport']['restored'] == packed['transport']['receives'] == 64 * pairs
+        assert comparison['exactCodecReductionWithinThisArm'] == 64 * pairs * 2722
+        a, b = [row['rpcStream']['offered'] for row in (raw, packed)]
+        assert a['independentlyClosed'] and b['independentlyClosed']
+        samples.append({
+            'pairs': pairs, 'rawMeanBytesPerMailbox': a['encryptedTcpPayloadBytes'] / pairs,
+            'packedMeanBytesPerMailbox': b['encryptedTcpPayloadBytes'] / pairs,
+            'observedSavingPerMailbox': comparison['offeredRpcDifferencePerMailbox'],
+            'exactDataSavingPerMailbox': comparison['exactCodecReductionWithinThisArm'] // pairs,
+            'strictCloseFailuresRawPacked': [a['strictNaturalCloseFailures'], b['strictNaturalCloseFailures']],
+        })
+    return samples
+
+
 def compose():
     waves = read(GEOMETRY)
     budget = read(BUDGET)
     prices = read(PRICES)['referenceRpcPrices']
     observed = measured_pairs(read(WIRE)['rows'])
+    complete = complete_mailbox_sample(read(PACED))
+    reference_chain = (5 * sum(prices[key] for key in ('offline-deposit', 'nonempty-fetch', 'offline-ack'))
+                       + prices['offline-ack-fetch'])
+    codec_samples = paid_codec_samples()
+    packed_price = max(row['packedMeanBytesPerMailbox'] for row in codec_samples)
+    chain_premium = complete['meanRpcBytesPerMailbox'] - reference_chain
     reference_pair = prices['nonempty-fetch'] + prices['offline-ack']
     difference = max(row['perFetchAndAck'] for row in observed) - reference_pair
     summaries = []
@@ -69,19 +125,33 @@ def compose():
         dwell = (case['allColdServiceFloorMs'] + 999) // 1000
         headroom = budget['budgetBytes'] - case['baseBeforeFeed'] - dwell * case['bytesPerFeedTick']
         owner_reads = case['rpcCounts']['nonempty-fetch']
-        assert owner_reads == 1670
+        mailbox_offers, remainder = divmod(case['rpcCounts']['offline-deposit'], 5)
+        assert owner_reads == 1670 and mailbox_offers == 334 and remainder == 0
+        packed_adjustment = (packed_price - reference_chain) * mailbox_offers
+        recovery = next(row for row in case['recoveryCases'] if not row['replacementCoupons'])
         cases.append({'width': case['slotsPerDestination'], 'senderReadsPerOffer': case['senderAckFetchesPerMailbox'],
                       'serviceFloorSecondsRoundedUp': dwell, 'referenceRemainingBytes': headroom,
+                      'remainingUsingMeasuredPackedMailboxChains': headroom - packed_adjustment,
+                      'remainingWithPackedMailboxChainsAndModeledMatureGap': recovery['remainingAtThatFloor'] - packed_adjustment,
+                      'breakEvenMeanRpcBytesPerMailbox': reference_chain + headroom / mailbox_offers,
+                      'remainingIfCompleteMailboxChainReplacesCompactReference': headroom - chain_premium * mailbox_offers,
                       'remainingIfMeasuredFetchAckPairReplacesCompactReference': headroom - difference * owner_reads})
     cold_rpcs = 8 * (5 + 5 + 5 + 1)
+    inputs = [GEOMETRY, WIRE, BUDGET, PRICES, PACED]
+    for raw, packed in CODEC_FILES:
+        inputs.extend((raw, packed))
     return {
-        'qualified': False, 'signedGeometry': summaries, 'receiverPrivateWire': observed,
+        'qualified': False, 'signedGeometry': summaries, 'receiverPrivateWire': observed, 'pacedEightPairWire': complete,
+        'paidFixedPrefix': {'samples': codec_samples, 'meanPriceUsedInProjection': packed_price,
+                            'pricingRule': 'Higher of one- and two-pair offered-phase observed means, excluding feed and setup. The gap case retains its additional reads, wallet bytes and longer modeled dwell. No physical upper bound.'},
+        'completeChainSensitivity': {'referenceBytes': reference_chain, 'samplePremiumPerMailbox': chain_premium,
+            'interpretation': 'Replace five deposits, five paid recipient fetches, five signed ACK writes and one paid sender receipt read in each of 334 offers. Extra sender receipts stay at reference price. Excludes setup and feed from the measured substitution. Assumes the same average mailbox bytes and keeps the remaining compact workload costs and favorable modeled dwell. Distinct from the receiver-only substitution.'},
         'byteSensitivity': {'referencePair': reference_pair, 'measuredPremiumPerPair': difference, 'cases': cases,
                             'interpretation': 'One uncompressed one-front loopback measured pair is substituted 1,670 times in the otherwise compact reference. Descriptive sensitivity, not a physical bound or measured full workload.'},
         'eightSimultaneousAllFive': {'coldRPCs': cold_rpcs, 'entryUnits': 3 * cold_rpcs,
                                    'entryCapacityAcrossFavorableReset': 3 * 60 * 2, 'excess': 3 * cold_rpcs - 360,
                                    'limits': 'Existing shared source buckets and fresh private routing for all operations. Even favorable resets cannot serve this particular active wave in ten seconds. Original mixed offers and admission pacing are separate.'},
-        'inputs': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in (GEOMETRY, WIRE, BUDGET, PRICES)}}
+        'inputs': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}}
 
 
 if __name__ == '__main__':
