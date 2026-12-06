@@ -64,6 +64,8 @@ const driver = JSON.parse(captured);
 const calls = driver.rpcRows.filter((row: { method: string }) => row.method.startsWith('sender-ack-fetch'));
 const accepted = (label: string) => driver.admissions.reduce((sum: number, row: Record<string, number>) =>
   sum + (row[label + ':accepted'] ?? 0), 0);
+const offer = driver.offers[0];
+const resources = driver.earlyAck.resources;
 const checks: Record<string, boolean> = {
   firstPendingReadInterrupted: Number.isInteger(interruptedFront),
   recoveryRequestedOnce: fallbackRequests === 1,
@@ -71,7 +73,10 @@ const checks: Record<string, boolean> = {
   observedCoverage: mode === 'offline-front'
     ? driver.postCommitCounts[0].relayAcks < 5 : driver.postCommitCounts[0].relayAcks === 5,
   firstReceiptReadFailed: calls.length > 0 && !calls[0].ok,
-  originalAdmissionDeadline: driver.offers.length === 1 && !!driver.timingProfile,
+  originalAdmissionDeadline: driver.offers.length === 1 && !!driver.timingProfile && calls.every(
+    (row: { startedMs: number; finishedMs: number; ok: boolean }) => row.startedMs >= offer.admittedMs
+      && row.startedMs - offer.admittedMs < 10000 && (!row.ok || row.finishedMs - offer.admittedMs < 10000)),
+  releasedWaitResources: resources.pending === 0 && resources.permits === 0 && resources.observerErrors === 0,
 };
 if (mode === 'alternate') {
   Object.assign(checks, {
@@ -87,7 +92,8 @@ if (mode === 'alternate') {
   Object.assign(checks, {
     fiveFrontCoverageIncomplete: driver.failure !== null && !driver.offers[0].ok,
     senderStateMatchesPaidEvidence: driver.finalOutboxes.length === 1 && driver.finalOutboxes[0].reopened
-      && driver.finalOutboxes[0].exactSenderAck === !!alternateRead,
+      && driver.finalOutboxes[0].exactSenderAck === !!alternateRead
+      && (driver.finalOutboxes[0].state === 'acknowledged') === !!alternateRead,
     anyAlternateWasSignaled: !alternateRead || (alternateRead.front !== interruptedFront && senderWakes.has(alternateRead.front)),
     atMostOneAdditionalRead: calls.length <= 2,
   });
