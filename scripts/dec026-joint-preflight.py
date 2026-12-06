@@ -65,7 +65,7 @@ def main():
     by_shape, deltas = tables(wire['wireRows'])
     shapes = load(SHAPES)['methods']
     prices = {}
-    for method in set(row['label'] for row in shapes):
+    for method in set(strict['methodTemplates']) | {'offline-target'}:
         direct = [by_shape[row['request'], row['response']]['compact'] for row in shapes if row['label'] == method]
         # The older WSS setup is also an observed fixture. Keep the larger
         # residual per method as a conservative sensitivity across the fixtures.

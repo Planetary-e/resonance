@@ -1,11 +1,8 @@
 // Offline, reversible representation control. Never imported by product code.
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { loadFixtureEnvelopeModules } from './dec026-envelope-fixture-module.js';
 import { pack, unpack, checks, destinationBucketMap, packCompactForward, unpackCompactForward, padDestination, unpadDestination } from './dec026-offline-envelope-codec.js';
 import * as original from '../packages/core/src/private-envelope.js';
 import { generateIdentity, sign, encodeBase64 } from '../packages/core/src/crypto.js';
@@ -16,39 +13,13 @@ import { parseClientHeldFrameV1, CONTENT_POLL_FRAME_TYPE } from '../packages/cor
 import { createAdmissionRequestBindingV2 } from '../packages/core/src/admission-v2.js';
 import { createMessage, serializeMessage, parseMessage, verifyMessage } from '../packages/core/src/protocol.js';
 const sha = (v: string | Uint8Array) => createHash('sha256').update(v).digest('hex');
-const require = createRequire(import.meta.url), url = (p: string) => pathToFileURL(resolve(p)).href;
 const now = 1_800_000_000_000, entryIdentity = generateIdentity(), destinationIdentity = generateIdentity();
 const entry = await original.generateRelayTransportKeyV1(entryIdentity, now), destination = await original.generateRelayTransportKeyV1(destinationIdentity, now);
 const descriptorInput = { sequence: 1, endpoints: ['wss://127.0.0.1:443/'], reachability: 'direct' as const,
   capabilities: { storesPublications: true, storesMailboxes: true, answersQueries: true, forwardsQueries: false, replicaExchange: false },
   supportedGroups: ['public'], storage: { capacityBytes: 1_000_000, availableBytes: 900_000 }, issuedAt: now, expiresAt: now + 30_000 };
 const descriptor = createRelayDescriptorV1(descriptorInput, entryIdentity);
-// Only the reversible AEAD plaintext adapter changes. Exported parser bodies and
-// all destination/response crypto remain original. Generated module is deleted.
-const source = readFileSync('packages/core/src/private-envelope.ts', 'utf8');
-let instrumented = source;
-const replacements = [
-  ["from '@hpke/core'", `from '${pathToFileURL(require.resolve('@hpke/core')).href}'`],
-  ["from './crypto.js'", `from '${url('packages/core/src/crypto.ts')}'`],
-  ["const ENTRY_INFO = decodeUTF8('resonance:private-transport:v1:entry');", "const ENTRY_INFO = decodeUTF8('resonance:private-transport:v1:entry:offline-packed-v2');"],
-  ["const padded = stage === 'destination' ? padPlaintext(plaintext) : plaintext;", "const padded = stage === 'destination' ? padPlaintext(plaintext) : packEntry(plaintext);"],
-  ["return stage === 'destination' ? unpadPlaintext(bytes, MAX_PRIVATE_FRAME_BYTES) : bytes;", "return stage === 'destination' ? unpadPlaintext(bytes, MAX_PRIVATE_FRAME_BYTES) : unpack(bytes);"],
-];
-for (const [before, after] of replacements) { assert.equal(instrumented.split(before).length, 2); instrumented = instrumented.replace(before, after); }
-instrumented = `import { packEntry, unpack, padDestination, unpadDestination } from '${url('scripts/dec026-offline-envelope-codec.ts')}';\n` + instrumented;
-const temp = mkdtempSync(join(tmpdir(), 'dec026-offline-envelope-'));
-let packedModule: typeof original, compactModule: typeof original;
-const compactSource = instrumented
-  .replace("resonance:private-transport:v1:destination'", "resonance:private-transport:v1:destination:offline-packed-v2'")
-  .replace("padPlaintext(plaintext) : packEntry(plaintext)", "padDestination(plaintext) : packEntry(plaintext)")
-  .replace("unpadPlaintext(bytes, MAX_PRIVATE_FRAME_BYTES) : unpack(bytes)", "unpadDestination(bytes) : unpack(bytes)");
-try { const file = join(temp, 'envelope.ts'); writeFileSync(file, instrumented); packedModule = await import(pathToFileURL(file).href);
-  const compactFile = join(temp, 'compact.ts'); writeFileSync(compactFile, compactSource); compactModule = await import(pathToFileURL(compactFile).href); }
-finally { rmSync(temp, { recursive: true, force: true }); }
-const body = (s: string, name: string, next: string) => s.slice(s.indexOf(`export async function ${name}`), s.indexOf(`export ${next}`, s.indexOf(`export async function ${name}`) + 1));
-assert.equal(body(source, 'openPrivateEntryRequestV1', 'async function openPrivateDestinationRequestV1'), body(instrumented, 'openPrivateEntryRequestV1', 'async function openPrivateDestinationRequestV1'));
-assert.equal(body(source, 'openPrivateDestinationRequestV1', 'async function createPrivateResponseV1'), body(instrumented, 'openPrivateDestinationRequestV1', 'async function createPrivateResponseV1'));
-for (const [name,next] of [['openPrivateEntryRequestV1','async function openPrivateDestinationRequestV1'],['openPrivateDestinationRequestV1','async function createPrivateResponseV1']]) assert.equal(body(source,name,next),body(compactSource,name,next));
+const { packedModule, compactModule, source, instrumented, compactSource, replacements } = await loadFixtureEnvelopeModules();
 const compactSamples = new Map<number, original.PrivateRequestLayerV1>();
 const mailboxInputPath = 'docs/handover/2026-12-05/dec026-offline-envelope-representation/frozen-mailbox-inputs.json';
 const mailboxInputs = JSON.parse(readFileSync(mailboxInputPath,'utf8'));
@@ -289,7 +260,7 @@ const mailboxMix = mailboxInputs.profiles.map((profile:any)=>{
       residualSetupAndFailureSensitivity:[0,50,100,200].map(reserveMiB=>({reserveMiB,totalBytes:data+target+reserveMiB*mib,marginAt997Good:minimumGood*mib-data-target-reserveMiB*mib}))};
   });return {allocation:profile.allocation,pairs:profile.pairs,counts,costs};
 });
-const inputs = [mailboxInputPath,'scripts/dec026-offline-envelope-representation.ts','scripts/dec026-offline-envelope-codec.ts','packages/core/src/private-envelope.ts','packages/core/src/private-forward.ts','packages/core/src/relay-discovery.ts','packages/core/src/client-held-rpc-v1.ts','packages/core/src/protocol.ts','packages/core/src/admission-v2.ts','packages/core/src/crypto.ts','packages/core/src/content-delivery-v1.ts','packages/core/src/index.ts','package-lock.json','docs/handover/2026-12-05/dec026-content-handoff-desktop/followup-observation.json'];
+const inputs = [mailboxInputPath,'scripts/dec026-offline-envelope-representation.ts','scripts/dec026-envelope-fixture-module.ts','scripts/dec026-offline-envelope-codec.ts','packages/core/src/private-envelope.ts','packages/core/src/private-forward.ts','packages/core/src/relay-discovery.ts','packages/core/src/client-held-rpc-v1.ts','packages/core/src/protocol.ts','packages/core/src/admission-v2.ts','packages/core/src/crypto.ts','packages/core/src/content-delivery-v1.ts','packages/core/src/index.ts','package-lock.json','docs/handover/2026-12-05/dec026-content-handoff-desktop/followup-observation.json'];
 const out = { schemaVersion: 1, kind: 'offline-reversible-envelope-representation', networkConnections: 0, productionChanges: 0, qualifiedCoverage: false, defaultActivation: false,
   originalSourceSha256: sha(source), instrumentedSourceSha256: sha(instrumented), compactSourceSha256: sha(compactSource), destinationBucketMap, instrumentedChanges: replacements.map(x => x[0]), originalEntryAndDestinationParserBodiesUnchanged: true,
   negativeControls: { codecChecks: checks(), compactMetadataAndLengthNegatives:4, safeIntegerExpiryWidthsExercised:16, eachExpiryWidthExactOldBucketBoundaryProbes:2, symbolicEntryLengthClasses:symbolicClasses.length, descriptorClassChecks, descriptorExtremes:['outbound-only-empty','one-endpoint','8x2048B-endpoints-plus64x128B-fully-JSON-escaped-groups'], crossDomainKeyAndLegacyParserNegatives:5, timestampControls, wrongEntryDomainRejectedPerProbe: rows.length * 2, fullForwardPackingSplitsOldEqualLength: { oldBytesEach: Buffer.byteLength(ambiguous), incorrectNewBytes: ambiguousFull, fixedPrefixPreservesEquality: true, compactForwardPaddingPreservesEquality: true, legalWhitespaceVariantAlsoDefeatsLargerPrefix:true, legalNoncanonicalMarkerVariantRejectedByPrototype:true } },

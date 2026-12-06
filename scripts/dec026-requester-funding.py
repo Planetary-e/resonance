@@ -75,6 +75,14 @@ def profiles():
         rows.append({
             'placement': placement_rows['allocation'], 'workers': workers, 'pairs': pairs,
             'affectedLifetimesBeforeSenderAck': sum(row['totalBeforeSenderAck'] > row['issued'] for row in pairs),
+            # Same-operation transport still charges three discovery frames per entry per original cold RPC.
+            # With no window reset, 3 entries x 60 units provide at most 180 for a single source.
+            'freshRequesterStatusExceedingOneEmptyAggregateEntryWindow': sum(
+                3 * REPLICAS * residents > 180 for pair in placement_rows['pairRows']
+                for residents in pair['residentCountsAtStatus']),
+            'freshRequesterStatusWithAckExceedingOneEmptyAggregateEntryWindow': sum(
+                3 * REPLICAS * (residents + 1) > 180 for pair in placement_rows['pairRows']
+                for residents in pair['residentCountsAtStatus']),
             'issued': sum(row['issued'] for row in pairs),
             'totalIncludingSenderAck': sum(row['totalIncludingSenderAck'] for row in pairs),
             'sumOfPerIdentityDeficitsBeforeSenderAck': sum(max(0, row['totalBeforeSenderAck'] - row['issued']) for row in pairs),
@@ -89,7 +97,7 @@ if __name__ == '__main__':
     source = [PLACEMENT, 'scripts/dec026-requester-funding.py', 'packages/eval/src/client-held-integrated-fixtures.ts',
               'packages/eval/src/client-held-integrated-resources.ts', 'packages/node/src/client-held-runtime.ts',
               'packages/node/src/blind-admission-wallet.ts', 'packages/node/src/private-relay-client.ts',
-              'packages/core/src/client-held-rpc-v1.ts', 'packages/app/src/server/api.ts',
+              'packages/core/src/client-held-rpc-v1.ts', 'packages/app/src/server/api.ts', 'packages/relay/src/rate-limiter.ts',
               'docs/handover/2026-12-05/resident-mailbox-growth/control.json']
     print(json.dumps({
         'kind': 'conditional fresh five-front funding forecast', 'qualificationPass': False, 'profiles': profiles(),

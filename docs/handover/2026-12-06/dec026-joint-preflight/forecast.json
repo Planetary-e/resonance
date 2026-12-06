@@ -4,34 +4,9 @@
   "budget": 1568145408,
   "actualWssArms": 47,
   "methodPrices": {
-    "content-ack": {
-      "data": 31405,
-      "observedNestedResidualMax": 9219,
-      "chargedResidual": 10088
-    },
-    "content-handoff": {
-      "data": 31405,
-      "observedNestedResidualMax": 9219,
-      "chargedResidual": 10088
-    },
-    "content-poll": {
-      "data": 31405,
-      "observedNestedResidualMax": 9221,
-      "chargedResidual": 10088
-    },
-    "content-request": {
-      "data": 31405,
-      "observedNestedResidualMax": 9243,
-      "chargedResidual": 10088
-    },
-    "content-response": {
-      "data": 31405,
-      "observedNestedResidualMax": 9218,
-      "chargedResidual": 10088
-    },
     "empty-fetch": {
       "data": 31405,
-      "observedNestedResidualMax": 9219,
+      "observedNestedResidualMax": 9221,
       "chargedResidual": 10115
     },
     "nonempty-fetch": {
@@ -41,37 +16,37 @@
     },
     "offline-ack": {
       "data": 31405,
-      "observedNestedResidualMax": 9245,
+      "observedNestedResidualMax": 9220,
       "chargedResidual": 10115
     },
     "offline-ack-fetch": {
       "data": 31405,
-      "observedNestedResidualMax": 9245,
+      "observedNestedResidualMax": 9243,
       "chargedResidual": 10115
     },
     "offline-deposit": {
       "data": 82605,
-      "observedNestedResidualMax": 9311,
+      "observedNestedResidualMax": 9312,
       "chargedResidual": 10224
     },
     "offline-target": {
       "data": 31405,
-      "observedNestedResidualMax": 9221,
+      "observedNestedResidualMax": 9220,
       "chargedResidual": 10088
     },
     "publication-lookup": {
       "data": 31405,
-      "observedNestedResidualMax": 9221,
+      "observedNestedResidualMax": 9220,
       "chargedResidual": 10114
     },
     "publication-submit": {
       "data": 31405,
-      "observedNestedResidualMax": 9220,
+      "observedNestedResidualMax": 9245,
       "chargedResidual": 10114
     },
     "search": {
       "data": 31405,
-      "observedNestedResidualMax": 9220,
+      "observedNestedResidualMax": 9243,
       "chargedResidual": 10088
     }
   },
@@ -155,7 +130,7 @@
     "New wire format requires both hops and compatible peers. Sampled stream residuals are templates. No combined trace, privacy pass, resource or campaign verdict."
   ],
   "inputs": {
-    "docs/handover/2026-12-06/dec026-joint-preflight/nested-wire.json": "d9ffd53b4b881ea43ad767d1dfaa936002914ed1b6802d98acdd15099f86389d",
+    "docs/handover/2026-12-06/dec026-joint-preflight/nested-wire.json": "a5858b60bede61ba732e73e8d40db27c150a02c68d789427a92cf9fbc8ea70c0",
     "docs/handover/2026-12-06/dec026-joint-preflight/native-spectrum.json": "76c79b23dfde08ba00c368cdc8ae07f26e5bb8de82fd5ea5e1192e52fae1140f",
     "docs/handover/2026-12-06/dec026-fixed-prefix-measured/forecast-strict-three.json": "7bd8a8828b050d04771b8c65184a7ebaf273ad8cb5ba5f740fa32fe643c8d5c8",
     "docs/handover/2026-12-05/dec026-offline-envelope-representation/frozen-mailbox-inputs.json": "52d5387050205b26e437fc3a6429fafb821fc580ed78f14ad5d91d76746c50c7"

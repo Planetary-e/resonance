@@ -30,3 +30,5 @@ class RequesterFundingTest(unittest.TestCase):
         self.assertEqual(burst['totalIncludingSenderAck'] - burst['issued'], 34)
         self.assertEqual(burst['sumOfPerIdentityDeficitsIncludingSenderAck'], 3376)
         self.assertEqual(nominal['affectedLifetimesBeforeSenderAck'], 20)
+        self.assertEqual(burst['freshRequesterStatusExceedingOneEmptyAggregateEntryWindow'], 76)
+        self.assertEqual(nominal['freshRequesterStatusExceedingOneEmptyAggregateEntryWindow'], 100)
