@@ -30,9 +30,22 @@ export async function loadDeferredAckServer() {
           onClose: listener => { ws.once('close', listener); return () => ws.off('close', listener); },
           closeTransport: () => ws.close(1011, 'fixture_selected_wait_interrupted'),
         });
-        if (stopping || ws.readyState !== WebSocket.OPEN || Date.now() < request.createdAt || Date.now() >= request.expiresAt) return;`;
+        if (stopping || ws.readyState !== WebSocket.OPEN || Date.now() < request.createdAt || Date.now() >= request.expiresAt) return;
+        deferredAckResponseValid = () => {
+          if (stopping || ws.readyState !== WebSocket.OPEN || Date.now() < request.createdAt || Date.now() >= request.expiresAt) return false;
+          if (result.status !== 'acknowledged') return true;
+          const current = generationMailbox.fetchAck(request, Date.now());
+          return current.status === 'acknowledged' && current.ackBytes === result.ackBytes;
+        };`;
   assert(block.includes(before));
   let adapted = original.replace(before, replacement);
+  const connectionState = "    let privateReply: { responseKey: string; requestId: string } | null = null;";
+  assert.equal(adapted.split(connectionState).length, 2);
+  adapted=adapted.replace(connectionState,connectionState+'\n    let deferredAckResponseValid: (() => boolean) | undefined;');
+  const responseStart=adapted.indexOf('    function sendClientResponse('), responseEnd=adapted.indexOf('    function respondClientHeld(',responseStart);
+  const responseBlock=adapted.slice(responseStart,responseEnd), responseGuard='        if (ws.readyState !== WebSocket.OPEN) return;';
+  assert.equal(responseBlock.split(responseGuard).length,2);
+  adapted=adapted.slice(0,responseStart)+responseBlock.replace(responseGuard,"        if (ws.readyState !== WebSocket.OPEN) return;\n        if (deferredAckResponseValid && !deferredAckResponseValid()) { ws.close(4000, 'fixture_deferred_response_expired'); return; }")+adapted.slice(responseEnd);
   // Retain original module identities: only module specifiers become absolute URLs.
   const require = createRequire(path);
   adapted = adapted.replace(/(from\s+|import\s*\()(['"])([^'"]+)\2/g, (all, prefix, quote, specifier) => {
@@ -51,7 +64,7 @@ export async function loadDeferredAckServer() {
     const file = join(directory, 'server.ts'); writeFileSync(file, adapted);
     const module = await import(pathToFileURL(file).href) as { createRelayServer: typeof createRelayServer };
     return { createRelayServer: module.createRelayServer, originalSha256: createHash('sha256').update(original).digest('hex'),
-      adaptedSha256: createHash('sha256').update(adapted).digest('hex'), changedSemanticSites: 1,
+      adaptedSha256: createHash('sha256').update(adapted).digest('hex'), changedSemanticSites: 2,
       originalAdmissionAndSearchPreserved: true, productFileWritten: false };
   } finally { rmSync(directory, { recursive: true, force: true }); }
 }
