@@ -6,10 +6,11 @@ import { createRequire } from 'node:module';
 import { dirname,resolve,basename,isAbsolute } from 'node:path';
 import { fileURLToPath,pathToFileURL } from 'node:url';
 import type WebSocket from 'ws';
+import { installCompactReceiptLossHook } from './dec026-compact-receipt-loss-hook.js';
 import { packFixedPrefix,unpackFixedPrefix,FIXED_PREFIX_SAVING,MAX_FIXED_PREFIX_LEGACY_BYTES } from './dec026-fixed-prefix-codec.js';
 
 const args=process.argv.slice(2),options=new Map<string,string>();
-for(let i=0;i<args.length;i+=2){assert(['--driver','--driver-sha','--pairs','--mode','--baseline','--timing','--receipt-wait'].includes(args[i])&&args[i+1]&&!options.has(args[i]));options.set(args[i],args[i+1]);}
+for(let i=0;i<args.length;i+=2){assert(['--driver','--driver-sha','--pairs','--mode','--baseline','--timing','--receipt-wait','--loss','--fallback-module'].includes(args[i])&&args[i+1]&&!options.has(args[i]));options.set(args[i],args[i+1]);}
 const driver=options.get('--driver')!,expectedDriver=options.get('--driver-sha')!,pairs=Number(options.get('--pairs')),mode=options.get('--mode')!;
 const ordinaryTiming=options.get('--timing')==='ordinary';assert(!options.has('--timing')||ordinaryTiming,'only explicit ordinary timing override is supported');
 const timing=ordinaryTiming?'ordinary':'frozen';
@@ -17,6 +18,9 @@ const receiptWait=options.get('--receipt-wait')??'late';
 assert(['late','early'].includes(receiptWait)&&(!options.has('--receipt-wait')||ordinaryTiming),'receipt comparison requires explicit ordinary timing');
 assert(driver&&isAbsolute(driver)&&basename(driver)==='dec026-paced-feed-path.ts');
 assert(/^[a-f0-9]{64}$/.test(expectedDriver)&&[1,2].includes(pairs)&&['raw','rsc1'].includes(mode));
+const loss=options.get('--loss');assert(loss===undefined||loss==='alternate','only bounded alternate diagnostic');
+assert(!loss||(pairs===1&&mode==='rsc1'&&ordinaryTiming&&receiptWait==='early'&&!options.has('--baseline')&&isAbsolute(options.get('--fallback-module')??'')),'loss diagnostic requires one compact early ordinary offer and exact selector');
+assert(!options.has('--fallback-module')||!!loss);
 assert.notEqual(process.env.NODE_TLS_REJECT_UNAUTHORIZED,'0');
 const ownPath=fileURLToPath(import.meta.url),ownRoot=dirname(dirname(ownPath)),driverRoot=dirname(dirname(driver));
 const sha=(v:string|Uint8Array)=>createHash('sha256').update(v).digest('hex');
@@ -56,7 +60,9 @@ enroll(fake,sample);assert.throws(()=>take(Buffer.from('foreign'),fake));check(t
 enroll(fake,{...sample,raw:Buffer.from(fake)});assert.throws(()=>take(fake,Buffer.from('changed')));awaiting.clear();awaitingBytes=0;controls.push('changed reconstruction rejected before original parser');
 assert.throws(()=>unpackFixedPrefix(Buffer.from('RSC1')));controls.push('malformed short binary carrier rejected');
 let captured='',driverResult:any,exceptionClass:string|null=null,installed=false;
+let lossHook:Awaited<ReturnType<typeof installCompactReceiptLossHook>>|undefined,lossDiagnostic:ReturnType<Awaited<ReturnType<typeof installCompactReceiptLossHook>>['snapshot']>|undefined;
 try{
+ if(loss)lossHook=await installCompactReceiptLossHook(options.get('--fallback-module')!);
  prototype.send=function(data:any,options?:any,callback?:any){
   const binary=typeof options==='object'&&options!==null&&options.binary!==undefined?!!options.binary:typeof data!=='string';
   if(binary||!(typeof data==='string'||Buffer.isBuffer(data)))return originalSend.apply(this,arguments);
@@ -94,11 +100,14 @@ try{
  driverResult=JSON.parse(captured);assert(driverResult.kind===(ordinaryTiming?'paced-signed-packed-feed-ordinary-timing':'paced-signed-packed-feed-real-two-hop')&&driverResult.pairs===pairs);
  if(ordinaryTiming)check(driverResult.timingProfile?.relayEntryMix==='ordinary default (option omitted)'&&driverResult.timingProfile?.relayReplyMix==='ordinary default (option omitted)'&&driverResult.timingProfile?.sdkTraffic==='ordinary default (option omitted)','external driver explicitly reports unchanged ordinary relay/SDK timing');
  if(options.has('--receipt-wait'))check(driverResult.receiptWait===receiptWait,'new shared driver explicitly confirms the requested receipt semantics');
- if(receiptWait==='early'){const evidence=driverResult.earlyAck;check(evidence?.enabled===true&&evidence.externalLifecycleHook===false&&evidence.serverAdapter?.changedSemanticSites===2&&evidence.serverAdapter.originalModuleIdentityMatched===true&&evidence.serverAdapter.originalAdmissionAndSearchPreserved===true&&evidence.serverAdapter.productFileWritten===false&&evidence.serverAdapter.originalSha256===driverBefore.find(r=>r.path==='packages/relay/src/server.ts')!.sha256,'eval-only post-admission wait and final-response guards retain original module identity, authority and source');}
+ if(receiptWait==='early'){const evidence=driverResult.earlyAck;check(evidence?.enabled===true&&evidence.externalLifecycleHook===!!loss&&evidence.serverAdapter?.changedSemanticSites===2&&evidence.serverAdapter.originalModuleIdentityMatched===true&&evidence.serverAdapter.originalAdmissionAndSearchPreserved===true&&evidence.serverAdapter.productFileWritten===false&&evidence.serverAdapter.originalSha256===driverBefore.find(r=>r.path==='packages/relay/src/server.ts')!.sha256,'eval-only post-admission wait and final-response guards retain original module identity, authority and source');}
  for(const row of driverBefore){assert.equal(sha(readFileSync(resolve(driverRoot,row.path))),row.sha256,'driver dependency changed during arm');assert(driverResult.source.some((s:any)=>s.path===row.path&&s.sha256===row.sha256));}
  check(awaiting.size===0&&awaitingBytes===0,'every selected transmitted frame reached receiver and exact comparison');
  for(const kind of kinds)check(totals[kind].sent===totals[kind].received,'actual receiver occurrence count equals send for '+kind);
- if(!driverResult.failure){
+ if(lossHook){lossDiagnostic=lossHook.snapshot(driverResult);for(const [label,ok] of Object.entries(lossDiagnostic.checks))check(ok,'bounded paid loss: '+label);
+  check(driverResult.rpcRows.length===17&&driverResult.rpcRows.filter((r:any)=>r.ok).length===16,'one paid primary fails plus sixteen original successful RPCs');
+  for(const kind of kinds)check(totals[kind].sent===((kind==='entry-request'||kind==='destination-forward')?17:16),'actual compact loss direction count: '+kind);
+ }else if(!driverResult.failure){
   check(driverResult.rpcRows.length===16*pairs&&driverResult.rpcRows.every((r:any)=>r.ok),'all sixteen independent original paid/routed RPCs per mailbox complete');
   for(const kind of kinds)check(totals[kind].sent===16*pairs,'four ordinary DATA directions occur exactly once per completed RPC: '+kind);
   check(driverResult.reopened.length===pairs&&driverResult.reopened.every((r:any)=>r.inboxRows===1&&r.pendingAcks===0&&r.exactSenderAck),'original encrypted inbox and exact sender ACK reopen complete');
@@ -106,13 +115,14 @@ try{
 }catch(error){exceptionClass=error instanceof Error?error.constructor.name:'non-error';process.exitCode=1;}
 finally{
  Object.defineProperty(prototype,'send',sendDescriptor);if(emitDescriptor)Object.defineProperty(prototype,'emit',emitDescriptor);else delete prototype.emit;
+ lossHook?.restore();
  process.stdout.write=originalWrite;process.argv=originalArgv;process.chdir(originalCwd);
 }
 const sum=(field:string)=>kinds.reduce((n,k)=>n+totals[k][field],0);
 const streamRows=(driverResult?.rpcStreams??[]).flatMap((s:any)=>s.records.map((r:any)=>({...r,role:s.role})));
 const streams=(phase?:string)=>{const rows=phase?streamRows.filter((r:any)=>r.phase===phase):streamRows;return{connections:rows.length,encryptedTcpPayloadBytes:rows.reduce((n:number,r:any)=>n+r.up+r.down,0),strictNaturalCloseFailures:rows.filter((r:any)=>!r.naturalClosePass).length,independentlyClosed:rows.every((r:any)=>r.independentlyClosed)};};
 assert.equal(sha(readFileSync(wsImplementation)),wsImplementationSha,'WS implementation changed during arm');
-const ownVerified=!exceptionClass&&!!driverResult&&!driverResult.failure&&driverResult.reopened.length===pairs&&driverResult.reopened.every((r:any)=>r.exactSenderAck)&&sum('ineligible')===0&&sum('sent')===64*pairs&&sum('received')===64*pairs;
+const ownVerified=!exceptionClass&&!!driverResult&&!driverResult.failure&&driverResult.reopened.length===pairs&&driverResult.reopened.every((r:any)=>r.exactSenderAck)&&sum('ineligible')===0&&sum('sent')===(loss?66:64*pairs)&&sum('received')===(loss?66:64*pairs)&&(!loss||!!lossDiagnostic&&Object.values(lossDiagnostic.checks).every(Boolean));
 if(!ownVerified)process.exitCode=1;
 let comparison:any=null;
 if(options.has('--baseline')){
@@ -123,6 +133,6 @@ if(options.has('--baseline')){
  const comparable=ownVerified&&baseline.originalServiceVerified;
  comparison={baselineSha256:sha(readFileSync(path)),bothOriginalServicesVerified:comparable,ordinaryDataReductionBytes:comparable?baseline.transport.originalDataBytes-sum('actualDataBytes'):null,exactCodecReductionWithinThisArm:sum('savedDataBytes'),offeredRpcEncryptedTcpPayloadDifference:comparable?baseline.rpcStream.offered.encryptedTcpPayloadBytes-streams('offered-and-recovery').encryptedTcpPayloadBytes:null,offeredRpcDifferencePerMailbox:comparable?(baseline.rpcStream.offered.encryptedTcpPayloadBytes-streams('offered-and-recovery').encryptedTcpPayloadBytes)/pairs:null,strictClosedRpcComparisonEstablished:comparable&&baseline.rpcStream.offered.strictNaturalCloseFailures===0&&streams('offered-and-recovery').strictNaturalCloseFailures===0,targetReductionPerMailbox:93000,noPhysicalUpperBoundClaim:true};
 }
-const result={kind:'fixture-only-paced-paid-RSC1-comparison',qualified:false,mode,pairs,timing,receiptWait,assertions:controls.length,controls,exceptionClass,originalServiceVerified:ownVerified,allSelectedEligible:sum('ineligible')===0,conditionalFallbackCount:sum('ineligible'),transport:{byDirection:totals,transmissions:sum('sent'),receives:sum('received'),restored:sum('restored'),originalDataBytes:sum('originalDataBytes'),actualDataBytes:sum('actualDataBytes'),exactSavedDataBytes:sum('savedDataBytes'),ineligible:sum('ineligible'),ledgerOutstanding:awaiting.size,wsHeaderBytesAreFormulaNotSocketCounters:true},rpcStream:{all:streams(),offered:streams('offered-and-recovery')},comparison,driverSourceSha256:expectedDriver,wrapperSourceSha256:ownSource,codecSourceSha256:codecSource,ws:{entrypointSha256:wsSource,implementationSha256:wsImplementationSha},driver:driverResult??null,limits:['Explicit-process monkeypatch only; no product import or transport activation. Exact original bytes restored before all original WS message listeners/parsers.','Four original private DATA messages per RPC only; metadata, feed, admissions, actual limiters, fixed routes, TLS and deadlines retained.','Both raw and RSC1 arms perform local eligibility/roundtrip checks. Timing is an instrumented fixture sample, not performance qualification.','RSC1 binary/text and size observables require independent privacy/version/rollout review; any ineligible fallback disqualifies uniform-carrier claim.','Original per-RPC transient strict-close failures remain red and charged; observed proxy bytes are not a physical upper bound.','External driver source/dependencies pinned before/after, not copied into this commit. No full workload, content, native packet or production session qualification.']};
+const result={kind:'fixture-only-paced-paid-RSC1-comparison',qualified:false,mode,pairs,timing,receiptWait,lossDiagnostic:lossDiagnostic??null,lossHookSourceSha256:sha(readFileSync(resolve(ownRoot,'scripts/dec026-compact-receipt-loss-hook.ts'))),assertions:controls.length,controls,exceptionClass,originalServiceVerified:ownVerified,allSelectedEligible:sum('ineligible')===0,conditionalFallbackCount:sum('ineligible'),transport:{byDirection:totals,transmissions:sum('sent'),receives:sum('received'),restored:sum('restored'),originalDataBytes:sum('originalDataBytes'),actualDataBytes:sum('actualDataBytes'),exactSavedDataBytes:sum('savedDataBytes'),ineligible:sum('ineligible'),ledgerOutstanding:awaiting.size,wsHeaderBytesAreFormulaNotSocketCounters:true},rpcStream:{all:streams(),offered:streams('offered-and-recovery')},comparison,driverSourceSha256:expectedDriver,wrapperSourceSha256:ownSource,codecSourceSha256:codecSource,ws:{entrypointSha256:wsSource,implementationSha256:wsImplementationSha},driver:driverResult??null,limits:['Explicit-process monkeypatch only; no product import or transport activation. Exact original bytes restored before all original WS message listeners/parsers.','Four original private DATA messages per RPC only; metadata, feed, admissions, actual limiters, fixed routes, TLS and deadlines retained.','Both raw and RSC1 arms perform local eligibility/roundtrip checks. Timing is an instrumented fixture sample, not performance qualification.','RSC1 binary/text and size observables require independent privacy/version/rollout review; any ineligible fallback disqualifies uniform-carrier claim.','Original per-RPC transient strict-close failures remain red and charged; observed proxy bytes are not a physical upper bound.','External driver source/dependencies pinned before/after, not copied into this commit. No full workload, content, native packet or production session qualification.']};
 for(const rows of awaiting.values())for(const row of rows)row.raw.fill(0);awaiting.clear();hmacKey.fill(0);
 originalWrite.call(process.stdout,JSON.stringify(result,null,2)+'\n');
