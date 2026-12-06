@@ -151,6 +151,7 @@ class ManualScheduler implements ClientHeldScheduler {
     return callback;
   }
   clearTimeout(): void { this.callback = undefined; }
+  hasPending(): boolean { return this.callback !== undefined; }
   fire(): void {
     const callback = this.callback;
     this.callback = undefined;
@@ -847,6 +848,32 @@ describe('ClientHeldRuntime offline orchestration', () => {
     expect(network.deposits).toHaveLength(2);
     expect(network.deposits[1]).toEqual(network.deposits[0]);
     expect(sender.listOfflineRequests()[0].state).toBe('stored');
+  });
+
+  it('stops waking an acknowledged sender after its ACK lookup recovers', async () => {
+    const network = new MemoryClientHeldNetwork(directory('network-ack-retry-timer'), () => NOW, 5);
+    const owner = await start(directory('owner-ack-retry-timer'), generateIdentity(), network);
+    const publication = await owner.publish(publicationInput(network));
+    const scheduler = new ManualScheduler();
+    const sender = await start(directory('sender-ack-retry-timer'), generateIdentity(), network, {
+      autoSchedule: true, scheduler, random: () => 0,
+    });
+    const request = await sender.requestOfflineDiscovery({
+      index: currentIndex(network, publication.publicationId), destinations: network.destinations,
+      payload: 'retry timer control', replyCapability: 'reply-capability', expiresAt: NOW + DAY,
+    });
+    network.failAckFetches = true;
+    await sender.runOnce();
+    expect(sender.listOfflineRequests()[0].state).toBe('queued');
+    expect(scheduler.hasPending()).toBe(true);
+    await owner.refreshMailboxes();
+    network.failAckFetches = false;
+    await sender.runOnce();
+    expect(sender.listOfflineRequests()[0]).toMatchObject({ requestId: request.requestId, state: 'acknowledged' });
+    expect(scheduler.hasPending()).toBe(false);
+    const lookups = network.lookupCalls;
+    await sender.runOnce();
+    expect(network.lookupCalls - lookups).toBe(5);
   });
 
   it.each([false, true])('reads each complete relay mailbox once and keeps older generation fallback (full page %s)', async fullPage => {

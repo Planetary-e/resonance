@@ -1203,13 +1203,21 @@ export class ClientHeldRuntime {
   private async processOfflineRequest(requestId: string, epoch: number, statusOnly = false): Promise<void> {
     const identity = this.options.offlineReplayGuard ? this.offlineRequestIdentity(requestId) : undefined;
     // Expired requests start no transport, including local policy-error retry work.
-    if (identity && identity.expiresAt <= this.now()) return;
+    if (identity && identity.expiresAt <= this.now()) {
+      this.clearRetry(`sender-ack:${requestId}`);
+      this.clearRetry(requestId);
+      return;
+    }
     const replayScope = identity ? this.assertOfflineReplay(identity) : undefined;
     await this.fetchSenderAcks(requestId, epoch);
     let entry = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId);
     if (!entry) throw new Error('Offline request not found');
     const original = JSON.parse(entry.originalRequestBytes) as OfflineDiscoveryRequestV1;
-    if (original.expiresAt <= this.now() || entry.state === 'expired') return;
+    if (original.expiresAt <= this.now() || entry.state === 'expired') {
+      this.clearRetry(`sender-ack:${requestId}`);
+      this.clearRetry(requestId);
+      return;
+    }
     // Status displays an authenticated durable receipt, not current placement.
     // Never use an older generation's ACK to skip unresolved newer/older work.
     // Full maintenance still checks target refresh/withdrawal and redeposit/drain.
@@ -1300,6 +1308,8 @@ export class ClientHeldRuntime {
     if (!entry) return;
     const original = JSON.parse(entry.originalRequestBytes) as OfflineDiscoveryRequestV1;
     if (original.expiresAt <= this.now()) return;
+    const retryKey = `sender-ack:${requestId}`;
+    let outstanding = entry.generations.filter(generation => !generation.ackBytes).length;
     const secretKey = decodeUrlBytes(entry.senderSecretKey);
     const sender = { secretKey, publicKey: secretKey.slice(32) };
     for (const generation of entry.generations) {
@@ -1318,20 +1328,24 @@ export class ClientHeldRuntime {
         return result;
       }));
       for (const result of results) {
-        if (result.status === 'rejected') this.rememberError(requestId, errorMessage(result.reason));
+        if (result.status === 'rejected') this.rememberError(retryKey, errorMessage(result.reason));
       }
       const acknowledged = results.flatMap(result => result.status === 'fulfilled' && result.value.status === 'acknowledged'
         ? [result.value.ackBytes]
         : []);
       if (new Set(acknowledged).size > 1) {
-        this.rememberError(requestId, 'Conflicting generation ACK');
+        this.rememberError(retryKey, 'Conflicting generation ACK');
         continue;
       }
       if (acknowledged.length > 0) {
-        try { this.offlineStore().recordGenerationAck(requestId, acknowledged[0]); }
-        catch (error) { this.rememberError(requestId, errorMessage(error)); }
+        try {
+          this.offlineStore().recordGenerationAck(requestId, acknowledged[0]);
+          outstanding--;
+        }
+        catch (error) { this.rememberError(retryKey, errorMessage(error)); }
       }
     }
+    if (outstanding === 0) this.clearRetry(retryKey);
   }
 
   private async currentTargetIndex(
@@ -1738,6 +1752,11 @@ export class ClientHeldRuntime {
   private clearSchedule(): void {
     if (this.scheduled !== undefined) this.scheduler.clearTimeout(this.scheduled);
     this.scheduled = undefined;
+  }
+
+  private clearRetry(key: string): void {
+    this.retryCounts.delete(key);
+    this.errors.delete(key);
   }
 
   private rememberError(key: string, message: string): void {
