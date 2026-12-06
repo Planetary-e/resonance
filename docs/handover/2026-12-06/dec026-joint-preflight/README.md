@@ -1,5 +1,7 @@
 # DEC-026 under the 1.5 MiB budget
 
+**Service-time correction.** Under the fixture’s shared source limits, the complete healthy burst requires at least 448 minutes with fresh discovery on every RPC. The 30-minute roster sensitivity below cannot represent that run. Static schema compression removes roster downloads and yields a projected core of 1.343–1.478 MiB/good across the four modeled cases. Full qualification still fails requester funding. [Reconciled service time, bytes and funding](../dec026-roster-service-time/README.md)
+
 The agreed budget is **1.5 MiB per good primary operation and 128 authorizations per owner**. A paid lookup with the stronger envelope and fresh relay discovery together used **44,795–44,798 encrypted TCP bytes** across two hops. Applying the measured components to the workload gives **1.264 MiB/good for burst and 1.318 for the nominal placement scenario** before additional target searches, roster refreshes, background and failed work. The native guarded run still measured **4.721 MiB/good**. Sixteen full requesters run short of authorizations on the healthy path. DEC-026 remains **NO-GO** for the session prototype. [Decision](../../../../delivery/decisions/DEC-026.md) · [Combined measurements](combined-wire.json) · [Forecast](forecast.json)
 
 ## Actual wire measurements

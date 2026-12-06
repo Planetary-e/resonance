@@ -70,7 +70,7 @@ def check_closed_stream(hop, stream_bytes):
     assert front['apiRead'] + back['apiRead'] == stream_bytes
 
 
-def joint_cost(paid):
+def joint_cost(paid, metadata_ce=2048, metadata_ed=1024):
     assert paid['dataRepresentation'] == 'nested-canonical' and paid['successfulArmsNaturalCloseAttested']
     completed = [row for row in paid['rows'] if row['success']]
     assert len(completed) == 15
@@ -89,7 +89,7 @@ def joint_cost(paid):
         for row in [compact, full]:
             assert row['gateUnits'] == {'entry': 3, 'destination': 2, 'application': 1}
             assert row['data']['total'] - row['metadataData']['total'] == ref['data']['total']
-        assert compact['metadataData'] == {'CE': 2048, 'ED': 1024, 'total': 3072}
+        assert compact['metadataData'] == {'CE': metadata_ce, 'ED': metadata_ed, 'total': metadata_ce + metadata_ed}
         marginal.append(compact['stream']['total'] - ref['stream']['total'])
         residual.append(ref['stream']['total'] - ref['data']['total'])
     return max(marginal), max(residual)

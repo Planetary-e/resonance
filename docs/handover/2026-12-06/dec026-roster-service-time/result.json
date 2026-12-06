@@ -1,0 +1,345 @@
+{
+  "qualified": false,
+  "cases": [
+    {
+      "placement": "burst8",
+      "allTargetSearchesMiss": false,
+      "healthyRPCs": 26974,
+      "pairRPCs": [
+        1366,
+        1366,
+        715,
+        1366,
+        1366,
+        715,
+        1286,
+        1286,
+        650,
+        1366,
+        1366,
+        710,
+        1366,
+        1366,
+        644,
+        1286,
+        1286,
+        650,
+        1366,
+        1366,
+        710,
+        1366,
+        1366,
+        644
+      ],
+      "entryUnits": 80922,
+      "destinationUnits": 53948,
+      "entryMinimumSpanMs": 26880448,
+      "destinationMinimumSpanMs": 10680178,
+      "interiorBurstRPCs": [
+        10426,
+        10426,
+        5096
+      ],
+      "interiorAllDesktopSpansMs": [
+        10320172,
+        10320172,
+        4980083
+      ],
+      "smallestIntegerPeriodNotRuledOutByCountSeconds": 36,
+      "cadence": [
+        {
+          "periodSeconds": 30,
+          "minimumDownloads": 20832,
+          "downloadBytesAtObservedPrice": 295001952,
+          "subtotalAtMinimumCount": 1616547522,
+          "remainingAtMinimumCount": -48402114
+        },
+        {
+          "periodSeconds": 60,
+          "minimumDownloads": 10416,
+          "downloadBytesAtObservedPrice": 147500976,
+          "subtotalAtMinimumCount": 1469046546,
+          "remainingAtMinimumCount": 99098862
+        },
+        {
+          "periodSeconds": 120,
+          "minimumDownloads": 5200,
+          "downloadBytesAtObservedPrice": 73637200,
+          "subtotalAtMinimumCount": 1395182770,
+          "remainingAtMinimumCount": 172962638
+        },
+        {
+          "periodSeconds": 300,
+          "minimumDownloads": 2056,
+          "downloadBytesAtObservedPrice": 29115016,
+          "subtotalAtMinimumCount": 1350660586,
+          "remainingAtMinimumCount": 217484822
+        }
+      ],
+      "staticSchema": {
+        "rosterDownloads": 0,
+        "data": 959983750,
+        "transportResidual": 274162720,
+        "discoveryStream": 170286862,
+        "subtotal": 1404433332,
+        "MiBPerGood": 1.3434022044465916,
+        "remaining": 163712076
+      }
+    },
+    {
+      "placement": "burst8",
+      "allTargetSearchesMiss": true,
+      "healthyRPCs": 28644,
+      "pairRPCs": [
+        1446,
+        1446,
+        765,
+        1446,
+        1446,
+        765,
+        1366,
+        1366,
+        700,
+        1446,
+        1446,
+        760,
+        1446,
+        1446,
+        689,
+        1366,
+        1366,
+        700,
+        1446,
+        1446,
+        760,
+        1446,
+        1446,
+        689
+      ],
+      "entryUnits": 85932,
+      "destinationUnits": 57288,
+      "entryMinimumSpanMs": 28560476,
+      "destinationMinimumSpanMs": 11340189,
+      "interiorBurstRPCs": [
+        11056,
+        11056,
+        5476
+      ],
+      "interiorAllDesktopSpansMs": [
+        10980183,
+        10980183,
+        5400090
+      ],
+      "smallestIntegerPeriodNotRuledOutByCountSeconds": 55,
+      "cadence": [
+        {
+          "periodSeconds": 30,
+          "minimumDownloads": 22208,
+          "downloadBytesAtObservedPrice": 314487488,
+          "subtotalAtMinimumCount": 1710857408,
+          "remainingAtMinimumCount": -142712000
+        },
+        {
+          "periodSeconds": 60,
+          "minimumDownloads": 11104,
+          "downloadBytesAtObservedPrice": 157243744,
+          "subtotalAtMinimumCount": 1553613664,
+          "remainingAtMinimumCount": 14531744
+        },
+        {
+          "periodSeconds": 120,
+          "minimumDownloads": 5536,
+          "downloadBytesAtObservedPrice": 78395296,
+          "subtotalAtMinimumCount": 1474765216,
+          "remainingAtMinimumCount": 93380192
+        },
+        {
+          "periodSeconds": 300,
+          "minimumDownloads": 2200,
+          "downloadBytesAtObservedPrice": 31154200,
+          "subtotalAtMinimumCount": 1427524120,
+          "remainingAtMinimumCount": 140621288
+        }
+      ],
+      "staticSchema": {
+        "rosterDownloads": 0,
+        "data": 1012430100,
+        "transportResidual": 291129920,
+        "discoveryStream": 180829572,
+        "subtotal": 1484389592,
+        "MiBPerGood": 1.4198838810743755,
+        "remaining": 83755816
+      }
+    },
+    {
+      "placement": "nominal equal-speed scenario",
+      "allTargetSearchesMiss": false,
+      "healthyRPCs": 28234,
+      "pairRPCs": [
+        1366,
+        1366,
+        1366,
+        1366,
+        1366,
+        1366,
+        1366,
+        1366,
+        1366,
+        1366,
+        457,
+        1366,
+        1366,
+        1366,
+        1366,
+        1366,
+        1366,
+        1366,
+        1366,
+        1366,
+        1366,
+        457
+      ],
+      "entryUnits": 84702,
+      "destinationUnits": 56468,
+      "entryMinimumSpanMs": 28140469,
+      "destinationMinimumSpanMs": 11220187,
+      "interiorBurstRPCs": [],
+      "interiorAllDesktopSpansMs": [],
+      "smallestIntegerPeriodNotRuledOutByCountSeconds": 21,
+      "cadence": [
+        {
+          "periodSeconds": 30,
+          "minimumDownloads": 9232,
+          "downloadBytesAtObservedPrice": 130734352,
+          "subtotalAtMinimumCount": 1508734222,
+          "remainingAtMinimumCount": 59411186
+        },
+        {
+          "periodSeconds": 60,
+          "minimumDownloads": 4616,
+          "downloadBytesAtObservedPrice": 65367176,
+          "subtotalAtMinimumCount": 1443367046,
+          "remainingAtMinimumCount": 124778362
+        },
+        {
+          "periodSeconds": 120,
+          "minimumDownloads": 2284,
+          "downloadBytesAtObservedPrice": 32343724,
+          "subtotalAtMinimumCount": 1410343594,
+          "remainingAtMinimumCount": 157801814
+        },
+        {
+          "periodSeconds": 300,
+          "minimumDownloads": 908,
+          "downloadBytesAtObservedPrice": 12858188,
+          "subtotalAtMinimumCount": 1390858058,
+          "remainingAtMinimumCount": 177287350
+        }
+      ],
+      "staticSchema": {
+        "rosterDownloads": 0,
+        "data": 999554050,
+        "transportResidual": 286964320,
+        "discoveryStream": 178241242,
+        "subtotal": 1464759612,
+        "MiBPerGood": 1.4011069425010871,
+        "remaining": 103385796
+      }
+    },
+    {
+      "placement": "nominal equal-speed scenario",
+      "allTargetSearchesMiss": true,
+      "healthyRPCs": 29904,
+      "pairRPCs": [
+        1446,
+        1446,
+        1446,
+        1446,
+        1446,
+        1446,
+        1446,
+        1446,
+        1446,
+        1446,
+        492,
+        1446,
+        1446,
+        1446,
+        1446,
+        1446,
+        1446,
+        1446,
+        1446,
+        1446,
+        1446,
+        492
+      ],
+      "entryUnits": 89712,
+      "destinationUnits": 59808,
+      "entryMinimumSpanMs": 29820497,
+      "destinationMinimumSpanMs": 11880198,
+      "interiorBurstRPCs": [],
+      "interiorAllDesktopSpansMs": [],
+      "smallestIntegerPeriodNotRuledOutByCountSeconds": 37,
+      "cadence": [
+        {
+          "periodSeconds": 30,
+          "minimumDownloads": 9848,
+          "downloadBytesAtObservedPrice": 139457528,
+          "subtotalAtMinimumCount": 1592281748,
+          "remainingAtMinimumCount": -24136340
+        },
+        {
+          "periodSeconds": 60,
+          "minimumDownloads": 4924,
+          "downloadBytesAtObservedPrice": 69728764,
+          "subtotalAtMinimumCount": 1522552984,
+          "remainingAtMinimumCount": 45592424
+        },
+        {
+          "periodSeconds": 120,
+          "minimumDownloads": 2436,
+          "downloadBytesAtObservedPrice": 34496196,
+          "subtotalAtMinimumCount": 1487320416,
+          "remainingAtMinimumCount": 80824992
+        },
+        {
+          "periodSeconds": 300,
+          "minimumDownloads": 956,
+          "downloadBytesAtObservedPrice": 13537916,
+          "subtotalAtMinimumCount": 1466362136,
+          "remainingAtMinimumCount": 101783272
+        }
+      ],
+      "staticSchema": {
+        "rosterDownloads": 0,
+        "data": 1052000400,
+        "transportResidual": 303931520,
+        "discoveryStream": 188783952,
+        "subtotal": 1544715872,
+        "MiBPerGood": 1.477588619128871,
+        "remaining": 23429536
+      }
+    }
+  ],
+  "downloadTemplateBytes": 14161,
+  "assumptions": [
+    "All-cold original paid RPC workload, one source address per backend entry, unchanged three entry and two destination charges.",
+    "Uniform periodic full-roster refresh by each active process, regardless of demand; no bootstrap or extra fetch counted.",
+    "Wall clock advances normally. Counts exclude startup and final partial intervals where simultaneous residency is unproven.",
+    "Duration and download counts are conditional lower bounds. TCP byte prices are measured templates. This does not predict actual campaign duration."
+  ],
+  "inputs": {
+    "docs/handover/2026-12-06/dec026-joint-preflight/forecast.json": "fedc189f1f5faa75cd2c18e4c7b1d5794f72b100c8f7492c5100ca949ace211d",
+    "docs/handover/2026-12-06/dec026-public-roster-control/result-tls-stream.json": "9ae3bc2bb4a763615defdfba91227878985f4999553619df648a0a73ececc59a",
+    "docs/evals/dec026-static-metadata/control.json": "546be5d7773582c63796cdbab87f9ddd289163fb3e33d933d6ee1548dafadb6f",
+    "docs/handover/2026-12-06/dec026-fixed-prefix-measured/forecast-strict-three.json": "7bd8a8828b050d04771b8c65184a7ebaf273ad8cb5ba5f740fa32fe643c8d5c8",
+    "scripts/dec026-joint-preflight.py": "d8650a15ac1137241e0e557067e8ef601d0f7670f0f2a15f0bac1155e4b0816b",
+    "packages/eval/src/client-held-integrated-network.ts": "9a92d569380ee92e2c8eed27d31debf592de4f7a758db1aa0ff1bd6acec5c324",
+    "packages/eval/src/client-held-integrated-resources.ts": "bf9766759d4d800765a67d1862bbeaa870cd6f4522225fd6b5b8cf6222822086",
+    "packages/relay/src/rate-limiter.ts": "ee7a2e701a6c8d5089d2dc6aa7dcab534244759f36b9eaa0e9ac9bb7f900c8a7",
+    "packages/relay/src/server.ts": "0ae8423002f1e4d5c40df7ca20ba24b72ceb580f806833d38a1a0825167f40f6",
+    "scripts/dec026-resident-mailbox-forecast.py": "1417265d00d96ea83d280210b413825472521561b04e1854f1704d39a44eaafb",
+    "scripts/dec026-roster-service-time.py": "dfda99ad2d7aab6fd425da571064fded99d2a3436a2c32f26580a169c2f506b9"
+  }
+}
