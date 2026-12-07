@@ -47,6 +47,8 @@ const local=(name:string)=>({path:join(root,name),encryptionKey:randomBytes(32)}
 let owner=OfflineRequestStore.open(ownerPath),requester=OfflineRequestStore.open(requesterPath);owner.retainGeneration(index,keys);
 const queue:Array<{token:Buffer;eligible:()=>boolean}[]>=fronts.map(()=>[]),available=fronts.map(()=>true);
 const clientGap=Array.from({length:16},()=>new Set<number>()),presence:boolean[][]=[],feedHits:{role:number;front:number;ms:number}[]=[];
+const verifiedSlots:Array<{round:number;present:readonly boolean[]}|undefined>=Array(16);
+const receivedRounds=Array<number>(16).fill(0);
 const times:Record<string,number>={},failureMessages:string[]=[],rpcRows:{phase:string;method:string;front:number;ok:boolean;startMs:number;endMs:number;failure?:string}[]=[];
 let started=0,wall=0,endWall=0,until=0,signal:AbortSignal,phaseName='setup',cutTime=0;
 let stopPromise:Promise<void>|undefined,custody:LiveCustody|undefined,feed:Awaited<ReturnType<typeof openGeometryFeed>>|undefined,timer:ReturnType<typeof setInterval>|undefined;
@@ -137,13 +139,19 @@ try{
   }
   custody=openLiveCustody(join(root,'custody'),identities);
   feed=await openGeometryFeed(2,(desktop,body)=>{
+    const round=++receivedRounds[desktop],verified=verifiedSlots[desktop];
+    assert(verified?.round===round && verified.present.length===fronts.length,'missing verified presence for current desktop round');
     if(desktop===15)deliveredRounds++;if(desktop>1)return;
-    for(const i of fronts)for(let slot=0;slot<4;slot++){
-      const m=indexes[desktop].eligible(i,body.subarray(128*i+32*slot,128*i+32*(slot+1)));if(!m)continue;
-      m.consume();seen[desktop].add(i);feedHits.push({role:desktop,front:i,ms:ms()});
-      if(desktop===0)ownerHit[i].resolve();else(stage==='foreground'?firstSender:recoverySender).resolve(i);
+    for(const i of fronts){
+      if(!verified.present[i])continue;
+      for(let slot=0;slot<4;slot++){
+        const m=indexes[desktop].eligible(i,body.subarray(128*i+32*slot,128*i+32*(slot+1)));if(!m)continue;
+        m.consume();seen[desktop].add(i);feedHits.push({role:desktop,front:i,ms:ms()});
+        if(desktop===0)ownerHit[i].resolve();else(stage==='foreground'?firstSender:recoverySender).resolve(i);
+      }
     }
   },true,custody,false,{publicReanchor,periodicCompact:publicReanchor,available:(i:number)=>available[i],mark:(id:number,round:number,present:readonly boolean[])=>{
+    verifiedSlots[id]={round,present:[...present]};
     if(id===0)presence[round-1]=[...present];present.forEach((v,f)=>{if(!v)clientGap[id].add(f);});
     if(id===0&&!present[4])firstMissing.resolve();
   }});
