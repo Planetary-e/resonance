@@ -45,7 +45,7 @@ export function openLiveCustody(directory:string, identities:Identity[]) {
   function check(front:number,record:Buffer,signature:Buffer) {
     return signature.length===64 && verify(null,message(front,record),replicas[front%3].publicKey,signature);
   }
-  function persist(front:number,tick:number,record:Buffer) {
+  function persist(front:number,tick:number,record:Buffer,allowGaps=false) {
     const start=performance.now();
     codec.decode(front,tick,record);
     assert(tick>0 && tick<=MAX_TICKS);
@@ -53,18 +53,21 @@ export function openLiveCustody(directory:string, identities:Identity[]) {
     try {
       const length=fstatSync(file).size;
       assert(length%record.length===0,'partial cached record');
-      if(length===(tick-1)*record.length){
-        assert.equal(writeSync(file,record,0,record.length,length),record.length);fsyncSync(file);
+      const offset=(tick-1)*record.length;
+      const prior=Buffer.alloc(record.length);
+      const empty=allowGaps && (offset>=length || (readSync(file,prior,0,prior.length,offset)===prior.length && prior.every(b=>b===0)));
+      if(length===offset || empty){
+        assert.equal(writeSync(file,record,0,record.length,offset),record.length);fsyncSync(file);
       }else assert(length>=tick*record.length,'noncontiguous cache record');
     } finally {closeSync(file);}
     assert(read(front,tick).equals(record),'cache must reopen exact record');
     flushMs.push(performance.now()-start);
     return sign(null,message(front,record),replicas[front%3].privateKey);
   }
-  function acknowledged(front:number,tick:number,record:Buffer,signature:Buffer) {
+  function acknowledged(front:number,tick:number,record:Buffer,signature:Buffer,allowGaps=false) {
     assert(check(front,record,signature),'wrong custody receipt');
     if(tick===verified[front]) {assert(lastSigned[front].equals(signature));duplicateProofs++;return;}
-    assert.equal(tick,verified[front]+1,'missing custody receipt');
+    assert(allowGaps ? tick>verified[front] : tick===verified[front]+1,'missing custody receipt');
     const slots=codec.decode(front,tick,record);
     verified[front]=tick;lastSigned[front]=Buffer.from(signature);signatures++;
     for(const [id,b] of bindings) {

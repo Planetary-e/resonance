@@ -29,13 +29,40 @@ async function connect(target: Awaited<ReturnType<typeof listen>>) {
 }
 type Link = Awaited<ReturnType<typeof connect>>;
 
-export async function openGeometryFeed(width:number, receive:(desktop:number,bytes:Buffer)=>void, preserveOrigin=false, custody?:LiveCustody, compact=false) {
+export interface PartialFeed {
+  available:(front:number)=>boolean;
+  mark?:(desktop:number,round:number,present:readonly boolean[])=>void;
+  periodicCompact?:boolean;
+}
+
+// Full public anchors recur even if an earlier anchor was missed. A verified current
+// record authorizes this round only. Unseen history remains the caller's obligation.
+function partialReader(front:number, size:number, decode:(f:number,t:number,b:Buffer)=>Buffer) {
+  let header:Buffer|undefined;
+  return (round:number,wire:Buffer):Buffer|undefined=>{
+    if(wire.every(byte=>byte===0))return;
+    if(wire.length!==size && !header)return;
+    const prefix=Buffer.from(header??Buffer.alloc(16));
+    prefix.writeUInt32BE(round,8);
+    const record=wire.length===size?wire:Buffer.concat([prefix,wire]);
+    try {decode(front,round,record);} catch {return;}
+    header=Buffer.from(record.subarray(0,16));
+    return record;
+  };
+}
+
+export async function openGeometryFeed(width:number, receive:(desktop:number,bytes:Buffer)=>void, preserveOrigin=false, custody?:LiveCustody, compact=false, partial?:PartialFeed) {
   const codec=custody?.codec ?? (preserveOrigin?fixtureOriginBatches(width):undefined);
   const awaiting=Array.from({length:5},()=>[] as {sequence:number;record:Buffer}[]);
   let reverseBaseline=0;
   const reverse=()=>upstream.reduce((sum,entry)=>sum+entry.reduce((n,hop)=>n+hop.proxy.clientToServerBytes(),0),0);
   const recordSize=codec?.recordSize??64*width;
   assert(!compact || (codec && custody));
+  assert(!partial || (codec && custody));
+  const begins:((round:number)=>void)[]=[];
+  const timers=new Set<ReturnType<typeof setTimeout>>();
+  const expected=Array<number>(5).fill(0);
+  const shortened=(round:number)=>partial ? Boolean(partial.periodicCompact && (round-1)%32!==0) : compact && round>1;
   let published=0;
   let beforeTick=0;
   const tickBytes:number[]=[];
@@ -47,11 +74,12 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
   const traffic=()=>links.reduce((n,l)=>n+l.proxy.transferred(),0);
   function closeTick() {
     if(!custody || !published || tickBytes.length===published)return;
-    assert(visited.every(n=>n===published) && custody.stats().verified.every(n=>n===published),'tick still in flight');
+    assert(visited.every(n=>n===published) && custody.stats().verified.every((n,f)=>n===(partial?expected[f]:published)),'tick still in flight');
     tickBytes.push(traffic()-beforeTick);
   }
   const guard = (body:()=>void) => { try { body(); } catch(error) { failure ??= error; } };
   async function close() {
+    for(const timer of timers) clearTimeout(timer);
     try {
       const closed = Promise.all(links.flatMap(link=>[link.client,link.server].map(socket=>
         once(socket,'close',{signal:AbortSignal.timeout(10_000)}))));
@@ -72,17 +100,41 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
       const queues = Array.from({length:5},()=>[] as Buffer[]);
       const hops: Link[] = [];
       let served=0;
+      let openRound=0;
+      const slots:(Buffer|undefined)[]=Array(5);
+      if(partial)begins.push(round=>{
+        assert.equal(openRound,0);
+        openRound=round;slots.fill(undefined);
+        const timer=setTimeout(()=>guard(()=>{
+          timers.delete(timer);
+          const unit=recordSize-(shortened(round)?16:0);
+          const batch=Buffer.concat(slots.map(row=>row ? row.subarray(recordSize-unit) : Buffer.alloc(unit)));
+          openRound=0;
+          for(const desktop of downstream[entry])desktop.server.send(batch);
+        }),150);
+        timers.add(timer);
+      });
       for(let front=0;front<5;front++) {
         const link=await connect(servers[front]); links.push(link); hops.push(link);
         let receivedSequence=0;
         const readCompact=compact && codec?compactFeedReader(front,0,recordSize,codec.decode):undefined;
+        const readPartial=partial && codec?partialReader(front,recordSize,codec.decode):undefined;
         if(custody && entry===front%3)link.server.on('message',(data,binary)=>guard(()=>{
           const pending=awaiting[front].shift();
           assert(binary && pending,'unexpected custody acknowledgment');
-          custody.acknowledged(front,pending.sequence,pending.record,Buffer.from(data as Buffer));
+          custody.acknowledged(front,pending.sequence,pending.record,Buffer.from(data as Buffer),!!partial);
         }));
         link.client.on('message',(data,binary)=>guard(()=>{
           const wire=Buffer.from(data as Buffer);
+          if(readPartial) {
+            assert(binary);
+            if(!openRound || slots[front])return;
+            const row=readPartial(openRound,wire);
+            if(!row)return;
+            slots[front]=row;
+            if(custody && entry===front%3)link.client.send(custody.persist(front,openRound,row,true));
+            return;
+          }
           const frame=readCompact?readCompact(wire):wire;
           assert(binary && frame.length===recordSize);
           codec?.decode(front,++receivedSequence,frame);
@@ -106,9 +158,18 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
     for(let id=0;id<16;id++) {
       const entry=id%3, link=await connect(servers[5+entry]); links.push(link); downstream[entry].push(link);
       const readers=compact&&codec?Array.from({length:5},(_,f)=>compactFeedReader(f,0,recordSize,codec.decode)):undefined;
+      const partialReaders=partial && codec?Array.from({length:5},(_,f)=>partialReader(f,recordSize,codec.decode)):undefined;
       link.client.on('message',(data,binary)=>guard(()=>{
-        const raw=Buffer.from(data as Buffer), unit=compact && visited[id]>0?recordSize-16:recordSize;
+        const raw=Buffer.from(data as Buffer), unit=shortened(visited[id]+1)?recordSize-16:recordSize;
         assert(binary && raw.length===5*unit);
+        if(partialReaders && codec) {
+          const round=++visited[id];
+          const rows=partialReaders.map((read,f)=>read(round,raw.subarray(f*unit,(f+1)*unit)));
+          delivered[id].push(raw);
+          partial?.mark?.(id,round,rows.map(Boolean));
+          receive(id,Buffer.concat(rows.map((row,f)=>row?codec.decode(f,round,row):Buffer.alloc(width*64))));
+          return;
+        }
         const frame=readers?Buffer.concat(readers.map((read,f)=>read(raw.subarray(f*unit,(f+1)*unit)))):raw;
         visited[id]++; delivered[id].push(frame);
         const payload=codec?Buffer.concat(Array.from({length:5},(_,front)=>
@@ -123,12 +184,21 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
       publish(frames:Buffer[]) {
         assert(frames.length===5 && frames.every(frame=>frame.length===64*width));
         closeTick();beforeTick=traffic();published++;
-        const records=codec?frames.map((data,front)=>codec.encode(front,published,data)):frames;
+        const records=frames.map((data,front)=>partial && !partial.available(front)?undefined:codec?codec.encode(front,published,data):data);
+        for(const begin of begins)begin(published);
         if(custody)records.forEach((record,front)=>{
+          if(!record)return;
+          // A receiver without its first public anchor cannot reconstruct a compact row.
+          // Emit only once the next scheduled full anchor makes this source decodable.
+          if(partial && shortened(published) && !expected[front])return;
+          expected[front]=published;
           assert(awaiting[front].length<4,'bounded outstanding custody ticks');
           awaiting[front].push({record,sequence:published});
         });
-        for(const entry of upstream) entry.forEach((hop,front)=>hop.server.send(compact && published>1?records[front].subarray(16):records[front]));
+        for(const entry of upstream)entry.forEach((hop,front)=>{
+          const row=records[front];
+          if(row)hop.server.send(shortened(published)?row.subarray(16):row);
+        });
       },
       verify(ticks:number) {
         if(failure) throw failure;
