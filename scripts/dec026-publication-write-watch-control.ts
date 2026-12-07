@@ -5,9 +5,11 @@ import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {getCACertificates,setDefaultCACertificates} from 'node:tls';
-import {createAdmissionRequestBindingV2,createLeasedIndexV1,createLeasedIndexLookupRequestV1,createLeasedIndexOperationFrameV1,createLeasedIndexGenerationIdV1,
+import {createAdmissionRequestBindingV2,createLeasedIndexV1,createLeasedIndexSearchRequestV1,createOfflineDiscoveryRequestV1,verifyOfflineDiscoveryRequestV1,createLeasedIndexLookupRequestV1,createLeasedIndexOperationFrameV1,createLeasedIndexGenerationIdV1,
   createOriginalCommitmentV1,generateOriginalCommitmentKeyV1,generateLeasedIndexKeyMaterialV1,generateSigningKeyPair,publicKeyToDid,
   serializeLeasedIndexOperationV1,parseClientHeldFrameV1,LEASED_INDEX_OPERATION_FRAME_TYPE,createMessage,parseMessage,verifyMessage,serializeMessage,MessageTypes} from '../packages/core/src/index.js';
+import {fixedFingerprint,fixtureText,INTEGRATED_FIXTURE_DERIVATION,INTEGRATED_FIXTURE_EPOCH} from '../packages/eval/src/client-held-integrated-fixtures.js';
+import {ActiveFixtureState,validateSearchResults} from '../packages/eval/src/client-held-search-validation.js';
 import {LeasedIndexStore} from '../packages/relay/src/leased-index-store.js';
 import {createRelayClient} from '../packages/node/src/relay-client.js';
 import {createHandoffAdmission} from '../packages/node/src/__tests__/fixtures/dec026-configured-admission.js';
@@ -17,7 +19,7 @@ import {loadRoutedWatchModules,type RouteChallenge} from './dec026-routed-watch-
 import {makePublicationWatch,publicationWatchService,checkPublicationWatchReply} from './dec026-publication-watch.js';
 import {issueFixtureWakeCoupon} from './dec026-fixture-wake-coupon.js';
 
-const mode=process.argv[2];assert(mode==='separate'||mode==='bundled');
+const mode=process.argv[2];assert(mode==='separate'||mode==='bundled'||mode==='queries');
 const hash=(raw:string|Buffer)=>createHash('sha256').update(raw).digest('hex');
 const fronts=[0,1,2,3,4],root=mkdtempSync(join(tmpdir(),'res-pub-bundle-')),tlsRoot='packages/relay/src/__tests__/fixtures/tls/';
 const routes=await loadRoutedWatchModules(true),trusted=getCACertificates('default');
@@ -27,8 +29,10 @@ const carrier=installGapPriceCarrier(),proxies:Awaited<ReturnType<typeof openFix
 const coupons:Awaited<ReturnType<typeof issueFixtureWakeCoupon>>[]=[],services:ReturnType<typeof publicationWatchService>[]=[];
 const funding:Awaited<ReturnType<typeof createHandoffAdmission>>[]=[];
 const keys=generateLeasedIndexKeyMaterialV1(),owner={...keys.signingKeyPair,did:publicKeyToDid(keys.signingKeyPair.publicKey)},now=Date.now();
-const index=createLeasedIndexV1({leaseSequence:0,semanticRevision:0,groupId:'public',itemType:'offer',derivationId:'routed-full-publication',
-  fingerprintEpoch:'test',fingerprint:randomBytes(64),originalCommitment:createOriginalCommitmentV1(randomBytes(32),generateOriginalCommitmentKeyV1()),
+const queryMode=mode==='queries';
+const fingerprint=queryMode?fixedFingerprint(fixtureText(1)):randomBytes(64);
+const index=createLeasedIndexV1({leaseSequence:0,semanticRevision:0,groupId:'public',itemType:'offer',derivationId:queryMode?INTEGRATED_FIXTURE_DERIVATION:'routed-full-publication',
+  fingerprintEpoch:queryMode?INTEGRATED_FIXTURE_EPOCH:'test',fingerprint,originalCommitment:createOriginalCommitmentV1(randomBytes(32),generateOriginalCommitmentKeyV1()),
   createdAt:now,expiresAt:now+7*86400000},keys);
 const exact=serializeLeasedIndexOperationV1(index),generation=createLeasedIndexGenerationIdV1(index),magic=Buffer.from('PWW1'),standalone=Buffer.from('{"kind":"publication-watch",');
 const typed='fixture-publication-write-and-active-watch';
@@ -53,7 +57,7 @@ const times:Record<string,number>={};let start=0,wall=0,error:string|null=null,d
 const valid=()=>{deadline.throwIfAborted();assert(performance.now()<start+10000&&Date.now()<Math.min(wall+10000,index.expiresAt));};
 const config=(i:number)=>({relayUrl:proxies[i+5].endpoint,privateEntryUrls:[proxies[i].endpoint],fallbackUrls:[]});
 async function stock<T>(i:number,op:(c:ReturnType<typeof createRelayClient>)=>Promise<T>){
-  valid();const c=createRelayClient({...config(i),admissionCapabilityProvider:funding[i].receiverProvider});
+  valid();const c=createRelayClient({...config(i),admissionCapabilityProvider:queryMode?funding[i].senderProvider:funding[i].receiverProvider});
   const stop=()=>c.disconnect();deadline.addEventListener('abort',stop,{once:true});try{const v=await op(c);valid();return v;}finally{deadline.removeEventListener('abort',stop);c.disconnect();}
 }
 async function group(name:string,op:(i:number)=>Promise<void>){
@@ -71,12 +75,16 @@ try{
   for(let n=0;n<8;n++){
     const isEntry=n<3,i=n-3,endpoints=isEntry?fronts.filter(f=>f%3===n).map(f=>proxies[f].endpoint):[proxies[i+5].endpoint];
     const persistDir=join(root,'relay-'+n),directory=join(persistDir,'client-held');
-    if(!isEntry){coupons[i]=await issueFixtureWakeCoupon();funding[i]=await createHandoffAdmission(join(root,'wallet-'+i),endpoints[0],3);}
+    if(!isEntry){
+      if(queryMode){const seed=new LeasedIndexStore();assert.equal(seed.apply(exact,Date.now()).status,'accepted');seed.save(directory);}
+      else coupons[i]=await issueFixtureWakeCoupon();
+      funding[i]=await createHandoffAdmission(join(root,'wallet-'+i),endpoints[0],3);
+    }
     const relay=routes.createRelayServer({host:isEntry?'127.0.0.1':'::1',port:0,persistDir,identityPassphrase:'routed publication watch',
       tls:{cert:readFileSync(tlsRoot+'localhost.crt'),key:readFileSync(tlsRoot+'localhost.key')},
       admissionVerifier:isEntry?undefined:funding[i].destinationVerifier,
       relayDiscovery:{endpoints,reachability:'direct',supportedGroups:['public'],storage:{capacityBytes:1000000,availableBytes:900000}},
-      fixtureRoute:isEntry?undefined:({identity,leased})=>{
+      fixtureRoute:isEntry||queryMode?undefined:({identity,leased})=>{
         const current=(publication:string)=>{
           const mem=leased.currentByPublication(publication);if(!mem)return;
           const original=new LeasedIndexStore();original.load(directory);
@@ -100,6 +108,25 @@ try{
   }
   for(const entry of relays.slice(0,3))for(const front of relays.slice(3))assert.equal(entry.observeRelayDescriptor(front.getRelayDescriptor()!),'accepted');
   const scope=scopes();start=performance.now();wall=Date.now();deadline=AbortSignal.timeout(10000);
+  if(queryMode){
+    const original=createOfflineDiscoveryRequestV1({requestNonce:randomBytes(16),createdAt:wall,expiresAt:index.expiresAt,payload:'query quote',replyCapability:'bounded'},index,generateSigningKeyPair());
+    assert(verifyOfflineDiscoveryRequestV1(original));const state=new ActiveFixtureState([index]);
+    for(const matched of [true,false]){
+      const request=createLeasedIndexSearchRequestV1({groupId:index.groupId,itemType:'need',fingerprintEpoch:index.fingerprint.epoch,
+        fingerprint:matched?fingerprint:Uint8Array.from(fingerprint,b=>b^255),limit:10,createdAt:Date.now(),expiresAt:wall+10000},generateSigningKeyPair());
+      await group(matched?'search-live-match':'search-live-miss',async i=>{
+        const results=await stock(i,c=>c.searchLeasedIndexes(request));
+        validateSearchResults({request,results,state,...(matched?{expectedPublicationId:index.publicationId,expectedGenerationId:generation}:{})});
+        assert.deepEqual(results,matched?[exact]:[]);
+      });
+    }
+    const target=createLeasedIndexLookupRequestV1({publicationId:original.publicationId,createdAt:Date.now(),expiresAt:Math.min(original.expiresAt,wall+10000)},generateSigningKeyPair());
+    await group('requester-offline-target',async i=>{
+      const raw=await stock(i,c=>c.lookupLeasedIndex(target));assert.equal(raw,exact);
+      assert(original.clientLeaseId===index.clientLeaseId&&original.generationId===generation&&Date.now()<index.expiresAt);
+    });
+    for(const f of funding)assert.deepEqual(f.stats(),{'search:accepted':3});
+  }else{
   const watch=fronts.map(i=>makePublicationWatch(scope[i],owner,coupons[i].coupon));
   async function lookup(name:string,expected:string|null){
     const req=createLeasedIndexLookupRequestV1({publicationId:index.publicationId,createdAt:Date.now(),expiresAt:wall+10000},generateSigningKeyPair());
@@ -129,6 +156,7 @@ try{
     assert.deepEqual(funding[i].stats(),{'search:accepted':2,'publication-write:accepted':1});
     const original=new LeasedIndexStore();original.load(join(root,'relay-'+(i+3),'client-held'));assert.equal(original.getActiveExactBytes(index.publicationId,generation),exact);
   }
+  }
   valid();times.durableComplete=performance.now()-start;complete=true;
 }catch(e){error=e instanceof Error?e.message:'fixture failed';}
 finally{
@@ -139,7 +167,7 @@ finally{
     return {phase,front,clientEntryBytes:leg('entry'),entryFrontBytes:leg('destination'),encryptedTcpBytes:leg('entry')+leg('destination'),connections:data.length,
       independentClosed:data.length>0&&data.every(s=>s.independentlyClosed),strictCloseFailures:data.filter(s=>!s.naturalClosePass).length};
   }));
-  const files=['scripts/dec026-publication-write-watch-control.ts','scripts/dec026-publication-watch.ts','scripts/dec026-fixture-wake-coupon.ts','scripts/dec026-routed-watch-modules.ts','scripts/dec026-gap-price-carrier.ts'];
+  const files=['packages/node/src/client-held-runtime.ts','packages/eval/src/client-held-integrated-fixtures.ts','packages/eval/src/client-held-search-validation.ts','scripts/dec026-publication-write-watch-control.ts','scripts/dec026-publication-watch.ts','scripts/dec026-fixture-wake-coupon.ts','scripts/dec026-routed-watch-modules.ts','scripts/dec026-gap-price-carrier.ts'];
   const result={mode,qualified:false,complete,error,exceptions,sourceOfferMonotonicMs:start,originalWindowMs:10000,times,passed,rows,prices,
     funding:funding.map(f=>f.stats()),wallets:funding.map(f=>f.inventory()),grants:services.map((s,i)=>s.stats(coupons[i].coupon)),source:Object.fromEntries(files.map(f=>[f,hash(readFileSync(f))])),provenance:routes.provenance,restored:carrier.counts(),streams};
   write.call(process.stdout,JSON.stringify(result,null,2)+'\n');
