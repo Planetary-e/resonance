@@ -1,5 +1,7 @@
 # DEC-026 routed watch installation
 
+> The [two-origin recovery comparison](../dec026-two-origin/README.md) supersedes this price forecast for the compact live feed with durable custody. Its raw observations and the earlier registration comparisons remain independently reproducible.
+
 ## Decision after pricing the complete route
 
 **Keep both notification changes. DEC-026 remains NO-GO for the private-session prototype.** A sender can attach its independently funded receipt watch to the deposit. A publisher can attach its independently funded incoming watch to the publication write. Each removed five protected calls in a real five-origin comparison. Neither change requires the client to poll a mailbox. The owner spent 100 of the approved 128 authorizations. [Sender route](../dec026-routed-watch/README.md) · [Publication route and all three ordinary query measurements](../dec026-routed-watch/publication-bundle.md) · [Owner lifetime](owner-lifetime-reopen.json)

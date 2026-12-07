@@ -121,6 +121,27 @@ def calculate():
                              "originalScopeRecoveryCallsProvisioned": prior_calls + extra_calls,
                              "discoveryUnitsForTheseCalls": 3 * (prior_calls + extra_calls),
                              "remainingBytes": remaining, "MiBPerGood": (base["budgetBytes"] - remaining) / 997 / 1048576})
+    bridge = read(REPORT / "source-bridge.json")
+    assert not bridge["originalForegroundSuccess"]
+    assert bridge["populations"]["fresh"]["perOriginRequiredWhileDown"] == [1, 144]
+    assert bridge["populations"]["fresh"]["perOriginMatchesAfterOriginalSourceRecovery"] == [1, 0]
+    assert bridge["liveBridge"]["verified"]["bufferedSuccessor"] == bridge["liveBridge"]["verified"]["headTick"] + 1
+    old_bridge = read(CURRENT / "dec026-gap-preflight/tail-bridge.json")["wire"]
+    # A subsequent all-reader rejoin is deliberately provisioned in full, even
+    # though the initial public wave and the ordinary live tail were already paid.
+    new_head = periodic["observedOneHeadRoundTcpBytes"]
+    rejoin = (gap["durableLiveHandoff"]["observedClientFacingTcpBytes"]
+              + old_bridge["publication"]["tcpBytes"] + old_bridge["reconnect"]["tcpBytes"] + new_head)
+    repaired = []
+    for row in rows:
+        if row["case"] != "both archives verified, two distinct original hits":
+            continue
+        rate = ongoing if row["format"] == "compact" else anchor_tick
+        # Reserve another ten actual seconds of feed plus a fresh full anchor
+        # on each additional rejoining desktop. No restoration of original success.
+        remaining = row["remainingBytes"] - rejoin - 10 * rate - (16 * 80 if row["format"] == "compact" else 0)
+        repaired.append({"duration": row["duration"], "format": row["format"], "remainingBytes": remaining,
+                         "MiBPerGood": (base["budgetBytes"] - remaining) / 997 / 1048576})
     return {"qualified": False, "goodOperationsAssumed": 997, "budgetBytes": base["budgetBytes"], "sources": sources,
             "originalFeedBytesPerSecond": old_rate, "additionalReturnBytesPerSecond": reverse,
             "completeCompactFeedBytesPerSecond": ongoing, "fullAnchorTickBytes": anchor_tick,
@@ -132,7 +153,8 @@ def calculate():
             "sixHourCompactMarginBeforeReconciliation": base["sixHourFeedRemainingBeforeReconciliation"]
                 + 21600 * (old_rate - ongoing) - archive_uplift - mailbox_uplift - first_anchors
                 - (periodic["modeledSourceTrafficBytes"] - gap["publicationWireBytes"]),
-            "cases": rows,
+            "cases": rows, "secondCompletePublicHandoffWireProvision": rejoin,
+            "afterLateRepairWithTwoHitsAndSecondAllReaderHandoff": repaired,
             "limits": ["The two-outage source and fresh-head conditions must be satisfied separately before assigning a covered case.",
                        "The reduced feed duration is a favorable service floor. Public custody never authorizes payment or changes original deadlines.",
                        "Early timeout, process write cost, bridge/handshake changes beyond these provisions and native retransmissions are extra.",

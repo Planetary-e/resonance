@@ -15,7 +15,9 @@
     "docs/handover/2026-12-07/dec026-routed-watch/separate.json": "150eea10f58bce13bfc4e723d77a1c4259f74f6532d7a1b2629c11631badba70",
     "docs/handover/2026-12-07/dec026-two-origin/source-fenced.json": "9a3c3d63ef96c1cf6b180cb6e14435da13be32d86f7d7393fa450a7170f448ce",
     "docs/handover/2026-12-07/dec026-two-origin/cache-wire.json": "abcd28d2bcfbf5abd2784d18b73d9d4901a20726b19420ad3316e316df608b4d",
-    "docs/handover/2026-12-07/dec026-two-origin/source-replay.json": "1d036136de2cd489e9fda9e5e7a18c7b757db84dea3dd9310c56bfc9d6d6f6e6"
+    "docs/handover/2026-12-07/dec026-two-origin/source-replay.json": "1d036136de2cd489e9fda9e5e7a18c7b757db84dea3dd9310c56bfc9d6d6f6e6",
+    "docs/handover/2026-12-07/dec026-two-origin/source-bridge.json": "fce0b82a27270968c914f52b221917df00a07545bd5c16e1807a5e9a813d2833",
+    "docs/handover/2026-12-07/dec026-gap-preflight/tail-bridge.json": "ebef4f54a0c310a60afc735a7849b0a68beecb57377d053f824bc1cca09e4427"
   },
   "originalFeedBytesPerSecond": 20566,
   "additionalReturnBytesPerSecond": 460,
@@ -312,6 +314,33 @@
       "discoveryUnitsForTheseCalls": 876,
       "remainingBytes": 1615047,
       "MiBPerGood": 1.498455136566009
+    }
+  ],
+  "secondCompletePublicHandoffWireProvision": 14437322,
+  "afterLateRepairWithTwoHitsAndSecondAllReaderHandoff": [
+    {
+      "duration": "historical",
+      "format": "full",
+      "remainingBytes": -82278533,
+      "MiBPerGood": 1.5787030328121205
+    },
+    {
+      "duration": "historical",
+      "format": "compact",
+      "remainingBytes": -55090949,
+      "MiBPerGood": 1.5526969138693547
+    },
+    {
+      "duration": "recomputed-service-floor",
+      "format": "full",
+      "remainingBytes": -7846493,
+      "MiBPerGood": 1.507505515394144
+    },
+    {
+      "duration": "recomputed-service-floor",
+      "format": "compact",
+      "remainingBytes": 13960291,
+      "MiBPerGood": 1.486646368128127
     }
   ],
   "limits": [
