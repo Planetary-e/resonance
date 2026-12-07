@@ -1,0 +1,195 @@
+{
+  "kind": "two-origin-source-diagnostic",
+  "qualified": false,
+  "checks": [
+    "two original paid durable deposits, with different destination-signed receipts",
+    "gap origin died before signing any summary page",
+    "covered origin verified independent durable cache receipt before SIGKILL",
+    "exact prepaid scoped ticket survives both producer deaths and cache reopen",
+    "same cutoff at second origin remains unknown while both source producers are down",
+    "first targeted paid recovery and original recipient ACK complete independently of second origin",
+    "beyond sealing grace cannot fabricate a missing past interval",
+    "a replacement recovery key cannot borrow the prepaid watch",
+    "exact original lease expiry ends watch eligibility",
+    "short restart reconstructs fresh signed coverage from unchanged original cut while grace remains",
+    "post-cut witnessed ACK changes the journal and forbids retroactive rescan",
+    "signed replay after original withdrawals and at exact page expiry cannot authorize reads",
+    "both original ACKs survive separate encrypted sender and receiver restarts",
+    "late targeted completions retain original foreground expiration"
+  ],
+  "events": [
+    {
+      "front": 4,
+      "kind": "committed"
+    },
+    {
+      "front": 3,
+      "kind": "committed"
+    },
+    {
+      "front": 3,
+      "kind": "copy-ready"
+    },
+    {
+      "front": 3,
+      "kind": "verified-cache-barrier"
+    },
+    {
+      "front": 4,
+      "kind": "recovered-page"
+    }
+  ],
+  "timings": {
+    "produce-gapMs": 269.11,
+    "produce-coveredMs": 397.97,
+    "recoverMs": 252.11
+  },
+  "sequence": 1,
+  "originMs": 1796635843896,
+  "cutoff": 1796636443896,
+  "restartAtMs": 1796636453896,
+  "originalDeadlineMs": 1796636453895,
+  "originalForegroundSuccess": false,
+  "independentCacheReceiptBytes": [
+    112,
+    112
+  ],
+  "sourcePageBytes": [
+    1024,
+    1024
+  ],
+  "publicReplaySHA256": "7c961c488eb426f47addd54db6a32dadd03f463b6fea7b34824132fd85b0bd8c",
+  "pageSHA256": [
+    "fed0a956a1aa7132a9c8c2c9fabc9f1d4390008a59985fa72cbc3fcdf523237f",
+    "81dca4d3a6a0687a0d9cdedfdc748e051d63a1bdfa71c042a57bc57f5a74e240"
+  ],
+  "beforeRestart": [
+    {
+      "front": 3,
+      "state": "covered",
+      "obligations": 1
+    },
+    {
+      "front": 4,
+      "state": "unknown",
+      "obligations": "all still-authorized scopes"
+    }
+  ],
+  "afterRestart": [
+    {
+      "front": 3,
+      "state": "covered"
+    },
+    {
+      "front": 4,
+      "state": "covered-from-own-source"
+    }
+  ],
+  "ackProofs": [
+    {
+      "front": 3,
+      "requestDigest": "40819ccfb970721c2a411ff50a51f8cfb2c7f18f218d91ca60a8e7c8fd0ce8fc",
+      "ackDigest": "67801ea7763e33373cc2d675456d80fc8e9b3d0426eefbfaef083e2203888414",
+      "depositBytes": 12416,
+      "ackBytes": 759
+    },
+    {
+      "front": 4,
+      "requestDigest": "4705b6f228a017f4552a8c49d13c1d312c415e5283e0cfd7d7da49af8f682732",
+      "ackDigest": "1b9efc6ab8e1131318ef4edf89879f6394ff7effd0f8e99d23f8172aefa6e4f4",
+      "depositBytes": 12416,
+      "ackBytes": 759
+    }
+  ],
+  "admission": [
+    {
+      "mailbox-deposit:accepted": 1,
+      "mailbox-fetch:accepted": 2
+    },
+    {
+      "mailbox-deposit:accepted": 1,
+      "mailbox-fetch:accepted": 2
+    }
+  ],
+  "ordinaryFunding": [
+    [
+      {
+        "available": 3,
+        "reserved": 1,
+        "total": 4
+      },
+      {
+        "available": 2,
+        "reserved": 2,
+        "total": 4
+      }
+    ],
+    [
+      {
+        "available": 3,
+        "reserved": 1,
+        "total": 4
+      },
+      {
+        "available": 2,
+        "reserved": 2,
+        "total": 4
+      }
+    ]
+  ],
+  "blindPublicationCoupons": 2,
+  "cacheRegistryBytes": [
+    2317,
+    2317
+  ],
+  "source": [
+    {
+      "path": "scripts/dec026-two-origin-source-state.ts",
+      "sha256": "47f4587d6c2a40ea34be42d82744b34d1bd835e3d9114ed3a397a8b7f3c57b90"
+    },
+    {
+      "path": "scripts/dec026-two-origin-source-child.ts",
+      "sha256": "687e3b1717bd1e248312f0d87da31251bf308f7eca65a10b8ec6b9b6224bf3e4"
+    },
+    {
+      "path": "scripts/dec026-two-origin-source-control.ts",
+      "sha256": "2e4ad3db9b2ed5a7b0d5a5257927bcf71ef56f49b6effe54bde747a6693e2a65"
+    },
+    {
+      "path": "scripts/dec026-two-origin-cache.ts",
+      "sha256": "5323713f444e127d7340acca0a1709f28ee1fa62c70ad3e5f4b998f5ad8fc7a3"
+    },
+    {
+      "path": "scripts/dec026-recovery-summary.ts",
+      "sha256": "6a596fe97cd15e525ee8db89b7e97ea5918f7072d80e25de98632ee156198ce1"
+    },
+    {
+      "path": "scripts/dec026-recovery-witness.ts",
+      "sha256": "6013e582ab67c09616aa0c377d8cfe2313d7c25e709759de4ab4bde404bb4d9f"
+    },
+    {
+      "path": "scripts/dec026-publication-watch.ts",
+      "sha256": "9fab2110a14b922a0ac8fbb3a5d5bab8ebb64d787234f63c72771814f6caa76e"
+    },
+    {
+      "path": "packages/relay/src/mailbox-generation-store.ts",
+      "sha256": "a1f512b7e95925e3e1d09307bb8275991bd2b20f0332bc4713bfc9698963ef23"
+    },
+    {
+      "path": "packages/node/src/offline-request-store.ts",
+      "sha256": "0bb369454be19aaace7c6502f7f4cd47fbda991646db18faeeea1abe191ab9d0"
+    },
+    {
+      "path": "packages/node/src/__tests__/fixtures/dec026-configured-admission.ts",
+      "sha256": "5ebae14e5e6ff02235f4367b16866fec06d108458f64a01458a772675fb06c49"
+    }
+  ],
+  "limits": [
+    "Two local issuer, store and signer fixtures; cache has independent identity and directory on the same host. Protected reads are in-process.",
+    "Two original paid deposits, two owner-funded fetches, two original recipient-signed ACK commits under the stock service, two sender-funded proof reads. ACK commit itself has no extra admission token.",
+    "Original signed leased indexes installed locally; two distinct prepaid signed watches; one pending event per origin. No cohort, physical transfer, elapsed six-hour interruption, live grant churn or adversarial signer claim.",
+    "The client cutoff is one signed interval. A local signed source fence records exactly one quiescent original durable journal at that cutoff. Reconstruct only within existing seal grace and while this exact fence and grant survive.",
+    "Missing origin stayed pending until a separate restart. Protected actions took place after the pinned original deadline on the fixture clock; no original success. The private sender receipt was not a public range response.",
+    "The two source writer processes are actually killed; recovery service and the independent cache remain on local disk. Checkpoint equality is not defense against coordinated rollback of all private records."
+  ]
+}

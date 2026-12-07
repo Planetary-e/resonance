@@ -83,8 +83,7 @@ function containsToken(input:SourceInput,bytes:Buffer){
 async function targeted(input:SourceInput,page:Buffer){
   const i=input.front-3,source=openSource(input,now),{index}=input;
   assert(containsToken(input,page)&&source.current(index.publicationId)?.signature===index.signature&&now<index.expiresAt);
-  const proof=source.watch.recoverReserved(input.coupon,input.grant,source.pending);
-  assert(proof.complete&&proof.tickets.length===1&&proof.tickets[0].ordinal===1);
+  assert(source.confirmedGrant(),'exact still-authorized key and original pending event');
   const d=parseOfflineDiscoveryDepositV1(input.deposit),query=createOfflineFetchRequestV1({index,createdAt:now,expiresAt:now+10000},materials[i]);
   assert(verifyOfflineFetchRequestV1(query)&&query.mailboxId===index.mailbox.id);
   const paid=async(role:'owner'|'sender',request:typeof query|ReturnType<typeof createOfflineAckFetchRequestV1>)=>{
@@ -139,6 +138,11 @@ try{
   check(ackProofs.length===1&&owner.listInbox().length===1,'first targeted paid recovery and original recipient ACK complete independently of second origin');
   const late=openSource(sourceInputs[1],cutoff+SUMMARY_FRESHNESS_GRACE_MS+1);
   assert.throws(()=>late.seal(),/just-closed/);check(!existsSync(join(sourceInputs[1].directory,'publisher','page-00000001.bin')),'beyond sealing grace cannot fabricate a missing past interval');
+  const wrongKey={...sourceInputs[1],ticketKey:randomBytes(32).toString('base64url')};
+  check(!openSource(wrongKey,now).confirmedGrant(),'a replacement recovery key cannot borrow the prepaid watch');
+  const expiredGrant=openSource(sourceInputs[1],sourceInputs[1].index.expiresAt);
+  assert.throws(()=>expiredGrant.assertCut(),/original watch must still authorize/);
+  check(!expiredGrant.confirmedGrant(),'exact original lease expiry ends watch eligibility');
   await runChild(sourceInputs[1],'recover');const recovered=pages.get(4)!;
   check(containsToken(sourceInputs[1],recovered)&&decodeSummaryPage(recovered,identities[1].did).issuedAt===now,'short restart reconstructs fresh signed coverage from unchanged original cut while grace remains');
   const receipt4=cache.put(4,recovered,now);verifyCacheReceipt(receipt4,cacheIdentity.did,4,recovered,identities[1].did);
@@ -153,7 +157,8 @@ try{
     const reopened=openSource(input,now);assert.throws(()=>reopened.watch.recoverReserved(input.coupon,input.grant,reopened.pending));
     assert.deepEqual(reopened.pending(),[]);
     assert(containsToken(input,pages.get(input.front)!),'original signed page still verifies');
-    await assert.rejects(targeted(input,pages.get(input.front)!));
+    const charges=funds[i].stats();await assert.rejects(targeted(input,pages.get(input.front)!));
+    assert.deepEqual(funds[i].stats(),charges,'withdrawn replay must be refused before funding');
     assert.throws(()=>cache!.range(input.front,0,1,decodeSummaryPage(pages.get(input.front)!,identities[i].did).expiresAt));
   }
   check(true,'signed replay after original withdrawals and at exact page expiry cannot authorize reads');
@@ -169,6 +174,7 @@ try{
     'packages/relay/src/mailbox-generation-store.ts','packages/node/src/offline-request-store.ts','packages/node/src/__tests__/fixtures/dec026-configured-admission.ts'];
   console.log(JSON.stringify({kind:'two-origin-source-diagnostic',qualified:false,checks,events,timings,sequence:1,originMs,cutoff,restartAtMs:now,originalDeadlineMs:base+10000,
     originalForegroundSuccess:false,independentCacheReceiptBytes:[receipt!.length,receipt4.length],sourcePageBytes:[surviving.length,recovered.length],
+    publicReplaySHA256:sha(JSON.stringify(publicReplay)),pageSHA256:[sha(surviving),sha(recovered)],
     beforeRestart:[{front:3,state:'covered',obligations:1},{front:4,state:'unknown',obligations:'all still-authorized scopes'}],
     afterRestart:[{front:3,state:'covered'},{front:4,state:'covered-from-own-source'}],ackProofs,admission:funds.map(f=>f.stats()),ordinaryFunding:funds.map(f=>f.inventory()),
     blindPublicationCoupons:2,cacheRegistryBytes:fronts.map(f=>statSync(join(root,'cache','origin-'+f,'pages')).size),

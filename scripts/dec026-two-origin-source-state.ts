@@ -11,6 +11,7 @@ import { LeasedIndexStore } from '../packages/relay/src/leased-index-store.js';
 import { MailboxGenerationStore } from '../packages/relay/src/mailbox-generation-store.js';
 import { openRecoveryWitness } from './dec026-recovery-witness.js';
 import { openSummaryPublisher, SUMMARY_INTERVAL_MS } from './dec026-recovery-summary.js';
+import { wakeTicket } from './dec026-feed-tickets.js';
 import { publicationWatchService } from './dec026-publication-watch.js';
 
 export const sha = (v:string|Buffer) => createHash('sha256').update(v).digest('hex');
@@ -36,7 +37,8 @@ export function openSource(input:SourceInput, now:number) {
   function confirmedGrant(){
     if(current(index.publicationId)?.signature!==index.signature || now>=index.expiresAt)return false;
     const recovery=watch.recoverReserved(input.coupon,input.grant,pending);
-    return recovery.complete && recovery.tickets.length===1 && recovery.tickets[0].ordinal===1;
+    return recovery.complete && recovery.tickets.length===1 && recovery.tickets[0].ordinal===1
+      && Buffer.from(recovery.tickets[0].token).equals(wakeTicket(Buffer.from(input.ticketKey,'base64url'),1));
   }
   const publisher=(mode:'create-new'|'open-existing')=>openSummaryPublisher({
     directory:join(directory,'publisher'),key:Buffer.from(input.publisherKey,'base64'),identity,store,journalPath,witnessPath,originMs:input.originMs,mode,
@@ -65,5 +67,5 @@ export function openSource(input:SourceInput, now:number) {
     assertCut();const p=publisher('open-existing');
     try{const row=p.seal(now);assert.equal(row.reason,'complete');assert.equal(row.realTickets,1);assertCut();return row.bytes;}finally{p.close();}
   }
-  return {identity,store,leased,watch,pending,witness,publisher,saveCut,assertCut,seal,current};
+  return {identity,store,leased,watch,pending,witness,publisher,confirmedGrant,saveCut,assertCut,seal,current};
 }
