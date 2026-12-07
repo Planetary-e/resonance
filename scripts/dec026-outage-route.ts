@@ -28,6 +28,7 @@ import {verifyWatchActivationReply} from './dec026-watch-activation-reply.js';
 import {makePublicationWatch,publicationWatchService,checkPublicationWatchReply} from './dec026-publication-watch.js';
 
 const mode=process.argv[2];assert(mode==='reachable'||mode==='singleton');const positive=mode==='reachable';
+assert(process.argv.length===3||(process.argv.length===4&&process.argv[3]==='--public-reanchor'));const publicReanchor=process.argv[3]==='--public-reanchor';
 const fronts=[0,1,2,3,4],healthy=fronts.slice(0,4),root=mkdtempSync(join(tmpdir(),'res-outage-route-'));
 const tlsFile=(name:string)=>readFileSync(join('packages/relay/src/__tests__/fixtures/tls',name));
 const oldCAs=getCACertificates('default');assert.notEqual(process.env.NODE_TLS_REJECT_UNAUTHORIZED,'0');
@@ -142,7 +143,7 @@ try{
       m.consume();seen[desktop].add(i);feedHits.push({role:desktop,front:i,ms:ms()});
       if(desktop===0)ownerHit[i].resolve();else(stage==='foreground'?firstSender:recoverySender).resolve(i);
     }
-  },true,custody,false,{available:(i:number)=>available[i],mark:(id:number,round:number,present:readonly boolean[])=>{
+  },true,custody,false,{publicReanchor,periodicCompact:publicReanchor,available:(i:number)=>available[i],mark:(id:number,round:number,present:readonly boolean[])=>{
     if(id===0)presence[round-1]=[...present];present.forEach((v,f)=>{if(!v)clientGap[id].add(f);});
     if(id===0&&!present[4])firstMissing.resolve();
   }});
@@ -246,7 +247,7 @@ try{
 finally{
   if(timer)clearInterval(timer);let feedResult:unknown;
   if(feed)try{for(let n=0;deliveredRounds<ticks&&n<400;n++)await delay(5);feed.verify(ticks);
-    feedResult={ticks,wire:feed.tickBytes(),receiptWire:feed.receiptStreamBytes()};}catch(e){error??=e instanceof Error?e.message:'feed verification failed';}
+    feedResult={ticks,wire:feed.tickBytes(),receiptWire:feed.receiptStreamBytes(),custodyLosses:feed.custodyLosses()};}catch(e){error??=e instanceof Error?e.message:'feed verification failed';}
   if(feed)try{feedResult={metrics:feedResult,life:await feed.closed()};}catch(e){error??=e instanceof Error?e.message:'feed teardown failed';}
   const streams=(await Promise.all(proxies.map(async(p,role)=>(await p.audit(false)).map(row=>({role,...row}))))).flat();
   const phases=['foreground','background'].map(phase=>{const s=streams.filter(r=>r.phase===phase);
@@ -254,7 +255,7 @@ finally{
       strictFlags:s.filter(r=>!r.naturalClosePass).length,independentBothClosed:s.every(r=>r.independentlyClosed),socketErrors:s.reduce((n,r)=>n+r.errorCount,0)};});
   let restored:unknown;try{restored=carrier.counts();}catch{restored='unrestored frames retained after transport error';}
   const sources=['scripts/dec026-outage-route.ts','scripts/dec026-feed-geometry-wire.ts','scripts/dec026-two-origin-live-custody.ts','scripts/dec026-routed-watch-authority.ts','scripts/dec026-publication-watch.ts','scripts/dec026-routed-watch-modules.ts'];
-  write.call(process.stdout,JSON.stringify({mode,complete:complete&&!error,qualified:false,error,failureMessages,times,availabilityCut,diagnosis,deadlineSnapshot,recovery,feedHits,presence,ticks,feedResult,
+  write.call(process.stdout,JSON.stringify({mode,publicReanchor,complete:complete&&!error,qualified:false,error,failureMessages,times,availabilityCut,diagnosis,deadlineSnapshot,recovery,feedHits,presence,ticks,feedResult,
     custody:custody?.stats(),funding:funding.map(f=>f.stats()),wallets:funding.map(f=>f.inventory()),authority:authorities.map(a=>a.stats()),restored,rpcRows,phases,streams,
     source:Object.fromEntries(sources.map(p=>[p,createHash('sha256').update(readFileSync(p)).digest('hex')]))},null,2)+'\n');
   carrier.close();owner.close();requester.close();for(const relay of relays.reverse())await relay.stop({graceful:false});for(const a of authorities)a.close();
