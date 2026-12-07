@@ -1,0 +1,10 @@
+✔ close timeout retains byte and live lease, then actual close releases exactly once (1021.014083ms)
+✔ failed close evidence cannot return charged capacity (1007.485125ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2200.819125
