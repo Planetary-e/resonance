@@ -2,7 +2,7 @@
 
 > **Current checkout and pull request.** GitHub merged PR #37 into `development` before the new evidence was published. Resume in `/Users/marcos/.codex/worktrees/dec026-early-receipt-followup/resonance` on `codex/dec026-early-receipt-followup`. [Follow-up draft PR #38](https://github.com/Planetary-e/resonance/pull/38)
 
-> **December 7 recovery checkpoint.** Resume from the [signed recovery, capacity and byte decision](docs/handover/2026-12-07/dec026-gap-preflight/README.md). A crash after a fifth-origin deposit recovered its exact signed ACK. With periodic publication, losing authenticated coverage for one origin pushes the late-phase forecast past 1.5 MiB/good. DEC-026 remains NO-GO.
+> **December 7 recovery checkpoint.** Resume from the [signed recovery, capacity and byte decision](docs/handover/2026-12-07/dec026-gap-preflight/README.md). The fifth-origin crash recovery produced its exact signed ACK. The final live-handoff control preserved later tickets for all 16 clients under the original 10-second limit. With periodic publication, losing authenticated coverage for one origin pushes the late-phase forecast past 1.5 MiB/good. DEC-026 remains NO-GO.
 
 > **Paid receipt checkpoint, December 6.** The early sender read cut median active completion from 6.530 to 5.6135 seconds. All four early offers completed under six seconds, but the improvement missed the prespecified one-second target by 83.5 ms. The new recovery controls distinguish a lost connection, an unavailable alternate and an actual relay outage. Resume at the capacity and privacy findings in the [early receipt report](docs/handover/2026-12-06/dec026-early-receipt/README.md). DEC-026 remains NO-GO.
 

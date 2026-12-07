@@ -11,7 +11,8 @@
     "docs/handover/2026-12-07/dec026-gap-preflight/periodic-publication.json": "200176940decf1952780e34511cb1edf95fcae3c6f284bad743f8a0d16346ef1",
     "docs/handover/2026-12-07/dec026-live-catchup/result.json": "e3328171245d05a1c47fd22af8ea0a6bff5acc66c920cc9f928b7a40a38c1874",
     "docs/handover/2026-12-07/dec026-live-catchup/finalize-run.json": "189c8bd49bd0b868e0a90e67769f1ad552bc7d05e6ad3cefc1cd275df994be0f",
-    "docs/handover/2026-12-07/dec026-watch-activation-reply/bound-grant-result.json": "6dbb12fde53134bc887b609412ea296824aad7472e4f9c0fa30c9e3fbe3b40f1"
+    "docs/handover/2026-12-07/dec026-watch-activation-reply/bound-grant-result.json": "6dbb12fde53134bc887b609412ea296824aad7472e4f9c0fa30c9e3fbe3b40f1",
+    "docs/handover/2026-12-07/dec026-live-catchup/handoff-run.json": "62e01d4c7bfea6142947c47c0984ef66fc2010233826bd45887e9f20e8883047"
   },
   "budgetBytes": 1568145408,
   "goodOperations": 997,
@@ -593,6 +594,116 @@
       }
     ],
     "limits": "Sampled legitimate request and signed activation reply use existing padding buckets. Applying that delta to all 1670 deposits and removing every separate transaction requires routed verification, activation crash recovery, opted-in peers and other payload classes. 1910 publication installations are still priced by proxy."
+  },
+  "durableLiveHandoff": {
+    "offered": 16,
+    "completed": 16,
+    "observedClientFacingTcpBytes": 12578915,
+    "allStreamsStrictClosed": true,
+    "cases": [
+      {
+        "name": "verified-empty",
+        "remainingBytes": 6324604,
+        "projectedMiBPerGood": 1.493950238318716
+      },
+      {
+        "name": "fifth-front-only",
+        "remainingBytes": 6081125,
+        "projectedMiBPerGood": 1.494183136682692
+      },
+      {
+        "name": "fifth-front-only-with-one-healed-cache-reader",
+        "remainingBytes": 6010577,
+        "projectedMiBPerGood": 1.4942506189451534
+      },
+      {
+        "name": "1-origins-unusable",
+        "remainingBytes": -8184308,
+        "projectedMiBPerGood": 1.5078286502880223
+      },
+      {
+        "name": "2-origins-unusable",
+        "remainingBytes": -21289652,
+        "projectedMiBPerGood": 1.5203644877809699
+      },
+      {
+        "name": "3-origins-unusable",
+        "remainingBytes": -35628956,
+        "projectedMiBPerGood": 1.5340806622443013
+      },
+      {
+        "name": "4-origins-unusable",
+        "remainingBytes": -48734300,
+        "projectedMiBPerGood": 1.546616499737249
+      },
+      {
+        "name": "5-origins-unusable",
+        "remainingBytes": -61858996,
+        "projectedMiBPerGood": 1.559170848268683
+      },
+      {
+        "name": "both-caches-fail-for-one-reader-and-one-origin-needs-paid-baseline",
+        "remainingBytes": -8351130,
+        "projectedMiBPerGood": 1.5079882228625574
+      },
+      {
+        "name": "one-origin-also-has-128-unresolved-sender-watches",
+        "remainingBytes": -19938364,
+        "projectedMiBPerGood": 1.5190719214222257
+      }
+    ],
+    "extraOverEarlierCompleteLiveArm": 7450,
+    "maximumCostReplacingOnlyReplayForOneUnavailableOrigin": 4153211,
+    "confirmedBundleSensitivity": {
+      "wireEnvelopeDeltaPerExample": 0,
+      "standaloneRegistrationsAssumedRemoved": 1670,
+      "netConditionalWireCreditWithOtherInstallsAtColdReadProxy": 30309630.0,
+      "elapsedServiceSecondsCredited": 0,
+      "authorizationUnitsRemoved": 0,
+      "cases": [
+        {
+          "name": "verified-empty",
+          "remainingBeforeUnknownCosts": 36634234.0
+        },
+        {
+          "name": "fifth-front-only",
+          "remainingBeforeUnknownCosts": 36390755.0
+        },
+        {
+          "name": "fifth-front-only-with-one-healed-cache-reader",
+          "remainingBeforeUnknownCosts": 36320207.0
+        },
+        {
+          "name": "1-origins-unusable",
+          "remainingBeforeUnknownCosts": 22125322.0
+        },
+        {
+          "name": "2-origins-unusable",
+          "remainingBeforeUnknownCosts": 9019978.0
+        },
+        {
+          "name": "3-origins-unusable",
+          "remainingBeforeUnknownCosts": -5319326.0
+        },
+        {
+          "name": "4-origins-unusable",
+          "remainingBeforeUnknownCosts": -18424670.0
+        },
+        {
+          "name": "5-origins-unusable",
+          "remainingBeforeUnknownCosts": -31549366.0
+        },
+        {
+          "name": "both-caches-fail-for-one-reader-and-one-origin-needs-paid-baseline",
+          "remainingBeforeUnknownCosts": 21958500.0
+        },
+        {
+          "name": "one-origin-also-has-128-unresolved-sender-watches",
+          "remainingBeforeUnknownCosts": 10371266.0
+        }
+      ],
+      "limits": "Sampled legitimate request and signed activation reply use existing padding buckets. Applying that delta to all 1670 deposits and removing every separate transaction requires routed verification, activation crash recovery, opted-in peers and other payload classes. 1910 publication installations are still priced by proxy."
+    }
   },
   "strictArchiveStreamsClosed": true,
   "transferComplete": true

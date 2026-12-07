@@ -253,6 +253,27 @@ def main():
     out['confirmedBundleSensitivity'] = with_confirmed_bundle(
         timed_cases, read(activation_path), out['senderBundleSensitivity'])
     out['sources'][str(activation_path.relative_to(ROOT))] = hashlib.sha256(activation_path.read_bytes()).hexdigest()
+    handoff_path = CURRENT / 'dec026-live-catchup/handoff-run.json'
+    handoff = read(handoff_path)
+    assert len(handoff['results']) == 16 and handoff['geometry']['forcedRaceClientOrdinal'] == 0
+    known_prices = [phase['totalTcpBytes'] for phase in handoff['phases'].values()]
+    measured = None if any(price is None for price in known_prices) else sum(known_prices)
+    verdict = {'offered':16,'completed':sum(row['complete'] for row in handoff['results']),
+              'observedClientFacingTcpBytes':measured,'allStreamsStrictClosed':handoff['allMeasuredStreamsStrictClosed']}
+    if handoff['complete'] and handoff['allMeasuredStreamsStrictClosed'] and measured is not None:
+        assert all(row['handoffReopenVerified'] and row['activeMs'] < 10000 for row in handoff['results'])
+        owner = handoff['results'][0]
+        assert owner['retainedPendingLiveTicks'] == 1 and owner['resumedTicketConsumptions'] == 1
+        extra = max(cost,measured) - cost
+        updated = [{'name':case['name'],'remainingBytes':case['remainingBytes']-extra,
+            'projectedMiBPerGood':(out['budgetBytes']-case['remainingBytes']+extra)/out['goodOperations']/2**20}
+            for case in timed_cases]
+        one_miss = next(row for row in updated if row['name'] == '1-origins-unusable')['remainingBytes']
+        verdict.update({'cases':updated,'extraOverEarlierCompleteLiveArm':extra,
+            'maximumCostReplacingOnlyReplayForOneUnavailableOrigin':handoff['phases']['replay']['totalTcpBytes']+one_miss,
+            'confirmedBundleSensitivity':with_confirmed_bundle(updated,read(activation_path),out['senderBundleSensitivity'])})
+    out['durableLiveHandoff'] = verdict
+    out['sources'][str(handoff_path.relative_to(ROOT))] = hashlib.sha256(handoff_path.read_bytes()).hexdigest()
     out['strictArchiveStreamsClosed'] = receipt['strictAllStreamsClosed']
     out['transferComplete'] = True
     return out
