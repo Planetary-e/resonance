@@ -40,7 +40,7 @@ try {
       relayDiscovery:{endpoints:[proxy.endpoint],reachability:'direct',supportedGroups:['public'],storage:{capacityBytes:1000000,availableBytes:900000}},
       ...(i===0?{}:{fixtureRoute:({identity,leased})=>{
         const service=publicationWatchService({path:join(persistDir,'watch','registry'),encryptionKey:randomBytes(32),
-          endpoint:proxy.endpoint,identity,current:()=>leased.currentByPublication(index.publicationId),
+          endpoint:proxy.endpoint,identity,current:(publicationId:string)=>leased.currentByPublication(publicationId),
           now:Date.now,verifyCoupon:coupons[i].verify,initialize:true});
         services[i]=service;
         return {accepts:bytes=>bytes.subarray(0,sameScope.length).equals(sameScope),

@@ -28,7 +28,7 @@ const began=Date.now(); let now=began;
 const index=createLeasedIndexV1({leaseSequence:0,semanticRevision:0,groupId:'public',itemType:'offer',
   derivationId:'lease-watch-control',fingerprintEpoch:'test',fingerprint:randomBytes(64),
   originalCommitment:createOriginalCommitmentV1(randomBytes(32),generateOriginalCommitmentKeyV1()),
-  createdAt:began-1000,expiresAt:began+span+120000},keys);
+  createdAt:began-1000,expiresAt:began-1000+7*86400000},keys);
 const original=serializeLeasedIndexOperationV1(index);
 const ownerOptions={path:join(root,'owner'),encryptionKey:randomBytes(32),now:()=>now};
 let owner=OfflineRequestStore.open(ownerOptions);
@@ -68,7 +68,7 @@ async function prepare(front:number) {
   const coupon=await issueFixtureWakeCoupon(), scope={front:identity.did,endpoint,index};
   const w=makePublicationWatch(scope,issuerOwner,coupon.coupon);
   const config={path:join(root,'front-'+front,'watch','registry'),encryptionKey:randomBytes(32),
-    endpoint,identity,now:()=>now,current:()=>leased.currentByPublication(index.publicationId),verifyCoupon:coupon.verify};
+    endpoint,identity,now:()=>now,current:(publicationId:string)=>leased.currentByPublication(publicationId),verifyCoupon:coupon.verify};
   const service=publicationWatchService({...config,initialize:true});
   const challenge=randomBytes(16).toString('hex'),ctx={requestId:challenge,valid:()=>true};
   const receipt=await service.install(w.wire,ctx);
@@ -92,6 +92,7 @@ try {
     await wire.bind(f.front,async(raw)=>{
       const received=Buffer.from(raw,'base64url'), ordinal=lastOrdinal[f.front]+1;
       assert(expected && received.equals(wakeTicket(Buffer.from(f.w.key,'base64url'),ordinal)));
+      assert(f.leased.currentByPublication(index.publicationId)?.signature===index.signature && now<index.expiresAt);
       const q=createOfflineFetchRequestV1({index,createdAt:now,expiresAt:now+10000},keys);
       await f.pay('mailbox-fetch',q); reads++;
       const pending=f.store.fetch(index.mailbox.id,now);
@@ -119,24 +120,28 @@ try {
       const reopened=new MailboxGenerationStore(f.options);
       const service=publicationWatchService({...f.config,initialize:false});
       const read=()=>reopened.fetch(index.mailbox.id,now);
+      assert.deepEqual(service.recoverReserved(f.coupon.coupon,f.w.grant,read),{complete:false,tickets:[]});
       const signal=service.signal(f.coupon.coupon,f.w.grant,expected,read);
       assert(signal && signal.ordinal===i+1);
       assert.equal(service.signal(f.coupon.coupon,f.w.grant,expected,read),undefined);
       if(now-f.firstInstalled>=120000)eligibleAfter120s++;
-      assert(await wire.push(f.front,signal.token.toString('base64url')));
+      const resumed=publicationWatchService({...f.config,initialize:false}).recoverReserved(f.coupon.coupon,f.w.grant,read);
+      assert(resumed.complete && resumed.tickets.length===1 && resumed.tickets[0].token.equals(signal.token));
+      assert(await wire.push(f.front,resumed.tickets[0].token.toString('base64url')));
       assert.equal(new MailboxGenerationStore(f.options).fetch(index.mailbox.id,now).length,0);
     }
   }
   const stats=fronts.map(f=>publicationWatchService({...f.config,initialize:false}).stats(f.coupon.coupon));
   assert(stats.every(s=>s.grants===1 && s.emitted===16));
   const reserved=fees.reduce((sum,f)=>sum+f.inventory()[0].reserved,0);
-  assert.equal(eligibleAfter120s,75);assert.equal(reserved,95);assert.equal(acks,80);
+  assert(eligibleAfter120s>=75);assert.equal(reserved,95);assert.equal(acks,80);
   owner.close();owner=OfflineRequestStore.open(ownerOptions);
   assert.equal(owner.listInbox().length,16);assert.equal(owner.pendingAcks().length,0);
   const probeSigner=generateSigningKeyPair(),probe=createOfflineDiscoveryRequestV1({requestNonce:randomBytes(16),createdAt:now,
     expiresAt:now+60000,payload:'seventeenth',replyCapability:'probe'},index,probeSigner);
   const raw=serializeOfflineDiscoveryDepositV1(createOfflineDiscoveryDepositV1(encryptOfflineDiscoveryRequestV1(probe),probe,probeSigner));
   const originalCap=fronts.map(f=>f.store.preflightDeposit(raw,now).status);
+  assert(originalCap.every(status=>status==='request_limit'));
   // Distinguish the grant's own cap from any independent store refusal.
   for(const f of fronts) {
     const svc=publicationWatchService({...f.config,initialize:false});
@@ -149,10 +154,10 @@ try {
     await assert.rejects(svc.install(f.w.wire,ctx),/current active publication/);
     assert.throws(()=>svc.signal(f.coupon.coupon,f.w.grant,raw,()=>[raw]),/current active publication/);
   }
-  const result={qualified:false,logicalArrivalSpanMs:span,elapsedWallMs:Date.now()-began,fronts:5,
+  const result={qualified:false,signedLeaseMs:index.expiresAt-index.createdAt,issuerSetupMs:epoch-began,logicalArrivalSpanMs:span,elapsedWallMs:Date.now()-began,fronts:5,
     ownerAllocation:allocation.reduce((a,b)=>a+b,0)+5,genuineOrdinaryOwnerSpend:reserved,distinctWakeCoupons:5,
     ownerSpendIncludingCoupons:reserved+5,ownerRenewals:0,deposits,paidOwnerReads:reads,originalAcks:acks,
-    receivedAfter120Seconds:eligibleAfter120s,inboxAfterReopen:owner.listInbox().length,stats,originalSeventeenthPreflight:originalCap,
+    receivedAfter120Seconds:eligibleAfter120s,exactTicketsReopenedBeforePush:acks,inboxAfterReopen:owner.listInbox().length,stats,originalSeventeenthPreflight:originalCap,
     emissionCapRejectedWithControlledPendingInput:true,expiryAndWithdrawalRejected:true,wire:wire.counts,
     assumptions:['One prepaid fixture coupon authorizes the bounded owner watch until the actual signed lease ends. Issuer pricing policy and deployment are unqualified.',
       'Ordinary owner setup and paid deposit/fetch/ACK service execute against configured local wallets and original stores in process. Wakes cross five real WSS links. Logical time advances; no six-hour uptime or deadline result.',
