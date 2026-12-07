@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import {
   createMessage, parseMessage, serializeMessage, OFFLINE_DEPOSIT_FRAME_TYPE, CLIENT_HELD_RESPONSE_MESSAGE_TYPE,
   parseClientHeldFrameV1, parseOfflineDiscoveryDepositV1, serializeOfflineDiscoveryDepositV1,
-  verifyOfflineDiscoveryDepositV1, serializeOfflineDiscoveryAckV1,
+  verifyOfflineDiscoveryDepositV1, serializeOfflineDiscoveryAckV1, parseOfflineDiscoveryAckV1,
   type Identity, type AdmissionCapabilityV2, type OfflineDiscoveryDepositV1,
 } from '../packages/core/src/index.js';
 import { openEncryptedLocalState } from '../packages/core/src/local-encrypted-state.js';
@@ -15,7 +15,7 @@ import { wakeTicket } from './dec026-feed-tickets.js';
 
 type GrantState = {
   version: 1; binding: string; couponHash: string; frameHash: string; active: boolean;
-  route: string; key: string; expiresAt: number; pendingAckHash: string;
+  requestId:string; generation:string; route: string; key: string; expiresAt: number; pendingAckHash: string;
 };
 type Deposit = OfflineDiscoveryDepositV1;
 type Options = {
@@ -29,17 +29,29 @@ export type WatchTransport = {
   privateRequestId: string; responseKey: string; transportExpiresAt: number; operationDeadline: number; signal?: AbortSignal;
 };
 
-const empty: GrantState = {version:1, binding:'', couponHash:'', frameHash:'', active:false, route:'', key:'', expiresAt:0, pendingAckHash:''};
+const empty: GrantState = {version:1, binding:'', couponHash:'', frameHash:'', active:false, requestId:'',generation:'',route:'', key:'', expiresAt:0, pendingAckHash:''};
 const kind = (raw: Buffer) => raw.subarray(0,4).toString('ascii');
 const isHash = (s: unknown) => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s);
 function validState(input: unknown): input is GrantState {
   const s = input as GrantState;
   if (!s || s.version !== 1 || typeof s.active !== 'boolean') return false;
   if (!s.binding) return Object.keys(empty).every(k => s[k as keyof GrantState] === empty[k as keyof GrantState]);
-  return isHash(s.binding) && isHash(s.couponHash) && isHash(s.frameHash) && typeof s.route === 'string'
+  return isHash(s.binding) && isHash(s.couponHash) && isHash(s.frameHash) && typeof s.generation==='string' && typeof s.requestId==='string' && typeof s.route === 'string'
     && /^[A-Za-z0-9_-]{32}$/.test(s.route) && /^[a-f0-9]{64}$/.test(s.key)
     && Number.isSafeInteger(s.expiresAt) && s.expiresAt > 0
     && (s.pendingAckHash === '' || (s.active && isHash(s.pendingAckHash)));
+}
+
+// Caps are local fixture limits for one issuer epoch. Never evict a spent coupon to admit a new one.
+type Registry = {version:2; grants:Record<string,GrantState>; spent:Record<string,string>};
+const MAX_LIVE = 128, MAX_SPENT = 2048;
+function validRegistry(input:unknown): input is Registry {
+  const state=input as Registry;
+  if (!state || state.version!==2 || !state.grants || !state.spent || typeof state.grants!=='object' || typeof state.spent!=='object') return false;
+  const stored=Object.entries(state.grants),spent=Object.entries(state.spent);
+  return stored.length<=MAX_LIVE && spent.length<=MAX_SPENT
+    && spent.every(([coupon,binding])=>isHash(coupon)&&isHash(binding))
+    && stored.every(([binding,grant])=>validState(grant)&&grant.binding===binding&&state.spent[grant.couponHash]===binding);
 }
 
 // The standalone control transmits a 32-byte reference instead of sending the paid deposit a second time.
@@ -75,14 +87,30 @@ function readPaidRecord(store: MailboxGenerationStore, frameHash: string) {
 }
 
 export function createWatchAuthority(o: Options) {
-  const open = (mode: Options['mode']) => openEncryptedLocalState<GrantState>({
+  const open = (mode: Options['mode']) => openEncryptedLocalState<Registry>({
     path:join(o.directory,'receipt-grant'),key:o.ledgerKey,domain:'fixture:routed-receipt-watch:'+o.identity.did+':'+o.endpoint,
-    maxBytes:4096,mode,initial:empty,validate:validState,
+    maxBytes:1024*1024,mode,initial:{version:2,grants:{},spent:{}},validate:validRegistry,
   });
   let ledger = open(o.mode), busy = false;
   const counts = {ordinaryRequests:0,standaloneRequests:0,bundledRequests:0,depositCalls:0,
     couponChecks:0,couponReservations:0,activations:0,signalsQueued:0};
   function reopen() { ledger.close(); ledger = open('open-existing'); return ledger.read(); }
+  function save(grant:GrantState) {
+    const state=ledger.read();
+    const grants=Object.fromEntries(Object.entries(state.grants).filter(([,row])=>row.expiresAt>Date.now()));
+    grants[grant.binding]=grant;
+    assert(Object.keys(grants).length<=MAX_LIVE,'active watch capacity');
+    const spent={...state.spent,[grant.couponHash]:grant.binding};
+    assert(Object.keys(spent).length<=MAX_SPENT,'spent coupon retention capacity');
+    ledger.write({version:2,grants,spent});
+  }
+  function select(binding?:string) {
+    const grants=ledger.read().grants;
+    if (binding!==undefined) return grants[binding]??empty;
+    const records=Object.values(grants);
+    assert(records.length<=1,'select the exact watch binding in a multi-watch registry');
+    return records[0]??empty;
+  }
   function guard(d: Deposit, t: WatchTransport) {
     t.signal?.throwIfAborted();
     const now = Date.now();
@@ -92,17 +120,18 @@ export function createWatchAuthority(o: Options) {
     return now;
   }
   function eligibleRecord(s: GrantState) {
-    if (!s.active || Date.now() >= s.expiresAt) return;
+    if (!s.binding || Date.now() >= s.expiresAt) return;
     const store = o.openMailbox(), record = readPaidRecord(store,s.frameHash);
     if (!record || !o.current(record.deposit) || store.isGenerationQuarantined(record.deposit.clientLeaseId,record.deposit.generationId)) return;
     return record;
   }
-  function queueCommittedAck(exact?: string) {
-    const s = ledger.read(), record = eligibleRecord(s);
+  function queueCommittedAck(s:GrantState, exact?: string) {
+    if (!s.active) return null;
+    const record = eligibleRecord(s);
     if (!record?.ackBytes || (exact !== undefined && exact !== record.ackBytes)) return null;
     const hash = watchHash(record.ackBytes);
     if (s.pendingAckHash) { assert.equal(s.pendingAckHash,hash,'conflicting receipt'); return null; }
-    ledger.write({...s,pendingAckHash:hash});
+    save({...s,pendingAckHash:hash});
     counts.signalsQueued++;
     return {route:s.route,ticket:wakeTicket(Buffer.from(s.key,'hex'),1),ordinal:1};
   }
@@ -131,8 +160,13 @@ export function createWatchAuthority(o: Options) {
       const frameHash = watchHash(originalFrame);
       if (x) {
         counts.couponChecks++; assert(await o.verifyCoupon(x.coupon),'independently funded signed watch'); guard(d,t);
-        const old = ledger.read();
-        assert(!old.binding || (old.binding === grantBinding && old.couponHash === watchHash(x.coupon)), 'coupon or grant substitution');
+        const registry = ledger.read(), spent = registry.spent[watchHash(x.coupon)];
+        assert(!spent || spent===grantBinding, 'coupon or grant substitution');
+        assert(!Object.values(registry.grants).some(row=>row.frameHash===frameHash && row.binding!==grantBinding && row.expiresAt>Date.now()),'conflicting grant for original deposit');
+        if (!registry.grants[grantBinding]) {
+          assert(!spent,'retired grant cannot be resurrected');
+          assert(Object.keys(registry.spent).length<MAX_SPENT && Object.values(registry.grants).filter(row=>row.expiresAt>Date.now()).length<MAX_LIVE,'watch capacity');
+        }
       }
       const store = o.openMailbox();
       assert(!store.isGenerationQuarantined(d.clientLeaseId,d.generationId), 'conflicting generation');
@@ -143,9 +177,9 @@ export function createWatchAuthority(o: Options) {
         const admission = await o.verifyDeposit(frame.admission,d,guard(d,t));
         assert(admission === 'accepted' || admission === 'replay','original deposit admission');guard(d,t);
       }
-      if (x && !ledger.read().binding) {
+      if (x && !ledger.read().grants[grantBinding]) {
         const grant = parseMessage(x.grantBytes).payload as {route:string};
-        ledger.write({version:1,binding:grantBinding,couponHash:watchHash(x.coupon),frameHash,active:false,
+        save({version:1,binding:grantBinding,couponHash:watchHash(x.coupon),frameHash,active:false,requestId:d.requestId,generation:d.generationId,
           route:grant.route,key:x.ticketKey.toString('hex'),expiresAt:d.expiresAt,pendingAckHash:''});counts.couponReservations++;
       }
       if (!standalone) {
@@ -160,9 +194,10 @@ export function createWatchAuthority(o: Options) {
         kind:'offline-deposit',status:result.status,receipt:result.receipt,requestId:d.requestId,
       },o.identity));
       if (!x) return reply;
-      if (!ledger.read().active) { ledger.write({...ledger.read(),active:true}); counts.activations++; }
-      queueCommittedAck(); // Catch an original ACK already committed when this exact grant became active.
-      const saved = reopen();
+      const grant=select(grantBinding);
+      if (!grant.active) { save({...grant,active:true}); counts.activations++; }
+      queueCommittedAck(select(grantBinding)); // A recipient ACK may precede watch activation.
+      const saved = reopen().grants[grantBinding];
       guard(d,t);
       return issueWatchActivationReply(reply,{...t,operationDeadline:Math.min(t.operationDeadline,d.createdAt+10000),now:Date.now(),relayId:o.identity.did,endpoint:o.endpoint,
         depositBytes:frame.depositBytes,originalFrame,grantBytes:x.grantBytes,authorized:()=>o.current(d)},o.identity,
@@ -170,10 +205,26 @@ export function createWatchAuthority(o: Options) {
     } finally { busy = false; }
   }
   // Recover the deposit/ACK-to-watch gap after a writer dies with an active grant and no queued ticket.
-  if (o.mode === 'open-existing') queueCommittedAck();
-  return {handle, stats:()=>({...counts}), ledgerState:()=>{const {active,binding,couponHash,pendingAckHash}=ledger.read(); return {active,binding,couponHash,pendingAckHash};},
-    notifyCommittedAck:(ackBytes:string)=>queueCommittedAck(ackBytes),
-    pendingSignal:()=>{const s=ledger.read(),record=eligibleRecord(s);if(!s.pendingAckHash||!record?.ackBytes||s.pendingAckHash!==watchHash(record.ackBytes))return null;
+  if (o.mode === 'open-existing') for (const grant of Object.values(ledger.read().grants)) queueCommittedAck(grant);
+  return {handle, stats:()=>({...counts}),
+    ledgerState:(binding?:string)=>{const {active,binding:exact,couponHash,pendingAckHash}=select(binding); return {active,binding:exact,couponHash,pendingAckHash};},
+    // Explicit recovery never completes the original expired foreground transaction or signs a new reply.
+    recoverReservedGrant:(binding:string)=>{
+      assert(!busy);const grant=select(binding);
+      if (!grant.binding || !eligibleRecord(grant)) return {recovered:false,originalSuccess:false};
+      if (!grant.active) {save({...grant,active:true});counts.activations++;}
+      queueCommittedAck(select(binding));reopen();
+      return {recovered:true,originalSuccess:false};
+    },
+    notifyCommittedAck:(ackBytes:string)=>{
+      // Only a matching durable event can enqueue. Return at most one wake for the exact paid deposit.
+      const ack=parseOfflineDiscoveryAckV1(ackBytes);
+      const grants=Object.values(ledger.read().grants);
+      const grant=grants.find(row=>row.requestId===ack.requestId && row.generation===ack.generationId);
+      return grant ? queueCommittedAck(grant,ackBytes) : null;
+    },
+    pendingSignal:(binding?:string)=>{const s=select(binding);if(!s.active||!s.pendingAckHash)return null;
+      const record=eligibleRecord(s);if(!record?.ackBytes||s.pendingAckHash!==watchHash(record.ackBytes))return null;
       return {route:s.route,ticket:wakeTicket(Buffer.from(s.key,'hex'),1),ordinal:1};},
     close:()=>{assert(!busy);ledger.close();},
   };
