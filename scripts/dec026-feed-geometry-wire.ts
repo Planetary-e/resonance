@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import WebSocket, { WebSocketServer } from 'ws';
+import type { LiveCustody } from './dec026-two-origin-live-custody.js';
 import { fixtureOriginBatches } from './dec026-feed-origin-batch.js';
 import { assertClosedStream, closedStreamProxy } from './dec026-closed-stream-proxy.js';
 
@@ -27,8 +28,11 @@ async function connect(target: Awaited<ReturnType<typeof listen>>) {
 }
 type Link = Awaited<ReturnType<typeof connect>>;
 
-export async function openGeometryFeed(width:number, receive:(desktop:number,bytes:Buffer)=>void, preserveOrigin=false) {
-  const codec=preserveOrigin?fixtureOriginBatches(width):undefined;
+export async function openGeometryFeed(width:number, receive:(desktop:number,bytes:Buffer)=>void, preserveOrigin=false, custody?:LiveCustody) {
+  const codec=custody?.codec ?? (preserveOrigin?fixtureOriginBatches(width):undefined);
+  const awaiting=Array.from({length:5},()=>[] as {sequence:number;record:Buffer}[]);
+  let reverseBaseline=0;
+  const reverse=()=>upstream.reduce((sum,entry)=>sum+entry.reduce((n,hop)=>n+hop.proxy.clientToServerBytes(),0),0);
   const recordSize=codec?.recordSize??64*width;
   let published=0;
   const servers = await Promise.all(Array.from({length:8},listen));
@@ -60,10 +64,19 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
       for(let front=0;front<5;front++) {
         const link=await connect(servers[front]); links.push(link); hops.push(link);
         let receivedSequence=0;
+        if(custody && entry===front%3)link.server.on('message',(data,binary)=>guard(()=>{
+          const pending=awaiting[front].shift();
+          assert(binary && pending,'unexpected custody acknowledgment');
+          custody.acknowledged(front,pending.sequence,pending.record,Buffer.from(data as Buffer));
+        }));
         link.client.on('message',(data,binary)=>guard(()=>{
           const frame=Buffer.from(data as Buffer);
           assert(binary && frame.length===recordSize);
           codec?.decode(front,++receivedSequence,frame);
+          if(custody && entry===front%3) {
+            const receipt=custody.persist(front,receivedSequence,frame);
+            link.client.send(receipt);
+          }
           queues[front].push(frame);
           while(queues.every(q=>q.length)) {
             const batch=Buffer.concat(queues.map(q=>q.shift()!));
@@ -84,11 +97,17 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
         receive(id,payload);
       }));
     }
+    reverseBaseline=reverse();
     return {
+      receiptStreamBytes:()=>reverse()-reverseBaseline,
       publish(frames:Buffer[]) {
         assert(frames.length===5 && frames.every(frame=>frame.length===64*width));
         published++;
         const records=codec?frames.map((data,front)=>codec.encode(front,published,data)):frames;
+        if(custody)records.forEach((record,front)=>{
+          assert(awaiting[front].length<4,'bounded outstanding custody ticks');
+          awaiting[front].push({record,sequence:published});
+        });
         for(const entry of upstream) entry.forEach((hop,front)=>hop.server.send(records[front]));
       },
       verify(ticks:number) {

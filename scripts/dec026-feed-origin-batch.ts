@@ -2,9 +2,8 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, randomBytes, sign, verify } from 'node:crypto';
 
-export function fixtureOriginBatches(width:number) {
-  const keys=Array.from({length:5},()=>generateKeyPairSync('ed25519'));
-  const epoch=randomBytes(8);
+export function fixtureOriginBatches(width:number, keys=Array.from({length:5},()=>generateKeyPairSync('ed25519')), epoch=randomBytes(8)) {
+  assert(keys.length===5 && epoch.length===8);
   const payloadSize=width*64, recordSize=16+payloadSize+64;
   function encode(front:number, sequence:number, payload:Buffer) {
     assert(payload.length===payloadSize && keys[front]);

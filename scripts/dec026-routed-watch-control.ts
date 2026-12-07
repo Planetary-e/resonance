@@ -10,7 +10,7 @@ import {createLeasedIndexV1,createLeasedIndexWithdrawalV1,generateLeasedIndexKey
   serializeLeasedIndexOperationV1,createLeasedIndexGenerationIdV1,createOfflineFetchRequestV1,createOfflineAckFetchRequestV1,
   parseOfflineDiscoveryDepositV1,createMessage,serializeMessage,publicKeyToDid,OFFLINE_DEPOSIT_FRAME_TYPE,
   parseMessage,parseClientHeldResponsePayloadV1,createAdmissionRequestBindingV2,verifyOfflineDiscoveryReceiptForDepositV1,
-  type OfflineDiscoveryReplicaReceiptV1} from '../packages/core/src/index.js';
+  type Identity,type OfflineDiscoveryReplicaReceiptV1} from '../packages/core/src/index.js';
 import {createRelayClient} from '../packages/node/src/relay-client.js';
 import {OfflineRequestStore} from '../packages/node/src/offline-request-store.js';
 import {createHandoffAdmission} from '../packages/node/src/__tests__/fixtures/dec026-configured-admission.js';
@@ -18,6 +18,7 @@ import {LeasedIndexStore} from '../packages/relay/src/leased-index-store.js';
 import {loadRoutedWatchModules} from './dec026-routed-watch-modules.js';
 import {openFixtureRpcProxy} from './dec026-feed-rpc-proxy.js';
 import {installGapPriceCarrier} from './dec026-gap-price-carrier.js';
+import {openLiveCustody,type LiveCustody} from './dec026-two-origin-live-custody.js';
 import {openGeometryFeed} from './dec026-feed-geometry-wire.js';
 import {FixtureTicketIndex,wakeTicket} from './dec026-feed-tickets.js';
 import {issueFixtureWakeCoupon} from './dec026-fixture-wake-coupon.js';
@@ -25,7 +26,10 @@ import {packDepositWatch,unpackDepositWatch,watchHash} from './dec026-deposit-wa
 import {createWatchAuthority,packStandaloneWatch} from './dec026-routed-watch-authority.js';
 import {verifyWatchActivationReply} from './dec026-watch-activation-reply.js';
 
-const mode=process.argv[2];assert(mode==='separate'||mode==='bundled'||mode==='interrupted'||mode==='early');
+const mode=process.argv[2];assert(mode==='separate'||mode==='bundled'||mode==='interrupted'||mode==='early'||mode==='custody');
+const firstSignal=mode==='early'||mode==='custody';
+const sourceIdentities:Identity[]=[];
+let custody:LiveCustody|undefined, custodyControls:unknown, receiptStreamBytes:number|undefined;
 const root=mkdtempSync(join(tmpdir(),'res-watch-route-'));
 const tlsFile=(name:string)=>readFileSync(join('packages/relay/src/__tests__/fixtures/tls',name));
 const oldCAs=getCACertificates('default');assert.notEqual(process.env.NODE_TLS_REJECT_UNAUTHORIZED,'0');
@@ -51,7 +55,7 @@ const firstSender=new Promise<number>(resolve=>{firstSenderResolve=resolve;});
 const readerLog:string[]=[];let ticks=0,deliveredRounds=0;
 let feed:Awaited<ReturnType<typeof openGeometryFeed>>|undefined,timer:ReturnType<typeof setInterval>|undefined;
 const keys=generateLeasedIndexKeyMaterialV1(),now=Date.now();
-const index=createLeasedIndexV1({leaseSequence:0,semanticRevision:0,groupId:'public',itemType:'offer',derivationId:'routed-watch',fingerprintEpoch:'test',fingerprint:randomBytes(64),originalCommitment:createOriginalCommitmentV1(randomBytes(8),generateOriginalCommitmentKeyV1()),createdAt:now-1000,expiresAt:mode==='early'?now-1000+7*86400000:now+600000},keys);
+const index=createLeasedIndexV1({leaseSequence:0,semanticRevision:0,groupId:'public',itemType:'offer',derivationId:'routed-watch',fingerprintEpoch:'test',fingerprint:randomBytes(64),originalCommitment:createOriginalCommitmentV1(randomBytes(8),generateOriginalCommitmentKeyV1()),createdAt:now-1000,expiresAt:firstSignal?now-1000+7*86400000:now+600000},keys);
 const generation=createLeasedIndexGenerationIdV1(index);
 const local=(label:string)=>({path:join(root,label),encryptionKey:randomBytes(32)});
 const ownerPath=local('owner'),senderPath=local('sender');
@@ -100,6 +104,7 @@ try{
       admissionVerifier:front>=0?funding[front].destinationVerifier:undefined,
       relayDiscovery:{endpoints:[proxy.endpoint],reachability:'direct',supportedGroups:['public'],storage:{capacityBytes:1000000,availableBytes:900000}},
       fixtureRoute:front<0?undefined:({identity,openMailbox,leased})=>{
+        sourceIdentities[front]=identity;
         const live=()=>leased.currentByPublication(index.publicationId)?.signature===index.signature&&Date.now()<index.expiresAt;
         const queueOwner=(raw:string)=>{
           const d=parseOfflineDiscoveryDepositV1(raw);
@@ -118,12 +123,20 @@ try{
         authorities[front]=open('create-new');openers[front]=()=>open('open-existing');
         return {accepts:bytes=>['DWR1','DWS1'].includes(bytes.subarray(0,4).toString()),
           handle:async(bytes,challenge)=>{
-            try{return await authorities[front].handle(bytes,{...challenge,operationDeadline:challenge.transportExpiresAt},{
+            let confirmed:Promise<void>|undefined;
+            try{const reply=await authorities[front].handle(bytes,{...challenge,operationDeadline:challenge.transportExpiresAt},{
               afterStored:()=>{
+                if(custody){
+                  confirmed=custody.waitFor(front,wakeTicket(recipientKeys[front],1),stopSignal);
+                  void confirmed.catch(()=>{}); // The handler below observes the same promise.
+                }
                 queueOwner(unpackDepositWatch(bytes,{relayId:identity.did,endpoint:proxy.endpoint},Date.now()).frame.depositBytes);
                 if(mode==='interrupted'&&!faultInjected){faultInjected=true;throw new Error('injected-after-durable-deposit');}
               }
-            });}catch(e){diagnosticFailures.push(e instanceof Error?e.message:'destination-failure');throw e;}
+            });
+              if(confirmed){await confirmed;guardFront(front);assert(!challenge.signal.aborted);}
+              return reply;
+            }catch(e){diagnosticFailures.push(e instanceof Error?e.message:'destination-failure');throw e;}
           },
           afterStockDeposit:queueOwner,
           afterAck:raw=>{times.firstDurableAckMs??=performance.now()-started;const signal=authorities[front].notifyCommittedAck(raw);if(signal){
@@ -136,6 +149,7 @@ try{
     relays.push(relay);await relay.start();proxy.forward(relay.getListeningPort()!);
   }
   for(const entry of relays.slice(0,3))for(const destination of relays.slice(3))assert.equal(entry.observeRelayDescriptor(destination.getRelayDescriptor()!),'accepted');
+  if(mode==='custody') custody=openLiveCustody(join(root,'durable-feed'),sourceIdentities);
   feed=await openGeometryFeed(2,(desktop,body)=>{
     if(desktop===15)deliveredRounds++;
     if(desktop>1)return;
@@ -143,13 +157,13 @@ try{
       const token=body.subarray(i*128+j*32,i*128+(j+1)*32),match=ticketIndex[desktop].eligible(i,token);
       if(match){if(desktop===1&&!hits[desktop].size){signalTimes.firstSenderMatchMs=performance.now()-started;firstSenderResolve(i);}hits[desktop].add(i);match.consume();readerLog.push((desktop?'sender':'recipient')+'-'+i);}
     }
-  },true);
+  },true,custody);
   const startedFeed=performance.now();
   timer=setInterval(()=>{ticks++;feed!.publish(pending.map(queue=>{const row=randomBytes(128);for(let n=0;n<4&&queue.length;){const item=queue.shift()!;if(item.eligible())item.token.copy(row,32*n++);else suppressed++;}return row;}));},1000);
   started=performance.now();wall=Date.now();activeDeadline=started+10000;stopSignal=AbortSignal.timeout(10000);
   const destinations=relays.slice(3).map((relay,i)=>({relayId:relay.getRelayDescriptor()!.relayId,relayUrl:proxies[i+3].endpoint}));
   const made=sender.createDeposit({index,requestNonce:randomBytes(16),payload:'matched bounded routed watch',replyCapability:'bounded reply',
-    createdAt:wall,expiresAt:mode==='early'?index.expiresAt:wall+60000,destinations:activeFronts.map(i=>destinations[i]),reserveAdmission:r=>{
+    createdAt:wall,expiresAt:firstSignal?index.expiresAt:wall+60000,destinations:activeFronts.map(i=>destinations[i]),reserveAdmission:r=>{
       const i=destinations.findIndex(d=>d.relayUrl===r.relayUrl);return funding[i].senderProvider({relayUrl:r.relayUrl,action:'mailbox-deposit',requestBinding:r.requestBinding});
     }});
   const sent=sender.beginSend(made.requestId,made.generationId),deposit=parseOfflineDiscoveryDepositV1(sent.depositBytes),outbox=sender.listOutbox()[0];
@@ -201,8 +215,8 @@ try{
     const at=Date.now(),q=createOfflineAckFetchRequestV1({offlineRequestId:deposit.requestId,clientLeaseId:deposit.clientLeaseId,
       generationId:deposit.generationId,createdAt:at,expiresAt:wall+10000},signer);
     const r=await c.fetchOfflineDiscoveryAck(q);guardFront(i);assert(r.status==='acknowledged'&&r.ackBytes===ackBytes);sender.recordGenerationAck(made.requestId,r.ackBytes);times.exactSenderProofMs=performance.now()-started;
-  },mode==='early');
-  if(mode==='early'){
+  },firstSignal);
+  if(firstSignal){
     phase('five-acks-and-one-first-signalled-proof');
     const proof=(async()=>{
       const front=await Promise.race([firstSender,new Promise<never>((_,reject)=>{
@@ -224,7 +238,7 @@ try{
   owner.close();sender.close();const reOwner=OfflineRequestStore.open(ownerPath),reSender=OfflineRequestStore.open(senderPath);
   try{assert(reOwner.listInbox().length===1&&!reOwner.pendingAcks().length&&reSender.listOutbox()[0].generations[0].ackBytes===ackBytes);}finally{reOwner.close();reSender.close();}
   valid();signalTimes.durableReopenMs=performance.now()-started;completion={activationMs,activeMs:performance.now()-started,feedMs:performance.now()-startedFeed,exactRecipientAndSenderReopen:true,activatedFronts:activeFronts.length};
-  if(mode==='early'){
+  if(firstSignal){
     const front=[...hits[1]][0],candidate=held[front],calls=rpcRows.length,startTick=ticks,pre=suppressed;
     assert(candidate.eligible());
     const unconsumed=new FixtureTicketIndex<number>();unconsumed.register(front,senderKeys[front],front,()=>eligibleLocal(front));
@@ -238,16 +252,23 @@ try{
 }catch(e){error=e instanceof Error?e.message:'fixture-failure';}
 finally{
   if(timer)clearInterval(timer);
-  let feedStats:unknown;try{for(let i=0;feed&&deliveredRounds<ticks&&i<300;i++)await delay(5);feed?.verify(ticks);feedStats=await feed?.closed();}
+  let feedStats:unknown;try{for(let i=0;feed&&deliveredRounds<ticks&&i<300;i++)await delay(5);feed?.verify(ticks);
+    if(custody){
+      for(let i=0;i<200 && custody.stats().verified.some(v=>v<ticks);i++)await delay(5);
+      assert(custody.stats().verified.every(v=>v===ticks));
+      receiptStreamBytes=feed?.receiptStreamBytes();
+      custodyControls=custody.controls();
+    }
+    feedStats=await feed?.closed();}
   catch(e){error??=e instanceof Error?e.message:'feed failure';}
   const streams=(await Promise.all(proxies.map(async(p,role)=>(await p.audit(false)).map(s=>({role,...s}))))).flat();
   const prices=phases.map(name=>{const sockets=streams.filter(row=>row.phase===name);const bytes=(first:boolean)=>sockets.filter(s=>(s.role<3)===first).reduce((n,s)=>n+s.up+s.down,0);
     return {phase:name,calls:rpcRows.filter(r=>r.phase===name).length,connections:sockets.length,clientEntryBytes:bytes(true),entryDestinationBytes:bytes(false),encryptedTcpBytes:bytes(true)+bytes(false),
       strictCloseFailures:sockets.filter(r=>!r.naturalClosePass).length,independentBothSidesClosed:sockets.every(r=>r.independentlyClosed)};});
   let restored:unknown;try{restored=carrier.counts();}catch(e){error??='carrier restoration incomplete';}
-  const result={mode,qualified:false,complete:!!completion&&!error,originalWindowMs:10000,requestLifetimeMs:requestExpires-wall,sourceOfferMonotonicMs:started,times,signalTimes,adverse,error,diagnosticFailures,completion,interruptedState,faultInjected,rpcRows,prices,authorityHistory,
+  const result={mode,...(custody?{custody:custody.stats(),custodyControls,receiptStreamBytes}:{}),qualified:false,complete:!!completion&&!error,originalWindowMs:10000,requestLifetimeMs:requestExpires-wall,sourceOfferMonotonicMs:started,times,signalTimes,adverse,error,diagnosticFailures,completion,interruptedState,faultInjected,rpcRows,prices,authorityHistory,
     authority:authorities.map(s=>s.stats()),funding:funding.map(f=>f.stats()),wallets:funding.map(f=>f.inventory()),readerLog,ticks,feedStats,restored,streams,
-    provenance:adapter.provenance,source:Object.fromEntries(['scripts/dec026-routed-watch-modules.ts','scripts/dec026-routed-watch-authority.ts','scripts/dec026-routed-watch-control.ts','scripts/dec026-gap-price-carrier.ts','scripts/dec026-feed-geometry-wire.ts'].map(p=>[p,createHash('sha256').update(readFileSync(p)).digest('hex')]))};
+    provenance:adapter.provenance,source:Object.fromEntries(['scripts/dec026-routed-watch-modules.ts','scripts/dec026-routed-watch-authority.ts','scripts/dec026-routed-watch-control.ts','scripts/dec026-gap-price-carrier.ts','scripts/dec026-feed-geometry-wire.ts','scripts/dec026-two-origin-live-custody.ts','scripts/dec026-feed-origin-batch.ts','scripts/dec026-closed-stream-proxy.ts'].map(p=>[p,createHash('sha256').update(readFileSync(p)).digest('hex')]))};
   write.call(process.stdout,JSON.stringify(result,null,2)+'\n');
   carrier.close();owner.close();sender.close();for(const relay of relays.reverse())await relay.stop({graceful:false});
   for(const a of authorities)a.close();for(const p of proxies)await p.close();for(const f of funding)await f.close();
