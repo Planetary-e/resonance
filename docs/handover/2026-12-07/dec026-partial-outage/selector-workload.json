@@ -1,0 +1,167 @@
+{
+  "qualified": false,
+  "sources": {
+    "docs/handover/2026-12-07/dec026-partial-outage/workload.json": "1f484a634d18b1b1cd6e6e7ab15fd1c97c6bfc776e871b62b67eeb4c7bbe67b7",
+    "docs/handover/2026-12-07/dec026-two-origin/workload.json": "e65b1bc31f2bb14bc9225ed617d4a0357215c4cb914d54513e32fef36e2f2b17",
+    "docs/handover/2026-12-07/dec026-partial-outage/selector-first.json": "6c218707c40ddd4790490a27c5c49df55a7d681ea6f71da45ac54771535de711",
+    "docs/handover/2026-12-07/dec026-partial-outage/selector-custody-pair.json": "feb6eaed5d42776667263bf1949b904c10c5ad2862ba57e0a4dbba2e26e84be5"
+  },
+  "goodOperationsAssumed": 997,
+  "historicalThresholdsUnchanged": true,
+  "singleReceiptShortTickBytes": 14946,
+  "singleReceiptMeanRateBytesPerSecond": 15006,
+  "pairedMeanRateBytesPerSecond": 14778.5,
+  "pairedReturnBytesPerTwoSeconds": 465,
+  "paidDelayedExtraReceiptBytes": 93,
+  "cases": [
+    {
+      "case": "healthy before reconnect",
+      "duration": "historical",
+      "feedSeconds": 17881,
+      "marginWith20ByteSelectorsAndSingleReceipts": 57346849,
+      "marginWith20ByteSelectorsAndPairedReceipts": 61414451,
+      "MiBPerGoodForPair": 1.4412543785607923,
+      "marginIfRereading36Intervals": 61414451,
+      "marginAt21600ActiveFeedSecondsWithSameRecovery": 6453622
+    },
+    {
+      "case": "healthy before reconnect",
+      "duration": "recomputed-service-floor",
+      "feedSeconds": 14341,
+      "marginWith20ByteSelectorsAndSingleReceipts": 110468089,
+      "marginWith20ByteSelectorsAndPairedReceipts": 113730341,
+      "MiBPerGoodForPair": 1.391211930583927,
+      "marginIfRereading36Intervals": 113730341,
+      "marginAt21600ActiveFeedSecondsWithSameRecovery": 6453622
+    },
+    {
+      "case": "both archives verified, one original hit",
+      "duration": "historical",
+      "feedSeconds": 17881,
+      "marginWith20ByteSelectorsAndSingleReceipts": 39351952,
+      "marginWith20ByteSelectorsAndPairedReceipts": 43419554,
+      "MiBPerGoodForPair": 1.4584672883855423,
+      "marginIfRereading36Intervals": 42702754,
+      "marginAt21600ActiveFeedSecondsWithSameRecovery": -11541275
+    },
+    {
+      "case": "both archives verified, one original hit",
+      "duration": "recomputed-service-floor",
+      "feedSeconds": 14341,
+      "marginWith20ByteSelectorsAndSingleReceipts": 92473192,
+      "marginWith20ByteSelectorsAndPairedReceipts": 95735444,
+      "MiBPerGoodForPair": 1.4084248404086772,
+      "marginIfRereading36Intervals": 95018644,
+      "marginAt21600ActiveFeedSecondsWithSameRecovery": -11541275
+    },
+    {
+      "case": "both archives verified, two distinct original hits",
+      "duration": "historical",
+      "feedSeconds": 17881,
+      "marginWith20ByteSelectorsAndSingleReceipts": 39108473,
+      "marginWith20ByteSelectorsAndPairedReceipts": 43176075,
+      "MiBPerGoodForPair": 1.4587001867495186,
+      "marginIfRereading36Intervals": 42459275,
+      "marginAt21600ActiveFeedSecondsWithSameRecovery": -11784754
+    },
+    {
+      "case": "both archives verified, two distinct original hits",
+      "duration": "recomputed-service-floor",
+      "feedSeconds": 14341,
+      "marginWith20ByteSelectorsAndSingleReceipts": 92229713,
+      "marginWith20ByteSelectorsAndPairedReceipts": 95491965,
+      "MiBPerGoodForPair": 1.4086577387726533,
+      "marginIfRereading36Intervals": 94775165,
+      "marginAt21600ActiveFeedSecondsWithSameRecovery": -11784754
+    },
+    {
+      "case": "one archive pending, reserve fallback for 144 scopes and one covered hit",
+      "duration": "historical",
+      "feedSeconds": 18061,
+      "marginWith20ByteSelectorsAndSingleReceipts": 26013448,
+      "marginWith20ByteSelectorsAndPairedReceipts": 30122000,
+      "MiBPerGoodForPair": 1.4711869831907833,
+      "marginIfRereading36Intervals": 29405200,
+      "marginAt21600ActiveFeedSecondsWithSameRecovery": -22178699
+    },
+    {
+      "case": "one archive pending, reserve fallback for 144 scopes and one covered hit",
+      "duration": "recomputed-service-floor",
+      "feedSeconds": 14461,
+      "marginWith20ByteSelectorsAndSingleReceipts": 80035048,
+      "marginWith20ByteSelectorsAndPairedReceipts": 83324600,
+      "MiBPerGoodForPair": 1.4202963581295645,
+      "marginIfRereading36Intervals": 82607800,
+      "marginAt21600ActiveFeedSecondsWithSameRecovery": -22178699
+    },
+    {
+      "case": "one archive pending with one hit inside and one outside its 144 scopes",
+      "duration": "historical",
+      "feedSeconds": 18061,
+      "marginWith20ByteSelectorsAndSingleReceipts": 25843840,
+      "marginWith20ByteSelectorsAndPairedReceipts": 29952392,
+      "MiBPerGoodForPair": 1.4713492206967582,
+      "marginIfRereading36Intervals": 29235592,
+      "marginAt21600ActiveFeedSecondsWithSameRecovery": -22348307
+    },
+    {
+      "case": "one archive pending with one hit inside and one outside its 144 scopes",
+      "duration": "recomputed-service-floor",
+      "feedSeconds": 14461,
+      "marginWith20ByteSelectorsAndSingleReceipts": 79865440,
+      "marginWith20ByteSelectorsAndPairedReceipts": 83154992,
+      "MiBPerGoodForPair": 1.4204585956355393,
+      "marginIfRereading36Intervals": 82438192,
+      "marginAt21600ActiveFeedSecondsWithSameRecovery": -22348307
+    },
+    {
+      "case": "two archives unusable with one hit inside affected scopes",
+      "duration": "historical",
+      "feedSeconds": 18181,
+      "marginWith20ByteSelectorsAndSingleReceipts": 13649175,
+      "marginWith20ByteSelectorsAndPairedReceipts": 17785027,
+      "MiBPerGoodForPair": 1.4829878400536693,
+      "marginIfRereading36Intervals": 17068227,
+      "marginAt21600ActiveFeedSecondsWithSameRecovery": -32742252
+    },
+    {
+      "case": "two archives unusable with one hit inside affected scopes",
+      "duration": "recomputed-service-floor",
+      "feedSeconds": 14641,
+      "marginWith20ByteSelectorsAndSingleReceipts": 66770415,
+      "marginWith20ByteSelectorsAndPairedReceipts": 70100917,
+      "MiBPerGoodForPair": 1.432945392076804,
+      "marginIfRereading36Intervals": 69384117,
+      "marginAt21600ActiveFeedSecondsWithSameRecovery": -32742252
+    },
+    {
+      "case": "two archives unusable with two hits inside affected scopes",
+      "duration": "historical",
+      "feedSeconds": 18181,
+      "marginWith20ByteSelectorsAndSingleReceipts": 13479567,
+      "marginWith20ByteSelectorsAndPairedReceipts": 17615419,
+      "MiBPerGoodForPair": 1.4831500775596442,
+      "marginIfRereading36Intervals": 16898619,
+      "marginAt21600ActiveFeedSecondsWithSameRecovery": -32911860
+    },
+    {
+      "case": "two archives unusable with two hits inside affected scopes",
+      "duration": "recomputed-service-floor",
+      "feedSeconds": 14641,
+      "marginWith20ByteSelectorsAndSingleReceipts": 66600807,
+      "marginWith20ByteSelectorsAndPairedReceipts": 69931309,
+      "MiBPerGoodForPair": 1.4331076295827792,
+      "marginIfRereading36Intervals": 69214509,
+      "marginAt21600ActiveFeedSecondsWithSameRecovery": -32911860
+    }
+  ],
+  "sixHourBeforePrivateReconciliation": {
+    "20ByteSelectorsOneReceiptPerTickMargin": -1842526,
+    "20ByteSelectorsPairedMarginIncludingOneLateReceipt": 3071381
+  },
+  "limits": [
+    "Measured inputs use the five original signatures, all 95 row copies and fixed cover. The paired receipt confirms only its present signed rows and the issuer needs a private full obligation binding.",
+    "The full-dwell columns add public feed time at the measured rate to the indicated frozen row while keeping its existing private recovery price. Other new background work during that dwell would cost extra.",
+    "The population's incidence and dwell have not been independently measured. No additional primary success, owner funding or native packet bound is assumed."
+  ]
+}

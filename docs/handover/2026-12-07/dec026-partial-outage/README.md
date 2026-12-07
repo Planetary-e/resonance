@@ -26,6 +26,23 @@ The full-frame control resumed a missing-at-start source at round 2. Sending a f
 
 At historical dwell, reserving 36 archive commitments to three caches and 16 readers, one extra interval reread, and two additional desktop anchor announcements leaves the two-unusable-origin, one-hit case **69,256,185 B over**. At the favorable service floor that case has **7,455 B left**. A second hit leaves the favorable case 162,153 B over. The model exposes full-history reread sensitivity separately. The original owner-lifetime control used 100 of 128. No authorization or foreground-success allowance was increased. [Workload and assumptions](workload.json)
 
+### Smaller public hints and fewer cache replies
+
+Each origin publishes four fixed-size hints per tick. The five origins send them to three entries, and all 16 desktops receive all five rows. That makes **95 transmitted copies of an origin row per second**. Going from a 32-byte wake HMAC to a 20-byte public prefix saves 48 bytes per row and **4,560 encrypted bytes every ordinary healthy tick**. Both widths kept the original signer's full 64-byte Ed25519 signature on the applicable versioned row, the four-slot cover geometry and the one-second cadence. Genuine signed rows, absent sources and deliberate prefix collisions were tested. An ambiguous prefix stays pending. Eligibility, a separately funded private read and the exact recipient ACK still determine delivery. This is a new public record format and needs independent privacy review. [Matched 31-link observation](selector-first.json)
+
+A second experiment returned one 65-byte cache receipt for two scheduled ticks on each of the five designated links. The receipt binds the epoch, both ordinals, a two-bit presence mask and the hashes of the exact signed rows actually stored. The source also needs its private full 32-byte obligation, scope, ordinal, slot and signed row digest. The eight-tick comparison measured **3,680 B versus 1,860 B** of return traffic on the same links. The observed saving is **227.5 B/s**. A delayed duplicate cost another 93 B and missed its deadline. A first-position member of a pair may wait an additional second for custody. [Method and fault controls](selector-custody-method.md) · [Measured returns](selector-custody-pair.json)
+
+Together the two measured changes project **14,778.5 B/s** for the healthy common feed including periodic source anchors. The following margins use the original 997-good workload, charge one additional late receipt, and retain each row's priced private recovery. Positive numbers are bytes under the approved limit.
+
+| Same private workload | At its historical feed duration | With feed active all six hours |
+| --- | ---: | ---: |
+| Healthy, before reconnect | +61,414,451 | +6,453,622 |
+| Both archives verified, one original hit | +43,419,554 | −11,541,275 |
+| One archive pending, one covered hit | +30,122,000 | −22,178,699 |
+| Both archives unusable, two original hits | **+17,615,419** | **−32,911,860** |
+
+The earlier six-hour sensitivity **before private reconciliation** has 3,071,381 B left after the same late receipt. Its numerator differs from the fully charged outage rows above. Feed dwell and demand for recovery now determine whether the byte projection passes. The host measured each component on loopback. A long mixed run, churn frequency and physical packet overhead are unverified. [Reproducible forecast and six-hour sensitivities](selector-workload.json)
+
 ### Where the six seconds went
 
 The same origin supplied the first verified sender proof in both reachable runs. The following times are measured from the original offer.
