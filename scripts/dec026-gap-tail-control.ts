@@ -6,6 +6,7 @@ import { fixtureOriginBatches } from './dec026-feed-origin-batch.js';
 import { wakeTicket } from './dec026-feed-tickets.js';
 import { encodeSummaryPage, openSignedSummaryBody, SUMMARY_INTERVAL_MS,
   SUMMARY_RETENTION_MS, SUMMARY_FRESHNESS_GRACE_MS } from './dec026-recovery-summary.js';
+import { publishOnce } from './dec026-gap-periodic-wire.js';
 import { measureBridgeTransfer } from './dec026-gap-bridge-wire.js';
 import { FixturePublicReplayLog } from './dec026-public-replay-log.js';
 
@@ -177,6 +178,18 @@ function verifyBundle(bytes: Buffer, front: number, sequence: number) {
   assert(marker.reference.equals(sha(record)) && marker.chain.equals(marker.reference));
   assert(marker.coarseDigest.equals(sha(coarseHistory[front][sequence-1])) && marker.liveEpoch.equals(record.subarray(0,8)));
 }
+if (process.argv.includes('--periodic-publication')) {
+  const bundlesAtCut = coarsePages.map((page,f)=>Buffer.concat([page,bundles[f][35]]));
+  const interval = await publishOnce(bundlesAtCut,(bytes,f)=>{
+    const page = openSignedSummaryBody(bytes.subarray(0,1024),signers[f].did,1);
+    assert(page.sequence === 36 && page.to === cutoffMs && page.complete && page.epoch.equals(epoch));
+    verifyBundle(bytes.subarray(1024),f,36);
+  });
+  const head = await publishOnce(heads,(bytes,f)=>verifyBundle(bytes,f,37));
+  console.log(JSON.stringify({qualified:false,interval,head,modeledIntervals:36,
+    acceptedBodyPerInterval:15*(1024+256+208),acceptedBodyPerHead:15*256,
+    limits:'One actual fresh setup round per arm; repeating the interval observation 36 times is a projection. Remote RTT, outages, CPU/idle costs and staggered head requests remain open.'},null,2));
+} else {
 const wire = await measureBridgeTransfer(bundles,verifyBundle);
 console.log(JSON.stringify({qualified:false,wire,logicalTailTicks:TAIL,retentionTicks:MAX_TAIL,coarseOnlyFresh:false,
   logicalOfflineMs:nowAfterJoin-disconnectedAt,priorSavedSummarySequence:1,coarsePagesVerifiedPerFront:35,
@@ -189,3 +202,4 @@ console.log(JSON.stringify({qualified:false,wire,logicalTailTicks:TAIL,retention
     'The sample places the last legitimate ticket close to reconnect. No expired operation receives a fresh deadline. A matched ticket alone is not delivery proof.',
     'Live key continuity is preinstalled; a malicious origin that lies about an omitted committed event remains outside the proof.']
 },null,2));
+}

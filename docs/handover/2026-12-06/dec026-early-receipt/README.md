@@ -1,5 +1,7 @@
 # Opening the paid sender receipt read after deposit
 
+**December 7 follow-up.** The [signed recovery and byte decision](../../2026-12-07/dec026-gap-preflight/README.md) measures cold paid reads, single-origin recovery, honest cache failover and forwarding under contention.
+
 **The early read brought all four compact deliveries under six seconds.** In the matched comparison the median fell from 6.530 s to 5.6135 s. The 916.5 ms gain fell 83.5 ms short of the one-second improvement specified before the runs. All eight offers completed within the original ten seconds. DEC-026 remains NO-GO for the private-session prototype. [Frozen rule and results](../dec026-paid-rsc1/early/README.md)
 
 | Ordinary two-hop path | Active completion, in run order | Median | Within 6 s | Within 10 s |

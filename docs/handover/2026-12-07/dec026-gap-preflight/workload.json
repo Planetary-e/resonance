@@ -1,0 +1,473 @@
+{
+  "qualified": false,
+  "sources": {
+    "docs/handover/2026-12-07/dec026-deposit-watch-bundle/result.json": "714a52f04b04848b1781ce24fc797c9bf162c7256abed02c8fbec118bf38ad8c",
+    "docs/handover/2026-12-06/dec026-early-receipt/workload.json": "9c72797475564f4c74953cfa6435954da8ecd2f2ea4f803cba4f3c77e4fcc820",
+    "docs/handover/2026-12-06/dec026-feed-budget/signed-result.json": "288c7f9d6f581f28fe7a90f2bb881eeb5ca1f2b450e4ba23e727561eae5f387a",
+    "docs/handover/2026-12-07/dec026-gap-preflight/compact-paid-price.json": "ed15ee67102ae55044cd22f5adb4bed583536381d5c160cbae7579216b832dac",
+    "scripts/dec026-feed-budget.py": "ece8aaa2669ddcac242e5146e5baae687636a26f9c6b1865e185c34e0afeacea",
+    "docs/handover/2026-12-07/dec026-shared-page-transfer/result.json": "d93079747bf22230c1d28fa967067052067dc367b24702bf34b3bf0934f19f68",
+    "docs/handover/2026-12-07/dec026-gap-preflight/tail-bridge.json": "ebef4f54a0c310a60afc735a7849b0a68beecb57377d053f824bc1cca09e4427",
+    "docs/handover/2026-12-07/dec026-gap-preflight/periodic-publication.json": "200176940decf1952780e34511cb1edf95fcae3c6f284bad743f8a0d16346ef1"
+  },
+  "budgetBytes": 1568145408,
+  "goodOperations": 997,
+  "healthyRemainingBytes": 27102312,
+  "publicationWireBytes": 636509,
+  "reconnectWireBytes": 3038241,
+  "maxAdditionalEmptyReadsWithNoTrueHit": 245,
+  "maxAdditionalEmptyReadsWithOneTrueHitAndTwoProofCalls": 242,
+  "measuredCompactRpcBytes": {
+    "empty": 73871,
+    "deposit": 150438,
+    "nonempty": 95762,
+    "ackWrite": 73844,
+    "ackRead": 73873
+  },
+  "originalReferenceEmptyBytes": 47878.0,
+  "cases": [
+    {
+      "name": "verified-empty",
+      "calls": {
+        "empty": 0,
+        "nonempty": 0,
+        "ackWrite": 0,
+        "ackRead": 0
+      },
+      "totalExtraRpcs": 0,
+      "extraRpcBytes": 0,
+      "extraWireBeyondSealedArchive": 0,
+      "tokenBodyProvision": 320960,
+      "extraDwellBytes": 0,
+      "remainingBytes": 23106602,
+      "projectedMiBPerGood": 1.4778975196922555
+    },
+    {
+      "name": "fifth-front-only",
+      "calls": {
+        "empty": 0,
+        "nonempty": 1,
+        "ackWrite": 1,
+        "ackRead": 1
+      },
+      "totalExtraRpcs": 3,
+      "extraRpcBytes": 243479,
+      "extraWireBeyondSealedArchive": 0,
+      "tokenBodyProvision": 320960,
+      "extraDwellBytes": 0,
+      "remainingBytes": 22863123,
+      "projectedMiBPerGood": 1.4781304180562316
+    },
+    {
+      "name": "1-origins-with-unusable-pages",
+      "calls": {
+        "empty": 143,
+        "nonempty": 1,
+        "ackWrite": 1,
+        "ackRead": 1
+      },
+      "totalExtraRpcs": 146,
+      "extraRpcBytes": 10807032,
+      "extraWireBeyondSealedArchive": 0,
+      "tokenBodyProvision": 320960,
+      "extraDwellBytes": 3701880,
+      "remainingBytes": 8597690,
+      "projectedMiBPerGood": 1.4917759316615617
+    },
+    {
+      "name": "2-origins-with-unusable-pages",
+      "calls": {
+        "empty": 287,
+        "nonempty": 1,
+        "ackWrite": 1,
+        "ackRead": 1
+      },
+      "totalExtraRpcs": 290,
+      "extraRpcBytes": 21444456,
+      "extraWireBeyondSealedArchive": 0,
+      "tokenBodyProvision": 320960,
+      "extraDwellBytes": 6169800,
+      "remainingBytes": -4507654,
+      "projectedMiBPerGood": 1.5043117691545094
+    },
+    {
+      "name": "3-origins-with-unusable-pages",
+      "calls": {
+        "empty": 431,
+        "nonempty": 1,
+        "ackWrite": 1,
+        "ackRead": 1
+      },
+      "totalExtraRpcs": 434,
+      "extraRpcBytes": 32081880,
+      "extraWireBeyondSealedArchive": 0,
+      "tokenBodyProvision": 320960,
+      "extraDwellBytes": 9871680,
+      "remainingBytes": -18846958,
+      "projectedMiBPerGood": 1.5180279436178408
+    },
+    {
+      "name": "4-origins-with-unusable-pages",
+      "calls": {
+        "empty": 575,
+        "nonempty": 1,
+        "ackWrite": 1,
+        "ackRead": 1
+      },
+      "totalExtraRpcs": 578,
+      "extraRpcBytes": 42719304,
+      "extraWireBeyondSealedArchive": 0,
+      "tokenBodyProvision": 320960,
+      "extraDwellBytes": 12339600,
+      "remainingBytes": -31952302,
+      "projectedMiBPerGood": 1.5305637811107884
+    },
+    {
+      "name": "5-origins-with-unusable-pages",
+      "calls": {
+        "empty": 719,
+        "nonempty": 1,
+        "ackWrite": 1,
+        "ackRead": 1
+      },
+      "totalExtraRpcs": 722,
+      "extraRpcBytes": 53356728,
+      "extraWireBeyondSealedArchive": 0,
+      "tokenBodyProvision": 340312,
+      "extraDwellBytes": 14807520,
+      "remainingBytes": -45076998,
+      "projectedMiBPerGood": 1.5431181296422225
+    },
+    {
+      "name": "one-origin-also-has-128-unresolved-sender-watches",
+      "calls": {
+        "empty": 144,
+        "nonempty": 0,
+        "ackWrite": 0,
+        "ackRead": 128
+      },
+      "totalExtraRpcs": 272,
+      "extraRpcBytes": 20093168,
+      "extraWireBeyondSealedArchive": 0,
+      "tokenBodyProvision": 320960,
+      "extraDwellBytes": 6169800,
+      "remainingBytes": -3156366,
+      "projectedMiBPerGood": 1.5030192027957652
+    }
+  ],
+  "arbitraryPhaseCases": [
+    {
+      "name": "verified-empty",
+      "calls": {
+        "empty": 0,
+        "nonempty": 0,
+        "ackWrite": 0,
+        "ackRead": 0
+      },
+      "totalExtraRpcs": 0,
+      "extraRpcBytes": 0,
+      "extraWireBeyondSealedArchive": 14122196,
+      "tokenBodyProvision": 320960,
+      "extraDwellBytes": 0,
+      "remainingBytes": 8984406,
+      "projectedMiBPerGood": 1.49140602081207
+    },
+    {
+      "name": "fifth-front-only",
+      "calls": {
+        "empty": 0,
+        "nonempty": 1,
+        "ackWrite": 1,
+        "ackRead": 1
+      },
+      "totalExtraRpcs": 3,
+      "extraRpcBytes": 243479,
+      "extraWireBeyondSealedArchive": 14122196,
+      "tokenBodyProvision": 320960,
+      "extraDwellBytes": 0,
+      "remainingBytes": 8740927,
+      "projectedMiBPerGood": 1.4916389191760462
+    },
+    {
+      "name": "fifth-front-only-with-one-healed-cache-reader",
+      "calls": {
+        "empty": 0,
+        "nonempty": 1,
+        "ackWrite": 1,
+        "ackRead": 1
+      },
+      "totalExtraRpcs": 3,
+      "extraRpcBytes": 243479,
+      "extraWireBeyondSealedArchive": 14192744,
+      "tokenBodyProvision": 320960,
+      "extraDwellBytes": 0,
+      "remainingBytes": 8670379,
+      "projectedMiBPerGood": 1.4917064014385075
+    },
+    {
+      "name": "1-origins-unusable",
+      "calls": {
+        "empty": 143,
+        "nonempty": 1,
+        "ackWrite": 1,
+        "ackRead": 1
+      },
+      "totalExtraRpcs": 146,
+      "extraRpcBytes": 10807032,
+      "extraWireBeyondSealedArchive": 14122196,
+      "tokenBodyProvision": 320960,
+      "extraDwellBytes": 3701880,
+      "remainingBytes": -5524506,
+      "projectedMiBPerGood": 1.5052844327813764
+    },
+    {
+      "name": "2-origins-unusable",
+      "calls": {
+        "empty": 287,
+        "nonempty": 1,
+        "ackWrite": 1,
+        "ackRead": 1
+      },
+      "totalExtraRpcs": 290,
+      "extraRpcBytes": 21444456,
+      "extraWireBeyondSealedArchive": 14122196,
+      "tokenBodyProvision": 320960,
+      "extraDwellBytes": 6169800,
+      "remainingBytes": -18629850,
+      "projectedMiBPerGood": 1.517820270274324
+    },
+    {
+      "name": "3-origins-unusable",
+      "calls": {
+        "empty": 431,
+        "nonempty": 1,
+        "ackWrite": 1,
+        "ackRead": 1
+      },
+      "totalExtraRpcs": 434,
+      "extraRpcBytes": 32081880,
+      "extraWireBeyondSealedArchive": 14122196,
+      "tokenBodyProvision": 320960,
+      "extraDwellBytes": 9871680,
+      "remainingBytes": -32969154,
+      "projectedMiBPerGood": 1.5315364447376554
+    },
+    {
+      "name": "4-origins-unusable",
+      "calls": {
+        "empty": 575,
+        "nonempty": 1,
+        "ackWrite": 1,
+        "ackRead": 1
+      },
+      "totalExtraRpcs": 578,
+      "extraRpcBytes": 42719304,
+      "extraWireBeyondSealedArchive": 14122196,
+      "tokenBodyProvision": 320960,
+      "extraDwellBytes": 12339600,
+      "remainingBytes": -46074498,
+      "projectedMiBPerGood": 1.544072282230603
+    },
+    {
+      "name": "5-origins-unusable",
+      "calls": {
+        "empty": 719,
+        "nonempty": 1,
+        "ackWrite": 1,
+        "ackRead": 1
+      },
+      "totalExtraRpcs": 722,
+      "extraRpcBytes": 53356728,
+      "extraWireBeyondSealedArchive": 14122196,
+      "tokenBodyProvision": 340312,
+      "extraDwellBytes": 14807520,
+      "remainingBytes": -59199194,
+      "projectedMiBPerGood": 1.5566266307620371
+    },
+    {
+      "name": "both-caches-fail-for-one-reader-and-one-origin-needs-paid-baseline",
+      "calls": {
+        "empty": 143,
+        "nonempty": 1,
+        "ackWrite": 1,
+        "ackRead": 1
+      },
+      "totalExtraRpcs": 146,
+      "extraRpcBytes": 10807032,
+      "extraWireBeyondSealedArchive": 14289018,
+      "tokenBodyProvision": 320960,
+      "extraDwellBytes": 3701880,
+      "remainingBytes": -5691328,
+      "projectedMiBPerGood": 1.5054440053559115
+    },
+    {
+      "name": "one-origin-also-has-128-unresolved-sender-watches",
+      "calls": {
+        "empty": 144,
+        "nonempty": 0,
+        "ackWrite": 0,
+        "ackRead": 128
+      },
+      "totalExtraRpcs": 272,
+      "extraRpcBytes": 20093168,
+      "extraWireBeyondSealedArchive": 14122196,
+      "tokenBodyProvision": 320960,
+      "extraDwellBytes": 6169800,
+      "remainingBytes": -17278562,
+      "projectedMiBPerGood": 1.5165277039155798
+    }
+  ],
+  "arbitraryPhase": {
+    "measuredLiveTailTcpBytes": 12337516,
+    "measuredCutCursorAndHeadTcpBytes": 1784680,
+    "extraOneReaderAfterHealedCacheBeyondBudgetedPrimary": 70548,
+    "extraOneReaderAfterTwoIncompleteReplicasBeyondBudgetedPrimary": 166822,
+    "maxAdditionalEmptyReadsWithOneTrueHitAndTwoProofCalls": 84,
+    "firstOriginPublicationFallbackExtraCalls": 146,
+    "freshRouteEntryDiscoveryUnitsFor146": 438,
+    "threeEmptyEntriesTwo60UnitWindowsMax": 360,
+    "favorableAlignmentOnly": false,
+    "cohort": "One synchronized late-phase cohort. The fresh-head signer and ordinary live subscription were already reachable. Durable joined source/emitted frontier and post-transfer head continuity are required and unqualified."
+  },
+  "senderBundleSensitivity": {
+    "requestOnlyControl": true,
+    "removedAuthorizationUnits": 0,
+    "conditionalAvoidedHistoricalStandaloneWire": 79956260.0,
+    "conditionalExtraFor1910OtherRegistrationsAtColdReadProxy": 49646630.0,
+    "elapsedServiceSecondsCredited": 0,
+    "cases": [
+      {
+        "name": "verified-empty",
+        "remainingBeforeUnknownActivationAndRetryCosts": 39294036.0,
+        "meanRemainingBytesPerBundledGrantForAllUnpricedWork": 23529.362874251496
+      },
+      {
+        "name": "fifth-front-only",
+        "remainingBeforeUnknownActivationAndRetryCosts": 39050557.0,
+        "meanRemainingBytesPerBundledGrantForAllUnpricedWork": 23383.567065868265
+      },
+      {
+        "name": "fifth-front-only-with-one-healed-cache-reader",
+        "remainingBeforeUnknownActivationAndRetryCosts": 38980009.0,
+        "meanRemainingBytesPerBundledGrantForAllUnpricedWork": 23341.32275449102
+      },
+      {
+        "name": "1-origins-unusable",
+        "remainingBeforeUnknownActivationAndRetryCosts": 24785124.0,
+        "meanRemainingBytesPerBundledGrantForAllUnpricedWork": 14841.391616766467
+      },
+      {
+        "name": "2-origins-unusable",
+        "remainingBeforeUnknownActivationAndRetryCosts": 11679780.0,
+        "meanRemainingBytesPerBundledGrantForAllUnpricedWork": 6993.880239520958
+      },
+      {
+        "name": "3-origins-unusable",
+        "remainingBeforeUnknownActivationAndRetryCosts": -2659524.0,
+        "meanRemainingBytesPerBundledGrantForAllUnpricedWork": -1592.5293413173654
+      },
+      {
+        "name": "4-origins-unusable",
+        "remainingBeforeUnknownActivationAndRetryCosts": -15764868.0,
+        "meanRemainingBytesPerBundledGrantForAllUnpricedWork": -9440.040718562874
+      },
+      {
+        "name": "5-origins-unusable",
+        "remainingBeforeUnknownActivationAndRetryCosts": -28889564.0,
+        "meanRemainingBytesPerBundledGrantForAllUnpricedWork": -17299.14011976048
+      },
+      {
+        "name": "both-caches-fail-for-one-reader-and-one-origin-needs-paid-baseline",
+        "remainingBeforeUnknownActivationAndRetryCosts": 24618302.0,
+        "meanRemainingBytesPerBundledGrantForAllUnpricedWork": 14741.498203592815
+      },
+      {
+        "name": "one-origin-also-has-128-unresolved-sender-watches",
+        "remainingBeforeUnknownActivationAndRetryCosts": 13031068.0,
+        "meanRemainingBytesPerBundledGrantForAllUnpricedWork": 7803.034730538922
+      }
+    ],
+    "condition": "A single funded transaction would have to prove current activation to its sender and replace every separate receipt-watch RPC. All standalone registration traffic is retained in the primary cases. The response/activation/retry costs, 1910 publication prices and padding-class variability are unmeasured."
+  },
+  "healthyRegistrationSensitivity": {
+    "stillUnmeasuredColdGrantInstallations": 3580,
+    "historicalProjectedPriceEach": 47878.0,
+    "maxMeanExtraPerRegistrationAfterArchiveAndTokenBeforeReconciliation": 6454.358100558659,
+    "remainingIfAllPricedAsMeasuredColdEmptyRpcBeforeReconciliation": -69948338.0
+  },
+  "elapsedSensitivity": {
+    "floorSeconds": 17881,
+    "fullGeometryFeedBytesPerSecond": 20566,
+    "sixHoursOfAdditionalIdleOriginToEntryPayloadLowerBound": 67392000,
+    "remainingAtSixHourFullFeedBeforeReconciliation": -53378352
+  },
+  "limits": [
+    "The shared snapshot covers six hours of logical history. Its O(36) archive transfer is priced in full; wall-clock six-hour availability and idle resources were not measured.",
+    "Measured origin dissemination is a 36-page history burst on fifteen fresh streams. Long-run periodic publishing either adds setups or consumes held carrier, idle and churn resources. The observed traffic is not an upper bound.",
+    "Cold prices are observations on one route and input size; ACK write had a strict-close failure. Source dwell is a favorable floor. Original elapsed time, memory, operator funding and native packet bounds are unqualified.",
+    "Missing or invalid signed coverage is different from an unreachable service. A paid fallback can only finish on a reachable authorized front before its original deadline. An expired operation stays incomplete.",
+    "The 720-scope model concerns publications. Retained receipt watches are extra; coverage or inventory for one direction never proves the other. Dense nonempty responses can span multiple paid fetches.",
+    "The registration sensitivity is conditional. Existing wake grant installation is modeled at an empty-read reference price; it has not been measured on the production route."
+  ],
+  "periodicPublication": {
+    "observedOneSealTcpBytes": 92209,
+    "observedOneHeadRoundTcpBytes": 73727,
+    "assumedIdenticalSealRounds": 36,
+    "modeledSourceTrafficBytes": 3393251,
+    "extraVsBurstSourceTraffic": 2418403,
+    "cases": [
+      {
+        "name": "verified-empty",
+        "remainingBytes": 6566003,
+        "projectedMiBPerGood": 1.4937193295661522
+      },
+      {
+        "name": "fifth-front-only",
+        "remainingBytes": 6322524,
+        "projectedMiBPerGood": 1.4939522279301283
+      },
+      {
+        "name": "fifth-front-only-with-one-healed-cache-reader",
+        "remainingBytes": 6251976,
+        "projectedMiBPerGood": 1.4940197101925894
+      },
+      {
+        "name": "1-origins-unusable",
+        "remainingBytes": -7942909,
+        "projectedMiBPerGood": 1.5075977415354584
+      },
+      {
+        "name": "2-origins-unusable",
+        "remainingBytes": -21048253,
+        "projectedMiBPerGood": 1.520133579028406
+      },
+      {
+        "name": "3-origins-unusable",
+        "remainingBytes": -35387557,
+        "projectedMiBPerGood": 1.5338497534917375
+      },
+      {
+        "name": "4-origins-unusable",
+        "remainingBytes": -48492901,
+        "projectedMiBPerGood": 1.546385590984685
+      },
+      {
+        "name": "5-origins-unusable",
+        "remainingBytes": -61617597,
+        "projectedMiBPerGood": 1.5589399395161192
+      },
+      {
+        "name": "both-caches-fail-for-one-reader-and-one-origin-needs-paid-baseline",
+        "remainingBytes": -8109731,
+        "projectedMiBPerGood": 1.5077573141099936
+      },
+      {
+        "name": "one-origin-also-has-128-unresolved-sender-watches",
+        "remainingBytes": -19696965,
+        "projectedMiBPerGood": 1.5188410126696619
+      }
+    ]
+  },
+  "strictArchiveStreamsClosed": true,
+  "transferComplete": true
+}
