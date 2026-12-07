@@ -18,6 +18,7 @@ import {LeasedIndexStore} from '../packages/relay/src/leased-index-store.js';
 import {loadRoutedWatchModules} from './dec026-routed-watch-modules.js';
 import {openFixtureRpcProxy} from './dec026-feed-rpc-proxy.js';
 import {installGapPriceCarrier} from './dec026-gap-price-carrier.js';
+import {compactFeedControls} from './dec026-two-origin-compact-feed.js';
 import {openLiveCustody,type LiveCustody} from './dec026-two-origin-live-custody.js';
 import {openGeometryFeed} from './dec026-feed-geometry-wire.js';
 import {FixtureTicketIndex,wakeTicket} from './dec026-feed-tickets.js';
@@ -26,8 +27,9 @@ import {packDepositWatch,unpackDepositWatch,watchHash} from './dec026-deposit-wa
 import {createWatchAuthority,packStandaloneWatch} from './dec026-routed-watch-authority.js';
 import {verifyWatchActivationReply} from './dec026-watch-activation-reply.js';
 
-const mode=process.argv[2];assert(mode==='separate'||mode==='bundled'||mode==='interrupted'||mode==='early'||mode==='custody');
-const firstSignal=mode==='early'||mode==='custody';
+const mode=process.argv[2];assert(mode==='separate'||mode==='bundled'||mode==='interrupted'||mode==='early'||mode==='custody'||mode==='custody-compact'||mode==='custody-concurrent');
+const compact=mode==='custody-compact'||mode==='custody-concurrent';
+const firstSignal=mode==='early'||mode==='custody'||compact;
 const sourceIdentities:Identity[]=[];
 let custody:LiveCustody|undefined, custodyControls:unknown, receiptStreamBytes:number|undefined;
 const root=mkdtempSync(join(tmpdir(),'res-watch-route-'));
@@ -149,7 +151,7 @@ try{
     relays.push(relay);await relay.start();proxy.forward(relay.getListeningPort()!);
   }
   for(const entry of relays.slice(0,3))for(const destination of relays.slice(3))assert.equal(entry.observeRelayDescriptor(destination.getRelayDescriptor()!),'accepted');
-  if(mode==='custody') custody=openLiveCustody(join(root,'durable-feed'),sourceIdentities);
+  if(mode==='custody'||compact) custody=openLiveCustody(join(root,'durable-feed'),sourceIdentities);
   feed=await openGeometryFeed(2,(desktop,body)=>{
     if(desktop===15)deliveredRounds++;
     if(desktop>1)return;
@@ -157,7 +159,7 @@ try{
       const token=body.subarray(i*128+j*32,i*128+(j+1)*32),match=ticketIndex[desktop].eligible(i,token);
       if(match){if(desktop===1&&!hits[desktop].size){signalTimes.firstSenderMatchMs=performance.now()-started;firstSenderResolve(i);}hits[desktop].add(i);match.consume();readerLog.push((desktop?'sender':'recipient')+'-'+i);}
     }
-  },true,custody);
+  },true,custody,compact);
   const startedFeed=performance.now();
   timer=setInterval(()=>{ticks++;feed!.publish(pending.map(queue=>{const row=randomBytes(128);for(let n=0;n<4&&queue.length;){const item=queue.shift()!;if(item.eligible())item.token.copy(row,32*n++);else suppressed++;}return row;}));},1000);
   started=performance.now();wall=Date.now();activeDeadline=started+10000;stopSignal=AbortSignal.timeout(10000);
@@ -189,6 +191,21 @@ try{
       sender.recordReceipt(made.requestId,receipt);
     },()=>guardFront(front),stopSignal);
   }
+  // The receiving owner reacts only to an authenticated ticket and uses its own wallet.
+  // Run its paid reads as an independent actor during the concurrent arm.
+  async function recipientReads() {
+    await awaitHits(0,activeFronts);
+    const results=await Promise.allSettled(activeFronts.map(i=>rpc(i,()=>stock(i,async c=>{
+      const at=Date.now();const records=await c.fetchOfflineDiscovery(createOfflineFetchRequestV1({index,createdAt:at,expiresAt:wall+10000},keys));
+      guardFront(i);assert.deepEqual(records,[sent.depositBytes]);owner.receive(records[0],Date.now(),destinations[i]);times.firstOwnerAckCreatedMs??=performance.now()-started;
+    }))));
+    for(const result of results)if(result.status==='rejected')throw result.reason;
+  }
+  let readWhileInstalling:Promise<void>|undefined;
+  if(mode==='custody-concurrent'){
+    readWhileInstalling=recipientReads();
+    void readWhileInstalling.catch(()=>{});
+  }
   if(mode==='separate'){
     await group('deposit',activeFronts,i=>stock(i,async c=>{const r=await c.depositOfflineDiscoveryReserved(sent.depositBytes,materials.get(i)!.reservation,valid);
       assert(r.status==='stored'&&r.receipt);sender.recordReceipt(made.requestId,r.receipt);}));
@@ -199,14 +216,11 @@ try{
     authorityHistory.push(authorities[4].stats());authorities[4].close();authorities[4]=openers[4]();
     interruptedState={reservedInactiveOnReopen:!authorities[4].ledgerState().active,clientAcceptedNoActivation:sender.listOutbox()[0].generations[0].receipts.length===0};
     await group('exact-retry',activeFronts,i=>install(i));
-  }else await group('bundled',activeFronts,i=>install(i));
+  }else await group(mode==='custody-concurrent'?'bundled-and-recipient-reads':'bundled',activeFronts,i=>install(i));
   const activationMs=times.activationMs=performance.now()-started;
   const stored=sender.listOutbox()[0];assert.equal(stored.generations[0].receipts.length,activeFronts.length);assert.notEqual(stored.state,'acknowledged');
-  await awaitHits(0,activeFronts);
-  await group('recipient-read',activeFronts,i=>stock(i,async c=>{
-    const at=Date.now();const records=await c.fetchOfflineDiscovery(createOfflineFetchRequestV1({index,createdAt:at,expiresAt:wall+10000},keys));
-    guardFront(i);assert.deepEqual(records,[sent.depositBytes]);owner.receive(records[0],Date.now(),destinations[i]);times.firstOwnerAckCreatedMs??=performance.now()-started;
-  }));
+  if(readWhileInstalling)await readWhileInstalling;
+  else {await awaitHits(0,activeFronts);phase('recipient-read');await recipientReads();}
   const ackBytes=owner.pendingAcks()[0];assert(ackBytes);
   const submitAck=(i:number)=>stock(i,async c=>{const r=await c.acknowledgeOfflineDiscovery(ackBytes);guardFront(i);assert.equal(r.status,'ok');ackReplies++;});
   const readProof=(i:number)=>stock(i,async c=>{
@@ -252,12 +266,13 @@ try{
 }catch(e){error=e instanceof Error?e.message:'fixture-failure';}
 finally{
   if(timer)clearInterval(timer);
-  let feedStats:unknown;try{for(let i=0;feed&&deliveredRounds<ticks&&i<300;i++)await delay(5);feed?.verify(ticks);
+  let feedStats:unknown,tickWireBytes:number[]|undefined;try{for(let i=0;feed&&deliveredRounds<ticks&&i<300;i++)await delay(5);feed?.verify(ticks);
     if(custody){
       for(let i=0;i<200 && custody.stats().verified.some(v=>v<ticks);i++)await delay(5);
       assert(custody.stats().verified.every(v=>v===ticks));
+      tickWireBytes=feed?.tickBytes();
       receiptStreamBytes=feed?.receiptStreamBytes();
-      custodyControls=custody.controls();
+      custodyControls={...custody.controls(),...(compact?compactFeedControls(custody.codec):{})};
     }
     feedStats=await feed?.closed();}
   catch(e){error??=e instanceof Error?e.message:'feed failure';}
@@ -266,9 +281,9 @@ finally{
     return {phase:name,calls:rpcRows.filter(r=>r.phase===name).length,connections:sockets.length,clientEntryBytes:bytes(true),entryDestinationBytes:bytes(false),encryptedTcpBytes:bytes(true)+bytes(false),
       strictCloseFailures:sockets.filter(r=>!r.naturalClosePass).length,independentBothSidesClosed:sockets.every(r=>r.independentlyClosed)};});
   let restored:unknown;try{restored=carrier.counts();}catch(e){error??='carrier restoration incomplete';}
-  const result={mode,...(custody?{custody:custody.stats(),custodyControls,receiptStreamBytes}:{}),qualified:false,complete:!!completion&&!error,originalWindowMs:10000,requestLifetimeMs:requestExpires-wall,sourceOfferMonotonicMs:started,times,signalTimes,adverse,error,diagnosticFailures,completion,interruptedState,faultInjected,rpcRows,prices,authorityHistory,
+  const result={mode,...(custody?{custody:custody.stats(),custodyControls,receiptStreamBytes,tickWireBytes}:{}),qualified:false,complete:!!completion&&!error,originalWindowMs:10000,requestLifetimeMs:requestExpires-wall,sourceOfferMonotonicMs:started,times,signalTimes,adverse,error,diagnosticFailures,completion,interruptedState,faultInjected,rpcRows,prices,authorityHistory,
     authority:authorities.map(s=>s.stats()),funding:funding.map(f=>f.stats()),wallets:funding.map(f=>f.inventory()),readerLog,ticks,feedStats,restored,streams,
-    provenance:adapter.provenance,source:Object.fromEntries(['scripts/dec026-routed-watch-modules.ts','scripts/dec026-routed-watch-authority.ts','scripts/dec026-routed-watch-control.ts','scripts/dec026-gap-price-carrier.ts','scripts/dec026-feed-geometry-wire.ts','scripts/dec026-two-origin-live-custody.ts','scripts/dec026-feed-origin-batch.ts','scripts/dec026-closed-stream-proxy.ts'].map(p=>[p,createHash('sha256').update(readFileSync(p)).digest('hex')]))};
+    provenance:adapter.provenance,source:Object.fromEntries(['scripts/dec026-routed-watch-modules.ts','scripts/dec026-routed-watch-authority.ts','scripts/dec026-routed-watch-control.ts','scripts/dec026-gap-price-carrier.ts','scripts/dec026-feed-geometry-wire.ts','scripts/dec026-two-origin-live-custody.ts','scripts/dec026-two-origin-compact-feed.ts','scripts/dec026-feed-origin-batch.ts','scripts/dec026-closed-stream-proxy.ts'].map(p=>[p,createHash('sha256').update(readFileSync(p)).digest('hex')]))};
   write.call(process.stdout,JSON.stringify(result,null,2)+'\n');
   carrier.close();owner.close();sender.close();for(const relay of relays.reverse())await relay.stop({graceful:false});
   for(const a of authorities)a.close();for(const p of proxies)await p.close();for(const f of funding)await f.close();

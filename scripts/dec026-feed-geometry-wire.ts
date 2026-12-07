@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import WebSocket, { WebSocketServer } from 'ws';
+import { compactFeedReader } from './dec026-two-origin-compact-feed.js';
 import type { LiveCustody } from './dec026-two-origin-live-custody.js';
 import { fixtureOriginBatches } from './dec026-feed-origin-batch.js';
 import { assertClosedStream, closedStreamProxy } from './dec026-closed-stream-proxy.js';
@@ -28,18 +29,27 @@ async function connect(target: Awaited<ReturnType<typeof listen>>) {
 }
 type Link = Awaited<ReturnType<typeof connect>>;
 
-export async function openGeometryFeed(width:number, receive:(desktop:number,bytes:Buffer)=>void, preserveOrigin=false, custody?:LiveCustody) {
+export async function openGeometryFeed(width:number, receive:(desktop:number,bytes:Buffer)=>void, preserveOrigin=false, custody?:LiveCustody, compact=false) {
   const codec=custody?.codec ?? (preserveOrigin?fixtureOriginBatches(width):undefined);
   const awaiting=Array.from({length:5},()=>[] as {sequence:number;record:Buffer}[]);
   let reverseBaseline=0;
   const reverse=()=>upstream.reduce((sum,entry)=>sum+entry.reduce((n,hop)=>n+hop.proxy.clientToServerBytes(),0),0);
   const recordSize=codec?.recordSize??64*width;
+  assert(!compact || (codec && custody));
   let published=0;
+  let beforeTick=0;
+  const tickBytes:number[]=[];
   const servers = await Promise.all(Array.from({length:8},listen));
   const links: Link[] = [], upstream: Link[][] = [], downstream: Link[][] = [[],[],[]];
   const visited = Array<number>(16).fill(0);
   const delivered = Array.from({length:16},()=>[] as Buffer[]);
   let failure: unknown;
+  const traffic=()=>links.reduce((n,l)=>n+l.proxy.transferred(),0);
+  function closeTick() {
+    if(!custody || !published || tickBytes.length===published)return;
+    assert(visited.every(n=>n===published) && custody.stats().verified.every(n=>n===published),'tick still in flight');
+    tickBytes.push(traffic()-beforeTick);
+  }
   const guard = (body:()=>void) => { try { body(); } catch(error) { failure ??= error; } };
   async function close() {
     try {
@@ -61,16 +71,19 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
     for(let entry=0;entry<3;entry++) {
       const queues = Array.from({length:5},()=>[] as Buffer[]);
       const hops: Link[] = [];
+      let served=0;
       for(let front=0;front<5;front++) {
         const link=await connect(servers[front]); links.push(link); hops.push(link);
         let receivedSequence=0;
+        const readCompact=compact && codec?compactFeedReader(front,0,recordSize,codec.decode):undefined;
         if(custody && entry===front%3)link.server.on('message',(data,binary)=>guard(()=>{
           const pending=awaiting[front].shift();
           assert(binary && pending,'unexpected custody acknowledgment');
           custody.acknowledged(front,pending.sequence,pending.record,Buffer.from(data as Buffer));
         }));
         link.client.on('message',(data,binary)=>guard(()=>{
-          const frame=Buffer.from(data as Buffer);
+          const wire=Buffer.from(data as Buffer);
+          const frame=readCompact?readCompact(wire):wire;
           assert(binary && frame.length===recordSize);
           codec?.decode(front,++receivedSequence,frame);
           if(custody && entry===front%3) {
@@ -79,7 +92,11 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
           }
           queues[front].push(frame);
           while(queues.every(q=>q.length)) {
-            const batch=Buffer.concat(queues.map(q=>q.shift()!));
+            const round=++served;
+            const batch=Buffer.concat(queues.map(q=>{
+              const record=q.shift()!;
+              return compact && round>1 ? record.subarray(16) : record;
+            }));
             for(const desktop of downstream[entry]) desktop.server.send(batch);
           }
         }));
@@ -88,9 +105,11 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
     }
     for(let id=0;id<16;id++) {
       const entry=id%3, link=await connect(servers[5+entry]); links.push(link); downstream[entry].push(link);
+      const readers=compact&&codec?Array.from({length:5},(_,f)=>compactFeedReader(f,0,recordSize,codec.decode)):undefined;
       link.client.on('message',(data,binary)=>guard(()=>{
-        const frame=Buffer.from(data as Buffer);
-        assert(binary && frame.length===5*recordSize);
+        const raw=Buffer.from(data as Buffer), unit=compact && visited[id]>0?recordSize-16:recordSize;
+        assert(binary && raw.length===5*unit);
+        const frame=readers?Buffer.concat(readers.map((read,f)=>read(raw.subarray(f*unit,(f+1)*unit)))):raw;
         visited[id]++; delivered[id].push(frame);
         const payload=codec?Buffer.concat(Array.from({length:5},(_,front)=>
           codec.decode(front,visited[id],frame.subarray(front*recordSize,(front+1)*recordSize)))):frame;
@@ -99,16 +118,17 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
     }
     reverseBaseline=reverse();
     return {
+      tickBytes:()=>{closeTick();return [...tickBytes];},
       receiptStreamBytes:()=>reverse()-reverseBaseline,
       publish(frames:Buffer[]) {
         assert(frames.length===5 && frames.every(frame=>frame.length===64*width));
-        published++;
+        closeTick();beforeTick=traffic();published++;
         const records=codec?frames.map((data,front)=>codec.encode(front,published,data)):frames;
         if(custody)records.forEach((record,front)=>{
           assert(awaiting[front].length<4,'bounded outstanding custody ticks');
           awaiting[front].push({record,sequence:published});
         });
-        for(const entry of upstream) entry.forEach((hop,front)=>hop.server.send(records[front]));
+        for(const entry of upstream) entry.forEach((hop,front)=>hop.server.send(compact && published>1?records[front].subarray(16):records[front]));
       },
       verify(ticks:number) {
         if(failure) throw failure;
