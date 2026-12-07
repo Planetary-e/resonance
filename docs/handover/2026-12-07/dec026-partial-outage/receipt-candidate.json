@@ -1,0 +1,37 @@
+{
+  "qualified": false,
+  "arms": [
+    {
+      "mode": "stock",
+      "tests": 17,
+      "passed": 17,
+      "strictTypecheck": true,
+      "storeSHA256": "0bb369454be19aaace7c6502f7f4cd47fbda991646db18faeeea1abe191ab9d0",
+      "distinguishingCases": [
+        "records a new or repeated replica after verified delivery without changing its durable outcome",
+        "keeps the active replacement generation while retaining a selected historical placement",
+        "reopens an actual regressed stock snapshot using its original authenticated ACK"
+      ]
+    },
+    {
+      "mode": "candidate",
+      "tests": 17,
+      "passed": 17,
+      "strictTypecheck": true,
+      "storeSHA256": "8324d2b5584f5a9eb7de10e76814dad6954ba9ad712b550f3b994ce127a509e4",
+      "distinguishingCases": [
+        "records a new or repeated replica after verified delivery without changing its durable outcome",
+        "keeps the active replacement generation while retaining a selected historical placement",
+        "reopens an actual regressed stock snapshot using its original authenticated ACK"
+      ]
+    }
+  ],
+  "patchSHA256": "b34d20f94d95500fc68adb620fed0a45218b4e815f144c3e74f4000fc8c4cba2",
+  "originalSuiteSHA256": "040b2dbd1e0094cbcf805c4c7c72f882b6e13c98b6bf35ea1a029ed12042cb36",
+  "newCasesSHA256": "71e231856a11664e1dea49ae0fa0ef62ab81ad93f5b3b3fce076d0fe56899f22",
+  "candidateAppliedOnlyToTemporaryCopy": true,
+  "issue": "Stock recordReceipt overwrites request delivery state using only placement count even when the latest original signed recipient ACK remains present.",
+  "stockAfterThreeSelectedReceiptsAndDuplicate": "queued",
+  "candidateAfterSameSequence": "acknowledged",
+  "scope": "Candidate store semantics and active generation only; no runtime, network, authorization issuance, production deployment or whole-workload grade."
+}

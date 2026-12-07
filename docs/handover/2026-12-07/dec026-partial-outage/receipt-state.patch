@@ -1,0 +1,55 @@
+--- a/packages/node/src/offline-request-store.ts
++++ b/packages/node/src/offline-request-store.ts
+@@ -190,6 +190,10 @@
+           : { ...generation, reservations, destinations };
+       });
+       const generationsChanged = generations.some((generation, index) => generation !== entry.generations[index]);
++      // Snapshot validation authenticates the latest ACK against its retained signed index.
++      if (hasLatestDeliveryProof(entry) && (entry.state !== 'acknowledged' || entry.activeGenerationId !== null)) {
++        return { ...entry, generations, state: 'acknowledged' as const, activeGenerationId: null };
++      }
+       if (entry.state === 'sending') {
+         return { ...entry, generations, state: 'outcome-unknown' as const, activeGenerationId: null };
+       }
+@@ -461,6 +465,7 @@
+     this.ensureOpen();
+     const state = this.snapshot.read();
+     const entry = this.findOutbox(state, requestId);
++    if (entry.state === 'acknowledged' || entry.state === 'expired') return;
+     this.snapshot.write({
+       ...state,
+       outbox: state.outbox.map(item => item.requestId === requestId
+@@ -484,7 +489,11 @@
+       ? generation.receipts
+       : [...generation.receipts, receipt];
+     const selected = new Set(receipts.map(item => item.relayId)).size;
+-    const nextState: OfflineRequestDeliveryState = selected >= 3 ? 'queued' : 'stored';
++    const updatesPlacement = generation === entry.generations.at(-1)
++      && entry.state !== 'acknowledged' && entry.state !== 'expired';
++    let nextState = entry.state;
++    if (hasLatestDeliveryProof(entry)) nextState = 'acknowledged';
++    else if (updatesPlacement) nextState = selected >= 3 ? 'queued' : 'stored';
+     this.snapshot.write({
+       ...state,
+       outbox: state.outbox.map(item => item.requestId === requestId ? {
+@@ -493,7 +502,7 @@
+           ? { ...item, receipts }
+           : item),
+         state: nextState,
+-        activeGenerationId: null,
++        activeGenerationId: updatesPlacement || nextState === 'acknowledged' ? null : item.activeGenerationId,
+       } : item),
+     });
+     return nextState;
+@@ -691,6 +700,11 @@
+   private ensureOpen(): void {
+     if (this.closed) throw new Error('Offline request store is closed');
+   }
++}
++
++function hasLatestDeliveryProof(entry: OfflineRequestOutboxStateV1): boolean {
++  const latest = entry.generations.at(-1);
++  return Boolean(latest?.indexBytes && latest.ackBytes);
+ }
+ 
+ function depositResult(
