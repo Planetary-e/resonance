@@ -18,6 +18,7 @@ export type DestinationRoute = {
   accepts(bytes:Buffer):boolean;
   handle(bytes:Buffer, context:RouteChallenge & {signal:AbortSignal}):Promise<string>;
   afterAck?(raw:string):void;
+  afterStockDeposit?(raw:string):void;
 };
 type EndpointOptions = {identity:Identity; openMailbox:()=>MailboxGenerationStore; leased:LeasedIndexStore};
 type CreateServer = (cfg:Partial<RelayConfig> & {fixtureRoute?:(options:EndpointOptions)=>DestinationRoute})=>RelayServer;
@@ -75,6 +76,8 @@ export async function loadRoutedWatchModules() {
               return;
             }
             let operation: unknown;`);
+    s=edit(s,"          result = generationMailbox.depositPreauthorized(frame.depositBytes, frame.admission!, now);",
+      "          result = generationMailbox.depositPreauthorized(frame.depositBytes, frame.admission!, now);\n          if (result.status==='stored') fixtureRoute?.afterStockDeposit?.(frame.depositBytes);");
     return edit(s,'        const result = generationMailbox.acknowledge(frame.ackBytes, now);',`        const result = generationMailbox.acknowledge(frame.ackBytes, now);
         if(result.status==='acknowledged'||result.status==='duplicate') fixtureRoute?.afterAck?.(frame.ackBytes);`);
   });
