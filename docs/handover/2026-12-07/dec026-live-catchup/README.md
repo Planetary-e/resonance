@@ -1,5 +1,10 @@
 # Live-clock catch-up preflight — frozen work record
 
+**Final prefix and pending-work handoff.** The integrated control now persists the authenticated head, the exact buffered records beyond it and the existing scoped obligations together. It verifies the expected grant inventory, reopens the checkpoint and routes the successor records into the ordinary local matcher. A client-scoped ticket in the forced post-head tick was claimed exactly once. Its new protected obligation stays pending. All sixteen clients completed within 4.192 seconds and all 48 streams closed strictly. The ticket-owning client spent 75.21 ms waiting for one naturally scheduled post-head tick. Its 3,101-byte checkpoint reopened with the cursor at the signed head. No other client was forced to wait. [Complete measured run](handoff-run.json) · [24 deterministic scope, file, deadline and crash-ordering controls](handoff-controls.json)
+
+The receipt prices client-facing public streams. The head service held all five fixture signing keys, and reopening used the original pinned keys and local scope inventory. Across-client equivocation, remote key rotation, machine power loss, paid delivery, memory limits and a continuous production live subscription are outside this result. Reproduce the final fixtures with `node --import tsx scripts/dec026-live-catchup-handoff-control.ts` and `node --import tsx scripts/dec026-live-catchup-control.ts`. Preserve the historical observations below.
+
+
 **Integrated final-cursor check.** One run of the corrected source completed 12 of 16 public catch-ups. Four clients received a fourth valid live tick while closing after a head that certified three. Each kept its old cursor. All 48 streams closed strictly. The fourth tick establishes an actual ordering race; permitting cursor advancement past unverified or discarded work would be incorrect. This run supersedes the earlier unmeasured status of the corrected source. [All 16 outcomes](finalize-run.json)
 
 

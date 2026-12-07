@@ -1,6 +1,6 @@
 /** Explicit fixture-only live overlap and nonce-bound finish-head experiment. No production authority. */
 import assert from 'node:assert/strict';
-import { createHash,randomBytes } from 'node:crypto';
+import { createHash,createHmac,randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { readFileSync,mkdtempSync,rmSync } from 'node:fs';
 import { createServer } from 'node:https';
@@ -13,15 +13,15 @@ import { fixtureOriginBatches } from './dec026-feed-origin-batch.js';
 import { FixtureTicketIndex,FixtureTicketJournal,wakeTicket } from './dec026-feed-tickets.js';
 import { closedStreamProxy,assertClosedStream,type ClosedStream } from './dec026-closed-stream-proxy.js';
 import { openSharedPageEndpoint,transferSharedPages } from './dec026-shared-page-wire.js';
-import { finalizeCatchupCut } from './dec026-live-catchup-finalize.js';
+import { preparePrefixHandoff,persistPrefixHandoff,resumePendingLive } from './dec026-live-catchup-handoff.js';
 assert.equal(process.argv.length,2,'no hidden mode or retry');assert.notEqual(process.env.NODE_TLS_REJECT_UNAUTHORIZED,'0');
 const tlsRoot='packages/relay/src/__tests__/fixtures/tls/',ca=readFileSync(tlsRoot+'test-ca.crt');
 const root=mkdtempSync(join(tmpdir(),'dec026-live-catchup-'));
 const codec=fixtureOriginBatches(2),base=22319,historyTicks=719,clients=16,cap=8;
 const checks:string[]=[];function check(v:unknown,label:string){assert(v,label);checks.push(label);}
 const domain=Buffer.alloc(24);domain.write('fixture-live-head-v1');
-const key=randomBytes(32),ticket=wakeTicket(key,1);
-const tuple=(sequence:number,first=false)=>Buffer.concat(Array.from({length:5},(_,front)=>{const payload=randomBytes(128);if(first&&front===0)ticket.copy(payload);return codec.encode(front,sequence,payload);}));
+const key=randomBytes(32),ticket=wakeTicket(key,1);let ticketOwnerHeadSequence:number|null=null,postHeadTicketEncoded=0;
+const tuple=(sequence:number,first=false)=>Buffer.concat(Array.from({length:5},(_,front)=>{const payload=randomBytes(128);if(first&&front===0)ticket.copy(payload);if(ticketOwnerHeadSequence!==null&&sequence===ticketOwnerHeadSequence+1&&front===0){wakeTicket(key,2).copy(payload);postHeadTicketEncoded++;}return codec.encode(front,sequence,payload);}));
 const decode=(bytes:Buffer,sequence:number)=>{assert.equal(bytes.length,1040);return Array.from({length:5},(_,f)=>codec.decode(f,sequence,bytes.subarray(f*208,(f+1)*208)));};
 const history=Array.from({length:historyTicks},(_,i)=>tuple(base-historyTicks+i+1)),initial=tuple(base);
 function headBytes(sequence:number,nonce:Buffer,issued=Date.now()){
@@ -80,7 +80,7 @@ try{
  for(const [label,work] of [
   ['wrong challenge',()=>verifyHead(goodHead,randomBytes(32))],['stale head',()=>verifyHead(headBytes(base,nonce,Date.now()-2001),nonce)],
   ['future issued time',()=>verifyHead(headBytes(base,nonce,Date.now()+10000),nonce)],['missing boundary tick',()=>continuous(suffix.slice(1),base+2,performance.now()+1000)],
-  ['duplicate boundary tick',()=>continuous([suffix[0],suffix[0]],base+2,performance.now()+1000)],['buffer backlog beyond head',()=>continuous(suffix,base+1,performance.now()+1000)],
+  ['duplicate boundary tick',()=>continuous([suffix[0],suffix[0]],base+2,performance.now()+1000)],['direct cursor advancement through extra live ticks',()=>continuous(suffix,base+1,performance.now()+1000)],
   ['expired unchanged deadline',()=>continuous(suffix,base+2,performance.now()-1)],['queue cap',()=>continuous(Array(9).fill(suffix[0]),base+9,performance.now()+1000)]
  ] as const){assert.throws(work);checks.push(label+' rejects');}
  replayServer=await openSharedPageEndpoint(history,base-historyTicks);
@@ -99,58 +99,76 @@ try{
  started=performance.now();timer=setInterval(advance,1000);
  const replayStart=performance.now();
  const results=await Promise.all(Array.from({length:clients},async(_,id)=>{
-  const index=new FixtureTicketIndex<string>(),journal=new FixtureTicketJournal(join(root,'client-'+id+'.json'));let active=true,consumed=0,cursor=base-historyTicks;
+  const index=new FixtureTicketIndex<string>(),journal=new FixtureTicketJournal(join(root,'client-'+id+'.json'));let active=true,consumed=0,firstTicketConsumptions=0,resumedTicketConsumptions=0,cursor=base-historyTicks;
   if(id===0)index.register(0,key,'authorized-live-scope',()=>active);
+  const consumeRows=(rows:readonly Buffer[],resuming=false)=>{
+   for(const row of rows)for(let front=0;front<5;front++){
+    const seq=row.readUInt32BE(8),payload=codec.decode(front,seq,row.subarray(front*208,(front+1)*208));
+    for(let offset=0;offset<128;offset+=32){const hit=index.eligible(front,payload.subarray(offset,offset+32));if(!hit)continue;
+     assert.equal(id,0);assert(hit.ordinal===1||hit.ordinal===2);if(journal.claim('authorized-live-scope',hit.ordinal)){hit.consume();consumed++;if(hit.ordinal===1)firstTicketConsumptions++;if(resuming)resumedTicketConsumptions++;}
+    }
+   }
+  };
   const replay=await transferSharedPages({port:replayServer!.port,after:base-historyTicks,through:base,expected:history,verify(bytes,sequence){assert(performance.now()<deadline);decode(bytes,sequence);cursor=sequence;}});
-  let verifiedHead:{sequence:number;issuedAt:number}|undefined,headTransfer:Awaited<ReturnType<Awaited<ReturnType<typeof stream>>['finish']>>|undefined,complete=false,failure:string|null=null,matchedBeforeAdvance=false,readyToCommit=false;
+  let verifiedHeadProof:Buffer|undefined,headNonce:Buffer|undefined;let verifiedHead:{sequence:number;issuedAt:number}|undefined,headTransfer:Awaited<ReturnType<Awaited<ReturnType<typeof stream>>['finish']>>|undefined,complete=false,failure:string|null=null,matchedBeforeAdvance=false,readyToCommit=false,forcedRaceWaitMs=0;
   try{
    assert(replay.complete&&cursor===base&&performance.now()<deadline);
    // This bounded arm deliberately observes the first real live tick, including its legitimate ticket.
    while(queues[id].length===0)await Promise.race([new Promise<void>(r=>waiters[id].push(r)),new Promise((_,reject)=>setTimeout(()=>reject(new Error('first live tick absent')),Math.max(1,deadline-performance.now())).unref())]);
-   let headReady!:()=>void;const headReceived=new Promise<void>(r=>{headReady=r;}),n=randomBytes(32);
-   const h=await stream(headServer!.port,deadline,(bytes,binary)=>{assert(binary&&!verifiedHead);verifiedHead=verifyHead(bytes,n);headReady();});
+   let headReady!:()=>void;const headReceived=new Promise<void>(r=>{headReady=r;}),n=randomBytes(32);headNonce=Buffer.from(n);
+   const h=await stream(headServer!.port,deadline,(bytes,binary)=>{assert(binary&&!verifiedHead);verifiedHead=verifyHead(bytes,n);verifiedHeadProof=Buffer.from(bytes);if(id===0)ticketOwnerHeadSequence=verifiedHead.sequence;headReady();});
    h.ws.send(JSON.stringify({nonce:n.toString('base64')}));
    try{await Promise.race([headReceived,new Promise((_,reject)=>setTimeout(()=>reject(new Error('head absent')),Math.max(1,deadline-performance.now())).unref())]);}finally{headTransfer=await h.finish();}
    assert(verifiedHead&&headTransfer.failure===null);const acceptedHead=verifiedHead;
    while(queues[id].length<acceptedHead.sequence-base){await Promise.race([new Promise<void>(r=>waiters[id].push(r)),new Promise((_,reject)=>setTimeout(()=>reject(new Error('bounded suffix absent')),Math.max(1,Math.min(deadline-performance.now(),acceptedHead.issuedAt+2000-Date.now()))).unref())]);}
-   continuous(queues[id],verifiedHead.sequence,deadline);assert(Date.now()-verifiedHead.issuedAt<=2000);assert(liveStreams[id].failure===null);
-   // Validate the full signed suffix first. Durable pending obligation precedes ticket consumption and cursor commit.
-   for(const row of queues[id])for(let front=0;front<5;front++){
-    const seq=row.readUInt32BE(8),payload=codec.decode(front,seq,row.subarray(front*208,(front+1)*208));
-    for(let offset=0;offset<128;offset+=32){const hit=index.eligible(front,payload.subarray(offset,offset+32));if(!hit)continue;
-     assert.equal(id,0);assert.equal(hit.ordinal,1);if(journal.claim('authorized-live-scope',hit.ordinal)){hit.consume();consumed++;}
-    }
+   if(id===0){
+    const waitStarted=performance.now(),wanted=verifiedHead.sequence-base+1;
+    while(queues[id].length<wanted)await Promise.race([new Promise<void>(r=>waiters[id].push(r)),new Promise((_,reject)=>setTimeout(()=>reject(new Error('forced post-head tick absent')),Math.max(1,Math.min(deadline-performance.now(),verifiedHead!.issuedAt+2000-Date.now()))).unref())]);
+    forcedRaceWaitMs=performance.now()-waitStarted;assert.equal(queues[id].length,wanted,'exactly one naturally scheduled post-head tick at race barrier');
    }
-   matchedBeforeAdvance=id!==0||consumed===1&&journal.state('authorized-live-scope').pending;
+   const prefix=queues[id].slice(0,verifiedHead.sequence-base);
+   continuous(prefix,verifiedHead.sequence,deadline);assert(Date.now()-verifiedHead.issuedAt<=2000);assert(liveStreams[id].failure===null);
+   // Only the signed prefix is consumed now. Extra verified ticks wait for the durable ordinary-live handoff.
+   consumeRows(prefix);
+   matchedBeforeAdvance=id!==0||firstTicketConsumptions===1&&journal.state('authorized-live-scope').pending;
    assert(matchedBeforeAdvance);if(id===0)assert(!index.eligible(0,ticket),'consumed ticket cannot match twice');readyToCommit=true;
   }catch{failure='incomplete-or-late-catchup';}
-  active=false;const live=await liveStreams[id].finish();
+  const live=await liveStreams[id].finish();
+  let checkpointFileBytes=0;let visibleHandoffCheckpoint=false,durableHandoffCommitted=false,handoffReopenVerified=false,retainedPendingLiveTicks=0,resumedPendingLiveTicks=0;
   if(readyToCommit)try{
-   assert(verifiedHead);const stoppedRows=queues[id].map(row=>Buffer.from(row));
-   continuous(stoppedRows,verifiedHead.sequence,deadline);
-   cursor=finalizeCatchupCut({replayThrough:base,headSequence:verifiedHead.sequence,liveSequences:stoppedRows.map(row=>row.readUInt32BE(8)),
-    originalDeadlineMs:deadline,nowMonotonicMs:performance.now(),headIssuedAtMs:verifiedHead.issuedAt,nowWallMs:Date.now(),headFreshnessMs:2000,
-    bufferCap:cap,liveFailure:live.failure,liveClosedStrict:live.naturalClosePass});complete=true;
-  }catch{failure='incomplete-or-late-final-commit';}
+   assert(verifiedHead&&verifiedHeadProof&&headNonce&&live.naturalClosePass&&live.failure===null);const stoppedRows=queues[id].map(row=>Buffer.from(row));
+   const scopeReference='local-client-'+id+'-grant-1';
+   const authorityContext=createHmac('sha256',key).update('fixture-catchup-pinned-authority-v1').update(initial).update(scopeReference).digest();
+   const verify={authorityContext,scopeReferences:[scopeReference],head:(bytes:Buffer,n:Buffer,t:number)=>{assert(bytes.equals(verifiedHeadProof!)&&n.equals(headNonce!)&&t===verifiedHead!.issuedAt);return verifyHead(bytes,n,t);},record:(bytes:Buffer,seq:number)=>{decode(bytes,seq);}};
+   const prepared=preparePrefixHandoff({replayThrough:base,headSequence:verifiedHead.sequence,headIssuedAtMs:verifiedHead.issuedAt,
+    headProof:verifiedHeadProof,challenge:headNonce,stoppedRows,scopedObligations:[{reference:scopeReference,...journal.state('authorized-live-scope')}]},verify);
+   const saved=persistPrefixHandoff(join(root,'handoff-'+id+'.json'),prepared,verify,{originalDeadlineMs:deadline,headFreshnessMs:2000,clock:()=>({mono:performance.now(),wall:Date.now()})});
+   checkpointFileBytes=saved.checkpointBytes;visibleHandoffCheckpoint=saved.committed;durableHandoffCommitted=saved.durable;assert.equal(saved.kind,'committed');assert(saved.state);handoffReopenVerified=true;
+   retainedPendingLiveTicks=saved.state.pendingLive.length;if(id===0)assert.equal(retainedPendingLiveTicks,1,'forced race has exactly one durable post-head record');cursor=saved.state.cursor;assert.equal(cursor,verifiedHead.sequence);
+   const resumed=resumePendingLive(saved.state,verify,row=>consumeRows([row],true));resumedPendingLiveTicks=resumed.deliveredRecords;
+   assert.equal(resumed.cursor,cursor);assert.equal(resumed.retainedPendingRecords,retainedPendingLiveTicks);if(id===0)assert.equal(resumedTicketConsumptions,1,'post-head ordinal2 reaches ordinary local matcher once');
+   assert(performance.now()<deadline&&Date.now()-verifiedHead.issuedAt<=2000);complete=true;
+  }catch{failure='incomplete-or-late-durable-handoff';}
+  active=false;
   return{client:id,complete,failure,activeMs:performance.now()-activeStarted,cursorAdvancedBeyondReplay:cursor>base,replay,live,head:headTransfer??null,
-   bufferedTicks:queues[id].length,authenticatedHeadSequence:verifiedHead?.sequence??null,headAgeAtFinishMs:verifiedHead?Date.now()-verifiedHead.issuedAt:null,
-   localTicketConsumptions:consumed,pendingScopedObligation:journal.state('authorized-live-scope').pending,matchedBeforeAdvance,protectedReadOrAckExecuted:false};
+   bufferedTicks:queues[id].length,forcedPostHeadRace:id===0,forcedRaceWaitMs,authenticatedHeadSequence:verifiedHead?.sequence??null,headAgeAtFinishMs:verifiedHead?Date.now()-verifiedHead.issuedAt:null,
+   localTicketConsumptions:consumed,firstTicketConsumptions,resumedTicketConsumptions,visibleHandoffCheckpoint,durableHandoffCommitted,handoffReopenVerified,retainedPendingLiveTicks,resumedPendingLiveTicks,checkpointFileBytes,pendingLiveBytesRetained:handoffReopenVerified,inMemoryCursorThrough:cursor,pendingScopedObligation:journal.state('authorized-live-scope').pending,matchedBeforeAdvance,protectedReadOrAckExecuted:false};
  }));
  clearInterval(timer);timer=undefined;
  const streams=results.flatMap(r=>[r.replay,r.live,...r.head?[r.head]:[]]);
  const phase=(name:'replay'|'live'|'head')=>{const rows=results.flatMap(r=>r[name]?[r[name]]:[]);return{connections:rows.length,strictCloseFailures:rows.filter(r=>!r.naturalClosePass).length,
   totalTcpBytes:rows.every(r=>('totalTcpBytes'in r?r.totalTcpBytes:r.encryptedTcpBytes)!==null)?rows.reduce((n,r)=>n+('totalTcpBytes'in r?r.totalTcpBytes!:r.encryptedTcpBytes!),0):null,
   upBytes:rows.every(r=>('upBytes'in r?r.upBytes:r.encryptedTcpUpBytes)!==null)?rows.reduce((n,r)=>n+('upBytes'in r?r.upBytes!:r.encryptedTcpUpBytes!),0):null,downBytes:rows.every(r=>('downBytes'in r?r.downBytes:r.encryptedTcpDownBytes)!==null)?rows.reduce((n,r)=>n+('downBytes'in r?r.downBytes!:r.encryptedTcpDownBytes!),0):null};};
- const boundaryTicketQualified=results.reduce((n,r)=>n+r.localTicketConsumptions,0)===1&&results[0].matchedBeforeAdvance&&results[0].pendingScopedObligation;
+ const boundaryTicketQualified=results.reduce((n,r)=>n+r.firstTicketConsumptions,0)===1&&results[0].matchedBeforeAdvance&&results[0].pendingScopedObligation;
  const complete=results.every(r=>r.complete)&&boundaryTicketQualified,strict=streams.every(r=>r.naturalClosePass);
  if(boundaryTicketQualified){checks.push('first buffered real live ticket claimed exactly once');checks.push('pending original scoped obligation precedes public cursor commit');}
  else checks.push('actual boundary ticket proof incomplete; no complete success inferred');
- const sources=['scripts/dec026-live-catchup-control.ts','scripts/dec026-live-catchup-finalize.ts','scripts/dec026-shared-page-wire.ts','scripts/dec026-closed-stream-proxy.ts','scripts/dec026-feed-origin-batch.ts','scripts/dec026-feed-tickets.ts'];
- console.log(JSON.stringify({kind:'fixture-live-clock-finish-head-catchup',qualified:false,complete,allMeasuredStreamsStrictClosed:strict,checks,assertions:checks.length,
-  geometry:{clients,historyTicks,liveTickMs:1000,originalActiveMs:10000,headFreshnessMs:2000,bufferTickCap:cap,firstLiveTickBarrier:true,sourceCadenceWallClock:true,syntheticPreinstalledHistory:true},
-  replayAndCatchupElapsedMs:performance.now()-replayStart,maxPublishLatenessMs,publisherOverflow,headAuthority:'NEW fixture-only nonce-bound current-origin signed challenge, not existing production/cache authority',
+ const sources=['scripts/dec026-live-catchup-control.ts','scripts/dec026-live-catchup-handoff.ts','scripts/dec026-shared-page-wire.ts','scripts/dec026-closed-stream-proxy.ts','scripts/dec026-feed-origin-batch.ts','scripts/dec026-feed-tickets.ts'];
+ console.log(JSON.stringify({kind:'fixture-live-clock-finish-head-catchup',qualified:false,completionMeaning:'Signed head prefix checkpoint plus durable pending ordinary-live suffix; no coverage claim beyond head.',complete,allMeasuredStreamsStrictClosed:strict,checks,assertions:checks.length,
+  geometry:{clients,historyTicks,liveTickMs:1000,originalActiveMs:10000,headFreshnessMs:2000,bufferTickCap:cap,headIsPrefixFence:true,pendingSuffixDurable:true,forcedRaceClientOrdinal:0,firstLiveTickBarrier:true,sourceCadenceWallClock:true,syntheticPreinstalledHistory:true},
+  replayAndCatchupElapsedMs:performance.now()-replayStart,maxPublishLatenessMs,publisherOverflow,postHeadTicketEncoded,headAuthority:'NEW fixture-only nonce-bound current-origin signed challenge, not existing production/cache authority',
   phases:{replay:phase('replay'),subscription:phase('live'),headAcquisition:phase('head')},results,
-  limits:['No summary/checkpoint-to-live cut binding, paid protected fetch or ACK, global inbox coverage, production authority, K6 or DEC026 GO.','Original ticket journal uses fixture atomic rename; no power-loss durable storage claim. Pending scoped obligation deliberately remains unresolved.','One finite16client loopback sample, freshTLS; source/cache live distribution already charged elsewhere, no sixhour idle/cadence or native packet bound.'],
+  limits:['No summary/checkpoint-to-live cut binding, paid protected fetch or ACK, global inbox coverage, production authority, K6 or DEC026 GO.','Head cursor plus exact pending suffix and prior scoped obligations are one fsynced atomic file; reopen/resume is tested, not machine power-loss. Pending bytes are retained and protected obligations remain unresolved.','One finite16client loopback sample, freshTLS; source/cache live distribution already charged elsewhere, no sixhour idle/cadence or native packet bound.'],
   source:sources.map(path=>({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')}))},null,2));
  if(!complete||!strict)process.exitCode=1;
 }finally{
