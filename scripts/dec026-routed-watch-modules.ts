@@ -16,7 +16,7 @@ export type RouteChallenge = {
 };
 export type DestinationRoute = {
   accepts(bytes:Buffer):boolean;
-  handle(bytes:Buffer, context:RouteChallenge & {signal:AbortSignal}):Promise<string>;
+  handle(bytes:Buffer, context:RouteChallenge & {signal:AbortSignal;commitPublication?:(raw:string)=>Promise<string>}):Promise<string>;
   afterAck?(raw:string):void;
   afterStockDeposit?(raw:string):void;
 };
@@ -51,7 +51,7 @@ function publicResponseKey(key:CryptoKey) {
   assert(jwk.crv==='P-256'&&jwk.x&&jwk.y&&!jwk.d);
   return Buffer.concat([Buffer.of(4),Buffer.from(jwk.x,'base64url'),Buffer.from(jwk.y,'base64url')]).toString('base64');
 }
-export async function loadRoutedWatchModules() {
+export async function loadRoutedWatchModules(publicationWriteWatch=false) {
   const server=await variant('packages/relay/src/server.ts','0ae8423002f1e4d5c40df7ca20ba24b72ceb580f806833d38a1a0825167f40f6',raw=>{
     let s=edit(raw,'  const generationMailbox = new MailboxGenerationStore({','  const reopenFixtureMailbox = () => new MailboxGenerationStore({');
     s=edit(s,'  const handoffAdmissions = new Set<Promise<boolean>>();',`  let generationMailbox = reopenFixtureMailbox();
@@ -78,8 +78,27 @@ export async function loadRoutedWatchModules() {
             let operation: unknown;`);
     s=edit(s,"          result = generationMailbox.depositPreauthorized(frame.depositBytes, frame.admission!, now);",
       "          result = generationMailbox.depositPreauthorized(frame.depositBytes, frame.admission!, now);\n          if (result.status==='stored') fixtureRoute?.afterStockDeposit?.(frame.depositBytes);");
-    return edit(s,'        const result = generationMailbox.acknowledge(frame.ackBytes, now);',`        const result = generationMailbox.acknowledge(frame.ackBytes, now);
+    s=edit(s,'        const result = generationMailbox.acknowledge(frame.ackBytes, now);',`        const result = generationMailbox.acknowledge(frame.ackBytes, now);
         if(result.status==='acknowledged'||result.status==='duplicate') fixtureRoute?.afterAck?.(frame.ackBytes);`);
+    if(!publicationWriteWatch)return s;
+    s=edit(s,'    function sendClientResponse(raw: string, closeReason: string): void {',`    let capturePublication:((raw:string)=>void)|undefined;
+    function sendClientResponse(raw: string, closeReason: string): void {
+      if(capturePublication){capturePublication(raw);return;}`);
+    s=edit(s,'              try {\n                const reply=await fixtureRoute.handle(payload,{',`              let writeAttempted=false;
+              const commitPublication=async(raw:string)=>{
+                if(writeAttempted||capturePublication||controller.signal.aborted||stopping||Date.now()>=frame.destination.expiresAt)throw Error('expired or repeated publication write');
+                const parsed=parseClientHeldFrameV1(raw);
+                if(parsed.type!==LEASED_INDEX_OPERATION_FRAME_TYPE||!parsed.admission||parseLeasedIndexOperationV1(parsed.operationBytes).kind!=='leased-discovery-index')throw Error('expected funded publication write');
+                writeAttempted=true;
+                let original:string|undefined;
+                capturePublication=raw=>{if(original!==undefined)throw Error('two write replies');original=raw;};
+                try{await handleRawMessage(Buffer.from(raw,'utf8'),false,true);}finally{capturePublication=undefined;}
+                if(original===undefined||controller.signal.aborted||stopping||Date.now()>=frame.destination.expiresAt)throw Error('no current write reply');
+                return original;
+              };
+              try {
+                const reply=await fixtureRoute.handle(payload,{commitPublication,`);
+    return edit(s,"                sendClientResponse(reply,'client_held_complete');","                sendClientResponse(reply,writeAttempted?'operation_complete':'client_held_complete');");
   });
   const client=await variant('packages/node/src/private-relay-client.ts','5114bd999f27a866d340586ec485fa9a240473f6af1a2e3b607bbd0b9f2da759',raw=>{
     let s=edit(raw,"    const plaintext = decodeUTF8(typeof prepared === 'string' ? prepared : prepared.raw);",
