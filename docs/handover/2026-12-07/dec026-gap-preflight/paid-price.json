@@ -1,0 +1,57 @@
+{
+  "qualified": false,
+  "carrier": "stock text",
+  "phases": [
+    {
+      "phase": "empty",
+      "elapsedMs": 1489.933833,
+      "connections": 5,
+      "clientEntryBytes": 49362,
+      "entryFrontBytes": 35373,
+      "encryptedTcpBytes": 84735,
+      "strictCloseFailures": 1
+    },
+    {
+      "phase": "deposit",
+      "elapsedMs": 1442.5920830000005,
+      "connections": 5,
+      "clientEntryBytes": 93117,
+      "entryFrontBytes": 68210,
+      "encryptedTcpBytes": 161327,
+      "strictCloseFailures": 0
+    },
+    {
+      "phase": "nonempty",
+      "elapsedMs": 1474.7046670000009,
+      "connections": 5,
+      "clientEntryBytes": 60307,
+      "entryFrontBytes": 46343,
+      "encryptedTcpBytes": 106650,
+      "strictCloseFailures": 0
+    },
+    {
+      "phase": "ackWrite",
+      "elapsedMs": 1578.6127500000002,
+      "connections": 5,
+      "clientEntryBytes": 49362,
+      "entryFrontBytes": 35397,
+      "encryptedTcpBytes": 84759,
+      "strictCloseFailures": 0
+    },
+    {
+      "phase": "ackRead",
+      "elapsedMs": 1455.5984160000007,
+      "connections": 5,
+      "clientEntryBytes": 49362,
+      "entryFrontBytes": 35396,
+      "encryptedTcpBytes": 84758,
+      "strictCloseFailures": 0
+    }
+  ],
+  "admissions": {
+    "mailbox-fetch:accepted": 3,
+    "mailbox-deposit:accepted": 1
+  },
+  "exactProofReopened": true,
+  "sourceSha256": "a963a64824792700e1f424b406fdc93b4add1fbc308f123e131b6ccd35306c43"
+}
