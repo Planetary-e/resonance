@@ -13,7 +13,7 @@ import { unpackDepositWatch, watchHash } from './dec026-deposit-watch-format.js'
 import { issueWatchActivationReply } from './dec026-watch-activation-reply.js';
 import { wakeTicket } from './dec026-feed-tickets.js';
 
-type GrantState = {
+export type GrantState = {
   version: 1; binding: string; couponHash: string; frameHash: string; active: boolean;
   requestId:string; generation:string; route: string; key: string; expiresAt: number; pendingAckHash: string;
 };
@@ -43,8 +43,8 @@ function validState(input: unknown): input is GrantState {
 }
 
 // Caps are local fixture limits for one issuer epoch. Never evict a spent coupon to admit a new one.
-type Registry = {version:2; grants:Record<string,GrantState>; spent:Record<string,string>};
-const MAX_LIVE = 128, MAX_SPENT = 2048;
+export type Registry = {version:2; grants:Record<string,GrantState>; spent:Record<string,string>};
+export const MAX_LIVE = 512, MAX_SPENT = 2048;
 function validRegistry(input:unknown): input is Registry {
   const state=input as Registry;
   if (!state || state.version!==2 || !state.grants || !state.spent || typeof state.grants!=='object' || typeof state.spent!=='object') return false;
@@ -65,32 +65,43 @@ export function packStandaloneWatch(augmented: Uint8Array): Buffer {
   return Buffer.concat([header,Buffer.from(watchHash(raw.subarray(16,end)),'hex'),raw.subarray(end)]);
 }
 
-function readPaidRecord(store: MailboxGenerationStore, frameHash: string) {
-  let cursor = 0, ackBytes = '';
-  let found: {originalFrame:string; depositBytes:string; deposit:Deposit} | undefined;
-  // This is a finite diagnostic over the underlying durable journal, without a new mailbox query or selector.
-  for (let pages = 0; pages < 128; pages++) {
-    const next = store.syncEvents(cursor,8);
-    if (!next.events.length) return found && {...found,ackBytes};
-    for (const event of next.events) {
-      if (event.kind === 'withdrawal') continue;
-      const depositBytes = serializeOfflineDiscoveryDepositV1(event.deposit);
-      const originalFrame = JSON.stringify({type:OFFLINE_DEPOSIT_FRAME_TYPE,depositBytes,admission:event.admission});
-      if (watchHash(originalFrame) !== frameHash) continue;
-      found = {originalFrame,depositBytes,deposit:event.deposit};
-      if (event.kind === 'ack') ackBytes = serializeOfflineDiscoveryAckV1(event.ack);
+type PaidRecord={originalFrame:string;depositBytes:string;deposit:Deposit;ackBytes:string};
+// Inspect a single frozen, reopened source in pages of eight. Each call continues from the
+// last cursor. A traversal that runs out of budget fails closed instead of returning absence.
+export function readWatchJournal(store: Pick<MailboxGenerationStore,'syncEvents'>,wanted:ReadonlySet<string>,until=Infinity) {
+  const found=new Map<string,PaidRecord>();
+  if(!wanted.size)return found;
+  let cursor=0,total=0;
+  for(;;) {
+    assert(Date.now()<until,'original deadline during journal verification');
+    const page=store.syncEvents(cursor,8);
+    if(!page.events.length) return found;
+    total+=page.events.length;
+    assert(total<=8192 && page.nextCursor>cursor,'bounded journal cursor or history exceeded');
+    for(const event of page.events) {
+      if(event.kind==='withdrawal')continue;
+      const depositBytes=serializeOfflineDiscoveryDepositV1(event.deposit);
+      const originalFrame=JSON.stringify({type:OFFLINE_DEPOSIT_FRAME_TYPE,depositBytes,admission:event.admission});
+      const hash=watchHash(originalFrame);
+      if(!wanted.has(hash))continue;
+      const ackBytes=event.kind==='ack'?serializeOfflineDiscoveryAckV1(event.ack):(found.get(hash)?.ackBytes??'');
+      found.set(hash,{originalFrame,depositBytes,deposit:event.deposit,ackBytes});
     }
-    assert(next.nextCursor > cursor);
-    cursor = next.nextCursor;
+    cursor=page.nextCursor;
   }
-  throw new Error('fixture journal traversal bound');
 }
-
-export function createWatchAuthority(o: Options) {
-  const open = (mode: Options['mode']) => openEncryptedLocalState<Registry>({
+function readPaidRecord(store:MailboxGenerationStore,hash:string,until=Infinity) {
+  return readWatchJournal(store,new Set([hash]),until).get(hash);
+}
+export function openWatchRegistry(o:Pick<Options,'directory'|'ledgerKey'|'identity'|'endpoint'>,mode:Options['mode']) {
+  const state=openEncryptedLocalState<Registry>({
     path:join(o.directory,'receipt-grant'),key:o.ledgerKey,domain:'fixture:routed-receipt-watch:'+o.identity.did+':'+o.endpoint,
     maxBytes:1024*1024,mode,initial:{version:2,grants:{},spent:{}},validate:validRegistry,
   });
+  return {read:state.read,close:state.close,write(value:Registry){assert(validRegistry(value),'bounded grant registry');state.write(value);}};
+}
+export function createWatchAuthority(o: Options) {
+  const open=(mode:Options['mode'])=>openWatchRegistry(o,mode);
   let ledger = open(o.mode), busy = false;
   const counts = {ordinaryRequests:0,standaloneRequests:0,bundledRequests:0,depositCalls:0,
     couponChecks:0,couponReservations:0,activations:0,signalsQueued:0};
@@ -119,17 +130,19 @@ export function createWatchAuthority(o: Options) {
     assert(o.current(d), 'withdrawn, stale or unauthorized generation');
     return now;
   }
-  function eligibleRecord(s: GrantState) {
+  type Snapshot={store:MailboxGenerationStore;records:Map<string,PaidRecord>};
+  function eligibleRecord(s: GrantState,snapshot?:Snapshot) {
     if (!s.binding || Date.now() >= s.expiresAt) return;
-    const store = o.openMailbox(), record = readPaidRecord(store,s.frameHash);
+    const store = snapshot?.store??o.openMailbox();
+    const record = snapshot?snapshot.records.get(s.frameHash):readPaidRecord(store,s.frameHash);
     if (!record || !o.current(record.deposit) || store.isGenerationQuarantined(record.deposit.clientLeaseId,record.deposit.generationId)) return;
     const proof=store.preflightDeposit(record.depositBytes,Date.now());
     if (proof.status!=='duplicate' || !proof.receipt) return;
     return record;
   }
-  function queueCommittedAck(s:GrantState, exact?: string) {
+  function queueCommittedAck(s:GrantState, exact?: string,snapshot?:Snapshot) {
     if (!s.active) return null;
-    const record = eligibleRecord(s);
+    const record = eligibleRecord(s,snapshot);
     if (!record?.ackBytes || (exact !== undefined && exact !== record.ackBytes)) return null;
     const hash = watchHash(record.ackBytes);
     if (s.pendingAckHash) { assert.equal(s.pendingAckHash,hash,'conflicting receipt'); return null; }
@@ -158,7 +171,7 @@ export function createWatchAuthority(o: Options) {
         assert(Date.now()<Math.min(t.operationDeadline,t.transportExpiresAt,requested.originalExpiresAt!));
         const spent=ledger.read().spent[watchHash(coupon)];
         assert(!spent || spent===watchHash(JSON.stringify([o.identity.did,o.endpoint,raw.subarray(48,48+grantSize).toString('utf8')])), 'coupon or grant substitution');
-        const record = readPaidRecord(o.openMailbox(),frameRef);
+        const record = readPaidRecord(o.openMailbox(),frameRef,Math.min(t.operationDeadline,t.transportExpiresAt,requested.originalExpiresAt!));
         assert(record,'original paid deposit unavailable');
         const head = Buffer.from(raw.subarray(0,16));head.write('DWR1');head.writeUInt32BE(Buffer.byteLength(record.originalFrame),4);
         payload = Buffer.concat([head,Buffer.from(record.originalFrame),raw.subarray(48)]);
@@ -188,7 +201,7 @@ export function createWatchAuthority(o: Options) {
       const store = o.openMailbox();
       assert(!store.isGenerationQuarantined(d.clientLeaseId,d.generationId), 'conflicting generation');
       let result = store.preflightDeposit(frame.depositBytes,guard(d,t));
-      if (result.status==='duplicate') assert(readPaidRecord(store,frameHash)?.depositBytes===frame.depositBytes, 'duplicate must match the original durable funded frame before coupon reservation');
+      if (result.status==='duplicate') assert(readPaidRecord(store,frameHash,Math.min(t.operationDeadline,t.transportExpiresAt,d.createdAt+10000))?.depositBytes===frame.depositBytes, 'duplicate must match the original durable funded frame before coupon reservation');
       if (standalone) assert(result.status === 'duplicate' && result.receipt,'standalone installation requires durable original');
       else {
         assert(result.status==='admission_required'||result.status==='duplicate','original preflight rejected');
@@ -204,7 +217,7 @@ export function createWatchAuthority(o: Options) {
         result = store.depositPreauthorized(frame.depositBytes,frame.admission,guard(d,t));counts.depositCalls++;
         assert((result.status==='stored'||result.status==='duplicate') && result.receipt,'paid deposit failed');
       }
-      const durable = o.openMailbox(), original = readPaidRecord(durable,frameHash);
+      const durable = o.openMailbox(), original = readPaidRecord(durable,frameHash,Math.min(t.operationDeadline,t.transportExpiresAt,d.createdAt+10000));
       assert(original?.depositBytes===frame.depositBytes && !durable.isGenerationQuarantined(d.clientLeaseId,d.generationId),'exact durable original');
       if (!standalone) hooks.afterStored?.();
       guard(d,t);
@@ -223,7 +236,13 @@ export function createWatchAuthority(o: Options) {
     } finally { busy = false; }
   }
   // Recover the deposit/ACK-to-watch gap after a writer dies with an active grant and no queued ticket.
-  if (o.mode === 'open-existing') for (const grant of Object.values(ledger.read().grants)) queueCommittedAck(grant);
+  if (o.mode === 'open-existing') {
+    const active=Object.values(ledger.read().grants).filter(s=>s.active && !s.pendingAckHash && Date.now()<s.expiresAt);
+    if(active.length) {
+      const store=o.openMailbox(), records=readWatchJournal(store,new Set(active.map(s=>s.frameHash)));
+      for(const grant of active) queueCommittedAck(grant,undefined,{store,records});
+    }
+  }
   return {handle, stats:()=>({...counts}),
     ledgerState:(binding?:string)=>{const {active,binding:exact,couponHash,pendingAckHash}=select(binding); return {active,binding:exact,couponHash,pendingAckHash};},
     // Explicit recovery never completes the original expired foreground transaction or signs a new reply.
