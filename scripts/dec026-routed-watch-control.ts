@@ -161,7 +161,23 @@ try{
     }
   },true,custody,compact);
   const startedFeed=performance.now();
-  timer=setInterval(()=>{ticks++;feed!.publish(pending.map(queue=>{const row=randomBytes(128);for(let n=0;n<4&&queue.length;){const item=queue.shift()!;if(item.eligible())item.token.copy(row,32*n++);else suppressed++;}return row;}));},1000);
+  timer=setInterval(()=>{
+    try {
+      ticks++;
+      feed!.publish(pending.map(queue=>{
+        const row=randomBytes(128);
+        for(let slot=0;slot<4 && queue.length;) {
+          const item=queue.shift()!;
+          if(item.eligible())item.token.copy(row,32*slot++);
+          else suppressed++;
+        }
+        return row;
+      }));
+    } catch(e) {
+      error??=e instanceof Error?e.message:'feed publication failed';
+      clearInterval(timer);
+    }
+  },1000);
   started=performance.now();wall=Date.now();activeDeadline=started+10000;stopSignal=AbortSignal.timeout(10000);
   const destinations=relays.slice(3).map((relay,i)=>({relayId:relay.getRelayDescriptor()!.relayId,relayUrl:proxies[i+3].endpoint}));
   const made=sender.createDeposit({index,requestNonce:randomBytes(16),payload:'matched bounded routed watch',replyCapability:'bounded reply',
@@ -274,8 +290,9 @@ finally{
       receiptStreamBytes=feed?.receiptStreamBytes();
       custodyControls={...custody.controls(),...(compact?compactFeedControls(custody.codec):{})};
     }
-    feedStats=await feed?.closed();}
-  catch(e){error??=e instanceof Error?e.message:'feed failure';}
+  } catch(e){error??=e instanceof Error?e.message:'feed failure';}
+  try {feedStats=await feed?.closed();}
+  catch(e){error??=e instanceof Error?e.message:'feed teardown failure';}
   const streams=(await Promise.all(proxies.map(async(p,role)=>(await p.audit(false)).map(s=>({role,...s}))))).flat();
   const prices=phases.map(name=>{const sockets=streams.filter(row=>row.phase===name);const bytes=(first:boolean)=>sockets.filter(s=>(s.role<3)===first).reduce((n,s)=>n+s.up+s.down,0);
     return {phase:name,calls:rpcRows.filter(r=>r.phase===name).length,connections:sockets.length,clientEntryBytes:bytes(true),entryDestinationBytes:bytes(false),encryptedTcpBytes:bytes(true)+bytes(false),
