@@ -67,3 +67,28 @@ The main fifth-front crash occurs after the actual journal commit and before wit
 The two simulated producer transaction interruptions recover the same signed page from durable pending state or an already written immutable file; the independent original journal crash uses actual SIGKILL. Missing, tampered, wrong-interval and stale pages, full64 reads, scoped aliases/withdrawal, overflow, and source compaction refuse the corresponding coverage. Unaffected origins remain independently covered, and idempotent/mixed restart checkpoints do not lose previously established coverage.
 
 Witness totals include initialization and crash-intent recovery: front4 wrote 63 snapshots / 17,803 JSON bytes with 63 file + 63 directory fsyncs; front0 wrote 3 / 774 bytes; each untouched front wrote 1 / 221 bytes. These are witness-only counters, not total filesystem traffic or latency. Healthy original mutations each paid two writes and four explicit flush calls. The primary control includes no WSS/packet/physical reconciliation. The exported actual public signed pages enable independent byte-exact transfer attribution without exposing private fixture capability/key material.
+
+## Joined actual-source WSS/cache control
+
+`joined.json` is the separately executed `scripts/dec026-recovery-summary-joined.ts` result. Run:
+
+```sh
+node --import tsx scripts/dec026-recovery-summary-joined.ts > /tmp/recovery-summary-joined.json
+```
+
+This invokes the same real journal/control with its optional transfer callback. **After actual source reopen and sealing**, each of the five origin endpoints sends its actual signed 1,024-byte page over a fresh, CA-verified WSS connection to an independently instantiated public cache. The cache verifies each original pinned signer and interval and retains only public page bytes; it has no protected store, grant key, admission, or client lookup. A sixth fresh WSS connection carries all five pages in fixed public origin order to the client. The client verifies original signatures/context and exact bytes again. Only then does the callback return and the original local matcher, configured funded in-process service, original ACK and durable reopen controls proceed.
+
+| Actual public transfer boundary | Bytes |
+| --- | ---: |
+| Original five signed pages | 5,120 |
+| Page payload across both source→cache and cache→client | 10,240 |
+| Public range request JSON across six connections | 138 |
+| Measured encrypted TCP stream, upstream | 11,574 |
+| Measured encrypted TCP stream, downstream | 26,728 |
+| Total encrypted TCP stream with joined natural teardown | **38,302** |
+
+All six streams passed the existing transparent proxy's strict natural-close, both-direction counter checks; no cleanup-forced closure substitutes for that evidence. Per-stream counters and lifetimes are retained. The source→cache five streams total 28,419 bytes; cache→client is 9,883 bytes. This includes actual TLS/WS stream bytes and natural teardown at those proxies, excluding IP headers, retransmissions, native audit, protected-service network traffic, recurring updates and any other clients. It is one measured geometry, not a universal upper bound.
+
+The joined run again passed 71 assertion events / 41 distinct labels and final TypeScript validation. All source hashes in both nested control and joined receipt were verified against retained files. Monotonic ordering records pages ready, cache verification, client verification before matching, and eventual control completion. These elapsed values include genuine wallet provisioning and later negative cases; **they are not an application timing grade**. Protected authorization/service in this fixture uses controlled logical time (including later 600-second jumps), whereas WSS streams and their durations are real wall-clock work. It does not show a real current-wall-clock protected handler or an on-time original offer. `originalForegroundOnTime` remains false.
+
+The unmodified shared-page carrier belongs to Forward's `d6a22b6`; it was brought into this isolated branch as dependency `de7eb64`. Integrate only the new joined driver/receipt commit after the existing helper/API/control commits, avoiding a duplicate carrier cherry-pick. No original receipt was overwritten. Independent Capacity source review of `e354851` found no blocker within the finite in-process scope; it did not endorse remote grant authority, historical ACK eligibility as new watch permission, arbitrary-phase freshness, current-tail coverage or a full workload.
