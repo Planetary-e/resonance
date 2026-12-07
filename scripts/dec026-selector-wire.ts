@@ -14,7 +14,7 @@ import {selectorCustody} from './dec026-selector-custody.js';
 
 const identities=Array.from({length:5},()=>generateIdentity()),epoch=randomBytes(8),secrets=[randomBytes(32),randomBytes(32)];
 const tokens=secrets.map((s,i)=>wakeTicket(deriveTicketKey(s,identities[i].did,'active-generation-'+i,i?'receipt':'inbox','fixture-route-'+i,Date.now()+600000),1));
-const rounds=Array.from({length:12},()=>Array.from({length:5},()=>Array.from({length:4},()=>randomBytes(32))));
+const rounds:Buffer[][][]=Array.from({length:12},()=>Array.from({length:5},()=>Array.from({length:4},()=>randomBytes(32))));
 rounds[2][0][2]=tokens[0];rounds[3][1][3]=tokens[1];rounds[5][0][2]=tokens[0];
 function localControls(bytes:SelectorBytes){
   const index=new LocalSelectorIndex(bytes),key=randomBytes(32);let current=true;
@@ -51,12 +51,16 @@ function codecControls(bytes:SelectorBytes){
 }
 async function run(bytes:SelectorBytes){
   const directory=mkdtempSync(join(tmpdir(),'res-selector-feed-')),original=selectorCodec(bytes,identities,epoch),codec=original.codec;
-  const custody=await selectorCustody(directory,identities,codec);
+  const custody=selectorCustody(directory,identities,codec,bytes);
+  const colliding=Buffer.from(tokens[0]);colliding[31]^=1;
+  custody.track('original-owner',0,tokens[0],()=>true);custody.track('original-sender',1,tokens[1],()=>true);
+  custody.track('different-full-value',0,colliding,()=>true);
+  assert.throws(()=>custody.stage(0,3,rounds[2][0],[{id:'different-full-value',slot:2}]),/exact privately scheduled obligation/);
   const marks=Array.from({length:16},()=>[] as boolean[][]),indexes=Array.from({length:16},()=>new LocalSelectorIndex(bytes));
   for(let i=0;i<2;i++)indexes[i].register(i,tokens[i],i?'sender':'owner',1,()=>true);
   const hits:{desktop:number;front:number;tick:number;kind:string}[]=[],unknown:number[]=Array(16).fill(0);
   let tick=0;
-  const feed=await openGeometryFeed(4*bytes/64,(id,payload)=>{
+  const feed=await openGeometryFeed(2,(id,payload)=>{
     const history=marks[id],round=history.length,present=history[round-1];assert.equal(payload.length,5*4*bytes);
     for(let front=0;front<5;front++){
       const body=payload.subarray(front*4*bytes,(front+1)*4*bytes);if(!present[front]){assert(body.every(b=>b===0));unknown[id]++;}
@@ -72,7 +76,11 @@ async function run(bytes:SelectorBytes){
     for(tick=1;tick<=12;tick++){
       await delay(Math.max(0,start+(tick-1)*1000-performance.now()));
       times.push(Number((performance.now()-start).toFixed(2)));
-      const frames=rounds[tick-1].map(f=>Buffer.concat(f.map(token=>token.subarray(0,bytes))));
+      const frames=rounds[tick-1].map((cells,front)=>{
+        if(front===2&&(tick===10||tick===11))return Buffer.alloc(4*bytes);
+        const due=front===0&&(tick===3||tick===6)?[{id:'original-owner',slot:2}]:front===1&&tick===4?[{id:'original-sender',slot:3}]:[];
+        return custody.stage(front,tick,cells,due);
+      });
       feed.publish(frames);await delay(400);feed.verify(tick);
     }
     const tickBytes=feed.tickBytes(),reverseBytes=feed.receiptStreamBytes(),losses=feed.custodyLosses();
@@ -83,7 +91,8 @@ async function run(bytes:SelectorBytes){
     for(const absent of [10,11])assert.throws(()=>custody.read(2,absent));const resumed=custody.read(2,12);assert.equal(codec.decode(2,12,resumed).length,4*bytes);
     const signature=custody.persist(2,12,resumed,true);assert(custody.check(2,resumed,signature));
     assert(!custody.check(1,resumed,signature));assert.throws(()=>custody.persist(2,12,codec.encode(2,12,randomBytes(4*bytes)),true));
-    assert.throws(()=>custody.waitFor(),'not an exact request/custody binding');
+    assert.throws(()=>custody.waitFor(0,tokens[0],new AbortController().signal),/exact private binding/);
+    assert(custody.confirmed('original-owner')&&custody.confirmed('original-sender')&&!custody.confirmed('different-full-value'));
     const healthyShort=[2,3,4,6,7,8].map(t=>tickBytes[t-1]),sourceReanchor=[5,9].map(t=>tickBytes[t-1]);
     assert(new Set(healthyShort).size===1&&new Set(sourceReanchor).size===1,'unexpected healthy byte dispersion');
     closed=true;const throughClose=await feed.closed();assert.equal(throughClose.connections,31);
@@ -92,7 +101,7 @@ async function run(bytes:SelectorBytes){
       receivedCustodySignatures:custody.stats().signatures,receiptReturnEncryptedTcpBytes:reverseBytes,strictNaturalClosure:throughClose,
       verifiedOriginalSignaturesAtReceiver:true,cacheBytesPerRecord:resumed.length,designatedCacheIsExact:true,
       unknownOriginRoundsPerDesktop:unknown,gapRounds:[10,11],resumedOriginRound:12,custodyLosses:losses,localReconciliationHints:hits,authorizedOrPaidCallsFromHints:0,
-      localControls:localControls(bytes),formatControls:codecControls(bytes)};
+      exactPrivateBinding:{confirmedOriginalOperations:2,differentFullValueWithSame20BPrefixConfirmed:false,bindingSurvivesProcessRestart:false},localControls:localControls(bytes),formatControls:codecControls(bytes)};
   }finally{if(!closed)await feed.closed();rmSync(directory,{recursive:true,force:true});}
 }
 const arms=[];for(const width of [32,20] as const)arms.push(await run(width));
@@ -106,7 +115,7 @@ console.log(JSON.stringify({kind:'matched-signed-public-selector-width',qualifie
   originalShortAndPeriodicMixtureBytesPerSecond:(3*a.healthyShortTickBytes+a.periodicSourceAnchorTickBytes)/4,
   source:relevant.map(path=>({path,sha256:createHash('sha256').update(readFileSync(path)).digest('hex')})),
   limits:['Actual localhost verified TLS/WS, 31 counted transparent streams per arm through natural close. Counts encrypted TCP stream bytes, excluding IP/TCP headers, retransmissions and deployed networks.',
-    'Each short selector is a paid-reconciliation hint only. Eight offered paid-path tests or new funded grant installation were not rerun. Original request-specific custody requires the exact original signed row and private request-to-row association before acknowledging to a sender; no such association is qualified by this test.',
+    'Each short selector is a paid-reconciliation hint only. Eight offered paid-path tests or new funded grant installation were not rerun. The source-side full-token/operation-to-signed-row mapping was exercised with two fixture obligations; a common public prefix could not release the wrong full-token wait. The mapping is in-memory; unresolved work still requires the original durable source after process loss.',
     'Missing source and synthetic reserved-zero/matching-prefix controls retain pending work. The forced collision uses two distinct artificial 32-byte values, not a purported natural HMAC collision. Future sizing must account for authentic and adversarial false positives and additional paid work.',
     'Only wake hints were shortened. Original 32-byte secret keys, 64-byte Ed25519 signatures, separate archive domains and original mailbox/ACK validations remain separate. Matching the same full values across both experimental formats reveals a prefix relationship if co-published. No K6 or crypto-equivalence claim.',
     'Reanchoring a current missing source after ticks 10–11 does not certify its missing history. No six-hour elapsed behavior, native resource bound, full forecast or GO is proven.']},null,2));

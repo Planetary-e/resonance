@@ -60,6 +60,7 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
   let reverseBaseline=0;
   const reverse=()=>upstream.reduce((sum,entry)=>sum+entry.reduce((n,hop)=>n+hop.proxy.clientToServerBytes(),0),0);
   const recordSize=codec?.recordSize??64*width;
+  const payloadSize=codec?recordSize-16-64:64*width;
   assert(!compact || (codec && custody));
   assert(!partial || (codec && custody));
   const begins:((round:number)=>void)[]=[];
@@ -182,7 +183,7 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
           const rows=partialReaders.map((read,f)=>read(round,raw.subarray(f*unit,(f+1)*unit)));
           delivered[id].push(raw);
           partial?.mark?.(id,round,rows.map(Boolean));
-          receive(id,Buffer.concat(rows.map((row,f)=>row?codec.decode(f,round,row):Buffer.alloc(width*64))));
+          receive(id,Buffer.concat(rows.map((row,f)=>row?codec.decode(f,round,row):Buffer.alloc(payloadSize))));
           return;
         }
         const frame=readers?Buffer.concat(readers.map((read,f)=>read(raw.subarray(f*unit,(f+1)*unit)))):raw;
@@ -198,7 +199,7 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
       receiptStreamBytes:()=>reverse()-reverseBaseline,
       custodyLosses:()=>({expiredCustodyRows,outstandingByOrigin:awaiting.map(q=>q.length)}),
       publish(frames:Buffer[]) {
-        assert(frames.length===5 && frames.every(frame=>frame.length===64*width));
+        assert(frames.length===5 && frames.every(frame=>frame.length===payloadSize));
         closeTick();beforeTick=traffic();published++;
         const records=frames.map((data,front)=>partial && !partial.available(front)?undefined:codec?codec.encode(front,published,data):data);
         for(const begin of begins)begin(published);

@@ -1,25 +1,39 @@
-/** Reuse the stock durable signed-record path in a temporary module; substitute only the record codec. */
+/** Hints never identify an exact request. Bind private original scheduling to the full signed public row instead. */
 import assert from 'node:assert/strict';
-import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {join,resolve} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
 import type {Identity} from '../packages/core/src/index.js';
-import type {LiveCustody} from './dec026-two-origin-live-custody.js';
-import type {selectorCodec} from './dec026-selector-format.js';
+import {openLiveCustody} from './dec026-two-origin-live-custody.js';
+import type {selectorCodec,SelectorBytes} from './dec026-selector-format.js';
 type Codec=ReturnType<typeof selectorCodec>['codec'];
-export async function selectorCustody(directory:string,identities:Identity[],codec:Codec){
-  const stock=resolve('scripts/dec026-two-origin-live-custody.ts'),scratch=mkdtempSync(join(tmpdir(),'res-selector-codec-'));
-  let source=readFileSync(stock,'utf8');
-  function replace(original:string,next:string){assert.equal(source.split(original).length,2);source=source.replace(original,next);}
-  replace('export function openLiveCustody(directory:string, identities:Identity[]) {','export function openLiveCustody(directory:string, identities:Identity[], selectorCodec:unknown) {');
-  replace('const epoch=randomBytes(8), codec=fixtureOriginBatches(2,{keys,epoch});','const codec=selectorCodec as ReturnType<typeof fixtureOriginBatches>;');
-  replace("import { fixtureOriginBatches } from './dec026-feed-origin-batch.js';","import type { fixtureOriginBatches } from './dec026-feed-origin-batch.js';");
-  const file=join(scratch,'custody.mts');
-  try{
-    writeFileSync(file,source,{mode:0o600});
-    const module=await import(pathToFileURL(file).href) as {openLiveCustody:(d:string,ids:Identity[],c:Codec)=>LiveCustody};
-    const custody=module.openLiveCustody(directory,identities,codec);
-    return {...custody,waitFor:():Promise<void>=>{throw Error('a selector is not an exact request/custody binding');}};
-  }finally{rmSync(scratch,{recursive:true,force:true});}
+type Obligation={id:string;front:number;full:Buffer;current:()=>boolean;bound?:{tick:number;hash:string};confirmed:boolean};
+const sha=(row:Buffer)=>createHash('sha256').update(row).digest('hex');
+export function selectorCustody(directory:string,identities:Identity[],original:Codec,bytes:SelectorBytes){
+  const waits=new Map<string,Obligation>();
+  const stages=new Map<number,{tick:number,payload:Buffer;ids:string[]}>();
+  function track(id:string,front:number,full:Buffer,current:()=>boolean){
+    assert(full.length===32&&!waits.has(id)&&waits.size<128);waits.set(id,{id,front,full:Buffer.from(full),current,confirmed:false});
+  }
+  function stage(front:number,tick:number,cells:Buffer[],due:readonly {id:string;slot:number}[]){
+    assert(front>=0&&front<5&&cells.length===4&&cells.every(c=>c.length===32)&&!stages.has(front));
+    const ids=due.map(({id,slot})=>{
+      const w=waits.get(id);assert(w&&w.front===front&&w.current()&&cells[slot]?.equals(w.full),'exact privately scheduled obligation');
+      return id;
+    });
+    const payload=Buffer.concat(cells.map(c=>c.subarray(0,bytes)));
+    stages.set(front,{tick,payload:Buffer.from(payload),ids});return payload;
+  }
+  const codec={...original,encode(front:number,tick:number,payload:Buffer){
+    const planned=stages.get(front);
+    assert(planned&&planned.tick===tick&&planned.payload.equals(payload),'original current source plan');
+    const row=original.encode(front,tick,payload);
+    for(const id of planned.ids){const w=waits.get(id)!;assert(w.current());if(!w.bound)w.bound={tick,hash:sha(row)};}
+    stages.delete(front);return row;
+  }};
+  const custody=openLiveCustody(directory,identities,codec);
+  function acknowledge(front:number,tick:number,row:Buffer,sig:Buffer,allowGaps=false){
+    custody.acknowledged(front,tick,row,sig,allowGaps);
+    const hash=sha(row);
+    for(const w of waits.values())if(w.front===front&&w.current()&&w.bound?.tick===tick&&w.bound.hash===hash)w.confirmed=true;
+  }
+  return {...custody,acknowledged:acknowledge,track,stage,confirmed:(id:string)=>waits.get(id)?.confirmed===true};
 }

@@ -8,14 +8,18 @@ import { fixtureOriginBatches } from './dec026-feed-origin-batch.js';
 
 const MAX_TICKS = 24576;
 const digest = (raw:Buffer) => createHash('sha256').update(raw).digest();
-export function openLiveCustody(directory:string, identities:Identity[]) {
+type SignedCodec=ReturnType<typeof fixtureOriginBatches>;
+export function openLiveCustody(directory:string, identities:Identity[], signedCodec?:SignedCodec) {
   assert.equal(identities.length,5);
-  const keys=identities.map(id=>{
-    const privateKey=createPrivateKey({format:'jwk',key:{kty:'OKP',crv:'Ed25519',
-      d:Buffer.from(id.secretKey).subarray(0,32).toString('base64url'),x:Buffer.from(id.publicKey).toString('base64url')}});
-    return {privateKey,publicKey:createPublicKey(privateKey)};
-  });
-  const epoch=randomBytes(8), codec=fixtureOriginBatches(2,{keys,epoch});
+  function defaultCodec(){
+    const keys=identities.map(id=>{
+      const privateKey=createPrivateKey({format:'jwk',key:{kty:'OKP',crv:'Ed25519',
+        d:Buffer.from(id.secretKey).subarray(0,32).toString('base64url'),x:Buffer.from(id.publicKey).toString('base64url')}});
+      return {privateKey,publicKey:createPublicKey(privateKey)};
+    });
+    return fixtureOriginBatches(2,{keys,epoch:randomBytes(8)});
+  }
+  const codec=signedCodec??defaultCodec();
   const replicas=Array.from({length:3},()=>generateKeyPairSync('ed25519'));
   const verified=Array<number>(5).fill(0);
   const lastSigned=Array.from({length:5},()=>Buffer.alloc(0) as Buffer);
@@ -79,6 +83,7 @@ export function openLiveCustody(directory:string, identities:Identity[]) {
   }
   return {codec,persist,acknowledged,read,check,
     waitFor(front:number,token:Buffer,signal:AbortSignal) {
+      assert(!signedCodec,'injected encoding requires its own exact private binding');
       const id=front+'/'+token.toString('hex');
       assert(!bindings.has(id) && token.length===32);
       return new Promise<void>((resolve,reject)=>{
@@ -94,7 +99,7 @@ export function openLiveCustody(directory:string, identities:Identity[]) {
       assert(check(0,row,prior) && !check(1,row,prior));
       const wrong=Buffer.from(row);wrong[20]^=1;assert(!check(0,wrong,prior));
       assert(!check(0,read(0,tick-1),prior));
-      const conflictingPayload=randomBytes(128);
+      const conflictingPayload=randomBytes(codec.recordSize-16-64);
       assert.throws(()=>persist(0,tick,codec.encode(0,tick,conflictingPayload)),/exact record/);
       assert(persist(0,tick,row).equals(prior));acknowledged(0,tick,row,prior);
       assert.throws(()=>read(1,verified[1]+1),/missing signed cache record/);
