@@ -1,9 +1,22 @@
 {
+  "mode": "full",
+  "losses": {
+    "expiredCustodyRows": 0,
+    "outstandingByOrigin": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
   "periodicCompact": false,
+  "publicReanchor": false,
+  "designatedEntryDelayedTicks": [],
   "actualTicks": 34,
   "publicCutoffMs": 150,
-  "fullAnchorEvery": 1,
-  "linkedEncryptedTcpBytes": 853754,
+  "sourceAnchorEvery": 1,
+  "linkedEncryptedTcpBytes": 853753,
   "links": 31,
   "tickBytes": [
     20232,

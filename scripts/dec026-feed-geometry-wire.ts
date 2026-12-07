@@ -33,6 +33,7 @@ export interface PartialFeed {
   available:(front:number)=>boolean;
   mark?:(desktop:number,round:number,present:readonly boolean[])=>void;
   periodicCompact?:boolean;
+  publicReanchor?:boolean;
   // Diagnostic transport fault, independent of signed record contents.
   delayMs?:(entry:number,front:number,round:number)=>number;
 }
@@ -64,6 +65,7 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
   const begins:((round:number)=>void)[]=[];
   const timers=new Set<ReturnType<typeof setTimeout>>();
   let expiredCustodyRows=0;
+  const lastSent=Array<number>(5).fill(0);
   const shortened=(round:number)=>partial ? Boolean(partial.periodicCompact && (round-1)%32!==0) : compact && round>1;
   let published=0;
   let beforeTick=0;
@@ -103,13 +105,16 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
       const hops: Link[] = [];
       let served=0;
       let openRound=0;
+      const announced:(Buffer|undefined)[]=Array(5);
+      let sendAnchor=false;
       const slots:(Buffer|undefined)[]=Array(5);
       if(partial)begins.push(round=>{
         assert.equal(openRound,0);
-        openRound=round;slots.fill(undefined);
+        openRound=round;slots.fill(undefined);sendAnchor=round===1;
         const timer=setTimeout(()=>guard(()=>{
           timers.delete(timer);
-          const unit=recordSize-(shortened(round)?16:0);
+          const small=partial.publicReanchor ? !sendAnchor : shortened(round);
+          const unit=recordSize-(small?16:0);
           const batch=Buffer.concat(slots.map(row=>row ? row.subarray(recordSize-unit) : Buffer.alloc(unit)));
           openRound=0;
           for(const desktop of downstream[entry])desktop.server.send(batch);
@@ -138,6 +143,9 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
             const row=readPartial(openRound,wire);
             if(!row)return;
             slots[front]=row;
+            if(partial?.publicReanchor && !announced[front]?.equals(row.subarray(0,8))) {
+              announced[front]=Buffer.from(row.subarray(0,8));sendAnchor=true;
+            }
             if(custody && entry===front%3)link.client.send(custody.persist(front,openRound,row,true));
             return;
           }
@@ -166,7 +174,8 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
       const readers=compact&&codec?Array.from({length:5},(_,f)=>compactFeedReader(f,0,recordSize,codec.decode)):undefined;
       const partialReaders=partial && codec?Array.from({length:5},(_,f)=>partialReader(f,recordSize,codec.decode)):undefined;
       link.client.on('message',(data,binary)=>guard(()=>{
-        const raw=Buffer.from(data as Buffer), unit=shortened(visited[id]+1)?recordSize-16:recordSize;
+        const raw=Buffer.from(data as Buffer), unit=partial?.publicReanchor?raw.length/5:shortened(visited[id]+1)?recordSize-16:recordSize;
+        assert(unit===recordSize || unit===recordSize-16);
         assert(binary && raw.length===5*unit);
         if(partialReaders && codec) {
           const round=++visited[id];
@@ -205,12 +214,14 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
         upstream.forEach((entry,index)=>entry.forEach((hop,front)=>{
           const row=records[front];
           if(!row)return;
-          const wire=shortened(published)?row.subarray(16):row;
+          const small=partial?.publicReanchor ? (published-1)%4!==0 && lastSent[front]===published-1 : shortened(published);
+          const wire=small?row.subarray(16):row;
           const ms=partial?.delayMs?.(index,front,published)??0;
           if(!ms){hop.server.send(wire);return;}
           const timer=setTimeout(()=>{timers.delete(timer);hop.server.send(wire);},ms);
           timers.add(timer);
         }));
+        records.forEach((row,f)=>{if(row)lastSent[f]=published;});
       },
       verify(ticks:number) {
         if(failure) throw failure;
