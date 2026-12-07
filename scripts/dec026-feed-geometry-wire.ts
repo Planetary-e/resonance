@@ -33,6 +33,8 @@ export interface PartialFeed {
   available:(front:number)=>boolean;
   mark?:(desktop:number,round:number,present:readonly boolean[])=>void;
   periodicCompact?:boolean;
+  // Diagnostic transport fault, independent of signed record contents.
+  delayMs?:(entry:number,front:number,round:number)=>number;
 }
 
 // Full public anchors recur even if an earlier anchor was missed. A verified current
@@ -61,7 +63,7 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
   assert(!partial || (codec && custody));
   const begins:((round:number)=>void)[]=[];
   const timers=new Set<ReturnType<typeof setTimeout>>();
-  const expected=Array<number>(5).fill(0);
+  let expiredCustodyRows=0;
   const shortened=(round:number)=>partial ? Boolean(partial.periodicCompact && (round-1)%32!==0) : compact && round>1;
   let published=0;
   let beforeTick=0;
@@ -74,7 +76,7 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
   const traffic=()=>links.reduce((n,l)=>n+l.proxy.transferred(),0);
   function closeTick() {
     if(!custody || !published || tickBytes.length===published)return;
-    assert(visited.every(n=>n===published) && custody.stats().verified.every((n,f)=>n===(partial?expected[f]:published)),'tick still in flight');
+    assert(visited.every(n=>n===published) && (partial || custody.stats().verified.every(n=>n===published)),'tick still in flight');
     tickBytes.push(traffic()-beforeTick);
   }
   const guard = (body:()=>void) => { try { body(); } catch(error) { failure ??= error; } };
@@ -120,9 +122,13 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
         const readCompact=compact && codec?compactFeedReader(front,0,recordSize,codec.decode):undefined;
         const readPartial=partial && codec?partialReader(front,recordSize,codec.decode):undefined;
         if(custody && entry===front%3)link.server.on('message',(data,binary)=>guard(()=>{
-          const pending=awaiting[front].shift();
-          assert(binary && pending,'unexpected custody acknowledgment');
-          custody.acknowledged(front,pending.sequence,pending.record,Buffer.from(data as Buffer),!!partial);
+          assert(binary);
+          const signature=Buffer.from(data as Buffer), queue=awaiting[front];
+          const index=partial?queue.findIndex(p=>custody.check(front,p.record,signature)):0;
+          if(partial && index<0)return; // Late, repeated or unauthentic receipt cannot release a binding.
+          const [pending]=queue.splice(index,1);
+          assert(pending,'unexpected custody acknowledgment');
+          custody.acknowledged(front,pending.sequence,pending.record,signature,!!partial);
         }));
         link.client.on('message',(data,binary)=>guard(()=>{
           const wire=Buffer.from(data as Buffer);
@@ -181,29 +187,36 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
     return {
       tickBytes:()=>{closeTick();return [...tickBytes];},
       receiptStreamBytes:()=>reverse()-reverseBaseline,
+      custodyLosses:()=>({expiredCustodyRows,outstandingByOrigin:awaiting.map(q=>q.length)}),
       publish(frames:Buffer[]) {
         assert(frames.length===5 && frames.every(frame=>frame.length===64*width));
         closeTick();beforeTick=traffic();published++;
         const records=frames.map((data,front)=>partial && !partial.available(front)?undefined:codec?codec.encode(front,published,data):data);
         for(const begin of begins)begin(published);
         if(custody)records.forEach((record,front)=>{
+          if(partial)while(awaiting[front].length && awaiting[front][0].sequence<=published-4) {
+            awaiting[front].shift();expiredCustodyRows++;
+          }
           if(!record)return;
-          // A receiver without its first public anchor cannot reconstruct a compact row.
-          // Emit only once the next scheduled full anchor makes this source decodable.
-          if(partial && shortened(published) && !expected[front])return;
-          expected[front]=published;
+
           assert(awaiting[front].length<4,'bounded outstanding custody ticks');
           awaiting[front].push({record,sequence:published});
         });
-        for(const entry of upstream)entry.forEach((hop,front)=>{
+        upstream.forEach((entry,index)=>entry.forEach((hop,front)=>{
           const row=records[front];
-          if(row)hop.server.send(shortened(published)?row.subarray(16):row);
-        });
+          if(!row)return;
+          const wire=shortened(published)?row.subarray(16):row;
+          const ms=partial?.delayMs?.(index,front,published)??0;
+          if(!ms){hop.server.send(wire);return;}
+          const timer=setTimeout(()=>{timers.delete(timer);hop.server.send(wire);},ms);
+          timers.add(timer);
+        }));
       },
       verify(ticks:number) {
         if(failure) throw failure;
         assert(visited.every(v=>v===ticks),'all clients received every scheduled batch');
-        for(const frames of delivered) frames.forEach((frame,i)=>assert(frame.equals(delivered[0][i]),'identical ingress contents across all clients'));
+        for(const [id,frames] of delivered.entries())frames.forEach((frame,i)=>
+          assert(frame.equals(delivered[partial?id%3:0][i]),'identical contents for clients on the same public ingress'));
       },
       bytes:()=>links.reduce((n,l)=>n+l.proxy.transferred(),0),
       closed:close,

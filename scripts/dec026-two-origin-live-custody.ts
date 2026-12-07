@@ -77,7 +77,7 @@ export function openLiveCustody(directory:string, identities:Identity[]) {
       }
     }
   }
-  return {codec,persist,acknowledged,read,
+  return {codec,persist,acknowledged,read,check,
     waitFor(front:number,token:Buffer,signal:AbortSignal) {
       const id=front+'/'+token.toString('hex');
       assert(!bindings.has(id) && token.length===32);
