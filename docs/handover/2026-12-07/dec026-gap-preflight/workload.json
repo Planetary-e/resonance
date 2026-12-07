@@ -8,7 +8,9 @@
     "scripts/dec026-feed-budget.py": "ece8aaa2669ddcac242e5146e5baae687636a26f9c6b1865e185c34e0afeacea",
     "docs/handover/2026-12-07/dec026-shared-page-transfer/result.json": "d93079747bf22230c1d28fa967067052067dc367b24702bf34b3bf0934f19f68",
     "docs/handover/2026-12-07/dec026-gap-preflight/tail-bridge.json": "ebef4f54a0c310a60afc735a7849b0a68beecb57377d053f824bc1cca09e4427",
-    "docs/handover/2026-12-07/dec026-gap-preflight/periodic-publication.json": "200176940decf1952780e34511cb1edf95fcae3c6f284bad743f8a0d16346ef1"
+    "docs/handover/2026-12-07/dec026-gap-preflight/periodic-publication.json": "200176940decf1952780e34511cb1edf95fcae3c6f284bad743f8a0d16346ef1",
+    "docs/handover/2026-12-07/dec026-live-catchup/result.json": "e3328171245d05a1c47fd22af8ea0a6bff5acc66c920cc9f928b7a40a38c1874",
+    "docs/handover/2026-12-07/dec026-live-catchup/finalize-run.json": "189c8bd49bd0b868e0a90e67769f1ad552bc7d05e6ad3cefc1cd275df994be0f"
   },
   "budgetBytes": 1568145408,
   "goodOperations": 997,
@@ -467,6 +469,71 @@
         "projectedMiBPerGood": 1.5188410126696619
       }
     ]
+  },
+  "liveClockPeriodicPublication": {
+    "observedReplaySubscriptionAndHeadTcpBytes": 12571465,
+    "extraVsTailOnly": 233949,
+    "cases": [
+      {
+        "name": "verified-empty",
+        "remainingBytes": 6332054,
+        "projectedMiBPerGood": 1.4939431120663014
+      },
+      {
+        "name": "fifth-front-only",
+        "remainingBytes": 6088575,
+        "projectedMiBPerGood": 1.4941760104302777
+      },
+      {
+        "name": "fifth-front-only-with-one-healed-cache-reader",
+        "remainingBytes": 6018027,
+        "projectedMiBPerGood": 1.4942434926927388
+      },
+      {
+        "name": "1-origins-unusable",
+        "remainingBytes": -8176858,
+        "projectedMiBPerGood": 1.5078215240356079
+      },
+      {
+        "name": "2-origins-unusable",
+        "remainingBytes": -21282202,
+        "projectedMiBPerGood": 1.5203573615285555
+      },
+      {
+        "name": "3-origins-unusable",
+        "remainingBytes": -35621506,
+        "projectedMiBPerGood": 1.534073535991887
+      },
+      {
+        "name": "4-origins-unusable",
+        "remainingBytes": -48726850,
+        "projectedMiBPerGood": 1.5466093734848343
+      },
+      {
+        "name": "5-origins-unusable",
+        "remainingBytes": -61851546,
+        "projectedMiBPerGood": 1.5591637220162686
+      },
+      {
+        "name": "both-caches-fail-for-one-reader-and-one-origin-needs-paid-baseline",
+        "remainingBytes": -8343680,
+        "projectedMiBPerGood": 1.507981096610143
+      },
+      {
+        "name": "one-origin-also-has-128-unresolved-sender-watches",
+        "remainingBytes": -19930914,
+        "projectedMiBPerGood": 1.5190647951698113
+      }
+    ],
+    "improvementNeededForOneUnavailableOrigin": 8176858,
+    "maxTotalPriceReplacingOnly719TickReplayForOneUnavailableOrigin": 4160665,
+    "limits": "Client-facing signed head was issued from five fixture keys in one endpoint. A distributed backend, durable source-emission frontier, fresh authority and original paid reactions remain additional. No charge is removed for the earlier cut/cursor/head bundle."
+  },
+  "strictCursorExperiment": {
+    "completedClients": 12,
+    "offeredClients": 16,
+    "totalObservedTcpBytes": 12575722,
+    "scope": "Failed public catch-ups retain their original cursor. These bytes cannot establish a full successful cohort or a replacement for the mixed-workload denominator."
   },
   "strictArchiveStreamsClosed": true,
   "transferComplete": true

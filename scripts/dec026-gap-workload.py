@@ -191,6 +191,34 @@ def main():
     out['periodicPublication'] = {'observedOneSealTcpBytes':periodic['interval']['tcpBytes'],
         'observedOneHeadRoundTcpBytes':periodic['head']['tcpBytes'],'assumedIdenticalSealRounds':36,
         'modeledSourceTrafficBytes':source_price,'extraVsBurstSourceTraffic':source_delta,'cases':periodic_cases}
+    catchup_path = CURRENT / 'dec026-live-catchup/result.json'
+    catchup = read(catchup_path)
+    assert catchup['complete'] and catchup['allMeasuredStreamsStrictClosed']
+    assert len(catchup['results']) == 16 and all(row['complete'] for row in catchup['results'])
+    assert all(catchup['phases'][name]['connections'] == 16 for name in ('replay','subscription','headAcquisition'))
+    cost = sum(phase['totalTcpBytes'] for phase in catchup['phases'].values())
+    delta = cost - late['totals']['totalTcpBytes']
+    assert delta >= 0
+    timed_cases = [{'name':case['name'],'remainingBytes':case['remainingBytes']-delta,
+        'projectedMiBPerGood':(out['budgetBytes']-case['remainingBytes']+delta)/out['goodOperations']/2**20}
+        for case in periodic_cases]
+    original_miss = next(q for q in timed_cases if q['name']=='1-origins-unusable')['remainingBytes']
+    # Preserve the measured subscription and finish-head checks, and all prior source
+    # charges. Only replaying the old 719 ticks can be replaced in this sensitivity.
+    out['liveClockPeriodicPublication'] = {'observedReplaySubscriptionAndHeadTcpBytes':cost,
+        'extraVsTailOnly':delta,'cases':timed_cases,'improvementNeededForOneUnavailableOrigin':max(0,-original_miss),
+        'maxTotalPriceReplacingOnly719TickReplayForOneUnavailableOrigin':catchup['phases']['replay']['totalTcpBytes']+original_miss,
+        'limits':'Client-facing signed head was issued from five fixture keys in one endpoint. A distributed backend, durable source-emission frontier, fresh authority and original paid reactions remain additional. No charge is removed for the earlier cut/cursor/head bundle.'}
+    out['sources'][str(catchup_path.relative_to(ROOT))] = hashlib.sha256(catchup_path.read_bytes()).hexdigest()
+    stopped_path = CURRENT / 'dec026-live-catchup/finalize-run.json'
+    stopped = read(stopped_path)
+    failures = [r for r in stopped['results'] if not r['complete']]
+    assert stopped['allMeasuredStreamsStrictClosed'] and len(stopped['results']) == 16
+    assert all(not r['cursorAdvancedBeyondReplay'] for r in failures)
+    out['strictCursorExperiment'] = {'completedClients':16-len(failures),'offeredClients':16,
+        'totalObservedTcpBytes':sum(q['totalTcpBytes'] for q in stopped['phases'].values()),
+        'scope':'Failed public catch-ups retain their original cursor. These bytes cannot establish a full successful cohort or a replacement for the mixed-workload denominator.'}
+    out['sources'][str(stopped_path.relative_to(ROOT))] = hashlib.sha256(stopped_path.read_bytes()).hexdigest()
     out['strictArchiveStreamsClosed'] = receipt['strictAllStreamsClosed']
     out['transferComplete'] = True
     return out
