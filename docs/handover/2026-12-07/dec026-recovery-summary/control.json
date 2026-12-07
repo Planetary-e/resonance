@@ -1,0 +1,480 @@
+{
+  "kind": "bounded-real-journal-signed-recovery-summary",
+  "qualified": false,
+  "checks": 71,
+  "passed": [
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "real SIGKILL follows original commit before witness finalization and any seal",
+    "reopen completes intent only from exact original validated append",
+    "legitimate singleton exists only on fifth front",
+    "optional transfer returns exact five actual signed pages",
+    "local common-page matching isolates fifth-front owner without mailbox polling",
+    "matched event does not advance before original protected service",
+    "failed origin retains both pending sender and owner scopes without borrowing summary absence",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "genuine configured paid fetch and original durable ACK complete matched scope",
+    "already covered signed interval is idempotently complete",
+    "real owner inbox and original ACK reopen exactly once",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "legal expired-tail compaction restores exact sealed bytes but not independent committed head",
+    "only rollback origin fails closed; four independent origins keep summary coverage",
+    "mixed restarted checkpoints keep already-covered complete origins",
+    "new recovery-domain ACK ticket matches original sender scope",
+    "sender proof does not silently cover incomplete independent origin",
+    "one funded owner reconcile covers only failed origin after fresh valid anchor",
+    "recovery does not relabel the already-expired original foreground offer as on-time",
+    "original sender exact signed ACK is durable after reopen",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "actual dense journal is built from fourteen paid deposits and thirteen original ACKs",
+    "explicit26-slot list refuses real27-ticket density without truncating to empty success",
+    "a full64 stock page never grants exhaustive coverage",
+    "each healthy mutation pays two witness writes and four explicit flushes",
+    "overflow coalesces to one actual funded inbox reconcile for that scope",
+    "many known event hints never multiply one scope into repeated paid reads",
+    "unrepaired rollback origin prevents whole frontier claim",
+    "compaction cannot inherit complete absence from an old cursor",
+    "compaction requires fresh scoped recovery, never a successful empty summary",
+    "missing fifth origin preserves separate four-origin completeness",
+    "tampered fifth signature cannot be relabeled empty coverage",
+    "signed incomplete range is not accepted for requested interval",
+    "stale end anchor cannot prove fresh coverage",
+    "recovery representation never reuses live ticket or its public hash",
+    "recovery interval context produces distinct unlinkable-to-live tags",
+    "all272encrypted grant keys and bindings reopen within the existing snapshot bound",
+    "after-pending reopens one exact signed page before advancing head",
+    "after-page reopens one exact signed page before advancing head",
+    "oversized source is rejected before payload allocation",
+    "same local id at another origin cannot lend or remove matched-front eligibility",
+    "scope withdrawal after match rejects progress before consumption",
+    "same-front duplicate grant aliases fail closed",
+    "list decoder never accepts an opaque v2 format"
+  ],
+  "counts": {
+    "deposits": 15,
+    "ownerProtectedReads": 4,
+    "senderProtectedReads": 1,
+    "durableACKs": 15,
+    "localMatchMailboxQueries": 0,
+    "scopedFallbackReads": 2
+  },
+  "pageMetrics": {
+    "pageBytes": 1024,
+    "headerBytes": 128,
+    "bodyBytes": 832,
+    "signatureBytes": 64,
+    "tickets": 26,
+    "intervalMs": 600000,
+    "retainedPages": 36,
+    "candidateSixHourDownloadPayload16Clients": 2949120,
+    "rejected60SecondDownloadPayload16Clients": 29491200,
+    "matureGrants": 272,
+    "matureCheckpointBytes": 94041
+  },
+  "transferApplied": false,
+  "originalForegroundDeadlineMs": 1796629271896,
+  "recoveredSenderAtMs": 1796629861897,
+  "originalForegroundOnTime": false,
+  "originalJournalSIGKILL": true,
+  "writeAheadIntentRecovered": true,
+  "sourcePrefixOnlyAbsenceRejected": true,
+  "firstPages": [
+    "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"
+  ],
+  "firstPageSigners": [
+    "did:key:z6Mkeh8p2Js1DA9ReeVHgbFTZPxQxPwvcaDMgYiqZvyH275K",
+    "did:key:z6MkiTDj9ewAzWjCpm19rfiFrRwE2pdAmUJJSKHEEnJuk6Zy",
+    "did:key:z6MkkgT5P22ugUgWyfysrEUpFVtQKHoDey7Uc6eDgTf7SX1T",
+    "did:key:z6Mkk7xdsEannKzkzxaVukDcvSzHNAm2wHwdhGEFgaWFpPRb",
+    "did:key:z6MkpSLFtRjsAXWDKDESVWuGLpdnt1oCRxhheMEk3ev6aZRS"
+  ],
+  "firstPageContext": {
+    "sequence": 1,
+    "originMs": 1796628661897,
+    "nowMs": 1796629261897,
+    "epochs": [
+      "7c6e1160f7465f547450ee430cf4c069",
+      "640c6fe5e0b44b3b5307d460d6ebe2d8",
+      "807c2e7040c6022f13eda281466e6acf",
+      "fe312533f8cb571639097428fa3c4380",
+      "f625f6a2c5235008d0acc939ab0d2a44"
+    ]
+  },
+  "localMatcher": {
+    "derivations": 320,
+    "peakEntries": 96,
+    "cachedFronts": 5,
+    "intervalTablesPerFront": 1
+  },
+  "witnessHealthyMutationWork": [
+    {
+      "front": 4,
+      "kind": "deposit",
+      "writes": 2,
+      "writtenBytes": 553,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "ack",
+      "writes": 2,
+      "writtenBytes": 555,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 0,
+      "kind": "deposit",
+      "writes": 2,
+      "writtenBytes": 553,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "deposit",
+      "writes": 2,
+      "writtenBytes": 559,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "deposit",
+      "writes": 2,
+      "writtenBytes": 566,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "deposit",
+      "writes": 2,
+      "writtenBytes": 568,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "deposit",
+      "writes": 2,
+      "writtenBytes": 570,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "deposit",
+      "writes": 2,
+      "writtenBytes": 570,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "deposit",
+      "writes": 2,
+      "writtenBytes": 570,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "deposit",
+      "writes": 2,
+      "writtenBytes": 570,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "deposit",
+      "writes": 2,
+      "writtenBytes": 570,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "deposit",
+      "writes": 2,
+      "writtenBytes": 570,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "deposit",
+      "writes": 2,
+      "writtenBytes": 570,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "deposit",
+      "writes": 2,
+      "writtenBytes": 570,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "deposit",
+      "writes": 2,
+      "writtenBytes": 570,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "deposit",
+      "writes": 2,
+      "writtenBytes": 570,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "deposit",
+      "writes": 2,
+      "writtenBytes": 570,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "ack",
+      "writes": 2,
+      "writtenBytes": 568,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "ack",
+      "writes": 2,
+      "writtenBytes": 568,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "ack",
+      "writes": 2,
+      "writtenBytes": 568,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "ack",
+      "writes": 2,
+      "writtenBytes": 568,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "ack",
+      "writes": 2,
+      "writtenBytes": 568,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "ack",
+      "writes": 2,
+      "writtenBytes": 568,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "ack",
+      "writes": 2,
+      "writtenBytes": 568,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "ack",
+      "writes": 2,
+      "writtenBytes": 568,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "ack",
+      "writes": 2,
+      "writtenBytes": 568,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "ack",
+      "writes": 2,
+      "writtenBytes": 568,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "ack",
+      "writes": 2,
+      "writtenBytes": 568,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "ack",
+      "writes": 2,
+      "writtenBytes": 568,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "ack",
+      "writes": 2,
+      "writtenBytes": 568,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    },
+    {
+      "front": 4,
+      "kind": "ack",
+      "writes": 2,
+      "writtenBytes": 568,
+      "fileFlushes": 2,
+      "directoryFlushes": 2
+    }
+  ],
+  "witness": [
+    {
+      "front": 0,
+      "writes": 3,
+      "writtenBytes": 774,
+      "fileFlushes": 3,
+      "directoryFlushes": 3
+    },
+    {
+      "front": 1,
+      "writes": 1,
+      "writtenBytes": 221,
+      "fileFlushes": 1,
+      "directoryFlushes": 1
+    },
+    {
+      "front": 2,
+      "writes": 1,
+      "writtenBytes": 221,
+      "fileFlushes": 1,
+      "directoryFlushes": 1
+    },
+    {
+      "front": 3,
+      "writes": 1,
+      "writtenBytes": 221,
+      "fileFlushes": 1,
+      "directoryFlushes": 1
+    },
+    {
+      "front": 4,
+      "writes": 63,
+      "writtenBytes": 17803,
+      "fileFlushes": 63,
+      "directoryFlushes": 63
+    }
+  ],
+  "funding": [
+    {
+      "mailbox-deposit:accepted": 1,
+      "mailbox-fetch:accepted": 1
+    },
+    {},
+    {},
+    {},
+    {
+      "mailbox-deposit:accepted": 16,
+      "mailbox-fetch:accepted": 4
+    }
+  ],
+  "finalOwnerRows": 15,
+  "finalOwnerPendingACKs": 0,
+  "scope": "Real store+SIGKILL+journal/witness+configured in-process paid service and original signed ACKs. Transfer callback absent in primary control; no WSS/native/full workload/permission or privacy qualification.",
+  "assumptions": [
+    "Honest origin follows scan and complete active grant inventory; one signature does not prevent malicious omission.",
+    "Separate witness survives original journal compaction; rollback of both durable files is not detected without independent external authority.",
+    "Public unusable bit leaks coarse density/maintenance; new recovery HMAC domain avoids direct live-tag intersection only.",
+    "Signed public current end anchor, retained pages/grant authority, actual original read/deadline and complete<64 scope reconciliation are mandatory.",
+    "Compaction or unresolved witness corruption stays explicit scoped-recovery until source repair; no implicit grant/key reset.",
+    "272-key metadata storage tested, not272real registrations or universal client heap/CPU capacity.",
+    "Each healthy original mutation adds two witness snapshot writes/filefsyncs+two directoryfsyncs; old healthy latency excludes this work."
+  ],
+  "source": [
+    {
+      "path": "scripts/dec026-recovery-summary.ts",
+      "sha256": "6a596fe97cd15e525ee8db89b7e97ea5918f7072d80e25de98632ee156198ce1"
+    },
+    {
+      "path": "scripts/dec026-recovery-witness.ts",
+      "sha256": "6013e582ab67c09616aa0c377d8cfe2313d7c25e709759de4ab4bde404bb4d9f"
+    },
+    {
+      "path": "scripts/dec026-recovery-summary-control.ts",
+      "sha256": "727da500ad0d181d4ba81c63da9b32191f713a333ef1b3f44dfa43a9d382a047"
+    },
+    {
+      "path": "scripts/dec026-recovery-summary-crash-child.ts",
+      "sha256": "50f13f8389812c1a7e6e5c02c1e2f0049ea88135de1c6248721dd0ca1b998fb8"
+    },
+    {
+      "path": "packages/relay/src/mailbox-generation-store.ts",
+      "sha256": "a1f512b7e95925e3e1d09307bb8275991bd2b20f0332bc4713bfc9698963ef23"
+    },
+    {
+      "path": "packages/node/src/offline-request-store.ts",
+      "sha256": "0bb369454be19aaace7c6502f7f4cd47fbda991646db18faeeea1abe191ab9d0"
+    },
+    {
+      "path": "packages/node/src/__tests__/fixtures/dec026-configured-admission.ts",
+      "sha256": "5ebae14e5e6ff02235f4367b16866fec06d108458f64a01458a772675fb06c49"
+    }
+  ]
+}
