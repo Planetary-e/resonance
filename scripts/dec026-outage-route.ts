@@ -175,8 +175,11 @@ try{
     else assert(r.status==='not_found');return r.status;
   }
   const lookup=createLeasedIndexLookupRequestV1({publicationId:deposit.publicationId,createdAt:Date.now(),expiresAt:endWall},generateSigningKeyPair());
-  const targets=fronts.map(i=>stock('requester-target',i,true,async c=>{assert.equal(await c.lookupLeasedIndex(lookup),exact);}));
-  const settledTargets=Promise.allSettled(targets);deadlineTasks.push(settledTargets);await Promise.any(targets);times.firstCurrentTarget=ms();
+  const targets=fronts.map(i=>stock('requester-target',i,true,c=>c.lookupLeasedIndex(lookup)));
+  const settledTargets=Promise.allSettled(targets);deadlineTasks.push(settledTargets);
+  const targetRows=await settledTargets,found=targetRows.filter(row=>row.status==='fulfilled').map(row=>row.value);
+  assert(found.length>0&&found.every(row=>row===exact),'all returned targets must match the one pinned current generation');
+  times.allTargetOutcomes=ms();
   const installs=fronts.map(i=>rpc('funded-deposit-and-watch',i,async()=>{
     const dest=destinations[i],m=materials[i];await adapter.send(config(i),m.wire,(reply,ctx)=>{
       valid();assert.equal(ctx.relayId,dest.relayId);const activation=verifyWatchActivationReply(serializeMessage(reply),{...ctx,endpoint:dest.relayUrl,now:Date.now(),operationDeadline:wall+10000,
@@ -214,14 +217,15 @@ try{
   assert(!rpcRows.some(r=>r.method==='missing-origin-scope-probe'&&r.ok),'down front cannot give a current inbox result');
   await delay(Math.max(0,cutTime+10030-performance.now()));
   availabilityCut={outageBeganMs:cutTime-started,outageEndedMs:ms(),actualOfflineMs:performance.now()-cutTime,originalWindowMs:10000};
-  stage='background';phase('background');const bg=performance.now();beginWindow(Date.now(),bg,15000);
+  stage='background';phase('background');const bg=performance.now();beginWindow(Date.now(),bg,10000);
   authorities[4].close();relays[7]=server(7,true);await relays[7].start();proxies[7].forward(relays[7].getListeningPort()!);available[4]=true;
   for(const e of relays.slice(0,3))e.observeRelayDescriptor(relays[7].getRelayDescriptor()!);assert.equal(relays[7].getRelayDescriptor()!.relayId,destinations[4].relayId);
   let readback:string[],status:string;
   if(positive){readback=await ownerRead('returned-origin-current-scope',4);assert.deepEqual(readback,[]);status=await proof(4,false);}
   else{
     const state=authorities[4].ledgerState();assert(state.binding&&!state.active);assert(authorities[4].recoverReservedGrant(state.binding).recovered);
-    const raw=stores[4]().fetch(index.mailbox.id,Date.now());assert.deepEqual(raw,[sent.depositBytes]);emitOwner(4,raw[0]);
+    const reopenedStore=stores[4](),events=reopenedStore.syncEvents(0,32);assert(events.events.length<32&&events.events.filter(e=>e.kind==='deposit'&&e.deposit.requestId===made.requestId&&e.deposit.generationId===generation).length===1);
+    const raw=reopenedStore.fetch(index.mailbox.id,Date.now());assert.deepEqual(raw,[sent.depositBytes]);emitOwner(4,raw[0]);
     await untilHit(ownerHit[4].promise);readback=await ownerRead('returned-origin-signalled-owner-read',4);assert.deepEqual(readback,[sent.depositBytes]);
     const ack=owner.receive(readback[0],Date.now(),destinations[4]).ackBytes;await submitAck(4,ack);owner.markAcknowledged(ack);await untilHit(recoverySender.promise);status=await proof(4,true);
   }
