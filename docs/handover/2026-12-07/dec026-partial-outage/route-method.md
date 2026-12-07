@@ -36,3 +36,22 @@ At source `14787f3a` with Node 24 and built workspace packages, run `node --impo
 ## Public reanchoring repeat
 
 Run each original case once using the public reanchor encoding at `e8fcd26`. Keep both first receipts irrespective of end-to-end timing. All scope ownership, target checks, five-way paid attempts, independent custody, outage timing, original and recovery clocks, ACK verification and duplicate-receipt diagnostics are unchanged. Each source sends a full anchor at its first available round after a gap and every fourth round. Other available rounds can omit the reconstructible header. Record each actual tick and the offer outcomes separately.
+
+| Public reanchor measurement | Four reachable placements | Inaccessible singleton |
+| --- | ---: | ---: |
+| Five selected target lookups settled | 1.686 s | 1.743 s |
+| Signed placement receipts at original deadline | 4 | 0 |
+| Original requester proof / local stores reopened | 7.798 / 7.887 s | missed |
+| Post-return scoped recovery completed since original offer | 13.350 s | 17.752 s |
+| Foreground / recovery RPC bytes | 1,701,538 / 147,741 B | 1,053,539 / 243,505 B |
+| Feed lifecycle | 405,437 B over 13 ticks | 482,422 B over 17 ticks |
+| Total encrypted TCP bytes across all participating links | 2,254,716 B | 1,779,466 B |
+| Strict RPC close flags | 5 / 104 | 3 / 68 |
+
+The reachable owner received its first three tickets at 3.223 s and the fourth at 4.199 s. Real requester proof followed the first matching sender ticket at 6.209 s. The reopened acknowledged state exceeded the 6 s warm threshold and met the original 10 s deadline. The duplicate stock receipt again regressed top-level `acknowledged` to `queued` in the independent clone. All 16 clients retained front 4 as historically unresolved. No custody receipt expired or remained outstanding.
+
+The singleton request had no owner delivery or requester proof during its original window. Its original durable deposit at front 4 preceded a 10.033 s outage. The recipient’s first genuine matching ticket arrived at 13.258 s and the requester’s at 16.270 s. The separately funded late proof completed at 17.683 s. All 16 clients retained the gap even after verifying the later positives. No custody receipt expired or remained outstanding.
+
+The ordinary four-origin tick used 18,760 B, compared with 20,232 B using full rows. The reachable reanchor trial included one additional tick through the end of recovery; its complete feed lifecycle cost 5,164 B more. Both singleton trials lasted 17 ticks and the reanchor trial’s feed lifecycle cost 22,976 B less. Neither pair establishes a latency distribution or an unconditional whole-operation saving. Both receipts include all socket errors and record independent closure of every measured RPC connection.
+
+At source `95c19f6`, pass `--public-reanchor` after the original route argument to reproduce the joined encoding. The two shared feed/custody files have the exact bytes from `e8fcd26`.
