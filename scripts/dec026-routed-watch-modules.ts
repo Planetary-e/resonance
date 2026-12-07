@@ -68,7 +68,7 @@ export async function loadRoutedWatchModules() {
                   privateRequestId:frame.destination.requestId,responseKey:opened.responseKey,
                   transportExpiresAt:frame.destination.expiresAt,relayId:relayIdentity.did,signal:controller.signal});
                 if (stopping || controller.signal.aborted || ws.readyState !== WebSocket.OPEN) throw new Error('closed fixture destination');
-                sendClientResponse(reply,'fixture_watch_complete');
+                sendClientResponse(reply,'client_held_complete');
               } finally {
                 generationMailbox = reopenFixtureMailbox();
                 ws.removeListener('close',lost);
