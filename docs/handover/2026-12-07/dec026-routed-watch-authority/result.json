@@ -1,0 +1,99 @@
+{
+  "kind": "bounded-funded-receipt-watch-source",
+  "qualified": false,
+  "assertions": 23,
+  "checks": [
+    "combined reply confirms exact grant only",
+    "installation does not invent a delivery ACK",
+    "ACK before installation gives no premature signal",
+    "duplicate using a different issued ordinary capability cannot reserve the real watch coupon",
+    "standalone installation transmits only a reference to the original deposit",
+    "same spent coupon cannot install a distinct valid grant",
+    "late exact standalone grant activates for already committed ACK",
+    "late watch causes selection and a funded original ACK proof",
+    "separate active grant has no false pending delivery",
+    "ACK commit after install triggers the funded watch",
+    "duplicate ACK notification does not issue another ticket",
+    "reopened exact watch matches the independently funded original ACK proof",
+    "other watch survives same-origin reopen",
+    "exact ordinary replay after recipient ACK remains valid",
+    "replay after reopen spends and emits no new watch unit",
+    "destination process died after paid original commit and before watch activation",
+    "crash retains charged reservation without positive activation",
+    "inactive grant cannot signal an ACK even when original delivery is durable",
+    "fresh transport challenge cannot renew the original foreground deadline",
+    "explicit current funded background recovery restores committed deposit intent without original success",
+    "recovered exact late grant can signal a genuine committed original ACK",
+    "signed withdrawal fences every retained receipt watch",
+    "withdrawal forbids positive background recovery"
+  ],
+  "issuance": {
+    "genuineWatchCoupons": 3,
+    "issuerKeys": 3,
+    "issuerModel": "one fixture issuer per coupon accepted by the same destination"
+  },
+  "funding": {
+    "mailbox-deposit:accepted": 3,
+    "mailbox-fetch:accepted": 6,
+    "mailbox-deposit:replay": 1
+  },
+  "walletInventory": [
+    {
+      "available": 8,
+      "reserved": 4,
+      "total": 12
+    },
+    {
+      "available": 6,
+      "reserved": 6,
+      "total": 12
+    }
+  ],
+  "firstCounts": {
+    "ordinaryRequests": 1,
+    "standaloneRequests": 2,
+    "bundledRequests": 2,
+    "depositCalls": 2,
+    "couponChecks": 4,
+    "couponReservations": 2,
+    "activations": 2,
+    "signalsQueued": 2
+  },
+  "replayCounts": {
+    "ordinaryRequests": 0,
+    "standaloneRequests": 0,
+    "bundledRequests": 1,
+    "depositCalls": 1,
+    "couponChecks": 1,
+    "couponReservations": 0,
+    "activations": 0,
+    "signalsQueued": 0
+  },
+  "backgroundCounts": {
+    "ordinaryRequests": 0,
+    "standaloneRequests": 0,
+    "bundledRequests": 1,
+    "depositCalls": 0,
+    "couponChecks": 0,
+    "couponReservations": 0,
+    "activations": 1,
+    "signalsQueued": 1
+  },
+  "originalForegroundSuccessAfterCrash": false,
+  "originalRecipientAcksIndependentlyFetched": 3,
+  "sourceHashes": {
+    "scripts/dec026-routed-watch-authority.ts": "ce3498f641af96054066e9ab85ca72b0620b8b7bc5f361f768e0e82aa3f8176f",
+    "scripts/dec026-routed-watch-authority-control.ts": "395836e816254b20c664fb047476a69b9d48aa56e84c9a77fe55df376e91ed62",
+    "scripts/dec026-watch-activation-reply.ts": "b47758a4ff5119adb39e99eb060ce1cf16f4113599437a7f48f1ef37f7d77836",
+    "scripts/dec026-deposit-watch-format.ts": "9d513e3673c26cbd263440ec3fa65e1157b066dd6bfb588769145ba1b88cb92d",
+    "scripts/dec026-fixture-wake-coupon.ts": "bab25d563c8a95f31c9a01148c66715aab28201279deaf3a4fc57dcbd0a29769",
+    "packages/relay/src/mailbox-generation-store.ts": "a1f512b7e95925e3e1d09307bb8275991bd2b20f0332bc4713bfc9698963ef23",
+    "packages/node/src/offline-request-store.ts": "0bb369454be19aaace7c6502f7f4cd47fbda991646db18faeeea1abe191ab9d0",
+    "packages/node/src/__tests__/fixtures/dec026-configured-admission.ts": "5ebae14e5e6ff02235f4367b16866fec06d108458f64a01458a772675fb06c49"
+  },
+  "limits": [
+    "Real process death affects the destination action. The externally configured ordinary verifier/coupon issuers, original lease and keys remain available.",
+    "Internal re-opened original journal reads and funded protected reads are in process. WSS routing is independently priced. Bounded one-host single-writer per-front registry, one event per request-specific sender watch; replicated/global multi-issuer spend authority and power loss are unqualified.",
+    "Public match selects a scoped obligation. Only a separate funded sender read proved each original owner-signed ACK."
+  ]
+}
