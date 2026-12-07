@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import {
-  createMessage, parseMessage, serializeMessage, OFFLINE_DEPOSIT_FRAME_TYPE, CLIENT_HELD_RESPONSE_MESSAGE_TYPE,
+  createMessage, parseMessage, verifyMessage, serializeMessage, OFFLINE_DEPOSIT_FRAME_TYPE, CLIENT_HELD_RESPONSE_MESSAGE_TYPE,
   parseClientHeldFrameV1, parseOfflineDiscoveryDepositV1, serializeOfflineDiscoveryDepositV1,
   verifyOfflineDiscoveryDepositV1, serializeOfflineDiscoveryAckV1, parseOfflineDiscoveryAckV1,
   type Identity, type AdmissionCapabilityV2, type OfflineDiscoveryDepositV1,
@@ -123,6 +123,8 @@ export function createWatchAuthority(o: Options) {
     if (!s.binding || Date.now() >= s.expiresAt) return;
     const store = o.openMailbox(), record = readPaidRecord(store,s.frameHash);
     if (!record || !o.current(record.deposit) || store.isGenerationQuarantined(record.deposit.clientLeaseId,record.deposit.generationId)) return;
+    const proof=store.preflightDeposit(record.depositBytes,Date.now());
+    if (proof.status!=='duplicate' || !proof.receipt) return;
     return record;
   }
   function queueCommittedAck(s:GrantState, exact?: string) {
@@ -143,7 +145,20 @@ export function createWatchAuthority(o: Options) {
       if (standalone) {
         counts.standaloneRequests++;
         assert(raw.length >= 80 && raw.length <= 190*1024 && raw.readUInt32BE(4) === 32);
-        const record = readPaidRecord(o.openMailbox(),raw.subarray(16,48).toString('hex'));
+        const frameRef=raw.subarray(16,48).toString('hex'),grantSize=raw.readUInt32BE(8),couponSize=raw.readUInt32BE(12);
+        assert(grantSize>0 && couponSize>0 && 48+grantSize+couponSize+32===raw.length);
+        const signed=parseMessage(raw.subarray(48,48+grantSize).toString('utf8'));
+        const coupon=raw.subarray(48+grantSize,-32).toString('utf8');
+        const requested=signed.payload as {front?:unknown;endpoint?:unknown;originalFrameDigest?:unknown;couponHash?:unknown;originalExpiresAt?:number};
+        assert(signed.type==='fixture-request-receipt-grant' && verifyMessage(signed) && requested.front===o.identity.did && requested.endpoint===o.endpoint
+          && requested.originalFrameDigest===frameRef && requested.couponHash===watchHash(coupon) && Number.isSafeInteger(requested.originalExpiresAt)
+          && Date.now()<Math.min(t.operationDeadline,t.transportExpiresAt,requested.originalExpiresAt!), 'signed scoped reference required');
+        t.signal?.throwIfAborted();counts.couponChecks++;
+        assert(await o.verifyCoupon(coupon),'independently funded signed watch');t.signal?.throwIfAborted();
+        assert(Date.now()<Math.min(t.operationDeadline,t.transportExpiresAt,requested.originalExpiresAt!));
+        const spent=ledger.read().spent[watchHash(coupon)];
+        assert(!spent || spent===watchHash(JSON.stringify([o.identity.did,o.endpoint,raw.subarray(48,48+grantSize).toString('utf8')])), 'coupon or grant substitution');
+        const record = readPaidRecord(o.openMailbox(),frameRef);
         assert(record,'original paid deposit unavailable');
         const head = Buffer.from(raw.subarray(0,16));head.write('DWR1');head.writeUInt32BE(Buffer.byteLength(record.originalFrame),4);
         payload = Buffer.concat([head,Buffer.from(record.originalFrame),raw.subarray(48)]);
@@ -154,12 +169,14 @@ export function createWatchAuthority(o: Options) {
       const frame = parseClientHeldFrameV1(originalFrame);
       assert(frame.type===OFFLINE_DEPOSIT_FRAME_TYPE && frame.admission);
       const d = parseOfflineDiscoveryDepositV1(frame.depositBytes);
+      assert(originalFrame===JSON.stringify({type:OFFLINE_DEPOSIT_FRAME_TYPE,depositBytes:serializeOfflineDiscoveryDepositV1(d),admission:frame.admission}), 'canonical paid fixture frame');
       assert(verifyOfflineDiscoveryDepositV1(d),'signed original deposit');
       guard(d,t);
       const grantBinding = x ? watchHash(JSON.stringify([o.identity.did,o.endpoint,x.grantBytes])) : '';
       const frameHash = watchHash(originalFrame);
       if (x) {
-        counts.couponChecks++; assert(await o.verifyCoupon(x.coupon),'independently funded signed watch'); guard(d,t);
+        if (!standalone) {counts.couponChecks++; assert(await o.verifyCoupon(x.coupon),'independently funded signed watch');}
+        guard(d,t);
         const registry = ledger.read(), spent = registry.spent[watchHash(x.coupon)];
         assert(!spent || spent===grantBinding, 'coupon or grant substitution');
         assert(!Object.values(registry.grants).some(row=>row.frameHash===frameHash && row.binding!==grantBinding && row.expiresAt>Date.now()),'conflicting grant for original deposit');
@@ -171,6 +188,7 @@ export function createWatchAuthority(o: Options) {
       const store = o.openMailbox();
       assert(!store.isGenerationQuarantined(d.clientLeaseId,d.generationId), 'conflicting generation');
       let result = store.preflightDeposit(frame.depositBytes,guard(d,t));
+      if (result.status==='duplicate') assert(readPaidRecord(store,frameHash)?.depositBytes===frame.depositBytes, 'duplicate must match the original durable funded frame before coupon reservation');
       if (standalone) assert(result.status === 'duplicate' && result.receipt,'standalone installation requires durable original');
       else {
         assert(result.status==='admission_required'||result.status==='duplicate','original preflight rejected');
@@ -220,8 +238,9 @@ export function createWatchAuthority(o: Options) {
       // Only a matching durable event can enqueue. Return at most one wake for the exact paid deposit.
       const ack=parseOfflineDiscoveryAckV1(ackBytes);
       const grants=Object.values(ledger.read().grants);
-      const grant=grants.find(row=>row.requestId===ack.requestId && row.generation===ack.generationId);
-      return grant ? queueCommittedAck(grant,ackBytes) : null;
+      const matching=grants.filter(row=>row.active && row.requestId===ack.requestId && row.generation===ack.generationId && eligibleRecord(row)?.ackBytes===ackBytes);
+      assert(matching.length<=1,'multiple eligible routes for exact durable record');
+      return matching.length ? queueCommittedAck(matching[0],ackBytes) : null;
     },
     pendingSignal:(binding?:string)=>{const s=select(binding);if(!s.active||!s.pendingAckHash)return null;
       const record=eligibleRecord(s);if(!record?.ackBytes||s.pendingAckHash!==watchHash(record.ackBytes))return null;
