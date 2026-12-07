@@ -10,7 +10,8 @@
     "docs/handover/2026-12-07/dec026-gap-preflight/tail-bridge.json": "ebef4f54a0c310a60afc735a7849b0a68beecb57377d053f824bc1cca09e4427",
     "docs/handover/2026-12-07/dec026-gap-preflight/periodic-publication.json": "200176940decf1952780e34511cb1edf95fcae3c6f284bad743f8a0d16346ef1",
     "docs/handover/2026-12-07/dec026-live-catchup/result.json": "e3328171245d05a1c47fd22af8ea0a6bff5acc66c920cc9f928b7a40a38c1874",
-    "docs/handover/2026-12-07/dec026-live-catchup/finalize-run.json": "189c8bd49bd0b868e0a90e67769f1ad552bc7d05e6ad3cefc1cd275df994be0f"
+    "docs/handover/2026-12-07/dec026-live-catchup/finalize-run.json": "189c8bd49bd0b868e0a90e67769f1ad552bc7d05e6ad3cefc1cd275df994be0f",
+    "docs/handover/2026-12-07/dec026-watch-activation-reply/bound-grant-result.json": "6dbb12fde53134bc887b609412ea296824aad7472e4f9c0fa30c9e3fbe3b40f1"
   },
   "budgetBytes": 1568145408,
   "goodOperations": 997,
@@ -391,6 +392,14 @@
     ],
     "condition": "A single funded transaction would have to prove current activation to its sender and replace every separate receipt-watch RPC. All standalone registration traffic is retained in the primary cases. The response/activation/retry costs, 1910 publication prices and padding-class variability are unmeasured."
   },
+  "authorizationLifetimes": {
+    "ownerCeiling": 128,
+    "requesterCeiling": 1024,
+    "peakHealthyOwnerAtLeaseLongGrant": 100,
+    "peakHealthyRequesterAtLeaseLongGrant": 676,
+    "ownerPeakUnderDemonstrated120SecondRenewals": 360,
+    "limits": "A single funded watch retains its original expiry, emission cap and withdrawal authority. Keeping the healthy owner within its ceiling requires a genuinely lease-long or adequately prepaid grant across the workload."
+  },
   "healthyRegistrationSensitivity": {
     "stillUnmeasuredColdGrantInstallations": 3580,
     "historicalProjectedPriceEach": 47878.0,
@@ -534,6 +543,56 @@
     "offeredClients": 16,
     "totalObservedTcpBytes": 12575722,
     "scope": "Failed public catch-ups retain their original cursor. These bytes cannot establish a full successful cohort or a replacement for the mixed-workload denominator."
+  },
+  "confirmedBundleSensitivity": {
+    "wireEnvelopeDeltaPerExample": 0,
+    "standaloneRegistrationsAssumedRemoved": 1670,
+    "netConditionalWireCreditWithOtherInstallsAtColdReadProxy": 30309630.0,
+    "elapsedServiceSecondsCredited": 0,
+    "authorizationUnitsRemoved": 0,
+    "cases": [
+      {
+        "name": "verified-empty",
+        "remainingBeforeUnknownCosts": 36641684.0
+      },
+      {
+        "name": "fifth-front-only",
+        "remainingBeforeUnknownCosts": 36398205.0
+      },
+      {
+        "name": "fifth-front-only-with-one-healed-cache-reader",
+        "remainingBeforeUnknownCosts": 36327657.0
+      },
+      {
+        "name": "1-origins-unusable",
+        "remainingBeforeUnknownCosts": 22132772.0
+      },
+      {
+        "name": "2-origins-unusable",
+        "remainingBeforeUnknownCosts": 9027428.0
+      },
+      {
+        "name": "3-origins-unusable",
+        "remainingBeforeUnknownCosts": -5311876.0
+      },
+      {
+        "name": "4-origins-unusable",
+        "remainingBeforeUnknownCosts": -18417220.0
+      },
+      {
+        "name": "5-origins-unusable",
+        "remainingBeforeUnknownCosts": -31541916.0
+      },
+      {
+        "name": "both-caches-fail-for-one-reader-and-one-origin-needs-paid-baseline",
+        "remainingBeforeUnknownCosts": 21965950.0
+      },
+      {
+        "name": "one-origin-also-has-128-unresolved-sender-watches",
+        "remainingBeforeUnknownCosts": 10378716.0
+      }
+    ],
+    "limits": "Sampled legitimate request and signed activation reply use existing padding buckets. Applying that delta to all 1670 deposits and removing every separate transaction requires routed verification, activation crash recovery, opted-in peers and other payload classes. 1910 publication installations are still priced by proxy."
   },
   "strictArchiveStreamsClosed": true,
   "transferComplete": true

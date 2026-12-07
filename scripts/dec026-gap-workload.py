@@ -122,6 +122,14 @@ def compose(publication_bytes, reconnect_bytes, transport_path, tail_bytes, brid
             'cases':proxy_sensitivity,
             'condition':'A single funded transaction would have to prove current activation to its sender and replace every separate receipt-watch RPC. All standalone registration traffic is retained in the primary cases. The response/activation/retry costs, 1910 publication prices and padding-class variability are unmeasured.',
         },
+        'authorizationLifetimes':{
+            'ownerCeiling':128,'requesterCeiling':1024,
+            'peakHealthyOwnerAtLeaseLongGrant':base['peakHealthyOwnerAuthorizations'],
+            'peakHealthyRequesterAtLeaseLongGrant':base['peakHealthyRequesterAuthorizations'],
+            'ownerPeakUnderDemonstrated120SecondRenewals':max(
+                max(row['ownerWithRenewalRange']) for row in profile['continuous120SecondGrantSensitivity']),
+            'limits':'A single funded watch retains its original expiry, emission cap and withdrawal authority. Keeping the healthy owner within its ceiling requires a genuinely lease-long or adequately prepaid grant across the workload.',
+        },
         'healthyRegistrationSensitivity': {
             'stillUnmeasuredColdGrantInstallations': registrations,
             'historicalProjectedPriceEach': prior['referencePricePerCall'],
@@ -142,6 +150,28 @@ def compose(publication_bytes, reconnect_bytes, transport_path, tail_bytes, brid
             'The 720-scope model concerns publications. Retained receipt watches are extra; coverage or inventory for one direction never proves the other. Dense nonempty responses can span multiple paid fetches.',
             'The registration sensitivity is conditional. Existing wake grant installation is modeled at an empty-read reference price; it has not been measured on the production route.',
         ],
+    }
+
+
+def with_confirmed_bundle(cases, receipt, existing):
+    # This is serialization in the mounted HPKE padding classes. End-to-end removal
+    # of one standalone protected transaction per deposit remains conditional.
+    req = receipt['marginalRequestBytes']
+    resp = receipt['responseEvidence']
+    assert resp['durableGrantReopened'] and not resp['deliveryAcknowledged']
+    assert resp['sameCiphertextForwardedAcrossBothHops'] and not receipt['atomic']
+    count = receipt['modeledRegistrationTarget']['separateSenderRegistrations']
+    spread = req['entry'] + req['destination'] + resp['marginal']['destinationToEntry'] + resp['marginal']['entryToClient']
+    savings = (existing['conditionalAvoidedHistoricalStandaloneWire']
+               - existing['conditionalExtraFor1910OtherRegistrationsAtColdReadProxy']
+               - count * spread)
+    return {
+        'wireEnvelopeDeltaPerExample':spread,'standaloneRegistrationsAssumedRemoved':count,
+        'netConditionalWireCreditWithOtherInstallsAtColdReadProxy':savings,
+        'elapsedServiceSecondsCredited':0,'authorizationUnitsRemoved':0,
+        'cases':[{'name':row['name'],'remainingBeforeUnknownCosts':row['remainingBytes']+savings}
+                 for row in cases],
+        'limits':'Sampled legitimate request and signed activation reply use existing padding buckets. Applying that delta to all 1670 deposits and removing every separate transaction requires routed verification, activation crash recovery, opted-in peers and other payload classes. 1910 publication installations are still priced by proxy.',
     }
 
 
@@ -219,6 +249,10 @@ def main():
         'totalObservedTcpBytes':sum(q['totalTcpBytes'] for q in stopped['phases'].values()),
         'scope':'Failed public catch-ups retain their original cursor. These bytes cannot establish a full successful cohort or a replacement for the mixed-workload denominator.'}
     out['sources'][str(stopped_path.relative_to(ROOT))] = hashlib.sha256(stopped_path.read_bytes()).hexdigest()
+    activation_path = CURRENT / 'dec026-watch-activation-reply/bound-grant-result.json'
+    out['confirmedBundleSensitivity'] = with_confirmed_bundle(
+        timed_cases, read(activation_path), out['senderBundleSensitivity'])
+    out['sources'][str(activation_path.relative_to(ROOT))] = hashlib.sha256(activation_path.read_bytes()).hexdigest()
     out['strictArchiveStreamsClosed'] = receipt['strictAllStreamsClosed']
     out['transferComplete'] = True
     return out
