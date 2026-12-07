@@ -13,6 +13,7 @@ import { fixtureOriginBatches } from './dec026-feed-origin-batch.js';
 import { FixtureTicketIndex,FixtureTicketJournal,wakeTicket } from './dec026-feed-tickets.js';
 import { closedStreamProxy,assertClosedStream,type ClosedStream } from './dec026-closed-stream-proxy.js';
 import { openSharedPageEndpoint,transferSharedPages } from './dec026-shared-page-wire.js';
+import { finalizeCatchupCut } from './dec026-live-catchup-finalize.js';
 assert.equal(process.argv.length,2,'no hidden mode or retry');assert.notEqual(process.env.NODE_TLS_REJECT_UNAUTHORIZED,'0');
 const tlsRoot='packages/relay/src/__tests__/fixtures/tls/',ca=readFileSync(tlsRoot+'test-ca.crt');
 const root=mkdtempSync(join(tmpdir(),'dec026-live-catchup-'));
@@ -48,8 +49,8 @@ async function server(handler:(ws:WebSocket,data:Buffer,binary:boolean)=>void){
 async function stream(port:number,deadline:number,onMessage:(bytes:Buffer,binary:boolean)=>void){
  const proxy=await closedStreamProxy(port),began=performance.now();
  const ws=new WebSocket('wss://127.0.0.1:'+proxy.port,{ca,agent:false,rejectUnauthorized:true,perMessageDeflate:false,handshakeTimeout:10000,maxPayload:1040});
- let failure:string|null=null,frames=0,bodyBytes=0;ws.on('error',()=>{failure??='socket-error';});
- ws.on('message',(d,b)=>{frames++;bodyBytes+=(d as Buffer).length;try{onMessage(Buffer.from(d as Buffer),b);}catch{failure??='invalid-signed-message';ws.close(1008,'invalid-signed-message');}});
+ let ingestionStopped=false;let failure:string|null=null,frames=0,bodyBytes=0;ws.on('error',()=>{failure??='socket-error';});
+ ws.on('message',(d,b)=>{if(ingestionStopped){failure??='message-after-closed-ingestion';return;}frames++;bodyBytes+=(d as Buffer).length;try{onMessage(Buffer.from(d as Buffer),b);}catch{failure??='invalid-signed-message';ws.close(1008,'invalid-signed-message');}});
  const closed=once(ws,'close');void closed.catch(()=>{});
  const abort=()=>{failure??='original-deadline';ws.close(1008,'original-deadline');};
  const timer=setTimeout(abort,Math.max(1,deadline-performance.now()));
@@ -58,7 +59,7 @@ async function stream(port:number,deadline:number,onMessage:(bytes:Buffer,binary
  return{ws,get failure(){return failure;},async finish(){
   if(ws.readyState===WebSocket.OPEN)ws.close(1000);
   try{await Promise.race([closed,new Promise((_,reject)=>setTimeout(()=>reject(new Error('close timeout')),2000).unref())]);}catch{failure??='close-timeout';}
-  let value:ClosedStream|null=null;try{value=await proxy.finished();}catch{failure??='natural-close-missing';}
+  ingestionStopped=true;let value:ClosedStream|null=null;try{value=await proxy.finished();}catch{failure??='natural-close-missing';}
   let strict=false;if(value)try{assertClosedStream(value);strict=true;}catch{}
   clearTimeout(timer);const observedBeforeCleanupBytes=proxy.transferred();ws.terminate();await proxy.close();
   return{failure,frames,bodyBytes,freshVerifiedTLS,naturalClosePass:strict,elapsedMs:performance.now()-began,stream:value,
@@ -101,7 +102,7 @@ try{
   const index=new FixtureTicketIndex<string>(),journal=new FixtureTicketJournal(join(root,'client-'+id+'.json'));let active=true,consumed=0,cursor=base-historyTicks;
   if(id===0)index.register(0,key,'authorized-live-scope',()=>active);
   const replay=await transferSharedPages({port:replayServer!.port,after:base-historyTicks,through:base,expected:history,verify(bytes,sequence){assert(performance.now()<deadline);decode(bytes,sequence);cursor=sequence;}});
-  let verifiedHead:{sequence:number;issuedAt:number}|undefined,headTransfer:Awaited<ReturnType<Awaited<ReturnType<typeof stream>>['finish']>>|undefined,complete=false,failure:string|null=null,matchedBeforeAdvance=false;
+  let verifiedHead:{sequence:number;issuedAt:number}|undefined,headTransfer:Awaited<ReturnType<Awaited<ReturnType<typeof stream>>['finish']>>|undefined,complete=false,failure:string|null=null,matchedBeforeAdvance=false,readyToCommit=false;
   try{
    assert(replay.complete&&cursor===base&&performance.now()<deadline);
    // This bounded arm deliberately observes the first real live tick, including its legitimate ticket.
@@ -121,9 +122,16 @@ try{
     }
    }
    matchedBeforeAdvance=id!==0||consumed===1&&journal.state('authorized-live-scope').pending;
-   assert(matchedBeforeAdvance);if(id===0)assert(!index.eligible(0,ticket),'consumed ticket cannot match twice');cursor=verifiedHead.sequence;complete=true;
+   assert(matchedBeforeAdvance);if(id===0)assert(!index.eligible(0,ticket),'consumed ticket cannot match twice');readyToCommit=true;
   }catch{failure='incomplete-or-late-catchup';}
   active=false;const live=await liveStreams[id].finish();
+  if(readyToCommit)try{
+   assert(verifiedHead);const stoppedRows=queues[id].map(row=>Buffer.from(row));
+   continuous(stoppedRows,verifiedHead.sequence,deadline);
+   cursor=finalizeCatchupCut({replayThrough:base,headSequence:verifiedHead.sequence,liveSequences:stoppedRows.map(row=>row.readUInt32BE(8)),
+    originalDeadlineMs:deadline,nowMonotonicMs:performance.now(),headIssuedAtMs:verifiedHead.issuedAt,nowWallMs:Date.now(),headFreshnessMs:2000,
+    bufferCap:cap,liveFailure:live.failure,liveClosedStrict:live.naturalClosePass});complete=true;
+  }catch{failure='incomplete-or-late-final-commit';}
   return{client:id,complete,failure,activeMs:performance.now()-activeStarted,cursorAdvancedBeyondReplay:cursor>base,replay,live,head:headTransfer??null,
    bufferedTicks:queues[id].length,authenticatedHeadSequence:verifiedHead?.sequence??null,headAgeAtFinishMs:verifiedHead?Date.now()-verifiedHead.issuedAt:null,
    localTicketConsumptions:consumed,pendingScopedObligation:journal.state('authorized-live-scope').pending,matchedBeforeAdvance,protectedReadOrAckExecuted:false};
@@ -132,11 +140,12 @@ try{
  const streams=results.flatMap(r=>[r.replay,r.live,...r.head?[r.head]:[]]);
  const phase=(name:'replay'|'live'|'head')=>{const rows=results.flatMap(r=>r[name]?[r[name]]:[]);return{connections:rows.length,strictCloseFailures:rows.filter(r=>!r.naturalClosePass).length,
   totalTcpBytes:rows.every(r=>('totalTcpBytes'in r?r.totalTcpBytes:r.encryptedTcpBytes)!==null)?rows.reduce((n,r)=>n+('totalTcpBytes'in r?r.totalTcpBytes!:r.encryptedTcpBytes!),0):null,
-  upBytes:rows.reduce((n,r)=>n+('upBytes'in r?r.upBytes??0:r.encryptedTcpUpBytes??0),0),downBytes:rows.reduce((n,r)=>n+('downBytes'in r?r.downBytes??0:r.encryptedTcpDownBytes??0),0)};};
- const complete=results.every(r=>r.complete),strict=streams.every(r=>r.naturalClosePass);
- check(results.reduce((n,r)=>n+r.localTicketConsumptions,0)===1,'first buffered real live ticket claimed exactly once');
- check(results[0].matchedBeforeAdvance&&results[0].pendingScopedObligation,'pending original scoped obligation precedes public cursor commit');
- const sources=['scripts/dec026-live-catchup-control.ts','scripts/dec026-shared-page-wire.ts','scripts/dec026-closed-stream-proxy.ts','scripts/dec026-feed-origin-batch.ts','scripts/dec026-feed-tickets.ts'];
+  upBytes:rows.every(r=>('upBytes'in r?r.upBytes:r.encryptedTcpUpBytes)!==null)?rows.reduce((n,r)=>n+('upBytes'in r?r.upBytes!:r.encryptedTcpUpBytes!),0):null,downBytes:rows.every(r=>('downBytes'in r?r.downBytes:r.encryptedTcpDownBytes)!==null)?rows.reduce((n,r)=>n+('downBytes'in r?r.downBytes!:r.encryptedTcpDownBytes!),0):null};};
+ const boundaryTicketQualified=results.reduce((n,r)=>n+r.localTicketConsumptions,0)===1&&results[0].matchedBeforeAdvance&&results[0].pendingScopedObligation;
+ const complete=results.every(r=>r.complete)&&boundaryTicketQualified,strict=streams.every(r=>r.naturalClosePass);
+ if(boundaryTicketQualified){checks.push('first buffered real live ticket claimed exactly once');checks.push('pending original scoped obligation precedes public cursor commit');}
+ else checks.push('actual boundary ticket proof incomplete; no complete success inferred');
+ const sources=['scripts/dec026-live-catchup-control.ts','scripts/dec026-live-catchup-finalize.ts','scripts/dec026-shared-page-wire.ts','scripts/dec026-closed-stream-proxy.ts','scripts/dec026-feed-origin-batch.ts','scripts/dec026-feed-tickets.ts'];
  console.log(JSON.stringify({kind:'fixture-live-clock-finish-head-catchup',qualified:false,complete,allMeasuredStreamsStrictClosed:strict,checks,assertions:checks.length,
   geometry:{clients,historyTicks,liveTickMs:1000,originalActiveMs:10000,headFreshnessMs:2000,bufferTickCap:cap,firstLiveTickBarrier:true,sourceCadenceWallClock:true,syntheticPreinstalledHistory:true},
   replayAndCatchupElapsedMs:performance.now()-replayStart,maxPublishLatenessMs,publisherOverflow,headAuthority:'NEW fixture-only nonce-bound current-origin signed challenge, not existing production/cache authority',

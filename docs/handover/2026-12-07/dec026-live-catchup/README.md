@@ -28,7 +28,7 @@ The fixture head server owns **all five origin signing keys**. Its fresh respons
 
 Before replay, each live connection first receives and verifies the exact signed initial cut. The test deliberately waits for the first real live tick before requesting the finish head, within the same10s clock. This makes the boundary-ticket control meaningful and is disclosed as `firstLiveTickBarrier:true`. The fixture signs real clock-driven ticks from a common in-process publisher; the preinstalled719tick history and signing-key context are synthetic. It has no summary→tail checkpoint binding, paid-chain join, current grant validation or multi-machine/skew proof. All source→cache live distribution is additional/charged elsewhere.
 
-The frozen implementation validates the full suffix and consumes the pending ticket before assigning an **in-memory** cursor, then closes the live socket. All actual rows retained exactly three ticks through the authenticated head, with no trailing backlog. The prospective reuse review identified that a fourth tick arriving during socket close needs a final queue/freshness/deadline recheck before cursor advancement. This is an open implementation qualification for future use; the positive sample does not close it. No durable public cursor transaction was implemented here.
+At measured commit `c0443a6`, the frozen implementation validates the full suffix and consumes the pending ticket before assigning an **in-memory** cursor, then closes the live socket. All actual rows retained exactly three ticks through the authenticated head, with no trailing backlog. The prospective reuse review identified that a fourth tick arriving during socket close needs a final queue/freshness/deadline recheck before cursor advancement. This is an open implementation qualification for future use; the positive sample does not close it. No durable public cursor transaction was implemented here.
 
 ## Reproduction
 
@@ -38,3 +38,16 @@ node --import tsx scripts/dec026-live-catchup-control.ts > result.json
 ```
 
 The result pins the tested main, unchanged carrier/proxy, original signed live codec and original ticket helper sources. No signed records, keys, tickets, protocol digests, identities or private scope strings are exported. Source hashes are public provenance. Resource exit: ordinary usage remains allowed; shared seven-day primary usedPercent73 versus71 at entry. This shared window includes other agents; no per-agent or monetary delta is inferred. No subagents, product changes or whole evaluator were run; host released immediately after the bounded arm.
+
+
+## Corrected final-commit ordering (no additional network sample)
+
+The follow-up source stops live ingestion at the observed WebSocket close, waits for strict natural TCP closure, copies and revalidates the stopped queue, and only then checks the unchanged monotonic deadline, signed-head wall age and exact continuous cut before assigning the cursor. A late extra tick or close failure leaves the public cursor at its previous cut. Existing claimed ticket work stays pending, so rejecting advancement does not erase the obligation. No durable public cursor transaction is claimed.
+
+Ten deterministic no-network controls pass, including late extra tick during close, missing/duplicate first boundary, head aging, deadline equality, failed close, late error, future proof time and over-cap queue. Strict standalone TypeScript passes. See `finalize-controls.json` and source-bound `finalize-source.json`. This corrected source has **not** been measured over WSS; `result.json` stays immutable and bound to `c0443a6`. Reproduce the original numeric sample at that commit; reproduce the correction tests with:
+
+```sh
+node --import tsx scripts/dec026-live-catchup-finalize-control.ts
+```
+
+This closes the concrete source ordering defect under deterministic controls; it does not upgrade the original observed sample into a measurement of the corrected implementation or close its authority/cost gaps.
