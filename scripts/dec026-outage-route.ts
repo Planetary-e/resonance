@@ -83,7 +83,7 @@ function emitOwner(i:number,raw:string){
 }
 function server(n:number,restoring:boolean){
   const front=n-3,proxy=proxies[n],directory=join(root,'relay-'+n);
-  return adapter.createRelayServer({host:n<3?'127.0.0.1':'::1',port:0,persistDir:directory,identityPassphrase:'outage-route',tls:{cert:tlsFile('localhost.crt'),key:tlsFile('localhost.key')},
+  return adapter.createRelayServer({host:n<3?'127.0.0.1':'::1',port:0,persistDir:directory,identityPassphrase:'routed outage fixture',tls:{cert:tlsFile('localhost.crt'),key:tlsFile('localhost.key')},
     admissionVerifier:front>=0?funding[front].destinationVerifier:undefined,
     acceptNewWork:()=>positive||front<0||front===4,
     relayDiscovery:{endpoints:[proxy.endpoint],reachability:'direct',supportedGroups:['public'],storage:{capacityBytes:1000000,availableBytes:900000}},
