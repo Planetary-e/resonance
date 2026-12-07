@@ -17,7 +17,11 @@ import { OfflineRequestStore } from '../packages/node/src/offline-request-store.
 import { createHandoffAdmission } from '../packages/node/src/__tests__/fixtures/dec026-configured-admission.js';
 import { openFixtureRpcProxy } from './dec026-feed-rpc-proxy.js';
 
-assert.equal(process.argv.length, 2);
+import { installGapPriceCarrier } from './dec026-gap-price-carrier.js';
+
+const compact = process.argv[2] === '--compact';
+assert.equal(process.argv.length, compact ? 3 : 2);
+const carrier = compact ? installGapPriceCarrier() : undefined;
 assert.notEqual(process.env.NODE_TLS_REJECT_UNAUTHORIZED, '0');
 const directory = mkdtempSync(join(tmpdir(), 'dec026-gap-price-'));
 const tlsFile = (name: string) => readFileSync(join('packages/relay/src/__tests__/fixtures/tls', name));
@@ -43,6 +47,7 @@ let funding: Awaited<ReturnType<typeof createHandoffAdmission>> | undefined;
 const rows: {phase: string; elapsedMs: number}[] = [];
 type Client = ReturnType<typeof createRelayClient>;
 async function call<T>(phase: string, payer: 'sender' | 'owner', op: (client: Client) => Promise<T>) {
+  carrier?.phase(phase);
   for (const proxy of proxies) proxy.phase(phase);
   const started = performance.now();
   const client = createRelayClient({
@@ -134,10 +139,13 @@ try {
   });
   assert.equal(streams.length, phases.length * 5);
   assert.deepEqual(funding!.stats(), {'mailbox-fetch:accepted': 3, 'mailbox-deposit:accepted': 1});
-  const result = {qualified: false, carrier: 'stock text', phases, admissions: funding!.stats(), exactProofReopened: true,
+  const restored = carrier?.counts();
+  if (compact) assert.deepEqual(restored, Object.fromEntries(rows.map(row => [row.phase, 4])));
+  const result = {qualified: false, carrier: compact ? 'RSC1' : 'stock text', restored, phases, admissions: funding!.stats(), exactProofReopened: true,
     sourceSha256: createHash('sha256').update(readFileSync(new URL(import.meta.url))).digest('hex')};
   write.call(process.stdout, JSON.stringify(result, null, 2) + '\n');
 } finally {
+  carrier?.close();
   owner.close(); sender.close();
   for (const relay of relays.reverse()) await relay.stop({graceful: false});
   for (const proxy of proxies) await proxy.close();
