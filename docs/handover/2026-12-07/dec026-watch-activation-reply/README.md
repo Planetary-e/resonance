@@ -29,3 +29,11 @@ node --import tsx scripts/dec026-watch-activation-control.ts "$candidate"
 ```
 
 `result.json` retains only numeric counters, fixed labels and source hashes; fresh secrets and encrypted test state are removed after the run. Random identifiers/signatures can change application lengths between reproductions. Compare padding/serialized costs with their recorded inputs rather than replacing historical rows.
+
+## Independent review correction
+
+`result.json` remains the original 46-check observation. Independent read-only review found that the signing helper accepted an `active` boolean without verifying that reopened ledger activation belonged to the exact grant in the proposed confirmation. The original single-grant measurement was valid, but that helper could incorrectly sign another valid, unactivated grant for the same deposit.
+
+The corrected helper compares the reopened ledger binding against SHA-256 of the exact destination, endpoint and signed grant bytes before signing. Those signed grant bytes include the exact deposit/request/generation, original paid frame, original expiry, coupon digest and ticket-key digest. Known withdrawal/current-generation checks remain mandatory. A distinguishing control activates A, then supplies a different valid sender-signed grant B whose ordinary receive path rejects the coupon binding; the confirmation helper now also rejects B.
+
+`bound-grant-result.json` is the separate corrected-source observation: 47 assertions and strict TypeScript pass. All response sizes and funding counts above reproduced unchanged. This corrects exact-grant selection, not the disclosed non-atomic transaction or production authority limitations.
