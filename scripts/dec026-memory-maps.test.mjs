@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from './dec026-fixture-test.ts';
 import { parseMemoryMaps } from './dec026-memory-maps.mjs';
 
 test('mapping RSS partitions close while private/anonymous/PSS remain overlapping measures', () => {

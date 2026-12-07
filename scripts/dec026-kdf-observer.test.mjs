@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { syncBuiltinESMExports } from 'node:module';
-import test from 'node:test';
+import { test } from './dec026-fixture-test.ts';
 
 test('numeric KDF observation forwards exact arguments, return, callback receiver and errors', async () => {
   const saved = { argon2: crypto.argon2, send: process.send, connected: process.connected };
