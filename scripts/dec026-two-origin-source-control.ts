@@ -20,6 +20,8 @@ import {openSource,sha,type SourceInput} from './dec026-two-origin-source-state.
 import {publicationWatchService,makePublicationWatch,checkPublicationWatchReply} from './dec026-publication-watch.js';
 import {issueFixtureWakeCoupon} from './dec026-fixture-wake-coupon.js';
 import {decodeSummaryPage,recoveryTicket,SUMMARY_INTERVAL_MS,SUMMARY_FRESHNESS_GRACE_MS} from './dec026-recovery-summary.js';
+import {twoOriginPopulation,type PublicOrigin} from './dec026-two-origin-source-population.js';
+import {verifyCurrentSeam,type LiveEvidence} from './dec026-two-origin-source-bridge.js';
 import {fileURLToPath} from 'node:url';
 
 const root=mkdtempSync(join(tmpdir(),'two-origin-source-')),timings:Record<string,number>={},checks:string[]=[];
@@ -29,7 +31,8 @@ const fronts=[3,4],identities=fronts.map(()=>generateIdentity());
 const endpoint=(front:number)=>'wss://source-'+front+'.invalid/';
 const funds=await Promise.all(fronts.map(front=>createHandoffAdmission(join(root,'fund'+front),endpoint(front),4)));
 const coupons=await Promise.all(fronts.map(()=>issueFixtureWakeCoupon()));
-const base=Date.now(),cutoff=base+1,originMs=cutoff-SUMMARY_INTERVAL_MS;
+const runBridge=process.argv.includes('--source-bridge');
+const base=Date.now(),cutoff=base+(runBridge?2500:1),originMs=cutoff-SUMMARY_INTERVAL_MS;
 let now=base;
 const ownerOptions={path:join(root,'owner'),encryptionKey:randomBytes(32),now:()=>now},senderOptions={path:join(root,'sender'),encryptionKey:randomBytes(32),now:()=>now};
 let owner=OfflineRequestStore.open(ownerOptions),sender=OfflineRequestStore.open(senderOptions);
@@ -38,11 +41,11 @@ const sourceInputs:SourceInput[]=[],materials=fronts.map(()=>generateLeasedIndex
 const cachePins=():CacheOriginPin[]=>fronts.map((front,i)=>({front,signer:identities[i].did,epoch:epochs.get(front)!,initialFrom:originMs}));
 let cache:ReturnType<typeof openTwoOriginCache>|undefined;
 const openCache=(mode:'create-new'|'open-existing')=>openTwoOriginCache({directory:join(root,'cache'),identity:cacheIdentity,storageKey:cacheKey,origins:cachePins(),mode});
-let receipt:Buffer|undefined;
-type Msg={kind:string;epoch?:string;depositReceipt?:OfflineDiscoveryReplicaReceiptV1;page?:string};
+let receipt:Buffer|undefined,bridge:LiveEvidence|undefined,liveVerdict:ReturnType<typeof verifyCurrentSeam>|undefined;
+type Msg={kind:string;epoch?:string;depositReceipt?:OfflineDiscoveryReplicaReceiptV1;page?:string;bridge?:LiveEvidence};
 const events:{front:number;kind:string}[]=[];
 async function runChild(input:SourceInput,mode:string){
-  const child=fork(fileURLToPath(new URL('./dec026-two-origin-source-child.ts',import.meta.url)),[join(input.directory,'private-input'),mode,String(now)],{
+  const child=fork(fileURLToPath(new URL('./dec026-two-origin-source-child.ts',import.meta.url)),[join(input.directory,'private-input'),mode,String(now),runBridge?'bridge':'original'],{
     stdio:['ignore','ignore','pipe','ipc'],execArgv:['--import','tsx']});
   let error='';child.stderr?.on('data',d=>{error=(error+d).slice(-4096);});
   const started=performance.now();
@@ -60,12 +63,14 @@ async function runChild(input:SourceInput,mode:string){
         const page=Buffer.from(event.page!,'base64');receipt=cache.put(input.front,page,cutoff);
         verifyCacheReceipt(receipt,cacheIdentity.did,input.front,page,identities[0].did);
         pages.set(input.front,page);child.send({receipt:receipt.toString('base64')});
+      }else if(event.kind==='live-restored'){
+        assert.equal(mode,'live-restart');bridge=event.bridge;assert(bridge);
       }else if(event.kind==='recovered-page'){
         assert.equal(mode,'recover');pages.set(input.front,Buffer.from(event.page!,'base64'));
       }else assert.equal(event.kind,'verified-cache-barrier');
     }catch(e){clearTimeout(timer);child.kill('SIGKILL');fail(e);}});
     child.once('exit',(code,signal)=>{clearTimeout(timer);try{
-      if(mode==='recover')assert.equal(code,0,error);else assert.equal(signal,'SIGKILL',error);
+      if(mode==='recover'||mode==='live-restart')assert.equal(code,0,error);else assert.equal(signal,'SIGKILL',error);
       done();
     }catch(e){fail(e);}});
   });
@@ -134,6 +139,15 @@ try{
   const [surviving]=cache.range(3,0,1,now);check(containsToken(sourceInputs[0],surviving),'exact prepaid scoped ticket survives both producer deaths and cache reopen');
   assert.throws(()=>cache!.range(4,0,1,now));assert.throws(()=>decodeSummaryPage(surviving,identities[1].did));
   check(!pages.has(4),'same cutoff at second origin remains unknown while both source producers are down');
+  if(runBridge){
+    await runChild(sourceInputs[0],'live-restart');assert(bridge);
+    liveVerdict=verifyCurrentSeam(3,identities[0].did,surviving,bridge,Date.now());
+    assert.throws(()=>verifyCurrentSeam(3,identities[0].did,surviving,{...bridge!,records:bridge!.records.slice(1)},Date.now()),/missing or extra/);
+    assert.throws(()=>verifyCurrentSeam(3,identities[0].did,surviving,bridge!,liveVerdict!.headAt+2000),/stale or future/);
+    assert.throws(()=>cache!.range(4,0,1,Date.now()),/gap/);
+    check(true,'restarted covered signer reopened exact cut before first successor; two scheduled one-second records and buffered successor verify, while the other signer is down');
+    check(true,'missing tick and stale head cannot establish a live frontier');
+  }
   const ackProofs=[await targeted(sourceInputs[0],surviving)];
   check(ackProofs.length===1&&owner.listInbox().length===1,'first targeted paid recovery and original recipient ACK complete independently of second origin');
   const late=openSource(sourceInputs[1],cutoff+SUMMARY_FRESHNESS_GRACE_MS+1);
@@ -168,11 +182,23 @@ try{
   check(sourceInputs.every(x=>now>=parseOfflineDiscoveryDepositV1(x.deposit).createdAt+10000),'late targeted completions retain original foreground expiration');
   const publicReplay={version:1,cutoff,originMs,sequence:1,origins:sourceInputs.map((x,i)=>({front:x.front,signer:identities[i].did,epoch:epochs.get(x.front)!.toString('hex'),
     page:pages.get(x.front)!.toString('base64'),localExpectedToken:localToken(x).toString('hex'),survivedBeforeRestart:x.front===3}))};
-  const exportPath=process.argv[2];if(exportPath)writeFileSync(exportPath,JSON.stringify(publicReplay),{mode:0o600,flag:'wx'});
+  const scopeGeometry=(rows:typeof publicReplay.origins):PublicOrigin[]=>rows.map(r=>({front:r.front,signer:r.signer,epoch:r.epoch,page:Buffer.from(r.page,'base64')}));
+  let populations:unknown;
+  if(runBridge){
+    const archived=JSON.parse(readFileSync('docs/handover/2026-12-07/dec026-two-origin/source-replay.json','utf8')) as typeof publicReplay;
+    const archivedRows=scopeGeometry(archived.origins),freshRows=scopeGeometry(publicReplay.origins);
+    assert.throws(()=>verifyCurrentSeam(4,identities[1].did,recovered,bridge!,Date.now()));
+    populations={archived:twoOriginPopulation(archivedRows,archived.originMs,decodeSummaryPage(archivedRows[1].page,archivedRows[1].signer).issuedAt,{token:Buffer.from(archived.origins[0].localExpectedToken,'hex')}),
+      fresh:twoOriginPopulation(freshRows,originMs,now,{key:Buffer.from(sourceInputs[0].ticketKey,'base64url'),token:localToken(sourceInputs[0])})};
+  }
+  const exportPath=process.argv.slice(2).find(a=>a!=='--source-bridge');if(exportPath)writeFileSync(exportPath,JSON.stringify(publicReplay),{mode:0o600,flag:'wx'});
   const sourcePaths=['scripts/dec026-two-origin-source-state.ts','scripts/dec026-two-origin-source-child.ts','scripts/dec026-two-origin-source-control.ts',
     'scripts/dec026-two-origin-cache.ts','scripts/dec026-recovery-summary.ts','scripts/dec026-recovery-witness.ts','scripts/dec026-publication-watch.ts',
     'packages/relay/src/mailbox-generation-store.ts','packages/node/src/offline-request-store.ts','packages/node/src/__tests__/fixtures/dec026-configured-admission.ts'];
-  console.log(JSON.stringify({kind:'two-origin-source-diagnostic',qualified:false,checks,events,timings,sequence:1,originMs,cutoff,restartAtMs:now,originalDeadlineMs:base+10000,
+  if(runBridge)sourcePaths.push('scripts/dec026-two-origin-source-bridge.ts','scripts/dec026-source-bridge-header.ts','scripts/dec026-feed-origin-batch.ts','scripts/dec026-two-origin-source-population.ts');
+  console.log(JSON.stringify({...(runBridge?{liveBridge:{verified:liveVerdict,sourceRestartAt:bridge!.reopenedAt,actualTickTimes:bridge!.wall,receiptPageDigest:sha(surviving),pinnedOriginalSigner:identities[0].did,
+    cut:bridge!.cut,cursor:bridge!.cursor,head:bridge!.head,records:bridge!.records,next:bridge!.next,sourcePage:surviving.toString('base64'),
+    freshScope:'through two elapsed 1 Hz successors only at origin 3 with a buffered successor and unmodified original source; origin 4 remains unknown; no current all-origin or long outage proof'},populations}:{}),kind:'two-origin-source-diagnostic',qualified:false,checks,events,timings,sequence:1,originMs,cutoff,restartAtMs:now,originalDeadlineMs:base+10000,
     originalForegroundSuccess:false,independentCacheReceiptBytes:[receipt!.length,receipt4.length],sourcePageBytes:[surviving.length,recovered.length],
     publicReplaySHA256:sha(JSON.stringify(publicReplay)),pageSHA256:[sha(surviving),sha(recovered)],
     beforeRestart:[{front:3,state:'covered',obligations:1},{front:4,state:'unknown',obligations:'all still-authorized scopes'}],

@@ -15,7 +15,7 @@ export function openLiveCustody(directory:string, identities:Identity[]) {
       d:Buffer.from(id.secretKey).subarray(0,32).toString('base64url'),x:Buffer.from(id.publicKey).toString('base64url')}});
     return {privateKey,publicKey:createPublicKey(privateKey)};
   });
-  const epoch=randomBytes(8), codec=fixtureOriginBatches(2,keys,epoch);
+  const epoch=randomBytes(8), codec=fixtureOriginBatches(2,{keys,epoch});
   const replicas=Array.from({length:3},()=>generateKeyPairSync('ed25519'));
   const verified=Array<number>(5).fill(0);
   const lastSigned=Array.from({length:5},()=>Buffer.alloc(0) as Buffer);

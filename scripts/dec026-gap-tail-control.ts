@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { generateIdentity, sign, verify, type Identity } from '../packages/core/src/index.js';
+import {encodeBridge,openBridge,type Header} from './dec026-source-bridge-header.js';
 import { fixtureOriginBatches } from './dec026-feed-origin-batch.js';
 import { wakeTicket } from './dec026-feed-tickets.js';
 import { encodeSummaryPage, openSignedSummaryBody, SUMMARY_INTERVAL_MS,
@@ -69,26 +70,8 @@ for (let offset = 0; offset <= TAIL; offset++) {
   archive.append(sequence, Buffer.concat(lastRows));
 }
 const retained = archive.read(CUTOFF_TICK, CUTOFF_TICK + TAIL);
-type Header = {coarseSequence?: number; kind: 'cut' | 'head'; front: number; ready: boolean; at: number; tick: number;
-  liveEpoch: Buffer; coarseDigest: Buffer; reference: Buffer; chain: Buffer};
-function encode(h: Header, identity: Identity) {
-  const raw = Buffer.alloc(192);
-  raw.write('DGB1'); raw[4] = h.kind === 'cut' ? 1 : 2; raw[5] = h.front; raw[6] = Number(h.ready); raw[7] = 2;
-  raw.writeBigUInt64BE(BigInt(h.at), 8); raw.writeUInt32BE(h.tick,16); raw.writeUInt32BE(h.coarseSequence ?? 36,20);
-  epoch.copy(raw,24); h.liveEpoch.copy(raw,40); h.coarseDigest.copy(raw,48); h.reference.copy(raw,80);
-  h.chain.copy(raw,112); Buffer.from(identity.publicKey).copy(raw,144);
-  return Buffer.concat([raw,Buffer.from(sign(raw, identity.secretKey))]);
-}
-function open(raw: Buffer, front: number, kind: 'cut' | 'head', coarseSequence = 36): Header {
-  assert(raw.length === 256 && raw.toString('utf8',0,4) === 'DGB1');
-  assert(raw[4] === (kind === 'cut' ? 1 : 2) && raw[5] === front && raw[6] <= 1 && raw[7] === 2);
-  assert(raw.readUInt32BE(20) === coarseSequence && raw.subarray(24,40).equals(epoch) && raw.subarray(176,192).equals(Buffer.alloc(16)));
-  const signer = signers[front];
-  assert(raw.subarray(144,176).equals(Buffer.from(signer.publicKey)) && verify(raw.subarray(0,192),raw.subarray(192),signer.publicKey));
-  const at = Number(raw.readBigUInt64BE(8)); assert(Number.isSafeInteger(at));
-  return {kind,front,ready:raw[6] === 1,at,tick:raw.readUInt32BE(16),
-    liveEpoch:raw.subarray(40,48),coarseDigest:raw.subarray(48,80),reference:raw.subarray(80,112),chain:raw.subarray(112,144)};
-}
+const encode=(h:Header,identity:Identity)=>encodeBridge(h,identity,epoch);
+const open=(raw:Buffer,front:number,kind:'cut'|'head',coarseSequence=36)=>openBridge(raw,front,kind,coarseSequence,epoch,signers[front]);
 const cuts = signers.map((signer,f) => encode({kind:'cut',front:f,ready:true,at:cutoffMs,tick:CUTOFF_TICK,
   liveEpoch:cursorRecords[f].subarray(0,8),coarseDigest:sha(coarsePages[f]),
   reference:sha(cursorRecords[f]),chain:sha(cursorRecords[f])},signer));
