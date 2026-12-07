@@ -1,0 +1,12 @@
+{
+  "kind": "fixture-startup-instrumentation-failure",
+  "complete": false,
+  "stage": "deadline-helper-before-subscription-query",
+  "reason": "AbortSignal.timeout requires integer delay; received fractional remaining monotonic milliseconds",
+  "correctedBy": "floor remaining milliseconds; original absolute deadline unchanged",
+  "applicationTransferResultAvailable": false,
+  "setupEncryptedTcpBytes": null,
+  "networkSetupBytesUnknown": true,
+  "failingSourceSha256": "c12c3280d4ca3a59297b7ac2e5829ed1025619dc312b26adda8dc601b58fa511",
+  "retryPurpose": "one code-corrected bounded arm; no jitter or result selection"
+}
