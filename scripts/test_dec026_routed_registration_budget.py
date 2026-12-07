@@ -32,3 +32,15 @@ class RoutedRegistrationBudgetTest(unittest.TestCase):
                                  one - row["additionalFeedBytesAtServiceFloor"] - row["additionalCallBytes"])
         self.assertFalse(r["qualified"])
         self.assertEqual(r["goodOperationsAssumed"], 997)
+
+    def test_complete_pricing_includes_all_three_publication_and_two_query_terms(self):
+        full = run_path(str(Path(__file__).with_name("dec026-publication-bundle-budget.py")))["calculate"]()
+        self.assertEqual(full["healthyRPCsBeforeAndAfter"], [17994, 14414])
+        self.assertEqual(full["additionalOrdinaryQueryBytes"], 86986960)
+        self.assertEqual(full["additionalPublicationBytesComparedWithSenderOnly"], 8132780)
+        self.assertEqual(full["healthyBeforeAnyReconnect"]["remainingAtHistoricalDwell"], -37717536)
+        for previous, updated in zip(self.result["cases"], full["cases"], strict=True):
+            self.assertEqual(previous["name"], updated["name"])
+            self.assertEqual(previous["remainingBytes"] - 8132780 - 86986960, updated["remainingAtHistoricalDwell"])
+            self.assertEqual(updated["remainingAtHistoricalDwell"] + updated["feedDifferenceAtLowerServiceFloorOnly"],
+                             updated["remainingAtRecomputedServiceFloor"])

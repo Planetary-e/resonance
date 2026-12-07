@@ -1,5 +1,7 @@
 # DEC-026 recovery and forwarding decision, December 7
 
+> **Latest December 7 checkpoint.** Resume from the [funded registrations and complete route pricing](../dec026-routed-registration/README.md). Deposits and publication writes each carried a separately authorized watch. The healthy mixed projection is 37,717,536 B over at historical dwell. At the shorter modeled service floor, recovery with one uncertified origin has 1,033,444 B left and two are 13,305,860 B over. DEC-026 remains NO-GO.
+
 **DEC-026 remains NO-GO.** A client can discover a deposit stored only at the fifth origin after the writer crashes. It can recover the original signed ACK without scanning the other four mailboxes. The remaining failure is specific. If an origin cannot certify the interval, a correct client has to keep its affected scopes pending or reconcile them individually. At a late reconnect phase that fallback exceeds the 1.5 MiB/good allowance even with just one affected origin. [Cost calculation](workload.json) · [Five-origin journal recovery](../dec026-recovery-summary/README.md)
 
 ## Distance to the byte gate

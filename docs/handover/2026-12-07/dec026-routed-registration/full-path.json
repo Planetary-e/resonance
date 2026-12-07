@@ -1,0 +1,171 @@
+{
+  "qualified": false,
+  "goodOperationsAssumed": 997,
+  "budgetBytes": 1568145408,
+  "sources": {
+    "docs/handover/2026-12-07/dec026-routed-registration/workload.json": "f26ad343e40066d24796c8f63c733bb8253c49ccbf70c91a57a7c260ffa01c19",
+    "docs/handover/2026-12-07/dec026-gap-preflight/workload.json": "e1fe2d7800b577567402a3df2e48800cd106e2d6e65ad2c1f06c62f49b966d32",
+    "docs/handover/2026-12-06/dec026-notification-budget/result.json": "af05a6e30cd6d4e1a1ec5355cce864daa9ebd9563ae700eb3d64c67839183a09",
+    "docs/handover/2026-12-06/dec026-feed-budget/signed-result.json": "288c7f9d6f581f28fe7a90f2bb881eeb5ca1f2b450e4ba23e727561eae5f387a",
+    "scripts/dec026-feed-budget.py": "ece8aaa2669ddcac242e5146e5baae687636a26f9c6b1865e185c34e0afeacea",
+    "docs/handover/2026-12-07/dec026-routed-watch/publication-separate.json": "12b7dbd0be3e908fc038eded6cda19974009b7b734ab714ef009c10c7ac1e997",
+    "docs/handover/2026-12-07/dec026-routed-watch/publication-bundled.json": "f31a16a1aede6cd5149243fe46b0270b34027928adfac21571f7cda2612caba8",
+    "docs/handover/2026-12-07/dec026-routed-watch/healthy-queries.json": "ae44d505fbd8e04d9c9563add28e0dccafb065e1397831cafa3d94e53af3f543",
+    "docs/handover/2026-12-06/dec026-early-receipt/workload.json": "9c72797475564f4c74953cfa6435954da8ecd2f2ea4f803cba4f3c77e4fcc820"
+  },
+  "publicationPhaseMaxima": {
+    "absent": 73923,
+    "writeWithIndependentWatch": 73921,
+    "exactReadback": 73922
+  },
+  "observedFiveFrontBatchSaving": 369598,
+  "previousChargedBytesPerFrontPublication": 217508,
+  "additionalPublicationBytesComparedWithSenderOnly": 8132780,
+  "queryMaxima": {
+    "oneMatch": 73921,
+    "distinctExternalTarget": 73923,
+    "unpricedMissControl": 73922
+  },
+  "additionalOrdinaryQueryBytes": 86986960,
+  "sixHourFeedRemainingBeforeReconciliation": -118198200,
+  "healthyBeforeAnyReconnect": {
+    "remainingAtHistoricalDwell": -37717536,
+    "remainingAtRecomputedServiceFloor": 35086104
+  },
+  "healthyServiceFloorSecondsBeforeAndAfter": [
+    17881,
+    14341
+  ],
+  "healthyRPCsBeforeAndAfter": [
+    17994,
+    14414
+  ],
+  "cases": [
+    {
+      "name": "verified-empty",
+      "remainingAfterPublicationRepricing": 28491716,
+      "feedDifferenceAtLowerServiceFloorOnly": 72803640,
+      "remainingAtHistoricalDwell": -58495244,
+      "MiBPerGoodAtHistoricalDwell": 1.5559532716496658,
+      "remainingAtRecomputedServiceFloor": 14308396,
+      "MiBPerGoodAtRecomputedServiceFloor": 1.4863133903970212,
+      "averageBytesToRemovePerRemainingHealthyRPCAtFixedDwell": 4059,
+      "averageBytesToRemovePerRemainingHealthyRPCAtRecomputedFloor": 0,
+      "extraFullFeedSecondsAffordableAtRecomputedFloor": 695
+    },
+    {
+      "name": "fifth-front-only",
+      "remainingAfterPublicationRepricing": 28248237,
+      "feedDifferenceAtLowerServiceFloorOnly": 72803640,
+      "remainingAtHistoricalDwell": -58738723,
+      "MiBPerGoodAtHistoricalDwell": 1.556186170013642,
+      "remainingAtRecomputedServiceFloor": 14064917,
+      "MiBPerGoodAtRecomputedServiceFloor": 1.4865462887609973,
+      "averageBytesToRemovePerRemainingHealthyRPCAtFixedDwell": 4076,
+      "averageBytesToRemovePerRemainingHealthyRPCAtRecomputedFloor": 0,
+      "extraFullFeedSecondsAffordableAtRecomputedFloor": 683
+    },
+    {
+      "name": "fifth-front-only-with-one-healed-cache-reader",
+      "remainingAfterPublicationRepricing": 28177689,
+      "feedDifferenceAtLowerServiceFloorOnly": 72803640,
+      "remainingAtHistoricalDwell": -58809271,
+      "MiBPerGoodAtHistoricalDwell": 1.5562536522761032,
+      "remainingAtRecomputedServiceFloor": 13994369,
+      "MiBPerGoodAtRecomputedServiceFloor": 1.4866137710234586,
+      "averageBytesToRemovePerRemainingHealthyRPCAtFixedDwell": 4081,
+      "averageBytesToRemovePerRemainingHealthyRPCAtRecomputedFloor": 0,
+      "extraFullFeedSecondsAffordableAtRecomputedFloor": 680
+    },
+    {
+      "name": "1-origins-unusable",
+      "remainingAfterPublicationRepricing": 13982804,
+      "feedDifferenceAtLowerServiceFloorOnly": 74037600,
+      "remainingAtHistoricalDwell": -73004156,
+      "MiBPerGoodAtHistoricalDwell": 1.569831683618972,
+      "remainingAtRecomputedServiceFloor": 1033444,
+      "MiBPerGoodAtRecomputedServiceFloor": 1.4990114653959437,
+      "averageBytesToRemovePerRemainingHealthyRPCAtFixedDwell": 5065,
+      "averageBytesToRemovePerRemainingHealthyRPCAtRecomputedFloor": 0,
+      "extraFullFeedSecondsAffordableAtRecomputedFloor": 50
+    },
+    {
+      "name": "2-origins-unusable",
+      "remainingAfterPublicationRepricing": 877460,
+      "feedDifferenceAtLowerServiceFloorOnly": 72803640,
+      "remainingAtHistoricalDwell": -86109500,
+      "MiBPerGoodAtHistoricalDwell": 1.5823675211119197,
+      "remainingAtRecomputedServiceFloor": -13305860,
+      "MiBPerGoodAtRecomputedServiceFloor": 1.512727639859275,
+      "averageBytesToRemovePerRemainingHealthyRPCAtFixedDwell": 5975,
+      "averageBytesToRemovePerRemainingHealthyRPCAtRecomputedFloor": 924,
+      "extraFullFeedSecondsAffordableAtRecomputedFloor": 0
+    },
+    {
+      "name": "3-origins-unusable",
+      "remainingAfterPublicationRepricing": -13461844,
+      "feedDifferenceAtLowerServiceFloorOnly": 74037600,
+      "remainingAtHistoricalDwell": -100448804,
+      "MiBPerGoodAtHistoricalDwell": 1.596083695575251,
+      "remainingAtRecomputedServiceFloor": -26411204,
+      "MiBPerGoodAtRecomputedServiceFloor": 1.5252634773522227,
+      "averageBytesToRemovePerRemainingHealthyRPCAtFixedDwell": 6969,
+      "averageBytesToRemovePerRemainingHealthyRPCAtRecomputedFloor": 1833,
+      "extraFullFeedSecondsAffordableAtRecomputedFloor": 0
+    },
+    {
+      "name": "4-origins-unusable",
+      "remainingAfterPublicationRepricing": -26567188,
+      "feedDifferenceAtLowerServiceFloorOnly": 74037600,
+      "remainingAtHistoricalDwell": -113554148,
+      "MiBPerGoodAtHistoricalDwell": 1.6086195330681987,
+      "remainingAtRecomputedServiceFloor": -39516548,
+      "MiBPerGoodAtRecomputedServiceFloor": 1.5377993148451703,
+      "averageBytesToRemovePerRemainingHealthyRPCAtFixedDwell": 7879,
+      "averageBytesToRemovePerRemainingHealthyRPCAtRecomputedFloor": 2742,
+      "extraFullFeedSecondsAffordableAtRecomputedFloor": 0
+    },
+    {
+      "name": "5-origins-unusable",
+      "remainingAfterPublicationRepricing": -39691884,
+      "feedDifferenceAtLowerServiceFloorOnly": 72803640,
+      "remainingAtHistoricalDwell": -126678844,
+      "MiBPerGoodAtHistoricalDwell": 1.6211738815996328,
+      "remainingAtRecomputedServiceFloor": -53875204,
+      "MiBPerGoodAtRecomputedServiceFloor": 1.5515340003469882,
+      "averageBytesToRemovePerRemainingHealthyRPCAtFixedDwell": 8789,
+      "averageBytesToRemovePerRemainingHealthyRPCAtRecomputedFloor": 3738,
+      "extraFullFeedSecondsAffordableAtRecomputedFloor": 0
+    },
+    {
+      "name": "both-caches-fail-for-one-reader-and-one-origin-needs-paid-baseline",
+      "remainingAfterPublicationRepricing": 13815982,
+      "feedDifferenceAtLowerServiceFloorOnly": 74037600,
+      "remainingAtHistoricalDwell": -73170978,
+      "MiBPerGoodAtHistoricalDwell": 1.5699912561935072,
+      "remainingAtRecomputedServiceFloor": 866622,
+      "MiBPerGoodAtRecomputedServiceFloor": 1.4991710379704788,
+      "averageBytesToRemovePerRemainingHealthyRPCAtFixedDwell": 5077,
+      "averageBytesToRemovePerRemainingHealthyRPCAtRecomputedFloor": 0,
+      "extraFullFeedSecondsAffordableAtRecomputedFloor": 42
+    },
+    {
+      "name": "one-origin-also-has-128-unresolved-sender-watches",
+      "remainingAfterPublicationRepricing": 2228748,
+      "feedDifferenceAtLowerServiceFloorOnly": 74037600,
+      "remainingAtHistoricalDwell": -84758212,
+      "MiBPerGoodAtHistoricalDwell": 1.5810749547531755,
+      "remainingAtRecomputedServiceFloor": -10720612,
+      "MiBPerGoodAtRecomputedServiceFloor": 1.510254736530147,
+      "averageBytesToRemovePerRemainingHealthyRPCAtFixedDwell": 5881,
+      "averageBytesToRemovePerRemainingHealthyRPCAtRecomputedFloor": 744,
+      "extraFullFeedSecondsAffordableAtRecomputedFloor": 0
+    }
+  ],
+  "limits": [
+    "The primary projection retains historical feed time and the fixed denominator.",
+    "The recalculated service floor is a separate favorable scenario, not measured elapsed time.",
+    "Each publication requires paid absence, a paid write with an independently funded watch, and paid post-barrier readback.",
+    "The charge uses the largest per-origin price observed in the named phase, not an upper bound on the population."
+  ]
+}
