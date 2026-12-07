@@ -1,5 +1,7 @@
 # DEC-026 two-origin recovery
 
+See the [subsequent paid partial-outage comparison](../dec026-partial-outage/README.md) for per-request foreground delivery, the unavailable singleton and the measured encoding changes.
+
 ## Decision
 
 **The cache preserved the signed history it had received. The other origin correctly stayed unknown.** The compact notification stream also passed the bounded wire comparison. With both archives unusable, its revised 997-good projection moves from **13,305,860 B over to 1,784,655 B under** the 1.5 MiB/good limit at the shortest modeled service time. At historical duration the same case is **67,266,585 B over**. The unchanged admission windows also prevent all simultaneous fallback requests from completing in ten seconds. **DEC-026 remains NO-GO for the private-session prototype.** [Weighted forecast](workload.json) · [Binding decision](../../../../delivery/decisions/DEC-026.md)

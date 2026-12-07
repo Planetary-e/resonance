@@ -1,5 +1,51 @@
 # DEC-026 foreground delivery during an unrelated outage
 
+## Decision
+
+**A request with four reachable placements completed while the fifth origin was offline. A request whose only paid copy was on the stopped origin missed its original deadline. DEC-026 remains NO-GO.** Both outcomes repeated when the feed changed its encoding. The repairs below are preflight candidates. The original owner budget is 128 authorizations and the byte limit is 1.5 MiB per good primary operation.
+
+| From original offer | Four reachable placements | Only placement on stopped origin |
+| --- | ---: | ---: |
+| Full feed, exact sender proof | 7.717 s | 17.980 s |
+| Full feed, both client stores reopened | 7.803 s | 18.051 s |
+| Compact feed with public anchors, exact sender proof | 7.798 s | 17.683 s |
+| Compact feed with public anchors, both client stores reopened | 7.887 s | 17.752 s |
+| Placement receipts at original ten-second deadline | 4 | 0 |
+
+An origin went offline before the reachable offer. In the singleton case the origin stopped just after its durable deposit, before it could return placement evidence or trigger the owner. Its four peers expressly refused new deposits under the fixture's owner limits. It stayed offline for another ten seconds. These are different failure mechanisms and the two pairs supply no p95 estimate. Each ran five genuine target lookups, charged failed contacts and used the original eligible owner and requester for protected reads. The requester verified the real recipient's ACK. The full-frame arms consumed 2,249,568 B and 1,802,434 B across both private RPC hops and the full common-feed lifecycle through recovery. The public-anchor repeats consumed 2,254,716 B and 1,779,466 B. Neither pair contributes goods to the frozen workload. The controlled negative approach to the missing origin was one explicitly paid scope probe, independent of successful delivery. [Methods, timestamps and per-hop receipts](route-method.md)
+
+### Why it happened
+
+1. **One missing source held up every mailbox.** Each entry's old five-source queue waited for a valid row from every origin. The diagnostic now flushes each public round after 150 ms, on a one-second cadence. Four valid rows can wake the correct clients. An empty fifth slot reports a lack of local evidence. All 16 clients kept its historical gap after the source returned. Five consecutive late arrivals on the designated custody link also left exactly five rows missing there without blocking the next genuine receipt. [Late-source control](feed-late.json)
+2. **The notification could disappear after a durable deposit.** A process killed after the original commit lost its volatile callback. Retrying the paid deposit returned its duplicate without scheduling that callback again. A candidate rebuilt the obligation from the original paid journal, preserved the earned ordinal across a second interruption, and emitted the signed row once. Reopening gave one inbox item and one original ACK. Withdrawal, wrong epoch, altered history and missing-record controls refused. A 256-byte signed commitment bound the archive page to 600 actual signed rows. The interval used controlled time and one source. The separate routed restart reopened the known publication and read its journal. [Source evidence](source.json) · [Retained public archive](source-archive.json)
+3. **A valid late receipt could undo displayed delivery.** Replaying a genuine placement receipt on the original encrypted outbox changed its state from `acknowledged` to `queued`, although the exact ACK survived. A candidate store repair retains placement evidence and derives the latest generation's terminal state from its authenticated ACK. It also recovers a previously regressed snapshot on reopen. Both stock and patched disposable copies passed the 14 original tests and three distinguishing cases with their expected outcomes. Stock application code on this branch retains the defect. [A/B results](receipt-candidate.json) · [Candidate patch](receipt-state.patch)
+
+### What the feed costs
+
+The full-frame control resumed a missing-at-start source at round 2. Sending a full anchor only every 32 rounds delayed that same source until round 33. The revised feed publishes a full source anchor on initial publication, return from silence and every fourth round. An entry sends its desktops a new full five-slot batch when it learns a new source epoch. In the measured case this restored verification on round 2. Normal healthy ticks cost 19,506 B and a periodic source anchor tick costs 19,746 B, averaging 19,566 B/s. The four-origin cover and positive ticks both cost 18,760 B. These are encrypted socket-stream bytes on loopback. Independent entries can observe different holes under asymmetric delay. [Full arm](feed-full.json) · [Periodic-anchor arm](feed-compact.json) · [Revised arm](feed-reanchor.json)
+
+At historical dwell, reserving 36 archive commitments to three caches and 16 readers, one extra interval reread, and two additional desktop anchor announcements leaves the two-unusable-origin, one-hit case **69,256,185 B over**. At the favorable service floor that case has **7,455 B left**. A second hit leaves the favorable case 162,153 B over. The model exposes full-history reread sensitivity separately. The original owner-lifetime control used 100 of 128. No authorization or foreground-success allowance was increased. [Workload and assumptions](workload.json)
+
+### Where the six seconds went
+
+The same origin supplied the first verified sender proof in both reachable runs. The following times are measured from the original offer.
+
+| Stage on that origin | Full feed | Public reanchor |
+| --- | ---: | ---: |
+| Five selected target results settled | 1.713 s | 1.686 s |
+| Paid deposit durable | 2.846 s | 2.808 s |
+| Owner received the public hint | 3.256 s | 3.223 s |
+| Owner received the exact private deposit | 4.858 s | 4.870 s |
+| Recipient ACK durable on this relay | 5.850 s | 5.826 s |
+| Requester received the public hint | 6.242 s | 6.209 s |
+| Requester verified the paid ACK proof | 7.717 s | 7.798 s |
+
+The final replica ACK replies had already arrived by 6.411 s and 7.237 s respectively. Removing that join would have saved zero time on either observed path. Even eliminating both waits for a public notification on the winning origin would have left roughly 7.000 s and 7.088 s. Faster feed delivery alone cannot explain or close this warm gap. The next latency lever is duplicate route setup between protected actions, subject to current identity, expiry, consent and per-action cryptographic checks. [Full trace](route-reachable.json) · [Reanchor trace](route-reanchor-reachable.json)
+
+### Qualification still required
+
+The positive routes exceeded six seconds by 1.803 and 1.887 seconds. The stock three-placement condition and durable signed ACK are independent. Treat a successful scoped delivery, current scoped reads, source history completeness, and the desktop evaluator's local HTTP visible result as distinct measurements. The paired fixture did not exercise the desktop HTTP endpoints. If both archives lose their history, 290–292 original scoped recovery calls still require 870–876 discovery units, while the three entries can supply at most 360 over ten seconds. Signed history or later background repair can resolve pending obligations. The original foreground deadline stays fixed. Immediate recovery of every client scope is a different service requirement from delivering an authenticated positive for this request. A permanent loss of the singleton's data cannot be recovered from an availability hint. [Previous two-origin recovery](../dec026-two-origin/README.md)
+
 ## Paired diagnostic fixed before measurement
 
 Keep the original ten-second operation deadline, the six-second warm target, 1.5 MiB/good, 128 authorizations per owner and original individual funding. Compare an actual foreground request with reachable eligible copies and an unrelated unavailable origin against an original request whose only committed copy is on the origin that stops. Record exact offer time, accepted placements and returned custody separately, original recipient and sender ACKs, durable client state, local visibility, all protected calls and transfer phases through later repair. An authenticated positive can trigger per-request service while any missing interval remains independently pending. Recovery after deadline never converts a failed foreground offer into a good one. Do not add these two offers to the frozen 997 denominator.
