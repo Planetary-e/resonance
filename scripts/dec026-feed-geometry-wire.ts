@@ -36,6 +36,7 @@ export interface PartialFeed {
   periodicCompact?:boolean;
   publicReanchor?:boolean;
   // Diagnostic transport fault, independent of signed record contents.
+  observe?:(event:'sent'|'received'|'cutoff',entry:number,front:number,round:number,wire?:Buffer)=>void;
   delayMs?:(entry:number,front:number,round:number)=>number;
 }
 
@@ -120,6 +121,7 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
           const small=partial.publicReanchor ? !sendAnchor : shortened(round);
           const unit=recordSize-(small?16:0);
           const batch=Buffer.concat(slots.map(row=>row ? row.subarray(recordSize-unit) : Buffer.alloc(unit)));
+          if(partial.observe)slots.forEach((row,f)=>partial.observe!('cutoff',entry,f,round,row));
           openRound=0;
           for(const desktop of downstream[entry])desktop.server.send(batch);
           if(paired && round%2===0)hops.forEach((hop,f)=>{
@@ -147,6 +149,7 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
           const wire=Buffer.from(data as Buffer);
           if(readPartial) {
             assert(binary);
+            partial?.observe?.('received',entry,front,openRound,wire);
             if(!openRound || slots[front])return;
             const row=readPartial(openRound,wire);
             if(!row)return;
@@ -229,8 +232,10 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
           const small=partial?.publicReanchor ? (published-1)%4!==0 && lastSent[front]===published-1 : shortened(published);
           const wire=small?row.subarray(16):row;
           const ms=partial?.delayMs?.(index,front,published)??0;
-          if(!ms){hop.server.send(wire);return;}
-          const timer=setTimeout(()=>{timers.delete(timer);hop.server.send(wire);},ms);
+          const round=published;
+          const send=()=>{partial?.observe?.('sent',index,front,round,wire);hop.server.send(wire);};
+          if(!ms){send();return;}
+          const timer=setTimeout(()=>{timers.delete(timer);send();},ms);
           timers.add(timer);
         }));
         records.forEach((row,f)=>{if(row)lastSent[f]=published;});

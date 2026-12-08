@@ -30,8 +30,10 @@ import {verifyWatchActivationReply} from './dec026-watch-activation-reply.js';
 import {makePublicationWatch,publicationWatchService,checkPublicationWatchReply} from './dec026-publication-watch.js';
 
 const mode=process.argv[2];assert(mode==='reachable'||mode==='singleton');const positive=mode==='reachable';
-assert(process.argv.length===3||(process.argv.length===4&&['--public-reanchor','--selector-pair'].includes(process.argv[3])));
-const selectorPair=process.argv[3]==='--selector-pair',publicReanchor=selectorPair||process.argv[3]==='--public-reanchor';
+assert(process.argv.length===3||(process.argv.length===4&&['--public-reanchor','--selector-pair','--selector-pair-loss-old','--selector-pair-loss-visible'].includes(process.argv[3])));
+const routeVariant=process.argv[3],controlledLoss=routeVariant==='--selector-pair-loss-old'||routeVariant==='--selector-pair-loss-visible';
+const repairedVisibility=routeVariant==='--selector-pair-loss-visible';
+const selectorPair=controlledLoss||routeVariant==='--selector-pair',publicReanchor=selectorPair||process.argv[3]==='--public-reanchor';
 const fronts=[0,1,2,3,4],healthy=fronts.slice(0,4),root=mkdtempSync(join(tmpdir(),'res-outage-route-'));
 const tlsFile=(name:string)=>readFileSync(join('packages/relay/src/__tests__/fixtures/tls',name));
 const oldCAs=getCACertificates('default');assert.notEqual(process.env.NODE_TLS_REJECT_UNAUTHORIZED,'0');
@@ -56,7 +58,11 @@ const index=createLeasedIndexV1({leaseSequence:0,semanticRevision:0,groupId:'pub
 const exact=serializeLeasedIndexOperationV1(index),generation=createLeasedIndexGenerationIdV1(index);
 const local=(name:string)=>({path:join(root,name),encryptionKey:randomBytes(32)});const ownerPath=local('owner'),requesterPath=local('requester');
 let owner=OfflineRequestStore.open(ownerPath),requester=OfflineRequestStore.open(requesterPath);owner.retainGeneration(index,keys);
-const queue:Array<{scope:string;ordinal:number;token:Buffer;eligible:()=>boolean}[]>=fronts.map(()=>[]),available=fronts.map(()=>true);
+const queue:Array<{role:'owner'|'sender';scope:string;ordinal:number;token:Buffer;eligible:()=>boolean}[]>=fronts.map(()=>[]),available=fronts.map(()=>true);
+let faultRound=0,faultWireDigest='';
+const faultTrace:{event:string;entry:number;round:number;offerMs:number;digest?:string;present?:boolean}[]=[];
+const ownerReads:{method:string;front:number;offerMs:number;count:number;digests:string[];originalDigest:string;exact:boolean}[]=[];
+let recipientOutcomes:{front:number;status:string;reason?:string}[]=[];
 const clientGap=Array.from({length:16},()=>new Set<number>()),presence:boolean[][]=[],feedHits:{role:number;front:number;ms:number}[]=[];
 const verifiedSlots:Array<{round:number;present:readonly boolean[]}|undefined>=Array(16);
 const receivedRounds=Array<number>(16).fill(0);
@@ -93,7 +99,7 @@ function reopen(){owner.close();requester.close();owner=OfflineRequestStore.open
 function emitOwner(i:number,raw:string){
   const watch=ownerWatches[i],read=()=>stores[i]().fetch(index.mailbox.id,Date.now());
   const s=services[i].signal(watch.coupon,watch.grant,raw,read);
-  if(s)queue[i].push({scope:watchHash(JSON.stringify([watchHash(watch.grant),watchHash(raw)])),ordinal:s.ordinal,token:s.token,eligible:()=>available[i]&&eligible()&&services[i].recoverReserved(watch.coupon,watch.grant,read).tickets.some(t=>t.token.equals(s.token))});
+  if(s)queue[i].push({role:'owner',scope:watchHash(JSON.stringify([watchHash(watch.grant),watchHash(raw)])),ordinal:s.ordinal,token:s.token,eligible:()=>available[i]&&eligible()&&services[i].recoverReserved(watch.coupon,watch.grant,read).tickets.some(t=>t.token.equals(s.token))});
 }
 function server(n:number,restoring:boolean){
   const front=n-3,proxy=proxies[n],directory=join(root,'relay-'+n);
@@ -101,7 +107,7 @@ function server(n:number,restoring:boolean){
     admissionVerifier:front>=0?funding[front].destinationVerifier:undefined,
     acceptNewWork:()=>positive||front<0||front===4,
     relayDiscovery:{endpoints:[proxy.endpoint],reachability:'direct',supportedGroups:['public'],storage:{capacityBytes:1000000,availableBytes:900000}},
-    fixtureRoute:front<0?undefined:({identity,openMailbox,leased})=>{
+    fixtureRoute:front<0?undefined:({identity,openMailbox,leased,refreshCommittedReadView})=>{
       if(restoring)assert.equal(identities[front].did,identity.did);identities[front]=identity;stores[front]=openMailbox;
       const current=()=>leased.currentByPublication(index.publicationId)?.signature===index.signature&&Date.now()<index.expiresAt;
       services[front]=publicationWatchService({path:join(directory,'owner-watch','registry'),encryptionKey:pubLedgerKeys[front],identity,endpoint:proxy.endpoint,
@@ -115,7 +121,12 @@ function server(n:number,restoring:boolean){
           const material=unpackDepositWatch(raw,{relayId:identity.did,endpoint:proxy.endpoint},Date.now());
           times['sourceCommit-'+front]=ms();
           if(!positive&&front===4){cut();throw Error('singleton source stopped after original durable commit');}
-          emitOwner(front,material.frame.depositBytes);const item=queue[front].at(-1);assert(item);
+          if(repairedVisibility){
+            ctx.signal.throwIfAborted();valid();assert(current());
+            refreshCommittedReadView(index.mailbox.id,material.frame.depositBytes,Date.now());
+            times['stockViewRefresh-'+front]=ms();
+          }
+          emitOwner(front,material.frame.depositBytes);times['ownerSignalQueued-'+front]=ms();const item=queue[front].at(-1);assert(item);
           if(paired){
             const stillAuthorized=()=>{
               if(ctx.signal.aborted||!available[front]||!current()||!eligible())return false;
@@ -133,7 +144,7 @@ function server(n:number,restoring:boolean){
       },afterAck:ack=>{
         times['durableAck-'+front]=ms();const s=authorities[front].notifyCommittedAck(ack);if(!s)return;
         const binding=authorities[front].ledgerState().binding;
-        queue[front].push({scope:watchHash(JSON.stringify([binding,watchHash(ack)])),ordinal:s.ordinal,token:s.ticket,eligible:()=>available[front]&&eligible()&&!!authorities[front].pendingSignal(binding)?.ticket.equals(s.ticket)});
+        queue[front].push({role:'sender',scope:watchHash(JSON.stringify([binding,watchHash(ack)])),ordinal:s.ordinal,token:s.ticket,eligible:()=>available[front]&&eligible()&&!!authorities[front].pendingSignal(binding)?.ticket.equals(s.ticket)});
       }};
     }});
 }
@@ -187,7 +198,15 @@ try{
         if(desktop===0)ownerHit[i].resolve();else(stage==='foreground'?firstSender:recoverySender).resolve(i);
       }
     }
-  },true,custody,false,{pairedCustody:paired,publicReanchor,periodicCompact:publicReanchor,available:(i:number)=>available[i],mark:(id:number,round:number,present:readonly boolean[])=>{
+  },true,custody,false,{pairedCustody:paired,publicReanchor,periodicCompact:publicReanchor,available:(i:number)=>available[i],
+    delayMs:(entry,front,round)=>controlledLoss&&entry===2&&front===2&&round===faultRound?500:0,
+    observe:controlledLoss?(event,entry,front,round,wire)=>{
+      if(!faultRound||front!==2||(entry!==2&&entry!==0))return;
+      const digest=wire?watchHash(wire):undefined;
+      if(event==='sent'&&round===faultRound&&wire)faultWireDigest=digest!;
+      if(round!==faultRound&&(event!=='received'||!digest||digest!==faultWireDigest))return;
+      faultTrace.push({event,entry,round,offerMs:ms(),digest,present:event==='cutoff'?!!wire:undefined});
+    }:undefined,mark:(id:number,round:number,present:readonly boolean[])=>{
     verifiedSlots[id]={round,present:[...present]};
     if(id===0)presence[round-1]=[...present];present.forEach((v,f)=>{if(!v)clientGap[id].add(f);});
     if(id===0&&!present[4])firstMissing.resolve();
@@ -197,6 +216,7 @@ try{
     const cells:Buffer[]=Array.from({length:4},()=>randomBytes(32));
     if(available[i])for(let slot=0;slot<4&&items.length;){
       const item=items.shift()!;if(!item.eligible())continue;
+      if(controlledLoss&&i===2&&item.role==='owner'&&!faultRound)faultRound=ticks;
       cells[slot]=item.token;paired?.assign(i,ticks,slot,item.scope,item.ordinal,item.token);slot++;
     }
     return Buffer.concat(cells.map(token=>selectorPair?token.subarray(0,20):token));
@@ -216,7 +236,11 @@ try{
     if(selectorPair)registerLocal(1,i,senderKeys[i],grant);
     return {frame,grant,wire:packDepositWatch(frame,grant,watchCoupons[i].coupon,senderKeys[i])};
   });
-  const ownerRead=(method:string,i:number)=>stock(method,i,false,c=>c.fetchOfflineDiscovery(createOfflineFetchRequestV1({index,createdAt:Date.now(),expiresAt:endWall},keys)));
+  const ownerRead=async(method:string,i:number)=>{
+    const rows=await stock(method,i,false,c=>c.fetchOfflineDiscovery(createOfflineFetchRequestV1({index,createdAt:Date.now(),expiresAt:endWall},keys)));
+    ownerReads.push({method,front:i,offerMs:ms(),count:rows.length,digests:rows.map(r=>watchHash(r)),originalDigest:watchHash(sent.depositBytes),exact:rows.length===1&&rows[0]===sent.depositBytes});
+    return rows;
+  };
   async function submitAck(i:number,ack:string){
     const r=await stock('recipient-ack',i,false,c=>c.acknowledgeOfflineDiscovery(ack));assert.equal(r.status,'ok');times['ownerAckReply-'+i]=ms();
   }
@@ -246,16 +270,17 @@ try{
   const assessedProbe=Promise.allSettled([missingProbe]);deadlineTasks.push(assessedProbe);
   if(positive){
     const delivered=healthy.map(async i=>{
-      await untilHit(ownerHit[i].promise);const records=await ownerRead('signalled-owner-read',i);assert.deepEqual(records,[sent.depositBytes]);
+      await untilHit(ownerHit[i].promise);const records=await ownerRead('signalled-owner-read',i);assert(records.length===1&&records[0]===sent.depositBytes,'owner fetch did not return the exact original deposit');
       const ack=owner.receive(records[0],Date.now(),destinations[i]).ackBytes;times['ownerReceive-'+i]=ms();await submitAck(i,ack);return ack;
     });
     const acked=Promise.allSettled(delivered);deadlineTasks.push(acked);
     const proven=(async()=>{const front=await untilHit(firstSender.promise);await proof(front,true);})();void proven.catch(()=>{});
     const settledProof=Promise.allSettled([proven]);deadlineTasks.push(settledProof);
     const [replicaOutcomes,proofOutcome]=await Promise.all([acked,settledProof]);
+    recipientOutcomes=replicaOutcomes.map((row,i)=>({front:healthy[i],status:row.status,...(row.status==='rejected'?{reason:String(row.reason)}:{})}));
     if(replicaOutcomes.every(row=>row.status==='fulfilled')&&proofOutcome[0].status==='fulfilled')await untilHit(quorum.promise);
     if(replicaOutcomes.every(row=>row.status==='fulfilled')&&proofOutcome[0].status==='fulfilled'){
-      const ack=(replicaOutcomes[0] as PromiseFulfilledResult<string>).value;owner.markAcknowledged(ack);reopen();
+      const ack=(replicaOutcomes[0] as PromiseFulfilledResult<string>).value;owner.markAcknowledged(ack);times.ownerFinalMark=ms();reopen();times.firstEndpointReopen=ms();
       const state=captureStoreState();if(state.placementReceipts>=3&&state.requesterHasExactAck&&state.requesterState==='acknowledged'&&state.inbox===1&&!state.pendingAcks&&ms()<10000)times.originalDurableCompletion=ms();
     }
   }else await placements;
@@ -307,7 +332,7 @@ finally{
   let restored:unknown;try{restored=carrier.counts();}catch{restored='unrestored frames retained after transport error';}
   const sources=['scripts/dec026-outage-route.ts','scripts/dec026-feed-geometry-wire.ts','scripts/dec026-two-origin-live-custody.ts','scripts/dec026-routed-watch-authority.ts','scripts/dec026-publication-watch.ts','scripts/dec026-routed-watch-modules.ts'];
   if(selectorPair)sources.push('scripts/dec026-selector-format.ts','scripts/dec026-selector-paired-feed.ts');
-  write.call(process.stdout,JSON.stringify({mode,publicReanchor,selectorPair,selectorWork,unresolvedSelectorScopes:unresolvedSelectors.size,complete:complete&&!error,qualified:false,error,failureMessages,times,availabilityCut,diagnosis,deadlineSnapshot,recovery,feedHits,presence,ticks,feedResult,
+  write.call(process.stdout,JSON.stringify({mode,publicReanchor,selectorPair,routeVariant,controlledLoss,repairedVisibility,faultRound,faultTrace,ownerReads,recipientOutcomes,selectorWork,unresolvedSelectorScopes:unresolvedSelectors.size,complete:complete&&!error,qualified:false,error,failureMessages,times,availabilityCut,diagnosis,deadlineSnapshot,recovery,feedHits,presence,ticks,feedResult,
     custody:paired?paired.stats():custody?.stats(),funding:funding.map(f=>f.stats()),wallets:funding.map(f=>f.inventory()),authority:authorities.map(a=>a.stats()),restored,rpcRows,phases,streams,
     source:Object.fromEntries(sources.map(p=>[p,createHash('sha256').update(readFileSync(p)).digest('hex')]))},null,2)+'\n');
   carrier.close();owner.close();requester.close();for(const relay of relays.reverse())await relay.stop({graceful:false});for(const a of authorities)a.close();

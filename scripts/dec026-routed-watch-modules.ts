@@ -20,7 +20,7 @@ export type DestinationRoute = {
   afterAck?(raw:string):void;
   afterStockDeposit?(raw:string):void;
 };
-type EndpointOptions = {identity:Identity; openMailbox:()=>MailboxGenerationStore; leased:LeasedIndexStore};
+type EndpointOptions = {identity:Identity; openMailbox:()=>MailboxGenerationStore; refreshCommittedReadView:(mailboxId:string,raw:string,now:number)=>void; leased:LeasedIndexStore};
 type CreateServer = (cfg:Partial<RelayConfig> & {fixtureRoute?:(options:EndpointOptions)=>DestinationRoute})=>RelayServer;
 
 function edit(raw:string, original:string, replacement:string) {
@@ -55,7 +55,12 @@ export async function loadRoutedWatchModules(publicationWriteWatch=false) {
   const server=await variant('packages/relay/src/server.ts','0ae8423002f1e4d5c40df7ca20ba24b72ceb580f806833d38a1a0825167f40f6',raw=>{
     let s=edit(raw,'  const generationMailbox = new MailboxGenerationStore({','  const reopenFixtureMailbox = () => new MailboxGenerationStore({');
     s=edit(s,'  const handoffAdmissions = new Set<Promise<boolean>>();',`  let generationMailbox = reopenFixtureMailbox();
-  const fixtureRoute = cfg.fixtureRoute?.({identity:relayIdentity,openMailbox:reopenFixtureMailbox,leased:leasedIndexes});
+  const refreshCommittedReadView=(mailboxId:string,raw:string,now:number)=>{
+    const view=reopenFixtureMailbox();
+    if(!view.fetch(mailboxId,now).includes(raw))throw new Error('original paid deposit unavailable in reopened read view');
+    generationMailbox=view;
+  };
+  const fixtureRoute = cfg.fixtureRoute?.({identity:relayIdentity,openMailbox:reopenFixtureMailbox,refreshCommittedReadView,leased:leasedIndexes});
   const handoffAdmissions = new Set<Promise<boolean>>();`);
     s=edit(s,'            let operation: unknown;',`            if (fixtureRoute?.accepts(payload)) {
               if (cfg.acceptNewWork?.(payload.byteLength) === false) throw new Error('fixture owner limited');
