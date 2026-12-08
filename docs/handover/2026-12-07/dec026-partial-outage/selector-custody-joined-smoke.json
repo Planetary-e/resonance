@@ -1,0 +1,65 @@
+{
+  "diagnostic": "fixed two-tick custody on designated live feed edges",
+  "paidOperation": false,
+  "durableSignedRows": 8,
+  "all31StreamsClosed": true,
+  "distinctFullValues": true,
+  "equalPublic20BytePrefixes": true,
+  "wrongCredited": false,
+  "originalPerTickSignatures": 0,
+  "reverseBytesAfterTick": [
+    0,
+    465,
+    465
+  ],
+  "stats": {
+    "receipts": 5,
+    "receiptBytes": 65,
+    "acceptedRows": 8,
+    "masks": [
+      {
+        "front": 0,
+        "first": 1,
+        "mask": 3
+      },
+      {
+        "front": 3,
+        "first": 1,
+        "mask": 3
+      },
+      {
+        "front": 1,
+        "first": 1,
+        "mask": 3
+      },
+      {
+        "front": 4,
+        "first": 1,
+        "mask": 0
+      },
+      {
+        "front": 2,
+        "first": 1,
+        "mask": 3
+      }
+    ],
+    "credited": [
+      {
+        "front": 0,
+        "round": 1,
+        "slot": 0,
+        "ordinal": 1,
+        "scopeHash": "458a4770df2b51b57769fc806cab05bdaf02acce2edd42b90b6dd55dee1ea038"
+      }
+    ],
+    "unconfirmed": 1,
+    "expired": 0,
+    "rejected": 0,
+    "duplicates": 0,
+    "oddRemainder": 1
+  },
+  "streams": {
+    "connections": 31,
+    "encryptedTcpBytes": 185907
+  }
+}
