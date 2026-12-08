@@ -41,7 +41,7 @@ Together the two measured changes project **14,778.5 B/s** for the healthy commo
 | One archive pending, one covered hit | +30,122,000 | −22,178,699 |
 | Both archives unusable, two original hits | **+17,615,419** | **−32,911,860** |
 
-The earlier six-hour sensitivity **before private reconciliation** has 3,071,381 B left after the same late receipt. Its numerator differs from the fully charged outage rows above. Feed dwell and demand for recovery now determine whether the byte projection passes. The host measured each component on loopback. A long mixed run, churn frequency and physical packet overhead are unverified. [Reproducible forecast and six-hour sensitivities](selector-workload.json)
+The earlier six-hour sensitivity **before private reconciliation** has 3,071,381 B left after the same late receipt. Its numerator differs from the fully charged outage rows above. With two unusable archives and two true hits, the same paid work fits through 19,372 active feed seconds (5 h 22 min 52 s). Running it for all six hours would require saving another 1,524 B/s on average. The host measured each component on loopback. A long mixed run, churn frequency and physical packet overhead are unverified. [Reproducible forecast and six-hour sensitivities](selector-workload.json)
 
 ### Where the six seconds went
 

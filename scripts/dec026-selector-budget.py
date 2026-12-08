@@ -54,19 +54,47 @@ def calculate():
         margin = row["marginWithOneIntervalRereadAndTwoDesktopAnchors"]
         single = margin + saved*ticks
         joined = single + ref*ticks - paired_return(ticks) - late
-        extended = joined - (profile(21600)-profile(ticks))
+        six_hours = 21600
+        extended = joined - (profile(six_hours)-profile(ticks))
+        ceiling = profile(ticks) + joined
+        low, high = 0, six_hours
+        while low < high:
+            middle = (low + high + 1) // 2
+            if profile(middle) <= ceiling:
+                low = middle
+            else:
+                high = middle - 1
         rows.append({"case":row["case"],"duration":row["duration"],"feedSeconds":ticks,
                      "marginWith20ByteSelectorsAndSingleReceipts":single,
                      "marginWith20ByteSelectorsAndPairedReceipts":joined,
                      "MiBPerGoodForPair":(limit-joined)/997/1048576,
                      "marginIfRereading36Intervals":joined - (margin-row["marginIfRereadAll36IntervalsInstead"]),
-                     "marginAt21600ActiveFeedSecondsWithSameRecovery":extended})
+                     "marginAt21600ActiveFeedSecondsWithSameRecovery":extended,
+                     "maximumActiveSecondsWithinSixHoursAtThisRecoveryCost":low,
+                     "additionalBytesPerSecondToSaveAtFullSixHours":max(0,-extended)/six_hours})
     # Keep the older sensitivity's separate workload definition. The 21,600-second
     # before-reconciliation row never included the full private recovery numerator.
     projected = (previous["sixHourCompactMarginBeforeReconciliation"] + 21600*saved
                  - 5400*anchor - base["commitmentPayloadToThreeCaches"] - base["commitmentPayloadToSixteenReaders"]
                  - base["oneAdditionalIntervalReread"] - base["twoColdEpochDesktopAnchors"])
+    observed_routes = []
+    for mode in ("reachable", "singleton"):
+        arm = read(REPORT / ("route-selector-pair-" + mode + ".json"))
+        snapshot = arm["deadlineSnapshot"]
+        assert arm["selectorPair"] and arm["diagnosis"]["all16RecognizedGap"]
+        assert arm["availabilityCut"]["actualOfflineMs"] >= 10000
+        assert arm["feedResult"]["metrics"]["receiptWire"] == arm["custody"]["receipts"] * (pair // 5)
+        phases = {p["phase"]: p["clientEntry"] + p["entryDestination"] for p in arm["phases"]}
+        phases["feedThroughRecovery"] = arm["feedResult"]["life"]["encryptedTcpBytes"]
+        observed_routes.append({"case":mode,"fixtureCompleted":arm["complete"],
+                                "foregroundGood":arm["diagnosis"]["originalGood"],
+                                "durablePlacementReceipts":snapshot["placementReceipts"],
+                                "pendingRecipientACKs":snapshot["pendingAcks"],
+                                "originalSenderProofMs":arm["times"].get("foregroundExactProof"),
+                                "recoveredSenderProofMs":arm["times"].get("backgroundExactProof"),
+                                "bytesByPhase":phases,"allObservedBytes":sum(phases.values())})
     return {"qualified":False,"sources":sources,"goodOperationsAssumed":997,
+            "firstCombinedPaidRoutes":observed_routes,
             "historicalThresholdsUnchanged":True,"singleReceiptShortTickBytes":narrow["healthyShortTickBytes"],
             "singleReceiptMeanRateBytesPerSecond":widths["measuredShortAndPeriodicMixtureBytesPerSecond"],
             "pairedMeanRateBytesPerSecond":profile(21600)/21600,"pairedReturnBytesPerTwoSeconds":pair,
