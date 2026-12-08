@@ -43,6 +43,14 @@ Together the two measured changes project **14,778.5 B/s** for the healthy commo
 
 The earlier six-hour sensitivity **before private reconciliation** has 3,071,381 B left after the same late receipt. Its numerator differs from the fully charged outage rows above. With two unusable archives and two true hits, the same paid work fits through 19,372 active feed seconds (5 h 22 min 52 s). Running it for all six hours would require saving another 1,524 B/s on average. The host measured each component on loopback. A long mixed run, churn frequency and physical packet overhead are unverified. [Reproducible forecast and six-hour sensitivities](selector-workload.json)
 
+### First paid run with both changes
+
+The first reachable offer using both the 20-byte selectors and paired custody receipts **failed the prespecified foreground check**. Four destinations committed the deposit. Three supplied signed placement receipts. The requester verified the exact recipient ACK at 7.491 s. At ten seconds, the recipient still had a pending ACK and the driver had not verified the required reopened state. Its foreground RPCs cost 1,588,664 B, its recovery RPCs another 147,741 B, and the full feed lifetime cost 330,605 B. The singleton also failed its original deadline. Its first verified sender proof arrived at 17.797 s after reopening the stopped origin. [Reachable receipt](route-selector-pair-reachable.json) · [Singleton receipt](route-selector-pair-singleton.json)
+
+The recipient saw origin 2's signed tick 3 through entry 0. Its designated cache at entry 2 confirmed only tick 4 in that pair. The source correctly withheld its placement reply. The stock private read handler in this fixture used a separate in-memory mailbox view, which the adapter refreshed only when the placement handler returned. The recipient could see the genuine notification before that read handler could see the durable deposit. The owner read completed on the wire, then failed the caller's exact-content check. An opaque successful RPC did not establish delivery. The initial trace did not record the arrival instant on the designated edge and cannot distinguish network delay from local scheduling.
+
+The frozen comparative driver waits for all four reachable ACK replies before it clears the recipient's pending ACK. The stock runtime clears that pending entry after the first validated ACK response with the right reference. The stronger fixture rule explains why three placements and a real sender proof can coexist with a failed comparative result. The first run earned no retroactive foreground credit. [Stock recipient behavior](../../../../packages/node/src/client-held-runtime.ts#L1504) · [Timed route driver](../../../../scripts/dec026-outage-route.ts)
+
 ### Where the six seconds went
 
 The same origin supplied the first verified sender proof in both reachable runs. The following times are measured from the original offer.
