@@ -6,9 +6,62 @@
     "docs/handover/2026-12-07/dec026-partial-outage/selector-first.json": "6c218707c40ddd4790490a27c5c49df55a7d681ea6f71da45ac54771535de711",
     "docs/handover/2026-12-07/dec026-partial-outage/selector-custody-pair.json": "feb6eaed5d42776667263bf1949b904c10c5ad2862ba57e0a4dbba2e26e84be5",
     "docs/handover/2026-12-07/dec026-partial-outage/route-selector-pair-reachable.json": "9dc2e3d43c6b32ebf510f2f9b01e91faf3ce0b1ab1f27f21384c2709ae59ed90",
-    "docs/handover/2026-12-07/dec026-partial-outage/route-selector-pair-singleton.json": "405bbc0172e09cb98252f4f7f26cf717aba72c5a20e5074445ede2b1636ba33f"
+    "docs/handover/2026-12-07/dec026-partial-outage/route-selector-pair-singleton.json": "405bbc0172e09cb98252f4f7f26cf717aba72c5a20e5074445ede2b1636ba33f",
+    "docs/handover/2026-12-07/dec026-partial-outage/route-visibility-old-reachable.json": "3e7d78e79c5a8b7b8bfc1272c831a2f42e52acaa1cec06ee017f8b12ac609302",
+    "docs/handover/2026-12-07/dec026-partial-outage/route-visibility-repaired-reachable.json": "dd882932bbe7d7ead6897fc12aff886877616fcc2c1d8e0e66c675861c8e9acf",
+    "docs/handover/2026-12-07/dec026-partial-outage/route-visibility-repaired-singleton.json": "54b7b230a94b51eb69f48d9dbf3614d6ab93204b0b694e3c7554e8aa03c396c9"
   },
   "goodOperationsAssumed": 997,
+  "controlledVisibilityComparison": [
+    {
+      "case": "old-reachable",
+      "foregroundGood": false,
+      "placementReceipts": 3,
+      "pendingACKs": 1,
+      "front2ReadCount": 0,
+      "originalSenderProofMs": 8040.262167000001,
+      "originalReopenMs": null,
+      "afterRecoveryReopenMs": 13368.540583999998,
+      "bytesByPhase": {
+        "foreground": 1588612,
+        "background": 147743,
+        "feedThroughRecovery": 345844
+      },
+      "allObservedBytes": 2082199
+    },
+    {
+      "case": "repaired-reachable",
+      "foregroundGood": true,
+      "placementReceipts": 3,
+      "pendingACKs": 0,
+      "front2ReadCount": 1,
+      "originalSenderProofMs": 7688.122125000002,
+      "originalReopenMs": 7763.829625000002,
+      "afterRecoveryReopenMs": 13406.513041999999,
+      "bytesByPhase": {
+        "foreground": 1682789,
+        "background": 147741,
+        "feedThroughRecovery": 345329
+      },
+      "allObservedBytes": 2175859
+    },
+    {
+      "case": "repaired-singleton",
+      "foregroundGood": false,
+      "placementReceipts": 0,
+      "pendingACKs": 0,
+      "front2ReadCount": null,
+      "originalSenderProofMs": null,
+      "originalReopenMs": null,
+      "afterRecoveryReopenMs": 19050.505000000005,
+      "bytesByPhase": {
+        "foreground": 1053556,
+        "background": 243503,
+        "feedThroughRecovery": 417601
+      },
+      "allObservedBytes": 1714660
+    }
+  ],
   "firstCombinedPaidRoutes": [
     {
       "case": "reachable",

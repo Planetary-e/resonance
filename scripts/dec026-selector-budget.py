@@ -93,7 +93,31 @@ def calculate():
                                 "originalSenderProofMs":arm["times"].get("foregroundExactProof"),
                                 "recoveredSenderProofMs":arm["times"].get("backgroundExactProof"),
                                 "bytesByPhase":phases,"allObservedBytes":sum(phases.values())})
+    controls = []
+    for case in ("old-reachable", "repaired-reachable", "repaired-singleton"):
+        arm = read(REPORT / ("route-visibility-" + case + ".json"))
+        snapshot = arm["deadlineSnapshot"]
+        assert arm["diagnosis"]["all16RecognizedGap"] and arm["availabilityCut"]["actualOfflineMs"] >= 10000
+        assert arm["feedResult"]["life"]["connections"] == 31
+        read2 = next((r for r in arm["ownerReads"] if r["front"] == 2), None)
+        if arm["mode"] == "reachable":
+            assert arm["faultRound"] == 4 and snapshot["placementReceipts"] == 3
+            mask = next(m["mask"] for m in arm["custody"]["masks"] if m["front"] == 2 and m["first"] == 3)
+            assert mask == 1 and read2 is not None
+            assert read2["exact"] == arm["repairedVisibility"] == arm["diagnosis"]["originalGood"]
+        else:
+            assert snapshot["placementReceipts"] == 0 and not arm["diagnosis"]["originalGood"]
+        phases = {p["phase"]: p["clientEntry"] + p["entryDestination"] for p in arm["phases"]}
+        phases["feedThroughRecovery"] = arm["feedResult"]["life"]["encryptedTcpBytes"]
+        controls.append({"case":case,"foregroundGood":arm["diagnosis"]["originalGood"],
+                         "placementReceipts":snapshot["placementReceipts"],"pendingACKs":snapshot["pendingAcks"],
+                         "front2ReadCount":None if read2 is None else read2["count"],
+                         "originalSenderProofMs":arm["times"].get("foregroundExactProof"),
+                         "originalReopenMs":arm["diagnosis"]["originalCompletionMs"],
+                         "afterRecoveryReopenMs":arm["recovery"]["verifiedAtOfferMs"],
+                         "bytesByPhase":phases,"allObservedBytes":sum(phases.values())})
     return {"qualified":False,"sources":sources,"goodOperationsAssumed":997,
+            "controlledVisibilityComparison":controls,
             "firstCombinedPaidRoutes":observed_routes,
             "historicalThresholdsUnchanged":True,"singleReceiptShortTickBytes":narrow["healthyShortTickBytes"],
             "singleReceiptMeanRateBytesPerSecond":widths["measuredShortAndPeriodicMixtureBytesPerSecond"],

@@ -2,7 +2,9 @@
 
 ## Decision
 
-**A request with four reachable placements completed while the fifth origin was offline. A request whose only paid copy was on the stopped origin missed its original deadline. DEC-026 remains NO-GO.** Both outcomes repeated when the feed changed its encoding. The repairs below are preflight candidates. The original owner budget is 128 authorizations and the byte limit is 1.5 MiB per good primary operation.
+**December 8 decision. The controlled repair passed the ten-second foreground check at 7.764 s. DEC-026 remains NO-GO.** A cache receipt was late in both arms. With the old adapter the recipient saw a signed wake and its paid read returned zero records. With the repair, the relay exposed the already committed deposit to its authenticated read handler before sending the wake. That same paid read returned the exact original. The fourth source's placement receipt stayed unavailable. Three distinct placement receipts, all four reachable recipient ACKs, the independently funded sender proof and the reopened local stores were verified. The six-second warm target was missed by 1.764 s. The repaired singleton had zero receipts or recipient inbox items at the original deadline. After the same origin returned, its requester verified the exact ACK at 19.001 s and reopened state at 19.051 s. [Old control](route-visibility-old-reachable.json) · [Repaired control](route-visibility-repaired-reachable.json) · [Singleton control](route-visibility-repaired-singleton.json)
+
+The earlier full-feed and public-reanchor runs both delivered when four placements were reachable. The request whose only paid copy was on the stopped origin missed its original deadline in both. The repairs below are preflight candidates. The original owner budget is 128 authorizations and the byte limit is 1.5 MiB per good primary operation.
 
 | From original offer | Four reachable placements | Only placement on stopped origin |
 | --- | ---: | ---: |
@@ -70,6 +72,24 @@ The final replica ACK replies had already arrived by 6.411 s and 7.237 s respect
 ### Qualification still required
 
 The positive routes exceeded six seconds by 1.803 and 1.887 seconds. The stock three-placement condition and durable signed ACK are independent. Treat a successful scoped delivery, current scoped reads, source history completeness, and the desktop evaluator's local HTTP visible result as distinct measurements. The paired fixture did not exercise the desktop HTTP endpoints. If both archives lose their history, 290–292 original scoped recovery calls still require 870–876 discovery units, while the three entries can supply at most 360 over ten seconds. Signed history or later background repair can resolve pending obligations. The original foreground deadline stays fixed. Immediate recovery of every client scope is a different service requirement from delivering an authenticated positive for this request. A permanent loss of the singleton's data cannot be recovered from an availability hint. [Previous two-origin recovery](../dec026-two-origin/README.md)
+
+### Independent stock desktop check
+
+The earlier GitHub test job expected HTTP 200 from channel creation with just one storage destination, although the desktop requires receipts from three distinct destinations. Two private entry relays cannot sign destination placement receipts. An isolated run reproduced the same HTTP 503. On a disposable copy we changed only the fixture topology to three independently funded destinations. Publication, search and initial offline delivery passed. Channel creation then returned three discovery rate-limit refusals, with retry delays of 24.36–24.42 seconds. The logs do not identify which hop exhausted its per-transport-IP quota. These were stock desktop runs. The disposable receipt-state repair and the experimental feed were outside both runs. [Focused receipts and fixture patch](ci-desktop-lifecycle.json) · [Original CI job](https://github.com/Planetary-e/resonance/actions/runs/47801815184/job/146569800205)
+
+### Reproduce the comparisons
+
+Use the repository's Node 24 setup and fixture CA. The wire controls use local TLS sockets and temporary keys. The following commands print fresh measurements or recompute the saved arithmetic. The first selector runs retain their input hashes for exact-checkout comparisons.
+
+```sh
+npm run build
+node --import tsx scripts/dec026-outage-route.ts reachable --selector-pair-loss-old
+node --import tsx scripts/dec026-outage-route.ts reachable --selector-pair-loss-visible
+node --import tsx scripts/dec026-outage-route.ts singleton --selector-pair-loss-visible
+node --import tsx scripts/dec026-outage-source-audit.ts
+python3 -B scripts/dec026-outage-receipt-candidate.py
+python3 -B scripts/dec026-selector-budget.py
+```
 
 ## Paired diagnostic fixed before measurement
 
