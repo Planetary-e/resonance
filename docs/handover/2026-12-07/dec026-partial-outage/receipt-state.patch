@@ -41,7 +41,7 @@
        } : item),
      });
      return nextState;
-@@ -691,6 +700,11 @@
+@@ -691,4 +700,9 @@
    private ensureOpen(): void {
      if (this.closed) throw new Error('Offline request store is closed');
    }
@@ -51,5 +51,3 @@
 +  const latest = entry.generations.at(-1);
 +  return Boolean(latest?.indexBytes && latest.ackBytes);
  }
- 
- function depositResult(

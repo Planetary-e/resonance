@@ -26,7 +26,7 @@
       ]
     }
   ],
-  "patchSHA256": "b34d20f94d95500fc68adb620fed0a45218b4e815f144c3e74f4000fc8c4cba2",
+  "patchSHA256": "e2c6d3176cd329a563312a6ac13e5f4017754034ecc9fa0880559cce0caa261b",
   "originalSuiteSHA256": "040b2dbd1e0094cbcf805c4c7c72f882b6e13c98b6bf35ea1a029ed12042cb36",
   "newCasesSHA256": "71e231856a11664e1dea49ae0fa0ef62ab81ad93f5b3b3fce076d0fe56899f22",
   "candidateAppliedOnlyToTemporaryCopy": true,
