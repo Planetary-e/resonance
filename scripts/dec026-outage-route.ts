@@ -20,7 +20,9 @@ import {openFixtureRpcProxy} from './dec026-feed-rpc-proxy.js';
 import {installGapPriceCarrier} from './dec026-gap-price-carrier.js';
 import {openGeometryFeed} from './dec026-feed-geometry-wire.js';
 import {openLiveCustody,type LiveCustody} from './dec026-two-origin-live-custody.js';
-import {FixtureTicketIndex} from './dec026-feed-tickets.js';
+import {LocalSelectorIndex,selectorCodec} from './dec026-selector-format.js';
+import {openPairedFeedCustody} from './dec026-selector-paired-feed.js';
+import {FixtureTicketIndex,TICKET_LIMIT,wakeTicket} from './dec026-feed-tickets.js';
 import {issueFixtureWakeCoupon} from './dec026-fixture-wake-coupon.js';
 import {packDepositWatch,unpackDepositWatch,watchHash} from './dec026-deposit-watch-format.js';
 import {createWatchAuthority} from './dec026-routed-watch-authority.js';
@@ -28,7 +30,8 @@ import {verifyWatchActivationReply} from './dec026-watch-activation-reply.js';
 import {makePublicationWatch,publicationWatchService,checkPublicationWatchReply} from './dec026-publication-watch.js';
 
 const mode=process.argv[2];assert(mode==='reachable'||mode==='singleton');const positive=mode==='reachable';
-assert(process.argv.length===3||(process.argv.length===4&&process.argv[3]==='--public-reanchor'));const publicReanchor=process.argv[3]==='--public-reanchor';
+assert(process.argv.length===3||(process.argv.length===4&&['--public-reanchor','--selector-pair'].includes(process.argv[3])));
+const selectorPair=process.argv[3]==='--selector-pair',publicReanchor=selectorPair||process.argv[3]==='--public-reanchor';
 const fronts=[0,1,2,3,4],healthy=fronts.slice(0,4),root=mkdtempSync(join(tmpdir(),'res-outage-route-'));
 const tlsFile=(name:string)=>readFileSync(join('packages/relay/src/__tests__/fixtures/tls',name));
 const oldCAs=getCACertificates('default');assert.notEqual(process.env.NODE_TLS_REJECT_UNAUTHORIZED,'0');
@@ -39,13 +42,21 @@ const stores:Array<()=>MailboxGenerationStore>=[],authorities:ReturnType<typeof 
 const funding:Awaited<ReturnType<typeof createHandoffAdmission>>[]=[],watchCoupons:Awaited<ReturnType<typeof issueFixtureWakeCoupon>>[]=[],ownerCoupons:typeof watchCoupons=[];
 const ledgerKeys=fronts.map(()=>randomBytes(32)),pubLedgerKeys=fronts.map(()=>randomBytes(32)),senderKeys=fronts.map(()=>randomBytes(32));
 const ownerWatches:ReturnType<typeof makePublicationWatch>[]=[],indexes=[new FixtureTicketIndex<number>(),new FixtureTicketIndex<number>()];
+const localSelectors=[new LocalSelectorIndex(20),new LocalSelectorIndex(20)],localScopes:string[][]=[[],[]],unresolvedSelectors=new Set<string>();
+const selectorWork:{role:number;front:number;kind:string;count:number}[]=[];
+let paired:ReturnType<typeof openPairedFeedCustody>|undefined;
+function registerLocal(role:number,front:number,key:Buffer,grant:string){
+  const scope=watchHash(grant);localScopes[role][front]=scope;
+  for(let ordinal=1;ordinal<=TICKET_LIMIT;ordinal++)
+    if(localSelectors[role].register(front,wakeTicket(key,ordinal),scope,ordinal,eligible)!=='registered')unresolvedSelectors.add(scope);
+}
 const keys=generateLeasedIndexKeyMaterialV1(),setup=Date.now(),ownerSigner={...keys.signingKeyPair,did:publicKeyToDid(keys.signingKeyPair.publicKey)};
 const index=createLeasedIndexV1({leaseSequence:0,semanticRevision:0,groupId:'public',itemType:'offer',derivationId:'outage-route',fingerprintEpoch:'test',fingerprint:randomBytes(64),
   originalCommitment:createOriginalCommitmentV1(randomBytes(8),generateOriginalCommitmentKeyV1()),createdAt:setup,expiresAt:setup+7*86400000},keys);
 const exact=serializeLeasedIndexOperationV1(index),generation=createLeasedIndexGenerationIdV1(index);
 const local=(name:string)=>({path:join(root,name),encryptionKey:randomBytes(32)});const ownerPath=local('owner'),requesterPath=local('requester');
 let owner=OfflineRequestStore.open(ownerPath),requester=OfflineRequestStore.open(requesterPath);owner.retainGeneration(index,keys);
-const queue:Array<{token:Buffer;eligible:()=>boolean}[]>=fronts.map(()=>[]),available=fronts.map(()=>true);
+const queue:Array<{scope:string;ordinal:number;token:Buffer;eligible:()=>boolean}[]>=fronts.map(()=>[]),available=fronts.map(()=>true);
 const clientGap=Array.from({length:16},()=>new Set<number>()),presence:boolean[][]=[],feedHits:{role:number;front:number;ms:number}[]=[];
 const verifiedSlots:Array<{round:number;present:readonly boolean[]}|undefined>=Array(16);
 const receivedRounds=Array<number>(16).fill(0);
@@ -82,7 +93,7 @@ function reopen(){owner.close();requester.close();owner=OfflineRequestStore.open
 function emitOwner(i:number,raw:string){
   const watch=ownerWatches[i],read=()=>stores[i]().fetch(index.mailbox.id,Date.now());
   const s=services[i].signal(watch.coupon,watch.grant,raw,read);
-  if(s)queue[i].push({token:s.token,eligible:()=>available[i]&&eligible()&&services[i].recoverReserved(watch.coupon,watch.grant,read).tickets.some(t=>t.token.equals(s.token))});
+  if(s)queue[i].push({scope:watchHash(JSON.stringify([watchHash(watch.grant),watchHash(raw)])),ordinal:s.ordinal,token:s.token,eligible:()=>available[i]&&eligible()&&services[i].recoverReserved(watch.coupon,watch.grant,read).tickets.some(t=>t.token.equals(s.token))});
 }
 function server(n:number,restoring:boolean){
   const front=n-3,proxy=proxies[n],directory=join(root,'relay-'+n);
@@ -105,14 +116,24 @@ function server(n:number,restoring:boolean){
           times['sourceCommit-'+front]=ms();
           if(!positive&&front===4){cut();throw Error('singleton source stopped after original durable commit');}
           emitOwner(front,material.frame.depositBytes);const item=queue[front].at(-1);assert(item);
-          confirmed=custody!.waitFor(front,item.token,signal);void confirmed.catch(()=>{});
+          if(paired){
+            const stillAuthorized=()=>{
+              if(ctx.signal.aborted||!available[front]||!current()||!eligible())return false;
+              const watch=ownerWatches[front],store=openMailbox();
+              const persisted=services[front].recoverReserved(watch.coupon,watch.grant,()=>store.fetch(index.mailbox.id,Date.now()));
+              const original=store.preflightDeposit(material.frame.depositBytes,Date.now());
+              return persisted.complete&&original.status==='duplicate'&&!!original.receipt&&!store.isGenerationQuarantined(material.deposit.clientLeaseId,generation);
+            };
+            confirmed=paired.waitFor(front,item.scope,item.ordinal,item.token,signal,Math.min(wall+10000,ctx.transportExpiresAt,requestExpires),stillAuthorized);
+          }else confirmed=custody!.waitFor(front,item.token,signal);
+          void confirmed.catch(()=>{});
         }});
         if(confirmed)await confirmed;valid();ctx.signal.throwIfAborted();return response;
         }catch(e){failureMessages.push(e instanceof Error?e.message:'source failed');throw e;}
       },afterAck:ack=>{
         times['durableAck-'+front]=ms();const s=authorities[front].notifyCommittedAck(ack);if(!s)return;
         const binding=authorities[front].ledgerState().binding;
-        queue[front].push({token:s.ticket,eligible:()=>available[front]&&eligible()&&!!authorities[front].pendingSignal(binding)?.ticket.equals(s.ticket)});
+        queue[front].push({scope:watchHash(JSON.stringify([binding,watchHash(ack)])),ordinal:s.ordinal,token:s.ticket,eligible:()=>available[front]&&eligible()&&!!authorities[front].pendingSignal(binding)?.ticket.equals(s.ticket)});
       }};
     }});
 }
@@ -135,9 +156,14 @@ try{
   for(const i of fronts){
     const scope={index,front:identities[i].did,endpoint:proxies[3+i].endpoint},watch=makePublicationWatch(scope,ownerSigner,ownerCoupons[i].coupon);ownerWatches[i]=watch;
     const id=randomBytes(16).toString('hex');checkPublicationWatchReply(await services[i].install(watch.wire,{requestId:id,valid:()=>Date.now()<index.expiresAt}),scope,watch.grant,id);
+    if(selectorPair)registerLocal(0,i,Buffer.from(watch.key,'base64url'),watch.grant);
     indexes[0].register(i,Buffer.from(watch.key,'base64url'),i,eligible);indexes[1].register(i,senderKeys[i],i,eligible);
   }
-  custody=openLiveCustody(join(root,'custody'),identities);
+  if(selectorPair){
+    const epoch=randomBytes(8),codec=selectorCodec(20,identities,epoch).codec;
+    paired=openPairedFeedCustody(join(root,'paired-custody'),identities,codec,epoch);
+    custody=openLiveCustody(join(root,'custody'),identities,codec);
+  }else custody=openLiveCustody(join(root,'custody'),identities);
   feed=await openGeometryFeed(2,(desktop,body)=>{
     const round=++receivedRounds[desktop],verified=verifiedSlots[desktop];
     assert(verified?.round===round && verified.present.length===fronts.length,'missing verified presence for current desktop round');
@@ -145,19 +171,35 @@ try{
     for(const i of fronts){
       if(!verified.present[i])continue;
       for(let slot=0;slot<4;slot++){
-        const m=indexes[desktop].eligible(i,body.subarray(128*i+32*slot,128*i+32*(slot+1)));if(!m)continue;
-        m.consume();seen[desktop].add(i);feedHits.push({role:desktop,front:i,ms:ms()});
+        const width=selectorPair?20:32,start=(4*i+slot)*width,cell=body.subarray(start,start+width);
+        if(selectorPair){
+          const found=localSelectors[desktop].inspect(i,cell,verified.present[i]);
+          if(found.kind==='no-hint')continue;
+          selectorWork.push({role:desktop,front:i,kind:found.kind,count:found.work.length});
+          if(found.kind==='ambiguous-needs-reconciliation')for(const scope of found.work)unresolvedSelectors.add(scope);
+          if(found.kind!=='needs-paid-reconciliation')continue;
+          assert.deepEqual(found.work,[localScopes[desktop][i]]);
+        }else{
+          const m=indexes[desktop].eligible(i,cell);if(!m)continue;
+          m.consume();
+        }
+        seen[desktop].add(i);feedHits.push({role:desktop,front:i,ms:ms()});
         if(desktop===0)ownerHit[i].resolve();else(stage==='foreground'?firstSender:recoverySender).resolve(i);
       }
     }
-  },true,custody,false,{publicReanchor,periodicCompact:publicReanchor,available:(i:number)=>available[i],mark:(id:number,round:number,present:readonly boolean[])=>{
+  },true,custody,false,{pairedCustody:paired,publicReanchor,periodicCompact:publicReanchor,available:(i:number)=>available[i],mark:(id:number,round:number,present:readonly boolean[])=>{
     verifiedSlots[id]={round,present:[...present]};
     if(id===0)presence[round-1]=[...present];present.forEach((v,f)=>{if(!v)clientGap[id].add(f);});
     if(id===0&&!present[4])firstMissing.resolve();
   }});
   if(positive){cut();await stopPromise;}
   timer=setInterval(()=>{try{ticks++;feed!.publish(queue.map((items,i)=>{
-    const row=randomBytes(128);if(available[i])for(let n=0;n<4&&items.length;){const item=items.shift()!;if(item.eligible())item.token.copy(row,32*n++);}return row;
+    const cells:Buffer[]=Array.from({length:4},()=>randomBytes(32));
+    if(available[i])for(let slot=0;slot<4&&items.length;){
+      const item=items.shift()!;if(!item.eligible())continue;
+      cells[slot]=item.token;paired?.assign(i,ticks,slot,item.scope,item.ordinal,item.token);slot++;
+    }
+    return Buffer.concat(cells.map(token=>selectorPair?token.subarray(0,20):token));
   }));}catch(e){error??=e instanceof Error?e.message:'feed failure';clearInterval(timer);}},1000);
   started=performance.now();wall=Date.now();requestExpires=index.expiresAt;beginWindow(wall,started,10000);phase('foreground');
   const made=requester.createDeposit({index,requestNonce:randomBytes(16),payload:'one original outage route',replyCapability:'bounded reply',createdAt:wall,expiresAt:requestExpires,destinations,reserveAdmission:r=>{
@@ -171,6 +213,7 @@ try{
     const grant=serializeMessage(createMessage('fixture-request-receipt-grant',{front:dest.relayId,endpoint:dest.relayUrl,generation:deposit.generationId,request:deposit.requestId,
       requestDigest:watchHash(sent.depositBytes),originalFrameDigest:watchHash(frame),originalExpiresAt:deposit.expiresAt,direction:'receipt',route:randomBytes(24).toString('base64url'),
       emissions:16,couponHash:watchHash(watchCoupons[i].coupon),ticketKeyHash:watchHash(senderKeys[i])},signer));
+    if(selectorPair)registerLocal(1,i,senderKeys[i],grant);
     return {frame,grant,wire:packDepositWatch(frame,grant,watchCoupons[i].coupon,senderKeys[i])};
   });
   const ownerRead=(method:string,i:number)=>stock(method,i,false,c=>c.fetchOfflineDiscovery(createOfflineFetchRequestV1({index,createdAt:Date.now(),expiresAt:endWall},keys)));
@@ -263,8 +306,9 @@ finally{
       strictFlags:s.filter(r=>!r.naturalClosePass).length,independentBothClosed:s.every(r=>r.independentlyClosed),socketErrors:s.reduce((n,r)=>n+r.errorCount,0)};});
   let restored:unknown;try{restored=carrier.counts();}catch{restored='unrestored frames retained after transport error';}
   const sources=['scripts/dec026-outage-route.ts','scripts/dec026-feed-geometry-wire.ts','scripts/dec026-two-origin-live-custody.ts','scripts/dec026-routed-watch-authority.ts','scripts/dec026-publication-watch.ts','scripts/dec026-routed-watch-modules.ts'];
-  write.call(process.stdout,JSON.stringify({mode,publicReanchor,complete:complete&&!error,qualified:false,error,failureMessages,times,availabilityCut,diagnosis,deadlineSnapshot,recovery,feedHits,presence,ticks,feedResult,
-    custody:custody?.stats(),funding:funding.map(f=>f.stats()),wallets:funding.map(f=>f.inventory()),authority:authorities.map(a=>a.stats()),restored,rpcRows,phases,streams,
+  if(selectorPair)sources.push('scripts/dec026-selector-format.ts','scripts/dec026-selector-paired-feed.ts');
+  write.call(process.stdout,JSON.stringify({mode,publicReanchor,selectorPair,selectorWork,unresolvedSelectorScopes:unresolvedSelectors.size,complete:complete&&!error,qualified:false,error,failureMessages,times,availabilityCut,diagnosis,deadlineSnapshot,recovery,feedHits,presence,ticks,feedResult,
+    custody:paired?paired.stats():custody?.stats(),funding:funding.map(f=>f.stats()),wallets:funding.map(f=>f.inventory()),authority:authorities.map(a=>a.stats()),restored,rpcRows,phases,streams,
     source:Object.fromEntries(sources.map(p=>[p,createHash('sha256').update(readFileSync(p)).digest('hex')]))},null,2)+'\n');
   carrier.close();owner.close();requester.close();for(const relay of relays.reverse())await relay.stop({graceful:false});for(const a of authorities)a.close();
   for(const p of proxies)await p.close();for(const f of funding)await f.close();process.stdout.write=write;setDefaultCACertificates(oldCAs);rmSync(root,{recursive:true,force:true});if(!complete||error)process.exitCode=1;
