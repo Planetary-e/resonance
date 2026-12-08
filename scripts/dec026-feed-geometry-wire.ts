@@ -30,6 +30,7 @@ async function connect(target: Awaited<ReturnType<typeof listen>>) {
 type Link = Awaited<ReturnType<typeof connect>>;
 
 export interface PartialFeed {
+  pairedCustody?:import('./dec026-selector-paired-feed.js').PairedFeedCustody;
   available:(front:number)=>boolean;
   mark?:(desktop:number,round:number,present:readonly boolean[])=>void;
   periodicCompact?:boolean;
@@ -56,6 +57,7 @@ function partialReader(front:number, size:number, decode:(f:number,t:number,b:Bu
 
 export async function openGeometryFeed(width:number, receive:(desktop:number,bytes:Buffer)=>void, preserveOrigin=false, custody?:LiveCustody, compact=false, partial?:PartialFeed) {
   const codec=custody?.codec ?? (preserveOrigin?fixtureOriginBatches(width):undefined);
+  const paired=partial?.pairedCustody;
   const awaiting=Array.from({length:5},()=>[] as {sequence:number;record:Buffer}[]);
   let reverseBaseline=0;
   const reverse=()=>upstream.reduce((sum,entry)=>sum+entry.reduce((n,hop)=>n+hop.proxy.clientToServerBytes(),0),0);
@@ -94,6 +96,7 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
       rows.forEach(assertClosedStream);
       return {connections:rows.length,encryptedTcpBytes:rows.reduce((n,r)=>n+r.frontend.apiRead+r.backend.apiRead,0)};
     } finally {
+      paired?.close();
       for (const {client,server} of links) {client.terminate();server.terminate();}
       await Promise.all(links.map(link=>link.proxy.close()));
       await Promise.all(servers.map(({wss})=>new Promise<void>(r=>wss.close(()=>r()))));
@@ -119,6 +122,9 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
           const batch=Buffer.concat(slots.map(row=>row ? row.subarray(recordSize-unit) : Buffer.alloc(unit)));
           openRound=0;
           for(const desktop of downstream[entry])desktop.server.send(batch);
+          if(paired && round%2===0)hops.forEach((hop,f)=>{
+            if(entry===f%3)hop.client.send(paired.seal(f,round));
+          });
         }),150);
         timers.add(timer);
       });
@@ -130,6 +136,7 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
         if(custody && entry===front%3)link.server.on('message',(data,binary)=>guard(()=>{
           assert(binary);
           const signature=Buffer.from(data as Buffer), queue=awaiting[front];
+          if(paired){paired.accept(front,signature);return;}
           const index=partial?queue.findIndex(p=>custody.check(front,p.record,signature)):0;
           if(partial && index<0)return; // Late, repeated or unauthentic receipt cannot release a binding.
           const [pending]=queue.splice(index,1);
@@ -147,7 +154,10 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
             if(partial?.publicReanchor && !announced[front]?.equals(row.subarray(0,8))) {
               announced[front]=Buffer.from(row.subarray(0,8));sendAnchor=true;
             }
-            if(custody && entry===front%3)link.client.send(custody.persist(front,openRound,row,true));
+            if(entry===front%3){
+              if(paired)paired.persist(front,openRound,row);
+              else if(custody)link.client.send(custody.persist(front,openRound,row,true));
+            }
             return;
           }
           const frame=readCompact?readCompact(wire):wire;
@@ -202,8 +212,9 @@ export async function openGeometryFeed(width:number, receive:(desktop:number,byt
         assert(frames.length===5 && frames.every(frame=>frame.length===payloadSize));
         closeTick();beforeTick=traffic();published++;
         const records=frames.map((data,front)=>partial && !partial.available(front)?undefined:codec?codec.encode(front,published,data):data);
+        paired?.publish(published,records);
         for(const begin of begins)begin(published);
-        if(custody)records.forEach((record,front)=>{
+        if(custody && !paired)records.forEach((record,front)=>{
           if(partial)while(awaiting[front].length && awaiting[front][0].sequence<=published-4) {
             awaiting[front].shift();expiredCustodyRows++;
           }
