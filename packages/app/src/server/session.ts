@@ -174,7 +174,7 @@ function configuredPrivateRoute(): PrivatePublicationRoute | undefined {
 }
 
 function createSessionRelayClient(urls: string[], identity: Identity,
-  route = session?.privatePublicationRoute ?? configuredPrivateRoute(), wallet = session?.admissionWallet, privateDestinationRelayId?: string): ClientHeldRelayClient {
+  route: PrivatePublicationRoute | null | undefined = session?.privatePublicationRoute ?? configuredPrivateRoute(), wallet = session?.admissionWallet, privateDestinationRelayId?: string): ClientHeldRelayClient {
   const provider = wallet?.provider();
   return createRelayClient({
     ...(route ?? { relayUrl: urls[0] ?? '', fallbackUrls: urls.slice(1) }),
@@ -331,7 +331,7 @@ function createClientHeldTransportFactory(identity: Identity, route: PrivatePubl
   wallet: ManagedAdmissionWallet): ClientHeldRuntimeOptions['transportFactory'] {
   return destination => {
     const exactRoute = route ? { ...route, relayUrl: destination.relayUrl, fallbackUrls: [] } : undefined;
-    return createSessionRelayClient([destination.relayUrl], identity, exactRoute, wallet, destination.relayId);
+    return createSessionRelayClient([destination.relayUrl], identity, exactRoute ?? null, wallet, destination.relayId);
   };
 }
 
@@ -1138,6 +1138,13 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
     try {
       currentUnlock();
       if (session !== current || verified.did !== current.identity.did) throw new Error('Session changed during unlock');
+      if (JSON.stringify(configuredPrivateRoute()) !== JSON.stringify(current.privatePublicationRoute)) {
+        // A verified settings refresh must replace clients captured under the
+        // previous route. Drain them before constructing the new session.
+        await closeSession();
+        signal?.throwIfAborted();
+        return unlockSessionOnce(password, relayUrl, signal, ownEngine);
+      }
       return { did: current.identity.did };
     } finally { verified.secretKey.fill(0); }
   }
@@ -1244,6 +1251,7 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
         admissionWallet,
         transportFactory: createClientHeldTransportFactory(identity, privatePublicationRoute, admissionWallet),
         restoredPrivateDestinations: restoreBindings ? restored : undefined,
+        networkEnabled: () => Boolean(privatePublicationRoute) || !admissionWallet!.configured(),
         experimentalPublicationContactReuse: Boolean(privatePublicationRoute)
           && process.env.RESONANCE_EXPERIMENTAL_PUBLICATION_CONTACT_REUSE === '1',
         offlineReplayGuard: desktopReplyReplayGuard(clientHeldState),
@@ -1729,6 +1737,7 @@ export async function configureAdmissionWallet(profile: unknown): Promise<void> 
   stopAutomaticMailboxSync(s);
   await s.admissionWallet.configure(profile);
   if (session !== s) throw new Error('Session locked during wallet setup');
+  s.clientHeldRuntime.networkConfigurationChanged({ refreshTransports: false });
 }
 
 export async function installAdmissionPolicy(policy: unknown, authority: string, observers?: unknown): Promise<void> {
@@ -1737,6 +1746,7 @@ export async function installAdmissionPolicy(policy: unknown, authority: string,
   s.requestOutbox.setAutomaticMailboxes(false); stopAutomaticMailboxSync(s);
   await s.admissionWallet.installPolicy(policy, authority, observers);
   if (session !== s) throw new Error('Session locked during policy update');
+  s.clientHeldRuntime.networkConfigurationChanged({ refreshTransports: false });
 }
 
 /** One explicit catch-up step, with no token allocation or periodic polling. */
@@ -1782,6 +1792,7 @@ export async function importAdmissionTokens(tokens: readonly string[]): Promise<
   const s = session!;
   const count = await s.admissionWallet.importTokens(tokens);
   if (session !== s) throw new Error('Session locked during token import');
+  s.clientHeldRuntime.networkConfigurationChanged({ refreshTransports: false });
   return count;
 }
 
@@ -1795,6 +1806,7 @@ export async function completeAdmissionIssuance(response: unknown) {
   const s = session!;
   const imported = await s.admissionWallet.completeIssuance(response);
   if (session !== s) throw new Error('Session locked during token issuance');
+  s.clientHeldRuntime.networkConfigurationChanged({ refreshTransports: false });
   return imported;
 }
 export function cancelAdmissionIssuance() { session!.admissionWallet.cancelIssuance(); }

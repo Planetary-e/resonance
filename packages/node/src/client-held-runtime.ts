@@ -245,6 +245,8 @@ export interface ClientHeldRuntimeOptions {
   transportFactory?: ClientHeldTransportFactory;
   /** Previously authenticated, still-configured private replica identities for unbound send intents. */
   restoredPrivateDestinations?: readonly ClientHeldRelayDestination[];
+  /** Keep durable work local while the application's required private route is absent. */
+  networkEnabled?: boolean | (() => boolean);
   transport?: Omit<RelayClientConfig, 'relayUrl' | 'identity' | 'admissionCapabilityProvider'>;
   autoSchedule?: boolean;
   contentPollMs?: number;
@@ -342,6 +344,7 @@ export class ClientHeldRuntime {
   private stopFlight?: Promise<void>;
   private scheduled?: unknown;
   private scheduledAt?: number;
+  private networkWasAvailable: boolean;
 
   private constructor(private readonly options: ClientHeldRuntimeOptions) {
     this.directory = resolve(options.directory);
@@ -357,6 +360,7 @@ export class ClientHeldRuntime {
       admissionCapabilityProvider: this.provider,
     }));
     this.autoSchedule = options.autoSchedule ?? true;
+    this.networkWasAvailable = this.networkAvailable();
     this.contentPollMs = boundedInteger(options.contentPollMs ?? DEFAULT_CONTENT_POLL_MS, 1, PRIVATE_OPERATION_DEADLINE_MS, 'content poll');
     this.contentPollIntervalMs = boundedInteger(options.contentPollIntervalMs ?? DEFAULT_CONTENT_POLL_INTERVAL_MS, 1, 60_000, 'content poll interval');
     this.contentPollLimit = boundedInteger(options.contentPollLimit ?? CLIENT_HELD_MAX_CONTENT_POLLS_PER_RUN, 1, 64, 'content poll limit');
@@ -374,6 +378,21 @@ export class ClientHeldRuntime {
     const runtime = new ClientHeldRuntime(options);
     await runtime.open();
     return runtime;
+  }
+
+  private networkAvailable(): boolean {
+    return typeof this.options.networkEnabled === 'function' ? this.options.networkEnabled() : this.options.networkEnabled !== false;
+  }
+
+  /** Refresh availability/transport selection, retaining real relay cooldowns. */
+  networkConfigurationChanged(options: { refreshTransports?: boolean } = {}): void {
+    this.assertOpened();
+    const available = this.networkAvailable();
+    if (available === this.networkWasAvailable && options.refreshTransports === false) return;
+    this.networkWasAvailable = available;
+    this.clearSchedule();
+    this.disconnectClients();
+    this.schedule();
   }
 
   runOnce(options: { scheduled?: boolean; manual?: boolean } = {}): Promise<ClientHeldRunReport> {
@@ -456,6 +475,7 @@ export class ClientHeldRuntime {
         path: storePath,
         encryptionKey: publicationEncryptionKey(this.options.identity, keys.publicationId),
         keys,
+        localOnlyGenesis: selectedRelays.length === 0,
         originalBytes: input.originalBytes,
         input: {
           groupId: input.groupId,
@@ -484,8 +504,8 @@ export class ClientHeldRuntime {
       }
       const opened = { record, store };
       this.publications.set(record.publicationId, opened);
-      // A locally created publication awaiting its initial roster has never left
-      // this process. Recovery does not reconstruct this one-use evidence.
+      // The publication snapshot preserves local-only authority across restart;
+      // its durable dispatch barrier precedes every first transport attempt.
       if (!selectedRelays.length) this.undispatchedGenesis.set(opened, store.read().currentBytes);
       this.publicationStates.set(record.publicationId, 'waiting');
       this.retainPublication({ record, store });
@@ -936,14 +956,17 @@ export class ClientHeldRuntime {
       }
       for (const record of records) {
         const store = LeasedIndexLocalStore.open({ path: record.storePath, encryptionKey: publicationEncryptionKey(this.options.identity, record.publicationId) });
-        this.publications.set(record.publicationId, { record, store });
-        this.retainPublication({ record, store });
+        const opened = { record, store };
+        this.publications.set(record.publicationId, opened);
+        const genesis = store.undispatchedGenesis();
+        if (genesis !== null) this.undispatchedGenesis.set(opened, genesis);
+        this.retainPublication(opened);
       }
       for (const channel of this.registry.read().channels) {
         this.content.registerChannel(decodeChannelContext(channel.context));
       }
       this.accepting = true;
-      await this.startRun(false, false, true, true).completion;
+      if (this.networkAvailable()) await this.startRun(false, false, true, true).completion;
       this.schedule();
     } catch (error) {
       this.stopped = true;
@@ -1163,6 +1186,7 @@ export class ClientHeldRuntime {
   }
 
   private async processPublication(publicationId: string, epoch: number, scheduled = false, dispatchPlan?: ExperimentalPublicationDispatchPlan, ownerSweep?: OwnerInboxSweep): Promise<ClientHeldPublicationSummary> {
+    if (!this.networkAvailable()) return this.publicationSummary(publicationId);
     const scope = this.options.experimentalPublicationContactReuse
       ? new ExperimentalPublicationContactScope(publicationId, () => this.assertActive(epoch), dispatchPlan) : undefined;
     try { return await this.processPublicationWithContacts(publicationId, epoch, scheduled, scope, ownerSweep); }
@@ -1243,6 +1267,7 @@ export class ClientHeldRuntime {
   ): Promise<LeaseWriterReconciliationResultV1> {
     const genesis = this.undispatchedGenesis.get(opened);
     if (opened.record.selectedRelays.length && genesis !== undefined) {
+      opened.store.beginInitialDispatch(genesis);
       this.undispatchedGenesis.delete(opened);
       const state = opened.store.read();
       if (initialDispatch && !scope && state.pendingBytes === genesis && state.currentBytes === genesis) {
@@ -2026,6 +2051,7 @@ export class ClientHeldRuntime {
     diagnosticOperation: string,
   ): Promise<T> {
     this.assertActive(epoch);
+    if (!this.networkAvailable()) throw new Error('Private routing is unavailable; saved work remains local');
     if (this.now() < this.discoveryCooldownUntil) throw new Error('Relay discovery capacity cooldown active');
     const key = `${diagnosticOperation}:${destination.relayId}:${normalizeAdmissionRelay(destination.relayUrl)}`;
     try {
@@ -2080,7 +2106,7 @@ export class ClientHeldRuntime {
   }
 
   private schedule(preserveDeadline = false): void {
-    if (!this.autoSchedule || !this.accepting || this.stopped || this.runFlight) return;
+    if (!this.networkAvailable() || !this.autoSchedule || !this.accepting || this.stopped || this.runFlight) return;
     const now = this.now();
     let delay = Number.POSITIVE_INFINITY;
     const hasRetries = Array.from(this.retryCounts.values()).some(count => count > 0);
