@@ -1,0 +1,32 @@
+name: Hosted ARM64 FP32 diagnostic
+on:
+  push:
+    branches: [codex/diagnostic-ort-arm64-latency]
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [0, 1, 2]
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Compare original FP32 inference on this runner
+        run: node --import tsx scripts/diagnostic-hosted-ort.mjs --run "$RUNNER_TEMP/ort-report" "${{ matrix.host }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fp32-ort-${{ matrix.host }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ort-report/ort-diagnostic.json
+          if-no-files-found: warn
+          retention-days: 7
