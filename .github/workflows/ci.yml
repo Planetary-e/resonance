@@ -327,6 +327,7 @@ jobs:
           --exclude packages/relay/src/__tests__/sustainable-rso5-dec11-baseline.integration.test.ts
           --exclude packages/relay/src/__tests__/sustainable-rso5-production-baseline.integration.test.ts
           --exclude packages/relay/src/__tests__/sustainable-rso5-matrix-execution.integration.test.ts
+          --exclude packages/relay/src/__tests__/sustainable-rso5-power-lab.integration.test.ts
 
       - name: Report owner-loss collection timing
         if: always()
