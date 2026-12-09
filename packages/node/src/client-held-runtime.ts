@@ -400,7 +400,7 @@ export class ClientHeldRuntime {
     };
   }
 
-  private startRun(scheduled: boolean, manual = false, maintenance = true): ClientHeldRunFlight {
+  private startRun(scheduled: boolean, manual = false, maintenance = true, receiveFirst = false): ClientHeldRunFlight {
     this.assertUsable();
     if (this.runFlight && !this.runFlight.recovery.closed) return this.runFlight;
     const trafficClass = scheduled ? 'background' : 'cold';
@@ -408,7 +408,7 @@ export class ClientHeldRuntime {
     const contentPolled = new Promise<void>(resolve => { resolveContentPolls = resolve; });
     const recovery: ContentRecovery = { closed: false, readers: new Set(), attempts: new Map(), errors: [] };
     const completion = this.track(epoch => runWithDiagnosticTrafficClass(trafficClass,
-      () => this.run(epoch, scheduled, manual, resolveContentPolls, recovery, maintenance)));
+      () => this.run(epoch, scheduled, manual, resolveContentPolls, recovery, maintenance, receiveFirst)));
     const flight = { epoch: this.epoch, contentPolled, completion, recovery, maintenance };
     this.runFlight = flight;
     const settled = () => {
@@ -913,7 +913,7 @@ export class ClientHeldRuntime {
         this.content.registerChannel(decodeChannelContext(channel.context));
       }
       this.accepting = true;
-      await this.runOnce();
+      await this.startRun(false, false, true, true).completion;
       this.schedule();
     } catch (error) {
       this.stopped = true;
@@ -924,7 +924,7 @@ export class ClientHeldRuntime {
     }
   }
 
-  private async run(epoch: number, scheduled: boolean, manual: boolean, contentPolled: () => void, recovery: ContentRecovery, maintenance: boolean): Promise<ClientHeldRunReport> {
+  private async run(epoch: number, scheduled: boolean, manual: boolean, contentPolled: () => void, recovery: ContentRecovery, maintenance: boolean, receiveFirst: boolean): Promise<ClientHeldRunReport> {
     const errors: string[] = [...this.reconcileOwnerReplyBudgets()];
     const contentPollDue = !scheduled || this.now() >= this.nextContentPollAt;
     const channels = contentPollDue ? this.contentStore().listChannels().filter(channel => channel.consentActive) : [];
@@ -956,6 +956,10 @@ export class ClientHeldRuntime {
         this.rememberError(channel.channelId, message);
       } finally { receiptVisible(); }
     }));
+    // A restored incoming delivery must not lose its receive/ACK opportunity
+    // to the startup publication and mailbox wave. Reconcile everything once
+    // afterwards; outbound retries still wait for withdrawal/conflict recovery.
+    if (receiveFirst) await polling;
     const publicationReports = maintenance ? await this.processPublications(epoch, scheduled, errors) : [];
     if (maintenance) {
       const mailbox = await this.startMailboxPass(epoch, !scheduled, manual);
