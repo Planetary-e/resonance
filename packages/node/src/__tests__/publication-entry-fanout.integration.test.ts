@@ -16,6 +16,8 @@ import { PublicationEntryFanout } from '../publication-entry-fanout.js';
 afterEach(() => vi.restoreAllMocks());
 
 it.each(['ordinary', 'shared', 'lookup', 'attributed', 'late', 'expired', 'changed-address',
+  'search-ordinary', 'search-shared', 'search-late', 'search-cancel', 'search-expiry',
+  'deposit-ordinary', 'deposit-shared', 'deposit-late', 'deposit-invalid-reservation', 'deposit-expiry',
   'mailbox-baseline', 'mailbox-shared', 'mailbox-observed', 'mailbox-cancel', 'mailbox-expiry', 'mailbox-queued-expiry', 'mailbox-wall-jump', 'mailbox-probe-launch', 'mailbox-tls-upgrade', 'mailbox-probe-recovery', 'mailbox-mixed'] as const)('charges every physical WSS frame in a three-front publication (%s)', async mode => {
     const root = mkdtempSync(join(tmpdir(), 'entry-fanout-'));
     const relays: ReturnType<typeof createRelayServer>[] = [];
@@ -77,6 +79,57 @@ it.each(['ordinary', 'shared', 'lookup', 'attributed', 'late', 'expired', 'chang
         createdAt: now, expiresAt: now + 86_400_000 }, keys);
       const bytes = core.serializeLeasedIndexOperationV1(index);
 
+      if (mode.startsWith('search-') || mode.startsWith('deposit-')) {
+        const depositing = mode.startsWith('deposit-');
+        if (depositing) await Promise.all(clients.map(client => client.submitLeasedIndexOperation(bytes)));
+        const began = Date.now();
+        const request = core.createLeasedIndexSearchRequestV1({ groupId: 'public', itemType: 'offer', fingerprintEpoch: 'epoch-1',
+          fingerprint: new Uint8Array(64), limit: 10, createdAt: began, expiresAt: began + 10000 }, core.generateSigningKeyPair());
+        const sender = core.generateSigningKeyPair();
+        const original = core.createOfflineDiscoveryRequestV1({ requestNonce: new Uint8Array(16).fill(1),
+          payload: 'exact reserved deposit cohort', replyCapability: 'one', createdAt: began, expiresAt: began + 10000 }, index, sender);
+        const depositBytes = core.serializeOfflineDiscoveryDepositV1(core.createOfflineDiscoveryDepositV1(
+          core.encryptOfflineDiscoveryRequestV1(original), original, sender));
+        const deposit = core.parseOfflineDiscoveryDepositV1(depositBytes);
+        const requestBinding = core.offlineDiscoveryAdmissionBindingV1(deposit);
+        const binding = depositing ? depositBytes : request.requestId;
+        const reservations = fronts.map(front => {
+          const admission = provider({ relayUrl: front.relayUrl, action: 'mailbox-deposit', requestBinding }) as core.AdmissionCapabilityV2;
+          return { ...front, admission, requestBinding,
+            depositDigest: 'sha256:' + createHash('sha256').update(depositBytes).digest('hex'),
+            admissionDigest: 'sha256:' + createHash('sha256').update(JSON.stringify(admission)).digest('hex') };
+        });
+        if (mode === 'deposit-invalid-reservation') reservations[2].admissionDigest = 'invalid';
+        const fanout = mode.endsWith('ordinary') ? undefined : new PublicationEntryFanout(identity.did, binding, fronts);
+        if (mode.endsWith('late')) await Promise.resolve();
+        connects.length = 0; admissions = discoveryCharges = writeCharges = 0;
+        const jobs = clients.map((client, i) => depositing
+          ? client.depositOfflineDiscoveryReserved(depositBytes, reservations[i], undefined, fanout)
+          : client.searchLeasedIndexes(request, fanout));
+        if (mode === 'search-cancel') clients[2].disconnect();
+        if (mode.endsWith('expiry')) vi.spyOn(Date, 'now').mockReturnValue(request.expiresAt);
+        const replies = await Promise.allSettled(jobs);
+        if (mode.endsWith('expiry')) {
+          expect(replies.every(reply => reply.status === 'rejected')).toBe(true);
+          expect(connects).toEqual([]); expect(discoveryCharges).toBe(0); expect(admissions).toBe(0);
+          return;
+        }
+        const count = mode === 'search-cancel' || mode === 'deposit-invalid-reservation' ? 2 : 3;
+        expect(replies.slice(0, count).every(reply => reply.status === 'fulfilled')).toBe(true);
+        if (count === 2) expect(replies[2].status).toBe('rejected');
+        if (depositing) {
+          for (let i = 0; i < count; i++) expect(replies[i]).toMatchObject({ status: 'fulfilled', value: {
+            status: 'stored', receipt: { relayId: fronts[i].relayId, requestId: deposit.requestId, generationId: deposit.generationId },
+          } });
+        } else for (let i = 0; i < count; i++) expect(replies[i]).toEqual({ status: 'fulfilled', value: [] });
+        const shared = !mode.endsWith('ordinary') && !mode.endsWith('late');
+        const entryConnections = shared ? 2 * count + 1 : 3 * count;
+        expect(connects.filter(port => port === entryPort)).toHaveLength(entryConnections);
+        expect(discoveryCharges).toBe(entryConnections + 2 * count);
+        expect(admissions).toBe(count); expect(writeCharges).toBe(0);
+        for (let i = 0; i < fronts.length; i++) expect(connects.filter(port => port === relays[i + 1].getListeningPort())).toHaveLength(i < count ? 2 : 0);
+        return;
+      }
       if (mode.startsWith('mailbox-')) {
         await Promise.all(clients.map(client => client.submitLeasedIndexOperation(bytes)));
         const sender = core.generateSigningKeyPair();
