@@ -174,11 +174,11 @@ function configuredPrivateRoute(): PrivatePublicationRoute | undefined {
 }
 
 function createSessionRelayClient(urls: string[], identity: Identity,
-  route = session?.privatePublicationRoute ?? configuredPrivateRoute(), wallet = session?.admissionWallet): ClientHeldRelayClient {
+  route = session?.privatePublicationRoute ?? configuredPrivateRoute(), wallet = session?.admissionWallet, privateDestinationRelayId?: string): ClientHeldRelayClient {
   const provider = wallet?.provider();
   return createRelayClient({
     ...(route ?? { relayUrl: urls[0] ?? '', fallbackUrls: urls.slice(1) }),
-    identity, autoReconnect: true,
+    identity, autoReconnect: true, privateDestinationRelayId,
     experimentalContentHandoff: process.env.RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF === '1',
     admissionCapabilityProvider: provider ? Object.assign((context: Parameters<typeof provider>[0]) => {
       if (!route && wallet!.configured()) throw new Error('Access tokens require a private route; direct delivery is disabled');
@@ -328,7 +328,7 @@ function createClientHeldTransportFactory(identity: Identity, route: PrivatePubl
   wallet: ManagedAdmissionWallet): ClientHeldRuntimeOptions['transportFactory'] {
   return destination => {
     const exactRoute = route ? { ...route, relayUrl: destination.relayUrl, fallbackUrls: [] } : undefined;
-    return createSessionRelayClient([destination.relayUrl], identity, exactRoute, wallet);
+    return createSessionRelayClient([destination.relayUrl], identity, exactRoute, wallet, destination.relayId);
   };
 }
 

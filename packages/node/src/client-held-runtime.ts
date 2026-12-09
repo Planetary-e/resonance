@@ -330,6 +330,7 @@ export class ClientHeldRuntime {
     this.transportFactory = options.transportFactory ?? (destination => createRelayClient({
       ...options.transport,
       relayUrl: destination.relayUrl,
+      privateDestinationRelayId: destination.relayId,
       identity: options.identity,
       admissionCapabilityProvider: this.provider,
     }));

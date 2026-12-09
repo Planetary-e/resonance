@@ -114,6 +114,8 @@ export interface RelayClientConfig {
   fallbackUrls?: string[];
   /** Explicit entry relays for private mode; destination URLs stay separate. */
   privateEntryUrls?: string[];
+  /** A selected private replica must still authenticate as this identity before receiving application data. */
+  privateDestinationRelayId?: string;
   /** Bounded batch release and timing jitter for experimental private mode. */
   privateTraffic?: PrivateTrafficScheduleOptions;
   /** Opt-in non-session handoff sender ceiling; old peers should leave this disabled. */

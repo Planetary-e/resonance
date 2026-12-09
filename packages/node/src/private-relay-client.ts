@@ -368,6 +368,9 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
   }
 
   function assertRouteCurrent({ entry, destination }: DiscoveredPrivateRoute) {
+    if (config.privateDestinationRelayId !== undefined && config.privateDestinationRelayId !== destination.candidate.descriptor.relayId) {
+      throw new Error('Selected relay identity changed at the configured destination');
+    }
     selectPrivateRouteV1([entry.candidate, destination.candidate]);
     if (!isRelayTransportKeyActiveV1(entry.key, Date.now()) || !isRelayTransportKeyActiveV1(destination.key, Date.now())) {
       throw new Error('Private route transport key expired');
