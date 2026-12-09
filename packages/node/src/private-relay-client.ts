@@ -19,7 +19,7 @@ import { createAdmissionPolicyQuery, parseAdmissionPolicyQueryReply, ADMISSION_P
   type AdmissionPolicyQuery } from '@resonance/core/admission-policy-query';
 import WebSocket from 'ws';
 import type { WalletPolicyObservation } from './wallet-policy-freshness.js';
-import { parseRelayAcknowledgement, parseRelayMailbox, relayAcknowledgementError, relayConnectionClosedError } from './relay-response.js';
+import { PublicationOwnerRefusal, parseRelayAcknowledgement, parseRelayMailbox, relayAcknowledgementError, relayConnectionClosedError } from './relay-response.js';
 import {
   MAX_PRIVATE_FRAME_BYTES,
   MAX_PRIVATE_DISCOVERY_FRAME_BYTES,
@@ -820,7 +820,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     },
     async submitLeasedIndexOperation(operationBytes: string, contactScope?: ExperimentalPublicationContactScope): Promise<AckPayload> {
       const dispatchStep = contactScope?.dispatchPlan?.begin('submit', config.relayUrl, entryUrls, parseLeasedIndexOperationV1(operationBytes).publicationId);
-      return runOperation(async operation => {
+      const ack = await runOperation(async operation => {
         const leased = parseLeasedIndexOperationV1(operationBytes);
         contactScope?.check(leased.publicationId);
         const reply = await firstReply(operation, (url, signal) => admittedRequest(
@@ -830,8 +830,16 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
           }), operation, signal,
         ));
         operation.check();
+        if (!contactScope && destinations.length === 1 && reply.type === MessageTypes.ACK) {
+          const refusal = parseRelayAcknowledgement(reply.payload);
+          if (refusal.ref === leased.publicationId && refusal.status === 'error' && refusal.message === 'owner_limited') {
+            return validated(reply, () => refusal, () => 'rejected');
+          }
+        }
         return expectedAck(reply, leased.publicationId);
       }, { contactScope, dispatchStep });
+      if (ack.status === 'error') throw new PublicationOwnerRefusal(ack.ref);
+      return ack;
     },
     async lookupLeasedIndex(request: LeasedIndexLookupRequestV1, contactScope?: ExperimentalPublicationContactScope): Promise<string | null> {
       const dispatchStep = contactScope?.dispatchPlan?.begin('lookup', config.relayUrl, entryUrls, request.publicationId);

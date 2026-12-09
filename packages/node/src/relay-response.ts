@@ -18,6 +18,11 @@ export class RelayOperationError extends Error {
   }
 }
 
+/** Bound, authenticated refusal before a selected relay applied a publication write. */
+export class PublicationOwnerRefusal extends RelayOperationError {
+  constructor(readonly publicationId: string) { super('owner_limited'); }
+}
+
 export function isRelayRetryAfterMs(value: unknown): value is number {
   return Number.isSafeInteger(value) && Number(value) >= 1 && Number(value) <= MAX_RELAY_RETRY_AFTER_MS;
 }
