@@ -86,6 +86,7 @@ import {
   CONTENT_HANDOFF_FRAME_TYPE, createContentHandoffRequestV1, CONTENT_HANDOFF_TRANSPORT_MARGIN_MS, CONTENT_HANDOFF_LOCAL_PREPARATION_MS,
   CONTENT_POLL_FRAME_TYPE,
   CONTENT_SEND_FRAME_TYPE,
+  verifyLeasedWriteObservationV1,
   LEASED_INDEX_LOOKUP_FRAME_TYPE,
   LEASED_INDEX_OPERATION_FRAME_TYPE,
   LEASED_INDEX_SEARCH_FRAME_TYPE,
@@ -697,6 +698,33 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     });
   }
 
+  async function submitLeased(operationBytes: string, contactScope?: ExperimentalPublicationContactScope, expectedRelayId?: string) {
+    const dispatchStep = contactScope?.dispatchPlan?.begin('submit', config.relayUrl, entryUrls, parseLeasedIndexOperationV1(operationBytes).publicationId);
+    let relayId = '';
+    const ack = await runOperation(async operation => {
+      const leased = parseLeasedIndexOperationV1(operationBytes);
+      contactScope?.check(leased.publicationId);
+      const reply = await firstReply(operation, (url, signal) => admittedRequest(
+        url, 'publication-write', leased,
+        admission => JSON.stringify({
+          type: LEASED_INDEX_OPERATION_FRAME_TYPE, operationBytes, admission,
+        }), operation, signal,
+      ));
+      operation.check();
+      relayId = reply.from;
+      if (expectedRelayId !== undefined && relayId !== expectedRelayId) throw new Error('Write observation relay identity changed');
+      if (!contactScope && destinations.length === 1 && reply.type === MessageTypes.ACK) {
+        const refusal = parseRelayAcknowledgement(reply.payload);
+        if (refusal.ref === leased.publicationId && refusal.status === 'error' && refusal.message === 'owner_limited') {
+          return validated(reply, () => refusal, () => 'rejected');
+        }
+      }
+      return expectedAck(reply, leased.publicationId);
+    }, { contactScope, dispatchStep });
+    if (ack.status === 'error') throw new PublicationOwnerRefusal(ack.ref, relayId);
+    return { ack, relayId };
+  }
+
   return {
     async discoverPrivateDestinationId(endpoint, signal) {
       if (!destinations.includes(endpoint)) throw new Error('Unconfigured private destination');
@@ -822,29 +850,11 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       });
     },
     async submitLeasedIndexOperation(operationBytes: string, contactScope?: ExperimentalPublicationContactScope): Promise<AckPayload> {
-      const dispatchStep = contactScope?.dispatchPlan?.begin('submit', config.relayUrl, entryUrls, parseLeasedIndexOperationV1(operationBytes).publicationId);
-      let refusingRelay: string | undefined;
-      const ack = await runOperation(async operation => {
-        const leased = parseLeasedIndexOperationV1(operationBytes);
-        contactScope?.check(leased.publicationId);
-        const reply = await firstReply(operation, (url, signal) => admittedRequest(
-          url, 'publication-write', leased,
-          admission => JSON.stringify({
-            type: LEASED_INDEX_OPERATION_FRAME_TYPE, operationBytes, admission,
-          }), operation, signal,
-        ));
-        operation.check();
-        if (!contactScope && destinations.length === 1 && reply.type === MessageTypes.ACK) {
-          const refusal = parseRelayAcknowledgement(reply.payload);
-          if (refusal.ref === leased.publicationId && refusal.status === 'error' && refusal.message === 'owner_limited') {
-            refusingRelay = reply.from;
-            return validated(reply, () => refusal, () => 'rejected');
-          }
-        }
-        return expectedAck(reply, leased.publicationId);
-      }, { contactScope, dispatchStep });
-      if (refusingRelay !== undefined) throw new PublicationOwnerRefusal(ack.ref, refusingRelay);
-      return ack;
+      return (await submitLeased(operationBytes, contactScope)).ack;
+    },
+    async submitLeasedIndexOperationObserved(operationBytes, expectedRelayId) {
+      const { ack, relayId } = await submitLeased(operationBytes, undefined, expectedRelayId);
+      return { ack, relayId, currentOperationBytes: verifyLeasedWriteObservationV1(ack.message, operationBytes) ? operationBytes : null };
     },
     async lookupLeasedIndex(request: LeasedIndexLookupRequestV1, contactScope?: ExperimentalPublicationContactScope): Promise<string | null> {
       const dispatchStep = contactScope?.dispatchPlan?.begin('lookup', config.relayUrl, entryUrls, request.publicationId);

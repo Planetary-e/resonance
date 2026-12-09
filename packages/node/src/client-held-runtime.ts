@@ -1193,11 +1193,21 @@ export class ClientHeldRuntime {
     opened: OpenedPublication, epoch: number, exactBytes: string, destinations = opened.record.selectedRelays, scope?: ExperimentalPublicationContactScope,
     firstDispatch = false,
   ): Promise<LeaseWriterReconciliationResultV1> {
+    const writeObservations = new Map<string, string>();
     const submissions = await Promise.allSettled(destinations.map(async destination => {
-      const ack = await this.request(destination, epoch, client => client.submitLeasedIndexOperation(exactBytes, scope), `publication-submit:${opened.record.publicationId}`);
+      const submitted = await this.request(destination, epoch, async client => {
+        if (!scope && client.submitLeasedIndexOperationObserved) return client.submitLeasedIndexOperationObserved(exactBytes, destination.relayId);
+        return { ack: await client.submitLeasedIndexOperation(exactBytes, scope), currentOperationBytes: null, relayId: destination.relayId };
+      }, `publication-submit:${opened.record.publicationId}`);
+      const { ack, currentOperationBytes } = submitted;
       this.assertActive(epoch);
       if (ack.status !== 'ok' || ack.ref !== opened.record.publicationId) {
         throw new Error(ack.message ?? 'Selected relay rejected the exact leased operation');
+      }
+      if (currentOperationBytes !== null) {
+        if (submitted.relayId !== destination.relayId) throw new Error('Write observation relay identity changed');
+        if (currentOperationBytes !== exactBytes) throw new Error('Write observation does not match submitted publication');
+        writeObservations.set(destination.relayId, currentOperationBytes);
       }
     }));
     const messages = submissions.flatMap((result, index) => result.status === 'rejected'
@@ -1217,7 +1227,7 @@ export class ClientHeldRuntime {
       return { status: 'waiting', observedGenerationIds: opened.store.read().observedGenerationIds };
     }
     const observed = new Map<string, string>();
-    const result = await this.reconcileFromRelays(opened, epoch, observed, scope);
+    const result = await this.reconcileFromRelays(opened, epoch, observed, scope, writeObservations);
     const publicationId = opened.record.publicationId;
     this.publicationStates.set(publicationId, result.status);
     const currentBytes = opened.store.read().currentBytes;
@@ -1235,7 +1245,8 @@ export class ClientHeldRuntime {
     return result;
   }
 
-  private async reconcileFromRelays(opened: OpenedPublication, epoch: number, observed?: Map<string, string>, scope?: ExperimentalPublicationContactScope): Promise<LeaseWriterReconciliationResultV1> {
+  private async reconcileFromRelays(opened: OpenedPublication, epoch: number, observed?: Map<string, string>, scope?: ExperimentalPublicationContactScope,
+    writeObservations?: ReadonlyMap<string, string>): Promise<LeaseWriterReconciliationResultV1> {
     const now = this.now();
     const request = createLeasedIndexLookupRequestV1({
       publicationId: opened.record.publicationId,
@@ -1243,7 +1254,8 @@ export class ClientHeldRuntime {
       expiresAt: now + PRIVATE_OPERATION_DEADLINE_MS,
     }, generateSigningKeyPair());
     const lookups = await Promise.allSettled(opened.record.selectedRelays.map(destination => (
-      this.request(destination, epoch, client => client.lookupLeasedIndex(request, scope), `publication-lookup:${opened.record.publicationId}`)
+      writeObservations?.has(destination.relayId) ? Promise.resolve(writeObservations.get(destination.relayId)!)
+        : this.request(destination, epoch, client => client.lookupLeasedIndex(request, scope), `publication-lookup:${opened.record.publicationId}`)
     )));
     this.assertActive(epoch);
     const evidence: string[][] = [];
