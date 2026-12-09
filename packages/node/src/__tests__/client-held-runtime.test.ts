@@ -702,6 +702,204 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect(ordinaryFetches).toBe(6);
   });
 
+  it.each(['status', 'maintenance'] as const)('shares one post-renewal inbox wave when %s starts first', async firstKind => {
+    let now = NOW, observed = 0, fetched = 0, writes = 0;
+    const network = new MemoryClientHeldNetwork(directory('shared-renewal-network'), () => now, 3);
+    const entered = testGate<void>(), release = testGate<void>();
+    let hold = false, onRenewal: (() => Promise<void>) | undefined;
+    const owner = await start(directory('shared-renewal-owner'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client,
+          async submitLeasedIndexOperation(bytes) {
+            const result = await client.submitLeasedIndexOperation(bytes);
+            if (JSON.parse(bytes).leaseSequence === 1 && ++writes === 3) await onRenewal?.();
+            return result;
+          },
+          async fetchOfflineDiscovery(request) { fetched++; return client.fetchOfflineDiscovery(request); },
+          async fetchOfflineDiscoveryObserved(request, expectedRelayId) {
+            const ordinal = network.destinations.findIndex(row => row.relayId === expectedRelayId);
+            const bytes = network.leased[ordinal].getExactBytes(request.publicationId)!;
+            const depositBytes = await client.fetchOfflineDiscovery(request);
+            if (hold) { if (++observed === 3) entered.resolve(); await release.promise; }
+            return { depositBytes, currentObservation: {
+              version: 1, clientLeaseId: request.clientLeaseId, relayId: expectedRelayId,
+              publicationId: request.publicationId, mailboxId: request.mailboxId,
+              requestId: request.requestId, generationId: request.generationId,
+              operationDigest: 'sha256:' + createHash('sha256').update(bytes).digest('hex'),
+            } };
+          },
+        };
+      },
+    });
+    const publication = await owner.publish(publicationInput(network));
+    const sender = await start(directory('shared-renewal-sender'), generateIdentity(), network);
+    const send = (payload: string) => sender.requestOfflineDiscovery({ index: currentIndex(network, publication.publicationId),
+      destinations: network.destinations, payload, replyCapability: 'reply', createdAt: now, expiresAt: now + 5 * DAY });
+    const before = await send('before renewal');
+    let afterId = '';
+    onRenewal = async () => { afterId = (await send('after successor commit')).requestId; };
+    now += DAY; hold = true;
+    const first = firstKind === 'status' ? owner.refreshMailboxes() : owner.runOnce({ scheduled: true });
+    try {
+      await entered.promise;
+      const second = firstKind === 'status' ? owner.runOnce({ scheduled: true }) : owner.refreshMailboxes();
+      await new Promise(resolve => setImmediate(resolve));
+      release.resolve();
+      await Promise.all([first, second]);
+      expect(observed).toBe(3);
+      expect(writes).toBe(3);
+      expect(fetched).toBe(3);
+      expect(new Set(owner.listOfflineInbox().map(entry => entry.requestId))).toEqual(new Set([before.requestId, afterId]));
+    } finally { release.resolve(); }
+  });
+
+  it.each(['unchanged', 'successor', 'withdrawal'] as const)('reconciles %s publication state before reusing a joined inbox observation', async change => {
+    let now = NOW, fetched = 0, held = 0;
+    const fetchedGenerations: string[] = [];
+    const network = new MemoryClientHeldNetwork(directory('joined-inbox-state-network'), () => now, 3);
+    const root = directory('joined-inbox-state-owner'), identity = generateIdentity();
+    const initial = await start(root, identity, network);
+    const publication = await initial.publish(publicationInput(network));
+    const predecessor = currentIndex(network, publication.publicationId);
+    await initial.stop();
+    const local = localKeys(identity, root, publication.publicationId);
+    local.store.close();
+    const entered = testGate<void>(), release = testGate<void>();
+    let hold = false;
+    const owner = await start(root, identity, network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async fetchOfflineDiscovery(request) {
+          const result = await client.fetchOfflineDiscovery(request);
+          if (hold) {
+            fetched++;
+            fetchedGenerations.push(request.generationId);
+            if (++held <= 3) { if (held === 3) entered.resolve(); await release.promise; }
+          }
+          return result;
+        } };
+      },
+    });
+    const lookups = network.lookupCalls;
+    hold = true;
+    const status = owner.refreshMailboxes();
+    try {
+      await entered.promise;
+      const maintenance = owner.runOnce();
+      await new Promise(resolve => setImmediate(resolve));
+      let expected = JSON.stringify(predecessor);
+      if (change !== 'unchanged') {
+        now++;
+        const operation = change === 'withdrawal' ? createLeasedIndexWithdrawalV1(predecessor, local.keys, now)
+          : createLeasedIndexV1({ groupId: predecessor.groupId, itemType: predecessor.itemType,
+            derivationId: predecessor.derivationId, fingerprintEpoch: predecessor.fingerprint.epoch,
+            fingerprint: decode(predecessor.fingerprint.value), originalCommitment: predecessor.original.commitment,
+            leaseSequence: predecessor.leaseSequence + 1, semanticRevision: predecessor.semanticRevision + 1,
+            createdAt: now, expiresAt: now + 7 * DAY }, local.keys);
+        expected = JSON.stringify(operation);
+        for (const relay of change === 'withdrawal' ? network.leased.slice(0, 1) : network.leased) {
+          expect(relay.apply(expected, now).status).toBe('accepted');
+        }
+      }
+      release.resolve();
+      await Promise.all([status, maintenance]);
+      expect(network.lookupCalls - lookups).toBeGreaterThanOrEqual(3);
+      expect(fetched).toBe(change === 'successor' ? 6 : 3);
+      for (const relay of network.leased) expect(relay.getExactBytes(publication.publicationId)).toBe(expected);
+      expect(owner.listPublications()[0].state).toBe(change === 'withdrawal' ? 'withdrawn' : 'ready');
+      if (change === 'successor') expect(fetchedGenerations.slice(-3))
+        .toEqual(Array(3).fill(createLeasedIndexGenerationIdV1(JSON.parse(expected))));
+    } finally { release.resolve(); }
+  });
+
+  it('invalidates transferred inbox coverage for a later reader during maintenance reconciliation', async () => {
+    const network = new MemoryClientHeldNetwork(directory('late-transfer-network'), () => NOW, 1);
+    const readEntered = testGate<void>(), readRelease = testGate<void>();
+    const lookupEntered = testGate<void>(), lookupRelease = testGate<void>();
+    let holdRead = false, holdLookup = false, fetches = 0;
+    const owner = await start(directory('late-transfer-owner'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client,
+          async fetchOfflineDiscovery(request) {
+            const result = await client.fetchOfflineDiscovery(request);
+            fetches++;
+            if (holdRead) { holdRead = false; readEntered.resolve(); await readRelease.promise; }
+            return result;
+          },
+          async lookupLeasedIndex(request) {
+            if (holdLookup) { lookupEntered.resolve(); await lookupRelease.promise; }
+            return client.lookupLeasedIndex(request);
+          },
+        };
+      },
+    });
+    const publication = await owner.publish(publicationInput(network));
+    const sender = await start(directory('late-transfer-sender'), generateIdentity(), network);
+    fetches = 0; holdRead = true;
+    const status = owner.refreshMailboxes();
+    // Both callers join before ordinary inbox dispatch, so its later evidence
+    // is eligible for the full continuation until another foreground read joins.
+    holdLookup = true;
+    const maintenance = owner.runOnce();
+    try {
+      await readEntered.promise;
+      readRelease.resolve();
+      await lookupEntered.promise;
+      const mail = await sender.requestOfflineDiscovery({ index: currentIndex(network, publication.publicationId),
+        destinations: network.destinations, payload: 'after transferred observation', replyCapability: 'reply',
+        createdAt: NOW, expiresAt: NOW + DAY });
+      const later = owner.refreshMailboxes();
+      lookupRelease.resolve();
+      await Promise.all([status, maintenance, later]);
+      expect(fetches).toBe(2);
+      expect(owner.listOfflineInbox().some(entry => entry.requestId === mail.requestId)).toBe(true);
+    } finally { readRelease.resolve(); lookupRelease.resolve(); }
+  });
+
+  it.each(['status', 'forced-maintenance', 'routine-maintenance'] as const)('handles a partially sampled inbox when %s joins', async kind => {
+    const network = new MemoryClientHeldNetwork(directory('partial-cutoff-network'), () => NOW, 3);
+    const sampled = testGate<void>(), release = testGate<void>();
+    let hold = false, started = 0, fetches = 0;
+    const owner = await start(directory('partial-cutoff-owner'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async fetchOfflineDiscovery(request) {
+          const result = await client.fetchOfflineDiscovery(request);
+          if (hold) {
+            fetches++;
+            if (++started <= 3) {
+              if (started === 3) sampled.resolve();
+              // Front A has actually returned its empty result. The other
+              // fronts keep the aggregate read pending across the new caller.
+              if (destination.relayId !== network.destinations[0].relayId) await release.promise;
+            }
+          }
+          return result;
+        } };
+      },
+    });
+    const publication = await owner.publish(publicationInput(network));
+    const sender = await start(directory('partial-cutoff-sender'), generateIdentity(), network);
+    hold = true;
+    const first = owner.refreshMailboxes();
+    try {
+      await sampled.promise;
+      const mail = await sender.requestOfflineDiscovery({ index: currentIndex(network, publication.publicationId),
+        destinations: [network.destinations[0]], payload: 'after front A sampled', replyCapability: 'reply',
+        createdAt: NOW, expiresAt: NOW + DAY });
+      const second = kind === 'status' ? owner.refreshMailboxes()
+        : owner.runOnce({ scheduled: kind === 'routine-maintenance' });
+      await new Promise(resolve => setImmediate(resolve));
+      release.resolve();
+      await Promise.all([first, second]);
+      const forced = kind !== 'routine-maintenance';
+      expect(fetches).toBe(forced ? 6 : 3);
+      expect(owner.listOfflineInbox().some(entry => entry.requestId === mail.requestId)).toBe(forced);
+    } finally { release.resolve(); }
+  });
+
   it('joins a pending sparse publication before a fired timer scans its mailbox', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-sparse-timer'), () => now, 5);
@@ -2084,7 +2282,7 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     expect(polls).toHaveLength(1);
   });
 
-  it('refreshes mailbox status while a content poll is outstanding and shares one fresh inbox read', async () => {
+  it('refreshes mailbox status during a content poll and starts another read after inbox dispatch', async () => {
     const network = new MemoryClientHeldNetwork(directory('network-mailbox-read'), () => NOW, 1);
     const pollStarted = testGate<void>(), releasePoll = testGate<void>();
     const inboxStarted = testGate<void>(), releaseInbox = testGate<void>();
@@ -2130,7 +2328,8 @@ describe('ClientHeldRuntime content and lifecycle', () => {
       releaseInbox.resolve();
       expect((await first).errors).toEqual([]);
       expect((await second).errors).toEqual([]);
-      expect(inboxReads).toBe(2);
+      // Runtime cannot prove when a dispatched transport sampled its mailbox.
+      expect(inboxReads).toBe(3);
       expect(polls).toBe(1);
       expect(network.lookupCalls).toBe(lookups);
       releasePoll.resolve();
@@ -2909,6 +3108,9 @@ it.each([false,true])('keeps target generation maintenance when a full pass join
   expect(sender.listOfflineRequests()[0].generations).toHaveLength(2);
   expect(sender.listOfflineRequests()[0].generations[0].acknowledged).toBe(true);
   expect(targetLookups).toBe(5);expect(network.deposits).toHaveLength(10);
+  // Routine maintenance may share this observation. A forced full caller
+  // arrives after dispatch and requires a later observation on every front.
+  expect(inboxCalls).toBe(scheduled ? 5 : 10);
 });
 
 
