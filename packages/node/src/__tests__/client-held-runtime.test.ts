@@ -1747,6 +1747,34 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     } finally { release.resolve(); await creating.catch(() => undefined); await read?.completion.catch(() => undefined); }
   });
 
+  it('starts the next due content poll without adding another interval after a long empty poll', async () => {
+    let now = NOW, polls = 0;
+    const network = new MemoryClientHeldNetwork(directory('network-poll-start-interval'), () => now, 1);
+    const scheduler = new ManualScheduler();
+    const runtime = await start(directory('poll-start-interval'), generateIdentity(), network, {
+      scheduler, autoSchedule: true, random: () => 0, contentPollMs: 8_000,
+      transportFactory(destination, provider) {
+        return { ...network.transportFactory(destination, provider), async pollContent() {
+          polls++; now += 8_000; throw new Error('poll_expired');
+        } };
+      },
+    });
+    const publication = await runtime.publish(publicationInput(network));
+    const local = generateRelationshipKeyMaterial(), peer = generateRelationshipKeyMaterial();
+    await runtime.registerContentChannel({
+      channelId: createPairwiseChannelId(`match_${'I'.repeat(43)}`, local.relationshipId, peer.relationshipId),
+      localPublicationId: publication.publicationId, partnerPublicationId: publication.publicationId,
+      localRelationshipKeys: local, partnerRelationshipId: peer.relationshipId,
+      partnerRelationshipKey: Buffer.from(peer.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(local.channelKeyPair.secretKey, peer.channelKeyPair.publicKey),
+    });
+    await runtime.runThroughContentPolls().completion;
+    expect(polls).toBe(1);
+    expect(scheduler.delays.at(-1)).toBe(0);
+    scheduler.fire();
+    await vi.waitFor(() => expect(polls).toBe(2));
+  });
+
   it('keeps an existing retry deadline under frequent content status reads', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-status-timer'), () => now, 1);
