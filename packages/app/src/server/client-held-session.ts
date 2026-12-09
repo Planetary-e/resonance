@@ -7,6 +7,9 @@ import {
   verifyLeasedIndexV1,
   serializeLeasedIndexOperationV1,
   createLeasedIndexGenerationIdV1,
+  createPairwiseChannelId,
+  verifyOfflineDiscoveryRequestV1,
+  type OfflineDiscoveryRequestV1,
   type ItemType,
   type LeasedIndexV1,
   type PrivacyLevel,
@@ -88,6 +91,11 @@ export interface ClientHeldChannelRecord {
   replySent: boolean;
   /** Optional on historical records; adopted only from one exact retained outbox. */
   replyRequestId?: string | null;
+  /** Present only after this requester accepted the exact matching desktop reply. */
+  completedIntroduction?: {
+    request: ClientHeldOfflineRequestIdentity;
+    reply: OfflineDiscoveryRequestV1;
+  };
   active: boolean;
   createdAt: number;
 }
@@ -175,6 +183,7 @@ export function openClientHeldSessionState(options: {
         || existing.replyRequestId && value.replyRequestId && existing.replyRequestId !== value.replyRequestId)) {
         throw new Error('Original reply intent or bound outbox identity changed');
       }
+      if (existing?.completedIntroduction && JSON.stringify(existing.completedIntroduction) !== JSON.stringify(value.completedIntroduction)) throw new Error('Completed introduction evidence changed');
       if (!existing && state.channels.length >= 64) throw new Error('Client-held channel capacity reached');
       snapshot.write({ ...state, channels: existing
         ? state.channels.map(candidate => candidate.matchId === value.matchId ? { ...structuredClone(value), ...(existing.replyRequestId ? { replyRequestId: existing.replyRequestId } : {}) } : candidate)
@@ -399,11 +408,12 @@ function validateMatchId(value: string): void {
 }
 
 function validateChannel(channel: ClientHeldChannelRecord): void {
-  if (!channel || typeof channel !== 'object' || Object.keys(channel).filter(key => key !== 'replyRequestId').sort().join(',')
+  if (!channel || typeof channel !== 'object' || Object.keys(channel).filter(key => key !== 'replyRequestId' && key !== 'completedIntroduction').sort().join(',')
     !== 'active,channelId,createdAt,localPublicationId,matchId,partnerIndex,partnerPublicationId,replyIndex,replyPayload,replySent,similarity') {
     throw new Error('Invalid client-held channel');
   }
   validateMatchId(channel.matchId);
+  if (channel.completedIntroduction) validateCompletedIntroduction(channel);
   if (!/^chn_[A-Za-z0-9_-]{43}$/.test(channel.channelId)
     || !verifyLeasedIndexV1(channel.partnerIndex)
     || (channel.replyIndex !== null && !verifyLeasedIndexV1(channel.replyIndex))
@@ -441,10 +451,22 @@ export function assertDesktopReplyIdentity(channel: ClientHeldChannelRecord, req
 }
 
 export function desktopReplyReplayGuard(state: ClientHeldSessionState) {
-  return (request: ClientHeldOfflineRequestIdentity, retained: readonly ClientHeldOfflineRequestIdentity[]): { consentChannelId: string; freezeOriginalGeneration: true } | void => {
+  return (request: ClientHeldOfflineRequestIdentity, retained: readonly ClientHeldOfflineRequestIdentity[]): { consentChannelId: string; freezeOriginalGeneration?: true; completedIntroduction?: true } | void => {
     let raw: unknown;
     try { raw = JSON.parse(request.payload); } catch { return; }
-    if (!raw || typeof raw !== 'object' || !('kind' in raw) || raw.kind !== CLIENT_HELD_DESKTOP_REPLY_KIND) return;
+    if (!raw || typeof raw !== 'object' || !('kind' in raw)) return;
+    if (raw.kind === CLIENT_HELD_DESKTOP_REQUEST_KIND) {
+      const payload = parseDesktopPayload(request.payload);
+      const channel = state.channelByMatch(payload.matchId);
+      if (!channel?.completedIntroduction) return;
+      validateCompletedIntroduction(channel);
+      const matching = retained.filter(entry => { try { return parseDesktopPayload(entry.payload).matchId === payload.matchId; } catch { return false; } });
+      if (matching.length !== 1 || immutableIntroduction(request) !== immutableIntroduction(channel.completedIntroduction.request)
+        || immutableIntroduction(matching[0]) !== immutableIntroduction(request)) throw new Error('Completed introduction outbox identity changed');
+      if (!channel.active) throw new Error('Introduction channel consent is inactive');
+      return { consentChannelId: channel.channelId, completedIntroduction: true };
+    }
+    if (raw.kind !== CLIENT_HELD_DESKTOP_REPLY_KIND) return;
     const payload = parseDesktopPayload(request.payload);
     const matching = retained.filter(entry => { try { return parseDesktopPayload(entry.payload).matchId === payload.matchId; } catch { return false; } });
     if (matching.length > 1 || request.requestId === null && matching.length > 0) throw new Error('Ambiguous or already-created reply outbox identity');
@@ -454,4 +476,63 @@ export function desktopReplyReplayGuard(state: ClientHeldSessionState) {
     if (Date.now() < request.createdAt || Date.now() >= request.expiresAt) throw new Error('Original signed reply intent has expired');
     return { consentChannelId: channel.channelId, freezeOriginalGeneration: true };
   };
+}
+
+
+// Generations may be reconciled after reply acceptance; the original request is immutable.
+function immutableIntroduction(request: ClientHeldOfflineRequestIdentity): string {
+  return JSON.stringify([request.requestId, request.index && serializeLeasedIndexOperationV1(request.index),
+    request.payload, request.replyCapability, request.createdAt, request.expiresAt]);
+}
+
+function validateCompletedIntroduction(channel: ClientHeldChannelRecord): void {
+  const evidence = channel.completedIntroduction!;
+  const original = evidence.request;
+  const introduction = parseDesktopPayload(original.payload);
+  const reply = parseDesktopPayload(evidence.reply.payload);
+  if (!original.requestId || !/^oreq_[A-Za-z0-9_-]{43}$/.test(original.requestId)
+    || !original.index || !verifyLeasedIndexV1(original.index)
+    || !verifyOfflineDiscoveryRequestV1(evidence.reply)
+    || introduction.kind !== CLIENT_HELD_DESKTOP_REQUEST_KIND || reply.kind !== CLIENT_HELD_DESKTOP_REPLY_KIND
+    || channel.replyPayload !== null || channel.replyIndex !== null
+    || introduction.matchId !== channel.matchId || reply.matchId !== channel.matchId
+    || introduction.requesterIndex.publicationId !== channel.localPublicationId
+    || original.index.publicationId !== channel.partnerPublicationId
+    || reply.responderIndex.publicationId !== channel.partnerPublicationId
+    || serializeLeasedIndexOperationV1(reply.responderIndex) !== serializeLeasedIndexOperationV1(channel.partnerIndex)
+    || evidence.reply.publicationId !== channel.localPublicationId
+    || evidence.reply.clientLeaseId !== introduction.requesterIndex.clientLeaseId
+    || original.replyCapability !== desktopReplyCapability(channel.matchId)
+    || evidence.reply.replyCapability !== desktopReplyCapability(channel.matchId)
+    || !Number.isSafeInteger(original.createdAt) || !Number.isSafeInteger(original.expiresAt)
+    || original.expiresAt !== Math.min(original.index.expiresAt, original.createdAt + 7 * 24 * 60 * 60 * 1000)
+    || channel.channelId !== createPairwiseChannelId(channel.matchId, introduction.relationship.relationshipId, reply.relationship.relationshipId)) {
+    throw new Error('Invalid completed desktop introduction evidence');
+  }
+}
+
+/** Unknown/legacy or ambiguous retained requests keep the normal maintenance path. */
+export function completedDesktopIntroduction(
+  pending: ClientHeldPendingRelationship,
+  reply: OfflineDiscoveryRequestV1,
+  retained: readonly ClientHeldOfflineRequestIdentity[],
+): ClientHeldChannelRecord['completedIntroduction'] {
+  const matching = retained.filter(entry => { try { return parseDesktopPayload(entry.payload).matchId === pending.matchId; } catch { return false; } });
+  if (matching.length !== 1) return;
+  const request = matching[0];
+  const payload = parseDesktopPayload(request.payload);
+  if (payload.kind !== CLIENT_HELD_DESKTOP_REQUEST_KIND || !request.index
+    || serializeLeasedIndexOperationV1(request.index) !== serializeLeasedIndexOperationV1(pending.partnerIndex)
+    || JSON.stringify(payload.relationship) !== JSON.stringify(publicRelationship(pending.localRelationshipKeys))) return;
+  const evidence = { request: structuredClone(request), reply: structuredClone(reply) };
+  try {
+    const response = parseDesktopPayload(reply.payload);
+    if (response.kind !== CLIENT_HELD_DESKTOP_REPLY_KIND) return;
+    validateCompletedIntroduction({ matchId: pending.matchId,
+      channelId: createPairwiseChannelId(pending.matchId, pending.localRelationshipKeys.relationshipId, response.relationship.relationshipId),
+      localPublicationId: pending.localPublicationId, partnerPublicationId: pending.partnerPublicationId,
+      partnerIndex: response.responderIndex, similarity: pending.similarity, replyPayload: null, replyIndex: null,
+      replySent: true, active: true, createdAt: pending.createdAt, completedIntroduction: evidence });
+  } catch { return; }
+  return evidence;
 }

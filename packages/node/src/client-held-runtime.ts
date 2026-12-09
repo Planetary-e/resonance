@@ -213,7 +213,7 @@ export interface ClientHeldRuntimeOptions {
   /** Diagnostic opt-in: one publication call, public contacts only, ten-second total ceiling. */
   experimentalPublicationContactReuse?: boolean;
   /** Local application replay policy; never changes the signed request or reservations. */
-  offlineReplayGuard?: (request: ClientHeldOfflineRequestIdentity, retained: readonly ClientHeldOfflineRequestIdentity[]) => { consentChannelId: string; freezeOriginalGeneration?: boolean } | void;
+  offlineReplayGuard?: (request: ClientHeldOfflineRequestIdentity, retained: readonly ClientHeldOfflineRequestIdentity[]) => { consentChannelId: string; freezeOriginalGeneration?: boolean; completedIntroduction?: boolean } | void;
   directory: string;
   identity: Identity;
   admissionWallet: Pick<ManagedAdmissionWallet, 'provider'> & Partial<Pick<ManagedAdmissionWallet, 'reserveReplyCapacity'>>;
@@ -648,7 +648,7 @@ export class ClientHeldRuntime {
     })).finally(() => this.schedule());
   }
 
-  private assertOfflineReplay(request: ClientHeldOfflineRequestIdentity): { consentChannelId: string; freezeOriginalGeneration?: boolean } | void {
+  private assertOfflineReplay(request: ClientHeldOfflineRequestIdentity): { consentChannelId: string; freezeOriginalGeneration?: boolean; completedIntroduction?: boolean } | void {
     const guard = this.options.offlineReplayGuard;
     if (!guard) return;
     const retained = this.offlineStore().listOutbox().map(entry => this.offlineIdentity(entry));
@@ -895,6 +895,9 @@ export class ClientHeldRuntime {
         now: this.now,
       });
       this.opened = true;
+      for (const entry of this.offline.listOutbox()) {
+        if (entry.maintenanceUncertain === true && entry.state !== 'expired') this.retryCounts.set(entry.requestId, 1);
+      }
       for (const record of this.registry.read().publications) {
         const store = LeasedIndexLocalStore.open({ path: record.storePath, encryptionKey: publicationEncryptionKey(this.options.identity, record.publicationId) });
         this.publications.set(record.publicationId, { record, store });
@@ -1300,6 +1303,13 @@ export class ClientHeldRuntime {
       return;
     }
     const replayScope = identity ? this.assertOfflineReplay(identity) : undefined;
+    const retained = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId);
+    // Only application-bound accepted reply evidence can retire an introduction.
+    // Generic channels or ACKs alone still reconcile the current target generation.
+    if (replayScope?.completedIntroduction && retained?.state === 'acknowledged'
+      && retained.maintenanceUncertain === false
+      && retained.generations.length > 0 && retained.generations.every(generation => Boolean(generation.ackBytes))
+      && !this.retryCounts.has(requestId) && !this.retryCounts.has(`sender-ack:${requestId}`)) return;
     await this.fetchSenderAcks(requestId, epoch);
     let entry = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId);
     if (!entry) throw new Error('Offline request not found');
@@ -1315,7 +1325,7 @@ export class ClientHeldRuntime {
     const fullyAcknowledged = entry.state === 'acknowledged' && entry.generations.length > 0
       && entry.generations.every(generation => Boolean(generation.ackBytes));
     if (fullyAcknowledged && (statusOnly || (routine && !this.retryCounts.has(requestId)
-      && this.now() < (this.settledTargetCheckAt.get(requestId) ?? 0)))) return;
+      && entry.maintenanceUncertain === false && this.now() < (this.settledTargetCheckAt.get(requestId) ?? 0)))) return;
     this.settledTargetCheckAt.delete(requestId);
     const latest = entry.generations.at(-1)!;
     if (latest.admission === null && latest.reservations.length < latest.destinations.length) {
@@ -1983,11 +1993,13 @@ export class ClientHeldRuntime {
   }
 
   private clearRetry(key: string): void {
+    if (this.opened && !key.startsWith('sender-ack:')) this.offline?.markMaintenanceUncertain(key, false);
     this.retryCounts.delete(key);
     this.errors.delete(key);
   }
 
   private rememberError(key: string, message: string): void {
+    if (this.opened) this.offline?.markMaintenanceUncertain(key.startsWith('sender-ack:') ? key.slice('sender-ack:'.length) : key, true);
     this.errors.set(key, [message]);
     this.retryCounts.set(key, Math.min(6, (this.retryCounts.get(key) ?? 0) + 1));
   }
