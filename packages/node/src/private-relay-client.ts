@@ -820,6 +820,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     },
     async submitLeasedIndexOperation(operationBytes: string, contactScope?: ExperimentalPublicationContactScope): Promise<AckPayload> {
       const dispatchStep = contactScope?.dispatchPlan?.begin('submit', config.relayUrl, entryUrls, parseLeasedIndexOperationV1(operationBytes).publicationId);
+      let refusingRelay: string | undefined;
       const ack = await runOperation(async operation => {
         const leased = parseLeasedIndexOperationV1(operationBytes);
         contactScope?.check(leased.publicationId);
@@ -833,12 +834,13 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         if (!contactScope && destinations.length === 1 && reply.type === MessageTypes.ACK) {
           const refusal = parseRelayAcknowledgement(reply.payload);
           if (refusal.ref === leased.publicationId && refusal.status === 'error' && refusal.message === 'owner_limited') {
+            refusingRelay = reply.from;
             return validated(reply, () => refusal, () => 'rejected');
           }
         }
         return expectedAck(reply, leased.publicationId);
       }, { contactScope, dispatchStep });
-      if (ack.status === 'error') throw new PublicationOwnerRefusal(ack.ref);
+      if (refusingRelay !== undefined) throw new PublicationOwnerRefusal(ack.ref, refusingRelay);
       return ack;
     },
     async lookupLeasedIndex(request: LeasedIndexLookupRequestV1, contactScope?: ExperimentalPublicationContactScope): Promise<string | null> {
