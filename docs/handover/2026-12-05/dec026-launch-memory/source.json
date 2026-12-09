@@ -1,0 +1,8 @@
+{
+  "baseCommit": "6c5634b37f57543ec74fa6e93ead9839fe4cdb5b",
+  "archiveSha256": "242ec9dd729ea0e34b07b559df38f7cc46f99e62f723609550705cfbe753dbb7",
+  "scripts": {
+    "scripts/dec026-launch-memory.mjs": "f592f7d839c3c10ee0b8e07aaafb64fdcb7eee4f46c4be5dfdfd70974d9b20a1",
+    "scripts/dec026-stage-compiled.mjs": "377ec12953135580e8734cb3676462fbff49de61639ea46c3138cd5902877b98"
+  }
+}

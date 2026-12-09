@@ -1,0 +1,96 @@
+{
+  "qualificationEligible": false,
+  "rateEpochsEqualAtSetupAndFinalStop": true,
+  "rates": [
+    {
+      "relayIndex": 0,
+      "role": "destination",
+      "acceptedDiscovery": 32,
+      "acceptedPublish": 4,
+      "refusedUnits": 0,
+      "maximumDiscoveryWindowUnits": 14,
+      "windowEpochs": 4
+    },
+    {
+      "relayIndex": 1,
+      "role": "destination",
+      "acceptedDiscovery": 35,
+      "acceptedPublish": 4,
+      "refusedUnits": 0,
+      "maximumDiscoveryWindowUnits": 15,
+      "windowEpochs": 4
+    },
+    {
+      "relayIndex": 2,
+      "role": "destination",
+      "acceptedDiscovery": 34,
+      "acceptedPublish": 4,
+      "refusedUnits": 0,
+      "maximumDiscoveryWindowUnits": 15,
+      "windowEpochs": 4
+    },
+    {
+      "relayIndex": 3,
+      "role": "destination",
+      "acceptedDiscovery": 34,
+      "acceptedPublish": 4,
+      "refusedUnits": 0,
+      "maximumDiscoveryWindowUnits": 16,
+      "windowEpochs": 4
+    },
+    {
+      "relayIndex": 4,
+      "role": "destination",
+      "acceptedDiscovery": 35,
+      "acceptedPublish": 4,
+      "refusedUnits": 0,
+      "maximumDiscoveryWindowUnits": 16,
+      "windowEpochs": 4
+    },
+    {
+      "relayIndex": 5,
+      "role": "entry",
+      "acceptedDiscovery": 98,
+      "acceptedPublish": 0,
+      "refusedUnits": 0,
+      "maximumDiscoveryWindowUnits": 43,
+      "windowEpochs": 4
+    },
+    {
+      "relayIndex": 6,
+      "role": "entry",
+      "acceptedDiscovery": 77,
+      "acceptedPublish": 0,
+      "refusedUnits": 0,
+      "maximumDiscoveryWindowUnits": 42,
+      "windowEpochs": 4
+    },
+    {
+      "relayIndex": 7,
+      "role": "entry",
+      "acceptedDiscovery": 85,
+      "acceptedPublish": 0,
+      "refusedUnits": 0,
+      "maximumDiscoveryWindowUnits": 27,
+      "windowEpochs": 4
+    }
+  ],
+  "sourceBound": {
+    "unlockUnitsPerPossibleEntry": 10,
+    "firstPublicationUnitsPerPossibleEntry": 45,
+    "fourUnlockPlusFourPublicationUnitsPerPossibleEntryAcrossAllWindows": 220,
+    "assumptions": "no observer policy; each configured probe and each lookup/write/readback route counted; no product maintenance bound implied"
+  },
+  "nominalSuccessfulRouteAggregate": {
+    "bootstrapEntryUnits": 40,
+    "fourPublicationEntryUnitsWithoutReuse": 180,
+    "plannedForegroundEntryUnitsWithoutMaintenanceOrReuse": 220,
+    "observedAllLifecycleEntryDiscoveryUnits": 260,
+    "observedDestinationDiscoveryUnits": 170,
+    "backgroundDesktopRpcLabels": 20,
+    "backgroundDesktopContactLabels": 20,
+    "backgroundDesktopIndirectLabels": 20,
+    "netUnitsBelowForegroundPlusBackgroundNoReuseBaseline": 20,
+    "attribution": "aggregate identity only; no exact per-RPC reuse or global semantic coverage claim"
+  }
+}

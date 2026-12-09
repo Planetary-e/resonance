@@ -1,0 +1,1008 @@
+{
+  "source": {
+    "path": "docs/handover/2026-12-05/dec026-mailbox-status/composed-8c9b6f8.json",
+    "sha256": "529976f240537eb4585bced5c6ba2a3baa7a4e1675f74f3a007fb618a69477ec"
+  },
+  "qualifiedCoverage": false,
+  "retainedLedgerCompleteness": {
+    "complete": true,
+    "overflow": false,
+    "observedRecords": 3566,
+    "maxRecords": 12000,
+    "observerErrors": 0,
+    "missingLifecycle": 0,
+    "duplicateLifecycles": 0,
+    "occurrenceMismatches": 0
+  },
+  "methodCompleteness": {
+    "missingTaskTerminals": 0,
+    "missingMethodTerminals": 0,
+    "missingParents": 0,
+    "duplicateTaskStarts": 0,
+    "missingTaskStarts": 0,
+    "duplicateTaskTerminals": 0,
+    "invalidMeasurements": 0,
+    "unscopedDesktopEvents": 16
+  },
+  "roles": {
+    "desktop-owner": {
+      "methodAttempts": 9,
+      "signedRequestMessages": 8,
+      "signedRequestBytes": 9200,
+      "signedResponseMessages": 8,
+      "signedResponseBytes": 11016,
+      "entryRequestDataMessages": 8,
+      "entryRequestDataBytes": 123960,
+      "entryResponseDataBytes": 89704
+    },
+    "desktop-requester": {
+      "methodAttempts": 7,
+      "signedRequestMessages": 5,
+      "signedRequestBytes": 5750,
+      "signedResponseMessages": 5,
+      "signedResponseBytes": 6890,
+      "entryRequestDataMessages": 5,
+      "entryRequestDataBytes": 77475,
+      "entryResponseDataBytes": 56065
+    }
+  },
+  "methodAttempts": 16,
+  "targetRequestsActuallySent": 13,
+  "attemptsWithoutTargetData": {
+    "other": 1,
+    "discovery-refused": 2
+  },
+  "distinctSearchLabel": {
+    "methodAttempts": 2,
+    "signedRequests": 2,
+    "limitation": "The generic search label does not identify currentPartnerIndex versus initial discovery or ordinary search callers."
+  },
+  "boundary": "offline-target is runtime currentTargetIndex exact lookup under processOfflineRequest. Desktop-entry outer DATA and nested signed bodies are separate, non-additive measurements; no packet or both-hop total inferred.",
+  "rows": [
+    {
+      "role": "desktop-requester",
+      "incarnation": 1,
+      "sequence": 8,
+      "outcome": "ok",
+      "parentMethod": "processOfflineRequest",
+      "parentTrigger": "scheduled",
+      "signedRequestMessages": 1,
+      "signedRequestBytes": 1150,
+      "signedResponseMessages": 1,
+      "signedResponseBytes": 1378,
+      "entryRequestDataMessages": 1,
+      "entryRequestDataBytes": 15495,
+      "entryResponseDataBytes": 11213,
+      "phases": {
+        "discovery:raw:none:contact-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 393
+        },
+        "discovery:raw:none:contact-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 2133
+        },
+        "discovery:terminal:none:contact-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "control:lifecycle:none:shutdown:local_only:background:received": {
+          "events": 3,
+          "bytes": 0
+        },
+        "discovery:raw:none:indirect-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 541
+        },
+        "discovery:raw:none:indirect-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 1836
+        },
+        "discovery:terminal:none:indirect-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 15495
+        },
+        "search:inner:signed-application:application-request:local_only:background:sent": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 11213
+        },
+        "search:inner:signed-application:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:inner:private-envelope:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:terminal:none:private-entry-request:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        }
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "incarnation": 1,
+      "sequence": 10,
+      "outcome": "ok",
+      "parentMethod": "processOfflineRequest",
+      "parentTrigger": "scheduled",
+      "signedRequestMessages": 1,
+      "signedRequestBytes": 1150,
+      "signedResponseMessages": 1,
+      "signedResponseBytes": 1377,
+      "entryRequestDataMessages": 1,
+      "entryRequestDataBytes": 15495,
+      "entryResponseDataBytes": 11213,
+      "phases": {
+        "discovery:raw:none:contact-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 393
+        },
+        "discovery:raw:none:contact-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 2133
+        },
+        "discovery:terminal:none:contact-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "control:lifecycle:none:shutdown:local_only:background:received": {
+          "events": 3,
+          "bytes": 0
+        },
+        "discovery:raw:none:indirect-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 541
+        },
+        "discovery:raw:none:indirect-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 1836
+        },
+        "discovery:terminal:none:indirect-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 15495
+        },
+        "search:inner:signed-application:application-request:local_only:background:sent": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 11213
+        },
+        "search:inner:signed-application:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:inner:private-envelope:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:terminal:none:private-entry-request:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        }
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "incarnation": 1,
+      "sequence": 12,
+      "outcome": "ok",
+      "parentMethod": "processOfflineRequest",
+      "parentTrigger": "scheduled",
+      "signedRequestMessages": 1,
+      "signedRequestBytes": 1150,
+      "signedResponseMessages": 1,
+      "signedResponseBytes": 1377,
+      "entryRequestDataMessages": 1,
+      "entryRequestDataBytes": 15495,
+      "entryResponseDataBytes": 11213,
+      "phases": {
+        "discovery:raw:none:contact-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 393
+        },
+        "discovery:raw:none:contact-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 2133
+        },
+        "discovery:terminal:none:contact-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "control:lifecycle:none:shutdown:local_only:background:received": {
+          "events": 3,
+          "bytes": 0
+        },
+        "discovery:raw:none:indirect-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 541
+        },
+        "discovery:raw:none:indirect-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 1836
+        },
+        "discovery:terminal:none:indirect-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 15495
+        },
+        "search:inner:signed-application:application-request:local_only:background:sent": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 11213
+        },
+        "search:inner:signed-application:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:inner:private-envelope:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:terminal:none:private-entry-request:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        }
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "incarnation": 1,
+      "sequence": 14,
+      "outcome": "ok",
+      "parentMethod": "processOfflineRequest",
+      "parentTrigger": "scheduled",
+      "signedRequestMessages": 1,
+      "signedRequestBytes": 1150,
+      "signedResponseMessages": 1,
+      "signedResponseBytes": 1377,
+      "entryRequestDataMessages": 1,
+      "entryRequestDataBytes": 15495,
+      "entryResponseDataBytes": 11213,
+      "phases": {
+        "discovery:raw:none:contact-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 393
+        },
+        "discovery:raw:none:contact-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 2133
+        },
+        "discovery:terminal:none:contact-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "control:lifecycle:none:shutdown:local_only:background:received": {
+          "events": 3,
+          "bytes": 0
+        },
+        "discovery:raw:none:indirect-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 541
+        },
+        "discovery:raw:none:indirect-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 1836
+        },
+        "discovery:terminal:none:indirect-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 15495
+        },
+        "search:inner:signed-application:application-request:local_only:background:sent": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 11213
+        },
+        "search:inner:signed-application:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:inner:private-envelope:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:terminal:none:private-entry-request:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        }
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "incarnation": 1,
+      "sequence": 16,
+      "outcome": "ok",
+      "parentMethod": "processOfflineRequest",
+      "parentTrigger": "scheduled",
+      "signedRequestMessages": 1,
+      "signedRequestBytes": 1150,
+      "signedResponseMessages": 1,
+      "signedResponseBytes": 1377,
+      "entryRequestDataMessages": 1,
+      "entryRequestDataBytes": 15495,
+      "entryResponseDataBytes": 11213,
+      "phases": {
+        "discovery:raw:none:contact-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 393
+        },
+        "discovery:raw:none:contact-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 2133
+        },
+        "discovery:terminal:none:contact-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "control:lifecycle:none:shutdown:local_only:background:received": {
+          "events": 3,
+          "bytes": 0
+        },
+        "discovery:raw:none:indirect-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 541
+        },
+        "discovery:raw:none:indirect-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 1836
+        },
+        "discovery:terminal:none:indirect-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 15495
+        },
+        "search:inner:signed-application:application-request:local_only:background:sent": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 11213
+        },
+        "search:inner:signed-application:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:inner:private-envelope:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:terminal:none:private-entry-request:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        }
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "incarnation": 1,
+      "sequence": 18,
+      "outcome": "ok",
+      "parentMethod": "processOfflineRequest",
+      "parentTrigger": "scheduled",
+      "signedRequestMessages": 1,
+      "signedRequestBytes": 1150,
+      "signedResponseMessages": 1,
+      "signedResponseBytes": 1377,
+      "entryRequestDataMessages": 1,
+      "entryRequestDataBytes": 15495,
+      "entryResponseDataBytes": 11213,
+      "phases": {
+        "discovery:raw:none:contact-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 393
+        },
+        "discovery:raw:none:contact-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 2133
+        },
+        "discovery:terminal:none:contact-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "control:lifecycle:none:shutdown:local_only:background:received": {
+          "events": 3,
+          "bytes": 0
+        },
+        "discovery:raw:none:indirect-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 541
+        },
+        "discovery:raw:none:indirect-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 1836
+        },
+        "discovery:terminal:none:indirect-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 15495
+        },
+        "search:inner:signed-application:application-request:local_only:background:sent": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 11213
+        },
+        "search:inner:signed-application:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:inner:private-envelope:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:terminal:none:private-entry-request:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        }
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "incarnation": 1,
+      "sequence": 15,
+      "outcome": "ok",
+      "parentMethod": "processOfflineRequest",
+      "parentTrigger": "manual",
+      "signedRequestMessages": 1,
+      "signedRequestBytes": 1150,
+      "signedResponseMessages": 1,
+      "signedResponseBytes": 1378,
+      "entryRequestDataMessages": 1,
+      "entryRequestDataBytes": 15495,
+      "entryResponseDataBytes": 11213,
+      "phases": {
+        "discovery:raw:none:contact-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 393
+        },
+        "discovery:raw:none:contact-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 2133
+        },
+        "discovery:terminal:none:contact-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "control:lifecycle:none:shutdown:local_only:background:received": {
+          "events": 3,
+          "bytes": 0
+        },
+        "discovery:raw:none:indirect-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 541
+        },
+        "discovery:raw:none:indirect-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 1836
+        },
+        "discovery:terminal:none:indirect-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 15495
+        },
+        "search:inner:signed-application:application-request:local_only:background:sent": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 11213
+        },
+        "search:inner:signed-application:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:inner:private-envelope:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:terminal:none:private-entry-request:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        }
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "incarnation": 2,
+      "sequence": 3,
+      "outcome": "ok",
+      "parentMethod": "processOfflineRequest",
+      "parentTrigger": "direct-or-open",
+      "signedRequestMessages": 1,
+      "signedRequestBytes": 1150,
+      "signedResponseMessages": 1,
+      "signedResponseBytes": 1377,
+      "entryRequestDataMessages": 1,
+      "entryRequestDataBytes": 15495,
+      "entryResponseDataBytes": 11213,
+      "phases": {
+        "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+          "events": 1,
+          "bytes": 393
+        },
+        "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+          "events": 1,
+          "bytes": 2133
+        },
+        "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "control:lifecycle:none:shutdown:local_only:cold:received": {
+          "events": 3,
+          "bytes": 0
+        },
+        "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+          "events": 1,
+          "bytes": 541
+        },
+        "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+          "events": 1,
+          "bytes": 1836
+        },
+        "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:client_to_relay:cold:sent": {
+          "events": 1,
+          "bytes": 15495
+        },
+        "search:inner:signed-application:application-request:local_only:cold:sent": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:relay_to_client:cold:received": {
+          "events": 1,
+          "bytes": 11213
+        },
+        "search:inner:signed-application:application-response:local_only:cold:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:inner:private-envelope:application-response:local_only:cold:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:terminal:none:private-entry-request:local_only:cold:accepted": {
+          "events": 1,
+          "bytes": 0
+        }
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "incarnation": 2,
+      "sequence": 3,
+      "outcome": "ok",
+      "parentMethod": "processOfflineRequest",
+      "parentTrigger": "direct-or-open",
+      "signedRequestMessages": 1,
+      "signedRequestBytes": 1150,
+      "signedResponseMessages": 1,
+      "signedResponseBytes": 1378,
+      "entryRequestDataMessages": 1,
+      "entryRequestDataBytes": 15495,
+      "entryResponseDataBytes": 11213,
+      "phases": {
+        "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+          "events": 1,
+          "bytes": 393
+        },
+        "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+          "events": 1,
+          "bytes": 2133
+        },
+        "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "control:lifecycle:none:shutdown:local_only:cold:received": {
+          "events": 3,
+          "bytes": 0
+        },
+        "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+          "events": 1,
+          "bytes": 541
+        },
+        "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+          "events": 1,
+          "bytes": 1836
+        },
+        "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:client_to_relay:cold:sent": {
+          "events": 1,
+          "bytes": 15495
+        },
+        "search:inner:signed-application:application-request:local_only:cold:sent": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:relay_to_client:cold:received": {
+          "events": 1,
+          "bytes": 11213
+        },
+        "search:inner:signed-application:application-response:local_only:cold:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:inner:private-envelope:application-response:local_only:cold:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:terminal:none:private-entry-request:local_only:cold:accepted": {
+          "events": 1,
+          "bytes": 0
+        }
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "incarnation": 2,
+      "sequence": 10,
+      "outcome": "ok",
+      "parentMethod": "processOfflineRequest",
+      "parentTrigger": "scheduled",
+      "signedRequestMessages": 1,
+      "signedRequestBytes": 1150,
+      "signedResponseMessages": 1,
+      "signedResponseBytes": 1378,
+      "entryRequestDataMessages": 1,
+      "entryRequestDataBytes": 15495,
+      "entryResponseDataBytes": 11213,
+      "phases": {
+        "discovery:raw:none:contact-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 393
+        },
+        "discovery:raw:none:contact-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 2133
+        },
+        "discovery:terminal:none:contact-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "control:lifecycle:none:shutdown:local_only:background:received": {
+          "events": 3,
+          "bytes": 0
+        },
+        "discovery:raw:none:indirect-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 541
+        },
+        "discovery:raw:none:indirect-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 1836
+        },
+        "discovery:terminal:none:indirect-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 15495
+        },
+        "search:inner:signed-application:application-request:local_only:background:sent": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 11213
+        },
+        "search:inner:signed-application:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:inner:private-envelope:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:terminal:none:private-entry-request:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        }
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "incarnation": 2,
+      "sequence": 16,
+      "outcome": "ok",
+      "parentMethod": "processOfflineRequest",
+      "parentTrigger": "scheduled",
+      "signedRequestMessages": 1,
+      "signedRequestBytes": 1150,
+      "signedResponseMessages": 1,
+      "signedResponseBytes": 1377,
+      "entryRequestDataMessages": 1,
+      "entryRequestDataBytes": 15495,
+      "entryResponseDataBytes": 11213,
+      "phases": {
+        "discovery:raw:none:contact-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 393
+        },
+        "discovery:raw:none:contact-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 2133
+        },
+        "discovery:terminal:none:contact-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "control:lifecycle:none:shutdown:local_only:background:received": {
+          "events": 3,
+          "bytes": 0
+        },
+        "discovery:raw:none:indirect-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 541
+        },
+        "discovery:raw:none:indirect-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 1836
+        },
+        "discovery:terminal:none:indirect-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 15495
+        },
+        "search:inner:signed-application:application-request:local_only:background:sent": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 11213
+        },
+        "search:inner:signed-application:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:inner:private-envelope:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:terminal:none:private-entry-request:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        }
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "incarnation": 3,
+      "sequence": 6,
+      "outcome": "other",
+      "parentMethod": "processOfflineRequest",
+      "parentTrigger": "direct-or-open",
+      "signedRequestMessages": 0,
+      "signedRequestBytes": 0,
+      "signedResponseMessages": 0,
+      "signedResponseBytes": 0,
+      "entryRequestDataMessages": 0,
+      "entryRequestDataBytes": 0,
+      "entryResponseDataBytes": 0,
+      "phases": {}
+    },
+    {
+      "role": "desktop-requester",
+      "incarnation": 4,
+      "sequence": 4,
+      "outcome": "ok",
+      "parentMethod": "processOfflineRequest",
+      "parentTrigger": "direct-or-open",
+      "signedRequestMessages": 1,
+      "signedRequestBytes": 1150,
+      "signedResponseMessages": 1,
+      "signedResponseBytes": 1378,
+      "entryRequestDataMessages": 1,
+      "entryRequestDataBytes": 15495,
+      "entryResponseDataBytes": 11213,
+      "phases": {
+        "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+          "events": 1,
+          "bytes": 393
+        },
+        "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+          "events": 1,
+          "bytes": 2133
+        },
+        "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "control:lifecycle:none:shutdown:local_only:cold:received": {
+          "events": 3,
+          "bytes": 0
+        },
+        "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+          "events": 1,
+          "bytes": 541
+        },
+        "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+          "events": 1,
+          "bytes": 1836
+        },
+        "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:client_to_relay:cold:sent": {
+          "events": 1,
+          "bytes": 15495
+        },
+        "search:inner:signed-application:application-request:local_only:cold:sent": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:relay_to_client:cold:received": {
+          "events": 1,
+          "bytes": 11213
+        },
+        "search:inner:signed-application:application-response:local_only:cold:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:inner:private-envelope:application-response:local_only:cold:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:terminal:none:private-entry-request:local_only:cold:accepted": {
+          "events": 1,
+          "bytes": 0
+        }
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "incarnation": 2,
+      "sequence": 27,
+      "outcome": "discovery-refused",
+      "parentMethod": "processOfflineRequest",
+      "parentTrigger": "scheduled",
+      "signedRequestMessages": 0,
+      "signedRequestBytes": 0,
+      "signedResponseMessages": 0,
+      "signedResponseBytes": 0,
+      "entryRequestDataMessages": 0,
+      "entryRequestDataBytes": 0,
+      "entryResponseDataBytes": 0,
+      "phases": {}
+    },
+    {
+      "role": "desktop-requester",
+      "incarnation": 4,
+      "sequence": 10,
+      "outcome": "discovery-refused",
+      "parentMethod": "processOfflineRequest",
+      "parentTrigger": "scheduled",
+      "signedRequestMessages": 0,
+      "signedRequestBytes": 0,
+      "signedResponseMessages": 0,
+      "signedResponseBytes": 0,
+      "entryRequestDataMessages": 0,
+      "entryRequestDataBytes": 0,
+      "entryResponseDataBytes": 0,
+      "phases": {}
+    },
+    {
+      "role": "desktop-owner",
+      "incarnation": 2,
+      "sequence": 31,
+      "outcome": "ok",
+      "parentMethod": "processOfflineRequest",
+      "parentTrigger": "scheduled",
+      "signedRequestMessages": 1,
+      "signedRequestBytes": 1150,
+      "signedResponseMessages": 1,
+      "signedResponseBytes": 1377,
+      "entryRequestDataMessages": 1,
+      "entryRequestDataBytes": 15495,
+      "entryResponseDataBytes": 11213,
+      "phases": {
+        "discovery:raw:none:contact-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 393
+        },
+        "discovery:raw:none:contact-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 2133
+        },
+        "discovery:terminal:none:contact-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "control:lifecycle:none:shutdown:local_only:background:received": {
+          "events": 3,
+          "bytes": 0
+        },
+        "discovery:raw:none:indirect-discovery:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 541
+        },
+        "discovery:raw:none:indirect-discovery:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 1836
+        },
+        "discovery:terminal:none:indirect-discovery:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:client_to_relay:background:sent": {
+          "events": 1,
+          "bytes": 15495
+        },
+        "search:inner:signed-application:application-request:local_only:background:sent": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:raw:none:private-entry-request:relay_to_client:background:received": {
+          "events": 1,
+          "bytes": 11213
+        },
+        "search:inner:signed-application:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:inner:private-envelope:application-response:local_only:background:received": {
+          "events": 1,
+          "bytes": 0
+        },
+        "search:terminal:none:private-entry-request:local_only:background:accepted": {
+          "events": 1,
+          "bytes": 0
+        }
+      }
+    }
+  ]
+}

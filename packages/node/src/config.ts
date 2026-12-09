@@ -52,6 +52,18 @@ export function deriveAdmissionWalletKey(identity: Identity): Uint8Array {
   return deriveLocalKey(identity, 'resonance-admission-wallet-key-v1');
 }
 
+export function deriveClientHeldRegistryKey(identity: Identity): Uint8Array {
+  return deriveLocalKey(identity, 'resonance-client-held-registry-key-v1');
+}
+
+export function deriveClientHeldOfflineStoreKey(identity: Identity): Uint8Array {
+  return deriveLocalKey(identity, 'resonance-client-held-offline-store-key-v1');
+}
+
+export function deriveClientHeldContentStoreKey(identity: Identity): Uint8Array {
+  return deriveLocalKey(identity, 'resonance-client-held-content-store-key-v1');
+}
+
 function deriveLocalKey(identity: Identity, purpose: string): Uint8Array {
   // Domain-separated: hash(secretKey || domain) to produce a unique key for the store
   const domain = new TextEncoder().encode(purpose);

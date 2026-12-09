@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import type { Channel as ChannelData } from '../api.client';
+import type { Channel as ChannelData, ContentRequest } from '../api.client';
 import type { ChannelMessage } from '../hooks/useChannels';
 
 function truncateDID(did: string | null | undefined): string {
@@ -87,6 +87,10 @@ function ChannelList({
 function ChannelView({
   channel,
   messages,
+  contentRequests,
+  onRequestContent,
+  onContentGrant,
+  onContentDeny,
   onDisclose,
   onAccept,
   onReject,
@@ -96,6 +100,10 @@ function ChannelView({
 }: {
   channel: ChannelData;
   messages: ChannelMessage[];
+  contentRequests: ContentRequest[];
+  onRequestContent: (channelId: string) => Promise<{ error?: string }>;
+  onContentGrant: (requestId: string) => Promise<{ error?: string }>;
+  onContentDeny: (requestId: string) => Promise<{ error?: string }>;
   onDisclose: (text: string, level: string) => Promise<{ error?: string }>;
   onAccept: (msg?: string) => Promise<{ error?: string }>;
   onReject: (reason?: string) => Promise<{ error?: string }>;
@@ -150,6 +158,16 @@ function ChannelView({
     } else {
       onToast('Channel closed.', 'info');
     }
+  }
+
+  async function handleContent(requestId: string, grant: boolean) {
+    const result = grant ? await onContentGrant(requestId) : await onContentDeny(requestId);
+    if (result.error) onToast(result.error, 'error');
+  }
+
+  async function handleRequestContent() {
+    const result = await onRequestContent(channel.id);
+    if (result.error) onToast(result.error, 'error');
   }
 
   const stateClass =
@@ -228,6 +246,24 @@ function ChannelView({
       </div>
 
       {/* Actions */}
+      {channel.clientHeld && isOpen && (
+        <section className="channel-actions" aria-label="Original content requests">
+          <button className="btn btn-secondary btn-sm" onClick={handleRequestContent}>Request original</button>
+          {contentRequests.filter(request => request.channelId === channel.id).map(request => (
+            <div key={request.requestId}>
+              <span>{request.direction} content request: {request.state}</span>
+              {request.receivedText !== undefined && <p>{request.receivedText}</p>}
+              {request.direction === 'inbound' && !['denied', 'completed', 'superseded', 'expired'].includes(request.state)
+                && request.grantState !== 'used' && (
+                  <div className="channel-btns">
+                    <button className="btn btn-primary btn-sm" onClick={() => handleContent(request.requestId, true)}>Grant original</button>
+                    <button className="btn btn-secondary btn-sm" onClick={() => handleContent(request.requestId, false)}>Deny</button>
+                  </div>
+                )}
+            </div>
+          ))}
+        </section>
+      )}
       <div className="channel-actions">
         {isOpen && (
           <form className="disclose-form" onSubmit={handleDisclose}>
@@ -285,6 +321,10 @@ interface ChannelScreenProps {
   channels: ChannelData[];
   activeChannel: ChannelData | null;
   messages: ChannelMessage[];
+  contentRequests: ContentRequest[];
+  onRequestContent: (channelId: string) => Promise<{ error?: string }>;
+  onContentGrant: (requestId: string) => Promise<{ error?: string }>;
+  onContentDeny: (requestId: string) => Promise<{ error?: string }>;
   onSelect: (channelId: string | null) => Promise<void>;
   onDisclose: (text: string, level: string) => Promise<{ error?: string }>;
   onAccept: (msg?: string) => Promise<{ error?: string }>;
@@ -297,6 +337,10 @@ export default function ChannelScreen({
   channels,
   activeChannel,
   messages,
+  contentRequests,
+  onRequestContent,
+  onContentGrant,
+  onContentDeny,
   onSelect,
   onDisclose,
   onAccept,
@@ -312,6 +356,10 @@ export default function ChannelScreen({
         <ChannelView
           channel={activeChannel}
           messages={messages}
+          contentRequests={contentRequests}
+          onRequestContent={onRequestContent}
+          onContentGrant={onContentGrant}
+          onContentDeny={onContentDeny}
           onDisclose={onDisclose}
           onAccept={onAccept}
           onReject={onReject}

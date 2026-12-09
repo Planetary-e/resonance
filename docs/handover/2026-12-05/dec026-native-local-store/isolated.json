@@ -1,0 +1,1253 @@
+{
+  "schema": 1,
+  "node": "v24.19.0",
+  "platform": "linux",
+  "arch": "arm64",
+  "flags": [
+    "--max-old-space-size=64",
+    "--max-semi-space-size=1",
+    "--optimize-for-size"
+  ],
+  "stage": {
+    "kind": "existing-tsc-output-layout",
+    "source": "/app",
+    "packageLockSha256": "2645d9a600971095a28cb7d4ad13100d051ce81ae29a286b6e0876a9b3a40987",
+    "codeTransformation": "none after tsc; deployment package entry metadata .ts to .js only",
+    "treeShaking": false,
+    "dependencies": "same installed third-party closure via symlinks; workspace JS copied into independent package layout",
+    "files": 958,
+    "emittedTreeSha256": "7aaa32f3729c181a25d2b8bf16261b6153343a02e98dbb168cb8aed66add4c4b"
+  },
+  "sources": [
+    {
+      "path": "scripts/dec026-store-memory.mjs",
+      "sha256": "aba7db170bbe9fb38e5bccf4c1798c9849289a2103b6096a941efb4f3f1602a2"
+    },
+    {
+      "path": "packages/node/src/store.ts",
+      "sha256": "d461cd392c123b0d104dadab0561e83e596a6f5f54f0f2b89079f74c1935ba71"
+    },
+    {
+      "path": "packages/node/src/local-store-database.ts",
+      "sha256": "76749fcb3bc50e3438f301ddfa3693dd8db7dc162239faf26abd078bdc6ae0d4"
+    }
+  ],
+  "arms": [
+    {
+      "completed": true,
+      "backend": "wasm",
+      "points": [
+        {
+          "phase": "module-entry",
+          "elapsedMs": 0.009916999999997955,
+          "memory": {
+            "rss": 53555200,
+            "heapTotal": 8658944,
+            "heapUsed": 5321184,
+            "external": 2495590,
+            "arrayBuffers": 143647
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 103,
+            "rssBytes": 53932032,
+            "pssBytes": 33890304,
+            "anonymousResidentBytes": 13852672,
+            "privateCleanBytes": 0,
+            "privateDirtyBytes": 13852672,
+            "sharedCleanBytes": 40079360,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 40345600,
+            "anonymousMappingRssBytes": 13582336,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444384839,
+            "completedMicros": 8444386112
+          }
+        },
+        {
+          "phase": "imported",
+          "elapsedMs": 38.078666999999996,
+          "memory": {
+            "rss": 67538944,
+            "heapTotal": 12853248,
+            "heapUsed": 10572216,
+            "external": 3191686,
+            "arrayBuffers": 728024
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 123,
+            "rssBytes": 68194304,
+            "pssBytes": 45504512,
+            "anonymousResidentBytes": 21524480,
+            "privateCleanBytes": 1294336,
+            "privateDirtyBytes": 21524480,
+            "sharedCleanBytes": 45375488,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 46936064,
+            "anonymousMappingRssBytes": 21254144,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444422880,
+            "completedMicros": 8444424114
+          }
+        },
+        {
+          "phase": "opened",
+          "elapsedMs": 59.210333,
+          "memory": {
+            "rss": 90087424,
+            "heapTotal": 12591104,
+            "heapUsed": 10693640,
+            "external": 25291262,
+            "arrayBuffers": 675009
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 127,
+            "rssBytes": 91021312,
+            "pssBytes": 68331520,
+            "anonymousResidentBytes": 42606592,
+            "privateCleanBytes": 3039232,
+            "privateDirtyBytes": 42606592,
+            "sharedCleanBytes": 45375488,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48680960,
+            "anonymousMappingRssBytes": 42336256,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444444023,
+            "completedMicros": 8444445698
+          }
+        },
+        {
+          "phase": "written",
+          "elapsedMs": 74.76075,
+          "memory": {
+            "rss": 104960000,
+            "heapTotal": 13901824,
+            "heapUsed": 11942184,
+            "external": 26333950,
+            "arrayBuffers": 1717633
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 132,
+            "rssBytes": 105639936,
+            "pssBytes": 82886656,
+            "anonymousResidentBytes": 56967168,
+            "privateCleanBytes": 3170304,
+            "privateDirtyBytes": 56967168,
+            "sharedCleanBytes": 45502464,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48939008,
+            "anonymousMappingRssBytes": 56696832,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444459566,
+            "completedMicros": 8444460977
+          }
+        },
+        {
+          "phase": "closed",
+          "elapsedMs": 76.50845799999999,
+          "memory": {
+            "rss": 105877504,
+            "heapTotal": 13901824,
+            "heapUsed": 11960920,
+            "external": 25227166,
+            "arrayBuffers": 610913
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 132,
+            "rssBytes": 106704896,
+            "pssBytes": 83951616,
+            "anonymousResidentBytes": 58032128,
+            "privateCleanBytes": 3170304,
+            "privateDirtyBytes": 58032128,
+            "sharedCleanBytes": 45502464,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48939008,
+            "anonymousMappingRssBytes": 57761792,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444461319,
+            "completedMicros": 8444462630
+          }
+        },
+        {
+          "phase": "reopened",
+          "elapsedMs": 81.48904200000001,
+          "memory": {
+            "rss": 108367872,
+            "heapTotal": 13901824,
+            "heapUsed": 11384064,
+            "external": 25158588,
+            "arrayBuffers": 512128
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 132,
+            "rssBytes": 109178880,
+            "pssBytes": 86425600,
+            "anonymousResidentBytes": 60506112,
+            "privateCleanBytes": 3170304,
+            "privateDirtyBytes": 60506112,
+            "sharedCleanBytes": 45502464,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48939008,
+            "anonymousMappingRssBytes": 60235776,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444466294,
+            "completedMicros": 8444467591
+          }
+        },
+        {
+          "phase": "reclosed",
+          "elapsedMs": 83.114792,
+          "memory": {
+            "rss": 108761088,
+            "heapTotal": 13901824,
+            "heapUsed": 11598432,
+            "external": 25388445,
+            "arrayBuffers": 741985
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 132,
+            "rssBytes": 109641728,
+            "pssBytes": 86888448,
+            "anonymousResidentBytes": 60968960,
+            "privateCleanBytes": 3170304,
+            "privateDirtyBytes": 60968960,
+            "sharedCleanBytes": 45502464,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48939008,
+            "anonymousMappingRssBytes": 60698624,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444467909,
+            "completedMicros": 8444468839
+          }
+        },
+        {
+          "phase": "settled-150ms",
+          "elapsedMs": 234.086875,
+          "memory": {
+            "rss": 109744128,
+            "heapTotal": 14163968,
+            "heapUsed": 11871576,
+            "external": 25388445,
+            "arrayBuffers": 479841
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 144,
+            "rssBytes": 110407680,
+            "pssBytes": 87654400,
+            "anonymousResidentBytes": 61734912,
+            "privateCleanBytes": 3170304,
+            "privateDirtyBytes": 61734912,
+            "sharedCleanBytes": 45502464,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48939008,
+            "anonymousMappingRssBytes": 61464576,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444618899,
+            "completedMicros": 8444620294
+          }
+        }
+      ],
+      "elapsedMs": 264.23375,
+      "sampledPeakBytes": 110612480,
+      "samplingErrors": 0,
+      "samples": [
+        {
+          "elapsedMs": 16.47458300000001,
+          "rssBytes": 47210496
+        },
+        {
+          "elapsedMs": 26.806166000000005,
+          "rssBytes": 57458688
+        },
+        {
+          "elapsedMs": 40.565124999999995,
+          "rssBytes": 63700992
+        },
+        {
+          "elapsedMs": 51.015000000000015,
+          "rssBytes": 66707456
+        },
+        {
+          "elapsedMs": 62.782916,
+          "rssBytes": 68497408
+        },
+        {
+          "elapsedMs": 77.30775,
+          "rssBytes": 93700096
+        },
+        {
+          "elapsedMs": 87.920875,
+          "rssBytes": 100798464
+        },
+        {
+          "elapsedMs": 98.251666,
+          "rssBytes": 105156608
+        },
+        {
+          "elapsedMs": 112.798416,
+          "rssBytes": 110612480
+        },
+        {
+          "elapsedMs": 123.081625,
+          "rssBytes": 110407680
+        },
+        {
+          "elapsedMs": 137.44525000000002,
+          "rssBytes": 110407680
+        },
+        {
+          "elapsedMs": 149.602833,
+          "rssBytes": 110407680
+        },
+        {
+          "elapsedMs": 164.178291,
+          "rssBytes": 110407680
+        },
+        {
+          "elapsedMs": 175.636208,
+          "rssBytes": 110407680
+        },
+        {
+          "elapsedMs": 190.23895800000003,
+          "rssBytes": 110407680
+        },
+        {
+          "elapsedMs": 206.521416,
+          "rssBytes": 110407680
+        },
+        {
+          "elapsedMs": 217.597041,
+          "rssBytes": 110407680
+        },
+        {
+          "elapsedMs": 228.905916,
+          "rssBytes": 110407680
+        },
+        {
+          "elapsedMs": 243.544041,
+          "rssBytes": 110407680
+        },
+        {
+          "elapsedMs": 258.263333,
+          "rssBytes": 110407680
+        }
+      ]
+    },
+    {
+      "completed": true,
+      "backend": "native",
+      "points": [
+        {
+          "phase": "module-entry",
+          "elapsedMs": 0.014167000000000485,
+          "memory": {
+            "rss": 53653504,
+            "heapTotal": 8658944,
+            "heapUsed": 5320080,
+            "external": 2495590,
+            "arrayBuffers": 143647
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 103,
+            "rssBytes": 54038528,
+            "pssBytes": 33968128,
+            "anonymousResidentBytes": 13901824,
+            "privateCleanBytes": 0,
+            "privateDirtyBytes": 13901824,
+            "sharedCleanBytes": 40136704,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 40402944,
+            "anonymousMappingRssBytes": 13631488,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444659582,
+            "completedMicros": 8444661283
+          }
+        },
+        {
+          "phase": "imported",
+          "elapsedMs": 41.084292,
+          "memory": {
+            "rss": 69533696,
+            "heapTotal": 13377536,
+            "heapUsed": 10491000,
+            "external": 3189605,
+            "arrayBuffers": 728063
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 125,
+            "rssBytes": 70287360,
+            "pssBytes": 47597568,
+            "anonymousResidentBytes": 23617536,
+            "privateCleanBytes": 1294336,
+            "privateDirtyBytes": 23617536,
+            "sharedCleanBytes": 45375488,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 46936064,
+            "anonymousMappingRssBytes": 23347200,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444700607,
+            "completedMicros": 8444701772
+          }
+        },
+        {
+          "phase": "opened",
+          "elapsedMs": 43.042083,
+          "memory": {
+            "rss": 72859648,
+            "heapTotal": 13377536,
+            "heapUsed": 11230720,
+            "external": 3189288,
+            "arrayBuffers": 728095
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 125,
+            "rssBytes": 73601024,
+            "pssBytes": 50917376,
+            "anonymousResidentBytes": 25505792,
+            "privateCleanBytes": 2732032,
+            "privateDirtyBytes": 25505792,
+            "sharedCleanBytes": 45363200,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48377856,
+            "anonymousMappingRssBytes": 25219072,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444702558,
+            "completedMicros": 8444703753
+          }
+        },
+        {
+          "phase": "written",
+          "elapsedMs": 55.33375,
+          "memory": {
+            "rss": 74162176,
+            "heapTotal": 14426112,
+            "heapUsed": 11473288,
+            "external": 4047284,
+            "arrayBuffers": 1192811
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 128,
+            "rssBytes": 74858496,
+            "pssBytes": 52111360,
+            "anonymousResidentBytes": 26419200,
+            "privateCleanBytes": 2949120,
+            "privateDirtyBytes": 26419200,
+            "sharedCleanBytes": 45490176,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48721920,
+            "anonymousMappingRssBytes": 26132480,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444714861,
+            "completedMicros": 8444715648
+          }
+        },
+        {
+          "phase": "closed",
+          "elapsedMs": 56.261500000000005,
+          "memory": {
+            "rss": 73752576,
+            "heapTotal": 14426112,
+            "heapUsed": 11624528,
+            "external": 3455592,
+            "arrayBuffers": 863327
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 128,
+            "rssBytes": 74334208,
+            "pssBytes": 51587072,
+            "anonymousResidentBytes": 25894912,
+            "privateCleanBytes": 2949120,
+            "privateDirtyBytes": 25894912,
+            "sharedCleanBytes": 45490176,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48721920,
+            "anonymousMappingRssBytes": 25608192,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444715780,
+            "completedMicros": 8444716789
+          }
+        },
+        {
+          "phase": "reopened",
+          "elapsedMs": 59.947083,
+          "memory": {
+            "rss": 74047488,
+            "heapTotal": 14426112,
+            "heapUsed": 12118096,
+            "external": 3518384,
+            "arrayBuffers": 1026984
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 128,
+            "rssBytes": 74760192,
+            "pssBytes": 52013056,
+            "anonymousResidentBytes": 26320896,
+            "privateCleanBytes": 2949120,
+            "privateDirtyBytes": 26320896,
+            "sharedCleanBytes": 45490176,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48721920,
+            "anonymousMappingRssBytes": 26034176,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444719462,
+            "completedMicros": 8444720501
+          }
+        },
+        {
+          "phase": "reclosed",
+          "elapsedMs": 61.11454199999999,
+          "memory": {
+            "rss": 74178560,
+            "heapTotal": 14426112,
+            "heapUsed": 12202600,
+            "external": 3485799,
+            "arrayBuffers": 863327
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 128,
+            "rssBytes": 74895360,
+            "pssBytes": 52148224,
+            "anonymousResidentBytes": 26456064,
+            "privateCleanBytes": 2949120,
+            "privateDirtyBytes": 26456064,
+            "sharedCleanBytes": 45490176,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48721920,
+            "anonymousMappingRssBytes": 26169344,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444720628,
+            "completedMicros": 8444721376
+          }
+        },
+        {
+          "phase": "settled-150ms",
+          "elapsedMs": 213.783875,
+          "memory": {
+            "rss": 74096640,
+            "heapTotal": 14688256,
+            "heapUsed": 11529320,
+            "external": 3223655,
+            "arrayBuffers": 732255
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 129,
+            "rssBytes": 74788864,
+            "pssBytes": 52041728,
+            "anonymousResidentBytes": 26349568,
+            "privateCleanBytes": 2949120,
+            "privateDirtyBytes": 26349568,
+            "sharedCleanBytes": 45490176,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48721920,
+            "anonymousMappingRssBytes": 26062848,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444873334,
+            "completedMicros": 8444875210
+          }
+        }
+      ],
+      "elapsedMs": 254.01937500000003,
+      "sampledPeakBytes": 74788864,
+      "samplingErrors": 0,
+      "samples": [
+        {
+          "elapsedMs": 11.263083999999992,
+          "rssBytes": 31748096
+        },
+        {
+          "elapsedMs": 25.758167000000014,
+          "rssBytes": 46108672
+        },
+        {
+          "elapsedMs": 38.93745899999999,
+          "rssBytes": 57466880
+        },
+        {
+          "elapsedMs": 49.95304199999998,
+          "rssBytes": 58687488
+        },
+        {
+          "elapsedMs": 62.99849999999998,
+          "rssBytes": 67653632
+        },
+        {
+          "elapsedMs": 75.05795899999998,
+          "rssBytes": 70262784
+        },
+        {
+          "elapsedMs": 86.01166699999999,
+          "rssBytes": 73830400
+        },
+        {
+          "elapsedMs": 97.00283400000001,
+          "rssBytes": 74788864
+        },
+        {
+          "elapsedMs": 108.91608400000001,
+          "rssBytes": 74788864
+        },
+        {
+          "elapsedMs": 124.655167,
+          "rssBytes": 74788864
+        },
+        {
+          "elapsedMs": 140.53279199999997,
+          "rssBytes": 74788864
+        },
+        {
+          "elapsedMs": 156.35062499999998,
+          "rssBytes": 74788864
+        },
+        {
+          "elapsedMs": 168.34941699999996,
+          "rssBytes": 74788864
+        },
+        {
+          "elapsedMs": 182.84258400000004,
+          "rssBytes": 74788864
+        },
+        {
+          "elapsedMs": 199.00779199999994,
+          "rssBytes": 74788864
+        },
+        {
+          "elapsedMs": 215.21141700000004,
+          "rssBytes": 74788864
+        },
+        {
+          "elapsedMs": 230.094584,
+          "rssBytes": 74788864
+        },
+        {
+          "elapsedMs": 246.70141700000005,
+          "rssBytes": 74788864
+        }
+      ]
+    },
+    {
+      "completed": true,
+      "backend": "native",
+      "points": [
+        {
+          "phase": "module-entry",
+          "elapsedMs": 0.01462500000000233,
+          "memory": {
+            "rss": 53612544,
+            "heapTotal": 8658944,
+            "heapUsed": 5310472,
+            "external": 2495590,
+            "arrayBuffers": 143647
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 104,
+            "rssBytes": 54013952,
+            "pssBytes": 33943552,
+            "anonymousResidentBytes": 13877248,
+            "privateCleanBytes": 0,
+            "privateDirtyBytes": 13877248,
+            "sharedCleanBytes": 40136704,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 40402944,
+            "anonymousMappingRssBytes": 13606912,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444917021,
+            "completedMicros": 8444918656
+          }
+        },
+        {
+          "phase": "imported",
+          "elapsedMs": 41.39641700000001,
+          "memory": {
+            "rss": 67780608,
+            "heapTotal": 12591104,
+            "heapUsed": 10539952,
+            "external": 3191366,
+            "arrayBuffers": 728024
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 124,
+            "rssBytes": 68378624,
+            "pssBytes": 45688832,
+            "anonymousResidentBytes": 21708800,
+            "privateCleanBytes": 1294336,
+            "privateDirtyBytes": 21708800,
+            "sharedCleanBytes": 45375488,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 46936064,
+            "anonymousMappingRssBytes": 21438464,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444958364,
+            "completedMicros": 8444959495
+          }
+        },
+        {
+          "phase": "opened",
+          "elapsedMs": 43.333583999999995,
+          "memory": {
+            "rss": 70844416,
+            "heapTotal": 13115392,
+            "heapUsed": 11290976,
+            "external": 3189249,
+            "arrayBuffers": 728056
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 126,
+            "rssBytes": 71708672,
+            "pssBytes": 49025024,
+            "anonymousResidentBytes": 23613440,
+            "privateCleanBytes": 2732032,
+            "privateDirtyBytes": 23613440,
+            "sharedCleanBytes": 45363200,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48377856,
+            "anonymousMappingRssBytes": 23326720,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444960295,
+            "completedMicros": 8444961391
+          }
+        },
+        {
+          "phase": "written",
+          "elapsedMs": 55.112334,
+          "memory": {
+            "rss": 75358208,
+            "heapTotal": 14163968,
+            "heapUsed": 11590504,
+            "external": 4130189,
+            "arrayBuffers": 1275716
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 128,
+            "rssBytes": 75976704,
+            "pssBytes": 53229568,
+            "anonymousResidentBytes": 27537408,
+            "privateCleanBytes": 2949120,
+            "privateDirtyBytes": 27537408,
+            "sharedCleanBytes": 45490176,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48721920,
+            "anonymousMappingRssBytes": 27250688,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444972081,
+            "completedMicros": 8444972849
+          }
+        },
+        {
+          "phase": "closed",
+          "elapsedMs": 56.017042,
+          "memory": {
+            "rss": 74887168,
+            "heapTotal": 14163968,
+            "heapUsed": 11714808,
+            "external": 3455553,
+            "arrayBuffers": 863288
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 128,
+            "rssBytes": 75399168,
+            "pssBytes": 52652032,
+            "anonymousResidentBytes": 26959872,
+            "privateCleanBytes": 2949120,
+            "privateDirtyBytes": 26959872,
+            "sharedCleanBytes": 45490176,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48721920,
+            "anonymousMappingRssBytes": 26673152,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444972979,
+            "completedMicros": 8444973957
+          }
+        },
+        {
+          "phase": "reopened",
+          "elapsedMs": 59.647709,
+          "memory": {
+            "rss": 73543680,
+            "heapTotal": 14163968,
+            "heapUsed": 12210448,
+            "external": 3518345,
+            "arrayBuffers": 1026945
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 128,
+            "rssBytes": 74129408,
+            "pssBytes": 51382272,
+            "anonymousResidentBytes": 25690112,
+            "privateCleanBytes": 2949120,
+            "privateDirtyBytes": 25690112,
+            "sharedCleanBytes": 45490176,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48721920,
+            "anonymousMappingRssBytes": 25403392,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444976608,
+            "completedMicros": 8444977534
+          }
+        },
+        {
+          "phase": "reclosed",
+          "elapsedMs": 60.688708999999996,
+          "memory": {
+            "rss": 74461184,
+            "heapTotal": 14163968,
+            "heapUsed": 12189088,
+            "external": 3485760,
+            "arrayBuffers": 863288
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 128,
+            "rssBytes": 75030528,
+            "pssBytes": 52283392,
+            "anonymousResidentBytes": 26591232,
+            "privateCleanBytes": 2949120,
+            "privateDirtyBytes": 26591232,
+            "sharedCleanBytes": 45490176,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48721920,
+            "anonymousMappingRssBytes": 26304512,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8444977648,
+            "completedMicros": 8444978580
+          }
+        },
+        {
+          "phase": "settled-150ms",
+          "elapsedMs": 220.967876,
+          "memory": {
+            "rss": 74223616,
+            "heapTotal": 14426112,
+            "heapUsed": 11421200,
+            "external": 3223616,
+            "arrayBuffers": 732216
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 129,
+            "rssBytes": 74813440,
+            "pssBytes": 52066304,
+            "anonymousResidentBytes": 26374144,
+            "privateCleanBytes": 2949120,
+            "privateDirtyBytes": 26374144,
+            "sharedCleanBytes": 45490176,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48721920,
+            "anonymousMappingRssBytes": 26087424,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8445137955,
+            "completedMicros": 8445139767
+          }
+        }
+      ],
+      "elapsedMs": 264.47858400000007,
+      "sampledPeakBytes": 75497472,
+      "samplingErrors": 0,
+      "samples": [
+        {
+          "elapsedMs": 14.293499999999995,
+          "rssBytes": 33300480
+        },
+        {
+          "elapsedMs": 26.374584000000027,
+          "rssBytes": 47067136
+        },
+        {
+          "elapsedMs": 40.489874999999984,
+          "rssBytes": 57397248
+        },
+        {
+          "elapsedMs": 51.883042000000046,
+          "rssBytes": 57049088
+        },
+        {
+          "elapsedMs": 66.24191700000006,
+          "rssBytes": 66007040
+        },
+        {
+          "elapsedMs": 80.04483400000004,
+          "rssBytes": 69017600
+        },
+        {
+          "elapsedMs": 94.13375000000008,
+          "rssBytes": 75497472
+        },
+        {
+          "elapsedMs": 105.75087500000006,
+          "rssBytes": 74813440
+        },
+        {
+          "elapsedMs": 118.87545899999998,
+          "rssBytes": 74813440
+        },
+        {
+          "elapsedMs": 133.57666700000004,
+          "rssBytes": 74813440
+        },
+        {
+          "elapsedMs": 146.91704200000004,
+          "rssBytes": 74813440
+        },
+        {
+          "elapsedMs": 162.79091700000004,
+          "rssBytes": 74813440
+        },
+        {
+          "elapsedMs": 178.70800100000008,
+          "rssBytes": 74813440
+        },
+        {
+          "elapsedMs": 194.86850100000004,
+          "rssBytes": 74813440
+        },
+        {
+          "elapsedMs": 210.93679200000008,
+          "rssBytes": 74813440
+        },
+        {
+          "elapsedMs": 227.12041699999997,
+          "rssBytes": 74813440
+        },
+        {
+          "elapsedMs": 243.52595900000006,
+          "rssBytes": 74813440
+        },
+        {
+          "elapsedMs": 258.25408400000003,
+          "rssBytes": 74813440
+        }
+      ]
+    },
+    {
+      "completed": true,
+      "backend": "wasm",
+      "points": [
+        {
+          "phase": "module-entry",
+          "elapsedMs": 0.013334000000000401,
+          "memory": {
+            "rss": 53612544,
+            "heapTotal": 8658944,
+            "heapUsed": 5326280,
+            "external": 2495590,
+            "arrayBuffers": 143647
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 104,
+            "rssBytes": 54013952,
+            "pssBytes": 33943552,
+            "anonymousResidentBytes": 13877248,
+            "privateCleanBytes": 0,
+            "privateDirtyBytes": 13877248,
+            "sharedCleanBytes": 40136704,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 40402944,
+            "anonymousMappingRssBytes": 13606912,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8445183385,
+            "completedMicros": 8445184972
+          }
+        },
+        {
+          "phase": "imported",
+          "elapsedMs": 41.624292000000004,
+          "memory": {
+            "rss": 69545984,
+            "heapTotal": 13115392,
+            "heapUsed": 10521528,
+            "external": 3189605,
+            "arrayBuffers": 728063
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 125,
+            "rssBytes": 70021120,
+            "pssBytes": 47331328,
+            "anonymousResidentBytes": 23351296,
+            "privateCleanBytes": 1294336,
+            "privateDirtyBytes": 23351296,
+            "sharedCleanBytes": 45375488,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 46936064,
+            "anonymousMappingRssBytes": 23080960,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8445224967,
+            "completedMicros": 8445226146
+          }
+        },
+        {
+          "phase": "opened",
+          "elapsedMs": 62.620667000000005,
+          "memory": {
+            "rss": 91406336,
+            "heapTotal": 12328960,
+            "heapUsed": 10692320,
+            "external": 25291262,
+            "arrayBuffers": 675009
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 129,
+            "rssBytes": 92389376,
+            "pssBytes": 69699584,
+            "anonymousResidentBytes": 43974656,
+            "privateCleanBytes": 3039232,
+            "privateDirtyBytes": 43974656,
+            "sharedCleanBytes": 45375488,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48680960,
+            "anonymousMappingRssBytes": 43704320,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8445245971,
+            "completedMicros": 8445247426
+          }
+        },
+        {
+          "phase": "written",
+          "elapsedMs": 78.42879199999999,
+          "memory": {
+            "rss": 104706048,
+            "heapTotal": 14950400,
+            "heapUsed": 11088248,
+            "external": 25594833,
+            "arrayBuffers": 978580
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 136,
+            "rssBytes": 105451520,
+            "pssBytes": 82698240,
+            "anonymousResidentBytes": 56778752,
+            "privateCleanBytes": 3170304,
+            "privateDirtyBytes": 56778752,
+            "sharedCleanBytes": 45502464,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48939008,
+            "anonymousMappingRssBytes": 56508416,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8445261777,
+            "completedMicros": 8445263545
+          }
+        },
+        {
+          "phase": "closed",
+          "elapsedMs": 80.654167,
+          "memory": {
+            "rss": 106016768,
+            "heapTotal": 14950400,
+            "heapUsed": 11328880,
+            "external": 25227166,
+            "arrayBuffers": 610913
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 136,
+            "rssBytes": 106688512,
+            "pssBytes": 83935232,
+            "anonymousResidentBytes": 58015744,
+            "privateCleanBytes": 3170304,
+            "privateDirtyBytes": 58015744,
+            "sharedCleanBytes": 45502464,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48939008,
+            "anonymousMappingRssBytes": 57745408,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8445263997,
+            "completedMicros": 8445265487
+          }
+        },
+        {
+          "phase": "reopened",
+          "elapsedMs": 85.910459,
+          "memory": {
+            "rss": 108638208,
+            "heapTotal": 14950400,
+            "heapUsed": 12026888,
+            "external": 25289660,
+            "arrayBuffers": 643200
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 136,
+            "rssBytes": 109281280,
+            "pssBytes": 86528000,
+            "anonymousResidentBytes": 60608512,
+            "privateCleanBytes": 3170304,
+            "privateDirtyBytes": 60608512,
+            "sharedCleanBytes": 45502464,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48939008,
+            "anonymousMappingRssBytes": 60338176,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8445269254,
+            "completedMicros": 8445270565
+          }
+        },
+        {
+          "phase": "reclosed",
+          "elapsedMs": 87.65,
+          "memory": {
+            "rss": 109031424,
+            "heapTotal": 14950400,
+            "heapUsed": 11362104,
+            "external": 25388445,
+            "arrayBuffers": 741985
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 136,
+            "rssBytes": 109686784,
+            "pssBytes": 86933504,
+            "anonymousResidentBytes": 61014016,
+            "privateCleanBytes": 3170304,
+            "privateDirtyBytes": 61014016,
+            "sharedCleanBytes": 45502464,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48939008,
+            "anonymousMappingRssBytes": 60743680,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8445271004,
+            "completedMicros": 8445271889
+          }
+        },
+        {
+          "phase": "settled-150ms",
+          "elapsedMs": 247.09495900000002,
+          "memory": {
+            "rss": 95535104,
+            "heapTotal": 14950400,
+            "heapUsed": 11502784,
+            "external": 25388445,
+            "arrayBuffers": 479841
+          },
+          "maps": {
+            "complete": true,
+            "mappings": 148,
+            "rssBytes": 96006144,
+            "pssBytes": 73252864,
+            "anonymousResidentBytes": 47333376,
+            "privateCleanBytes": 3170304,
+            "privateDirtyBytes": 47333376,
+            "sharedCleanBytes": 45502464,
+            "sharedDirtyBytes": 0,
+            "fileMappingRssBytes": 48939008,
+            "anonymousMappingRssBytes": 47063040,
+            "specialMappingRssBytes": 4096,
+            "startedMicros": 8445430470,
+            "completedMicros": 8445432673
+          }
+        }
+      ],
+      "elapsedMs": 294.35466699999995,
+      "sampledPeakBytes": 109740032,
+      "samplingErrors": 0,
+      "samples": [
+        {
+          "elapsedMs": 14.7566250000001,
+          "rssBytes": 31219712
+        },
+        {
+          "elapsedMs": 24.438750000000027,
+          "rssBytes": 44580864
+        },
+        {
+          "elapsedMs": 36.2181250000001,
+          "rssBytes": 50315264
+        },
+        {
+          "elapsedMs": 51.85983400000009,
+          "rssBytes": 59088896
+        },
+        {
+          "elapsedMs": 64.14408400000002,
+          "rssBytes": 66506752
+        },
+        {
+          "elapsedMs": 74.45012500000007,
+          "rssBytes": 68472832
+        },
+        {
+          "elapsedMs": 90.23345900000004,
+          "rssBytes": 78233600
+        },
+        {
+          "elapsedMs": 104.73020900000006,
+          "rssBytes": 99885056
+        },
+        {
+          "elapsedMs": 118.58954200000005,
+          "rssBytes": 105455616
+        },
+        {
+          "elapsedMs": 127.7231250000001,
+          "rssBytes": 109740032
+        },
+        {
+          "elapsedMs": 142.04708400000004,
+          "rssBytes": 96006144
+        },
+        {
+          "elapsedMs": 156.6215840000001,
+          "rssBytes": 96006144
+        },
+        {
+          "elapsedMs": 172.47945900000002,
+          "rssBytes": 96006144
+        },
+        {
+          "elapsedMs": 188.50858400000004,
+          "rssBytes": 96006144
+        },
+        {
+          "elapsedMs": 204.46050000000002,
+          "rssBytes": 96006144
+        },
+        {
+          "elapsedMs": 220.55495899999994,
+          "rssBytes": 96006144
+        },
+        {
+          "elapsedMs": 236.75800000000015,
+          "rssBytes": 96006144
+        },
+        {
+          "elapsedMs": 251.74233400000014,
+          "rssBytes": 96006144
+        },
+        {
+          "elapsedMs": 266.866625,
+          "rssBytes": 96006144
+        },
+        {
+          "elapsedMs": 281.94116700000006,
+          "rssBytes": 96006144
+        },
+        {
+          "elapsedMs": 292.6617500000001,
+          "rssBytes": 74326016
+        }
+      ]
+    }
+  ]
+}

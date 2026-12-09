@@ -1,0 +1,28 @@
+{
+  "controls": [
+    {
+      "mode": "reset",
+      "node_count": 1048576,
+      "kernel_admitted_at_stall": 16384,
+      "kernel_unsent_at_stall": 12288,
+      "emitted_at_stall": 4096,
+      "not_yet_kernel_admitted_at_stall": 1032192,
+      "final_captured_unique": 4096,
+      "node_minus_final_capture": 1044480
+    },
+    {
+      "mode": "drain",
+      "node_count": 1048576,
+      "kernel_admitted_at_stall": 16384,
+      "kernel_unsent_at_stall": 12288,
+      "emitted_at_stall": 4096,
+      "not_yet_kernel_admitted_at_stall": 1032192,
+      "final_captured_unique": 1048576,
+      "node_minus_final_capture": 0
+    }
+  ],
+  "captured": 549,
+  "kernel_drops": 0,
+  "rejected_negative_controls": 8,
+  "historical_380_bytes": "unresolved"
+}

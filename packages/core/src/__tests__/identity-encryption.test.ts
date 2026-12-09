@@ -42,3 +42,30 @@ it('captures a valid identity before awaiting password derivation and rejects in
   await expect(exportIdentity(identity, 'password')).rejects.toThrow();
   original.secretKey.fill(0); recovered.secretKey.fill(0);
 });
+
+// The v2 envelope contains no backend marker. Existing identities must open
+// in both directions with exactly the same bytes and password encoding.
+it('opens v2 identities across native and WASM Argon2id with the original passphrase rules', async () => {
+  const prior = process.env.RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF;
+  const identity = generateIdentity();
+  const password = 'développement🔑\u0000separate';
+  try {
+    if (typeof (await import('node:crypto')).argon2 !== 'function') {
+      process.env.RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF = '1';
+      await expect(exportIdentity(identity, password)).rejects.toThrow('Native identity Argon2id unavailable');
+      return;
+    }
+    for (const [write, read] of [['0', '1'], ['1', '0']]) {
+      process.env.RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF = write;
+      const encrypted = await exportIdentity(identity, password);
+      expect(Object.keys(JSON.parse(encrypted)).sort()).toEqual(['ciphertext', 'nonce', 'salt', 'version']);
+      process.env.RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF = read;
+      expect((await importIdentity(encrypted, password)).secretKey).toEqual(identity.secretKey);
+      await expect(importIdentity(encrypted, password.slice(0, -1))).rejects.toThrow();
+      await expect(exportIdentity(identity, '')).rejects.toThrow('Password must be specified');
+    }
+  } finally {
+    if (prior === undefined) delete process.env.RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF;
+    else process.env.RESONANCE_EXPERIMENTAL_NATIVE_IDENTITY_KDF = prior;
+  }
+});

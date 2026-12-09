@@ -1,0 +1,20 @@
+{
+  "base": "80eb155",
+  "formatting": "installed TypeScript/esbuild executable equivalence and Python AST equivalence; no downloads",
+  "tlsVerificationRequired": true,
+  "ownedProxyCleanupInFinally": true,
+  "files": [
+    {
+      "path": "scripts/dec026-fixed-prefix-codec.ts",
+      "sha256": "a59d06fb25e919643a1dd9529cc176c9f45ae9b5099b6c96b7ed7afd3114f54c"
+    },
+    {
+      "path": "scripts/dec026-fixed-prefix-wire-control.ts",
+      "sha256": "0853db328c7da75d0f3bcaec3c178d83503fa394517f33923fb22f5d94719474"
+    },
+    {
+      "path": "scripts/dec026-fixed-prefix-forecast.py",
+      "sha256": "288f6813540f3e20cfdb5650a2203a946178a901c7ee98f3082544bafa451929"
+    }
+  ]
+}

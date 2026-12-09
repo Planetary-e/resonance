@@ -1,0 +1,38 @@
+{
+  "base": "fa1d521",
+  "scope": "source/build/focused controls only; no evaluator or native activation",
+  "files": [
+    {
+      "path": "packages/eval/src/client-held-integrated-resources.ts",
+      "sha256": "540ca6d5f5247e5600e9d5b5ba8162242bf6ee94cfc1b5b42d281e09f99de675"
+    },
+    {
+      "path": "packages/eval/src/client-held-integrated-scheduler.ts",
+      "sha256": "60cecb9ec294b42a2f83ac86057e279adfb0ad3dec0dbe7e4890b149486002bb"
+    },
+    {
+      "path": "packages/eval/src/client-held-publication-vector-control.ts",
+      "sha256": "ef5dcc517718a18a159adc3285e07af384ca077496f002cae3451b60c0b10e02"
+    },
+    {
+      "path": "packages/eval/src/__tests__/publication-vector-scheduler.test.ts",
+      "sha256": "b901595643c62599c1077c90eacd12ca5b0677a84d0c8bcd81c25e9a8858623c"
+    },
+    {
+      "path": "packages/eval/src/__tests__/publication-vector-wss.integration.test.ts",
+      "sha256": "b2abe13d5eaea1e59184e50cf3b1428136347ef9508ac26c582c502405e6a20a"
+    },
+    {
+      "path": "packages/eval/scripts/run_native_preflight.py",
+      "sha256": "0043517a785cfa3b80faab5c4f5f87b2575e66ab07d73a7366941f66b69f8d1c"
+    },
+    {
+      "path": "scripts/run-dec026-native-preflight.sh",
+      "sha256": "40c26f6cdf1df43d2ca4783c8c0d0d9ac960a69f9c0a4de87086e75a628f4bbe"
+    },
+    {
+      "path": "docs/handover/2026-12-04/dec026-desktop-packet-smoke/desktop_supervisor.py",
+      "sha256": "7d91ffbc4771d88ad1e5bc50b7b0343a9beacee35bea27e207e0561a29576807"
+    }
+  ]
+}

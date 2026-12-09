@@ -1,0 +1,239 @@
+{
+  "node": "v24.19.0",
+  "ws": "8.23.1",
+  "sourceSha256": "9ba652edbf875837e33b49bc1ee1fbffd4c955ccfbc8465496e01dc2ec88a1ab",
+  "endpointProcesses": {
+    "desktops": 4,
+    "entries": 3,
+    "destinations": 5
+  },
+  "peakBoundary": "10ms sampled sum of live endpoint VmRSS; warmed with transient traffic",
+  "activeExchanges": 2,
+  "privateSessionImplementation": false,
+  "results": [
+    {
+      "mode": "transient",
+      "frontWidth": 2,
+      "backWidth": 2,
+      "pairs": 14,
+      "baseline": 769970176,
+      "peak": 864260096,
+      "peakAboveBaseline": 94289920,
+      "samples": 14,
+      "waves": [
+        {
+          "size": 8192,
+          "rss": 773509120,
+          "sumEndpointLifetimeHighWaters": 766824448
+        },
+        {
+          "size": 524288,
+          "rss": 826064896,
+          "sumEndpointLifetimeHighWaters": 822218752
+        },
+        {
+          "size": 524288,
+          "rss": 864288768,
+          "sumEndpointLifetimeHighWaters": 867930112
+        }
+      ],
+      "roundTripPayloadBytes": 29589504
+    },
+    {
+      "mode": "retained",
+      "frontWidth": 2,
+      "backWidth": 2,
+      "pairs": 14,
+      "baseline": 770760704,
+      "peak": 873390080,
+      "peakAboveBaseline": 102629376,
+      "samples": 9,
+      "waves": [
+        {
+          "size": 8192,
+          "rss": 774569984,
+          "sumEndpointLifetimeHighWaters": 766124032
+        },
+        {
+          "size": 524288,
+          "rss": 830640128,
+          "sumEndpointLifetimeHighWaters": 823218176
+        },
+        {
+          "size": 524288,
+          "rss": 873451520,
+          "sumEndpointLifetimeHighWaters": 863993856
+        }
+      ],
+      "roundTripPayloadBytes": 29589504
+    },
+    {
+      "mode": "retained",
+      "frontWidth": 2,
+      "backWidth": 2,
+      "pairs": 14,
+      "baseline": 769839104,
+      "peak": 872452096,
+      "peakAboveBaseline": 102612992,
+      "samples": 9,
+      "waves": [
+        {
+          "size": 8192,
+          "rss": 773648384,
+          "sumEndpointLifetimeHighWaters": 767221760
+        },
+        {
+          "size": 524288,
+          "rss": 830382080,
+          "sumEndpointLifetimeHighWaters": 824696832
+        },
+        {
+          "size": 524288,
+          "rss": 872509440,
+          "sumEndpointLifetimeHighWaters": 866365440
+        }
+      ],
+      "roundTripPayloadBytes": 29589504
+    },
+    {
+      "mode": "transient",
+      "frontWidth": 2,
+      "backWidth": 2,
+      "pairs": 14,
+      "baseline": 770146304,
+      "peak": 858050560,
+      "peakAboveBaseline": 87904256,
+      "samples": 11,
+      "waves": [
+        {
+          "size": 8192,
+          "rss": 773656576,
+          "sumEndpointLifetimeHighWaters": 765390848
+        },
+        {
+          "size": 524288,
+          "rss": 824131584,
+          "sumEndpointLifetimeHighWaters": 818667520
+        },
+        {
+          "size": 524288,
+          "rss": 858079232,
+          "sumEndpointLifetimeHighWaters": 863121408
+        }
+      ],
+      "roundTripPayloadBytes": 29589504
+    },
+    {
+      "mode": "transient",
+      "frontWidth": 3,
+      "backWidth": 3,
+      "pairs": 21,
+      "baseline": 776957952,
+      "peak": 905768960,
+      "peakAboveBaseline": 128811008,
+      "samples": 16,
+      "waves": [
+        {
+          "size": 8192,
+          "rss": 782757888,
+          "sumEndpointLifetimeHighWaters": 773894144
+        },
+        {
+          "size": 524288,
+          "rss": 844869632,
+          "sumEndpointLifetimeHighWaters": 848486400
+        },
+        {
+          "size": 524288,
+          "rss": 905785344,
+          "sumEndpointLifetimeHighWaters": 904798208
+        }
+      ],
+      "roundTripPayloadBytes": 44384256
+    },
+    {
+      "mode": "retained",
+      "frontWidth": 3,
+      "backWidth": 3,
+      "pairs": 21,
+      "baseline": 777383936,
+      "peak": 925220864,
+      "peakAboveBaseline": 147836928,
+      "samples": 13,
+      "waves": [
+        {
+          "size": 8192,
+          "rss": 784080896,
+          "sumEndpointLifetimeHighWaters": 775151616
+        },
+        {
+          "size": 524288,
+          "rss": 878743552,
+          "sumEndpointLifetimeHighWaters": 870604800
+        },
+        {
+          "size": 524288,
+          "rss": 924868608,
+          "sumEndpointLifetimeHighWaters": 943501312
+        }
+      ],
+      "roundTripPayloadBytes": 44384256
+    },
+    {
+      "mode": "retained",
+      "frontWidth": 3,
+      "backWidth": 3,
+      "pairs": 21,
+      "baseline": 775360512,
+      "peak": 943218688,
+      "peakAboveBaseline": 167858176,
+      "samples": 12,
+      "waves": [
+        {
+          "size": 8192,
+          "rss": 781864960,
+          "sumEndpointLifetimeHighWaters": 771538944
+        },
+        {
+          "size": 524288,
+          "rss": 878563328,
+          "sumEndpointLifetimeHighWaters": 868880384
+        },
+        {
+          "size": 524288,
+          "rss": 942133248,
+          "sumEndpointLifetimeHighWaters": 941182976
+        }
+      ],
+      "roundTripPayloadBytes": 44384256
+    },
+    {
+      "mode": "transient",
+      "frontWidth": 3,
+      "backWidth": 3,
+      "pairs": 21,
+      "baseline": 776830976,
+      "peak": 907550720,
+      "peakAboveBaseline": 130719744,
+      "samples": 15,
+      "waves": [
+        {
+          "size": 8192,
+          "rss": 782663680,
+          "sumEndpointLifetimeHighWaters": 773533696
+        },
+        {
+          "size": 524288,
+          "rss": 844713984,
+          "sumEndpointLifetimeHighWaters": 847273984
+        },
+        {
+          "size": 524288,
+          "rss": 907567104,
+          "sumEndpointLifetimeHighWaters": 905191424
+        }
+      ],
+      "roundTripPayloadBytes": 44384256
+    }
+  ]
+}

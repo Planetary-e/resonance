@@ -1,0 +1,273 @@
+{
+  "candidate": "aa67805c2dba3beddcac663195183b1b2ff1d071",
+  "sourceReportSha256": "7da2797acf608a1c47bfeb5a00589269d88e146c5bf6720e4a5943c3bd10560a",
+  "qualificationEligible": false,
+  "originalExit": 1,
+  "originalEvaluation": {
+    "fixedPairsPass": true,
+    "sixGoodOffersPass": true,
+    "operationShapePass": true,
+    "exactReplayPass": true,
+    "failedAdmissionPass": true,
+    "contentPass": false,
+    "protectedDecisionPass": true,
+    "privateOperationPass": true,
+    "networkCoveragePass": true,
+    "semanticReconciliationPass": false,
+    "diskReconciliationPass": true,
+    "applicationRssPass": true,
+    "aggregateRssPass": true,
+    "startupRssPass": true,
+    "relayRssPass": true
+  },
+  "warmups": [
+    {
+      "pair": 0,
+      "worker": 0,
+      "role": "need",
+      "waitMs": 53375.856399,
+      "elapsedMs": 2302.78,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    },
+    {
+      "pair": 0,
+      "worker": 0,
+      "role": "offer",
+      "waitMs": 55683.10698399999,
+      "elapsedMs": 2401.964,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    },
+    {
+      "pair": 1,
+      "worker": 1,
+      "role": "need",
+      "waitMs": 107209.79109099999,
+      "elapsedMs": 2488.726,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    },
+    {
+      "pair": 1,
+      "worker": 1,
+      "role": "offer",
+      "waitMs": 167972.73391100002,
+      "elapsedMs": 2374.269,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    }
+  ],
+  "primary": [
+    {
+      "sequence": 0,
+      "kind": "publish",
+      "outcome": "good",
+      "latencyMs": 2476.361001000012
+    },
+    {
+      "sequence": 1,
+      "kind": "search",
+      "outcome": "good",
+      "latencyMs": 904.6731250000012
+    },
+    {
+      "sequence": 2,
+      "kind": "mailbox",
+      "outcome": "good",
+      "latencyMs": 6662.138
+    },
+    {
+      "sequence": 3,
+      "kind": "publish",
+      "outcome": "good",
+      "latencyMs": 2400.5397509999457
+    },
+    {
+      "sequence": 4,
+      "kind": "search",
+      "outcome": "good",
+      "latencyMs": 929.0299999999697
+    },
+    {
+      "sequence": 5,
+      "kind": "mailbox",
+      "outcome": "good",
+      "latencyMs": 7233.371
+    }
+  ],
+  "content": {
+    "good": 1,
+    "submitted": 4,
+    "setup": "ready",
+    "attempts": [
+      {
+        "attempt": 1,
+        "good": false,
+        "elapsedMs": 10001.409337000048,
+        "offeredWaitMs": 44993.75006200001,
+        "ownerBefore": {
+          "available": 15,
+          "reserved": 49,
+          "total": 64,
+          "allocator": {
+            "presentations": 0,
+            "unconfigured": 0,
+            "otherErrors": 0,
+            "empty": {}
+          }
+        },
+        "ownerAfter": {
+          "available": 12,
+          "reserved": 52,
+          "total": 64,
+          "allocator": {
+            "presentations": 3,
+            "unconfigured": 0,
+            "otherErrors": 0,
+            "empty": {}
+          }
+        },
+        "ownerGrantStatesAtFailure": {
+          "outcome-unknown": 1
+        }
+      },
+      {
+        "attempt": 2,
+        "good": true,
+        "elapsedMs": 2404.254835000029,
+        "offeredWaitMs": 1.8999999999650754,
+        "ownerBefore": {
+          "available": 12,
+          "reserved": 52,
+          "total": 64,
+          "allocator": {
+            "presentations": 3,
+            "unconfigured": 0,
+            "otherErrors": 0,
+            "empty": {}
+          }
+        },
+        "ownerAfter": {
+          "available": 9,
+          "reserved": 55,
+          "total": 64,
+          "allocator": {
+            "presentations": 7,
+            "unconfigured": 0,
+            "otherErrors": 0,
+            "empty": {}
+          }
+        },
+        "ownerGrantStatesAtFailure": null
+      },
+      {
+        "attempt": 3,
+        "good": false,
+        "elapsedMs": 9999.941505000053,
+        "offeredWaitMs": 48989.75810600002,
+        "ownerBefore": {
+          "available": 1,
+          "reserved": 63,
+          "total": 64,
+          "allocator": {
+            "presentations": 15,
+            "unconfigured": 0,
+            "otherErrors": 0,
+            "empty": {}
+          }
+        },
+        "ownerAfter": {
+          "available": 0,
+          "reserved": 64,
+          "total": 64,
+          "allocator": {
+            "presentations": 16,
+            "unconfigured": 0,
+            "otherErrors": 0,
+            "empty": {
+              "mailbox-deposit": 1
+            }
+          }
+        },
+        "ownerGrantStatesAtFailure": {
+          "used": 2,
+          "outcome-unknown": 1
+        }
+      },
+      {
+        "attempt": 4,
+        "good": false,
+        "elapsedMs": 10002.197797000059,
+        "offeredWaitMs": 60244.30527800007,
+        "ownerBefore": {
+          "available": 0,
+          "reserved": 64,
+          "total": 64,
+          "allocator": {
+            "presentations": 16,
+            "unconfigured": 0,
+            "otherErrors": 0,
+            "empty": {
+              "mailbox-deposit": 11,
+              "mailbox-fetch": 12
+            }
+          }
+        },
+        "ownerAfter": {
+          "available": 0,
+          "reserved": 64,
+          "total": 64,
+          "allocator": {
+            "presentations": 16,
+            "unconfigured": 0,
+            "otherErrors": 0,
+            "empty": {
+              "mailbox-deposit": 11,
+              "mailbox-fetch": 14
+            }
+          }
+        },
+        "ownerGrantStatesAtFailure": {
+          "used": 2,
+          "outcome-unknown": 1
+        }
+      }
+    ]
+  },
+  "semanticFailuresByDesktopOrdinal": [
+    {
+      "missing_connection": 2
+    },
+    {},
+    {},
+    {}
+  ],
+  "relaySemanticValid": true,
+  "physical": {
+    "originalStrict": {
+      "nativeReconciled": false,
+      "failure": "DispositionMismatch: unexplained_post_close_payload"
+    },
+    "nativeReconciled": true,
+    "captureDirections": 7936,
+    "consumedDirections": 7936,
+    "mappedWorkloadIpBytes": 38163871,
+    "captureOwnershipBounds": "complete"
+  },
+  "memory": {
+    "peakBytes": 1030864896,
+    "membersAtPeak": 13,
+    "samples": 2246,
+    "samplingErrors": 0,
+    "finalLiveMembers": 0
+  }
+}

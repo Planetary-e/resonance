@@ -1,0 +1,69 @@
+{
+  "kind": "isolated-real-linux-zombie-cgroup-charge",
+  "before": {
+    "processes": [
+      {
+        "pid": 1,
+        "state": "R",
+        "birthTicks": 1262962,
+        "threads": [
+          {
+            "tid": 1,
+            "state": "R",
+            "birthTicks": 1262962
+          }
+        ]
+      }
+    ],
+    "kernelTasks": 1
+  },
+  "unreapedZombie": {
+    "processes": [
+      {
+        "pid": 1,
+        "state": "R",
+        "birthTicks": 1262962,
+        "threads": [
+          {
+            "tid": 1,
+            "state": "R",
+            "birthTicks": 1262962
+          }
+        ]
+      },
+      {
+        "pid": 7,
+        "state": "Z",
+        "birthTicks": 1262969,
+        "threads": [
+          {
+            "tid": 7,
+            "state": "Z",
+            "birthTicks": 1262969
+          }
+        ]
+      }
+    ],
+    "kernelTasks": 2
+  },
+  "afterReap": {
+    "processes": [
+      {
+        "pid": 1,
+        "state": "R",
+        "birthTicks": 1262962,
+        "threads": [
+          {
+            "tid": 1,
+            "state": "R",
+            "birthTicks": 1262962
+          }
+        ]
+      }
+    ],
+    "kernelTasks": 1
+  },
+  "zombieCharged": true,
+  "reapRestoresCount": true,
+  "scope": "One actual unreaped exited child, no evaluator/app; historical cause not established."
+}

@@ -1,0 +1,309 @@
+{
+  "schemaVersion": 1,
+  "qualificationEligible": false,
+  "complete": false,
+  "pass": false,
+  "sourceCandidate": {
+    "head": "290ef71ee39ac8ec574e7ff58d7418d13ff4028c",
+    "tree": "6c53545952cdc43f2af8d717bd2321620568be0e",
+    "integratedImplementationBase": "fea6617",
+    "relevantStatus": "",
+    "relevantDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": [
+      {
+        "path": "packages/eval/src/client-held-integrated-resources.ts",
+        "sha256": "d1b8822faee7606feb6b84b1a95831bda49efa4549e3f80e95ed5bfc89def8bb"
+      },
+      {
+        "path": "packages/eval/src/client-held-integrated-evidence.ts",
+        "sha256": "4431a38cd66bf2a9b9b97cabf2b0fb6a7d8619f8c149819c54e5b8d74676b4b3"
+      },
+      {
+        "path": "packages/eval/src/client-held-integrated-fixtures.ts",
+        "sha256": "079d231e77efe03f31faa818da46107f0cda443609e5c7d27e069946dc14930f"
+      },
+      {
+        "path": "packages/eval/src/client-held-integrated-scheduler.ts",
+        "sha256": "19784985129dfa6c0367c3245759196383a198124419bed624e643e0898392cb"
+      },
+      {
+        "path": "packages/eval/src/client-held-interruption-evidence.ts",
+        "sha256": "8b05c6403a392f2a2c255053e2e7658496a3f94c25c0d45c2604c1442d2cf785"
+      },
+      {
+        "path": "packages/eval/src/client-held-integrated-network.ts",
+        "sha256": "9a92d569380ee92e2c8eed27d31debf592de4f7a758db1aa0ff1bd6acec5c324"
+      },
+      {
+        "path": "packages/eval/src/native-socket-disposition.ts",
+        "sha256": "b32ba4745b37a2f53a22cd3e15294cc4cddc1b9b67ef7ba9d842b07d40af466c"
+      },
+      {
+        "path": "packages/eval/native/socket-disposition.c",
+        "sha256": "c122d8ead12226d2e0547aaf67b7d0ef934da810a92b15ea6458c5f5341e36c4"
+      },
+      {
+        "path": "packages/eval/scripts/native_edge_reconciliation.py",
+        "sha256": "c1f40be833f7d9d70f9dd8ba0660c6944aae9784a3ff7924425e5a9ff5cd6e65"
+      },
+      {
+        "path": "packages/eval/scripts/native_edge_capture.py",
+        "sha256": "f921905fdaf42bbd1d8da655b237b3a4c0c331a2c5484e6d0594992fc79a4cdf"
+      },
+      {
+        "path": "packages/eval/scripts/run_native_preflight.py",
+        "sha256": "7899662fa3ae69f2585d192b446f68d045334386e7b5e0efc8b8e1d6ccc61ee7"
+      },
+      {
+        "path": "packages/eval/src/fixtures/client-held-integrated-process-telemetry.ts",
+        "sha256": "f2dc1e96933d049bcc55d4bb8a4e8f90bbc641b3aef380df754893e5e8670f59"
+      },
+      {
+        "path": "packages/eval/src/fixtures/client-held-integrated-relay.ts",
+        "sha256": "b06a28cebd6d0a345640d9ad390a33213316c2245ec02b1a8f0db29fe585d3af"
+      },
+      {
+        "path": "packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts",
+        "sha256": "fa4ae9aef3c1e3fbfec35c96ed75fde1a1a7ff5e1ccdf152224fc1c199b74743"
+      },
+      {
+        "path": "packages/eval/src/client-held-search-validation.ts",
+        "sha256": "cc779a6cc689e5cb47f0cedc5522399b2ae39b6e8457aa582c0a9c660f49a890"
+      },
+      {
+        "path": "packages/eval/src/client-held-retry-capacity.ts",
+        "sha256": "5d52b230c44d3275c8b7fd187b67ec233896bb6e79ba49cfc249e1f450ad0d63"
+      },
+      {
+        "path": "packages/eval/src/client-held-disk-accounting.ts",
+        "sha256": "9cf12a11e673d9fd4c6a71d96cc23d63e2425e60a81c687fa0faa254de8d358c"
+      },
+      {
+        "path": "packages/eval/src/client-held-runtime-telemetry.ts",
+        "sha256": "1c7090c53218ffd6ed1e71dbe808535463c2dc61980bb041c055039c214fe662"
+      },
+      {
+        "path": "packages/app/src/server/start.ts",
+        "sha256": "457681d64bed86ab3a1e2fe1ff051d08fee32d7da57eaad6d1a426d85db06d90"
+      },
+      {
+        "path": "packages/app/src/server/server.ts",
+        "sha256": "2f8ce1009c496a1d4eb159a85d36788ebeb77e5b7a3d7c403afb4a6bd99c19d8"
+      },
+      {
+        "path": "packages/app/src/server/api.ts",
+        "sha256": "0a449aa4c083dfdf2814a0bc37383fa87eb79ab8b0700c0ec61e0aeef23f66a6"
+      },
+      {
+        "path": "packages/app/src/server/session.ts",
+        "sha256": "47792f6bc268fa065d2d50fa03471b12aa3cb968bc389f2ea4df013ceb13c610"
+      },
+      {
+        "path": "packages/app/src/server/client-held-session.ts",
+        "sha256": "02641ef022aa4a5a6e57980562e49868fba430566c4dc5ef6b851ce425c01912"
+      },
+      {
+        "path": "packages/core/src/index.ts",
+        "sha256": "60fe355599a0e21e57eecebf3c9e594af45f0b4f90748725176781cd61d30750"
+      },
+      {
+        "path": "packages/core/src/crypto.ts",
+        "sha256": "35773c965dc231a0c0859e0d8f42be3540f129057c1967993df8a2a6d02a0c62"
+      },
+      {
+        "path": "packages/core/src/client-held-diagnostics.ts",
+        "sha256": "8c620334b581b9aa75a89900ba4a5946f3b84dfea886264c0fd39953d9a93d58"
+      },
+      {
+        "path": "packages/core/src/private-envelope.ts",
+        "sha256": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78"
+      },
+      {
+        "path": "packages/core/src/private-forward.ts",
+        "sha256": "e7566635d291b5abe1dd995ebf19f8199ad8984e46ed940d72d1666b8f7611b5"
+      },
+      {
+        "path": "packages/core/src/private-discovery.ts",
+        "sha256": "38490489a3ab3c060fb0f00749f1ba6626c889d92b1bb06bca22e8bb1a643e4b"
+      },
+      {
+        "path": "packages/core/src/relay-discovery.ts",
+        "sha256": "8d9e558e63e0c33721f7fd3bdb4733e9e57c944582a66aa6f23f2dc90b732b34"
+      },
+      {
+        "path": "packages/core/src/relay-link.ts",
+        "sha256": "8d4fc36889b0cedf75a69736c254063c35b611564bc0f85a673bd7fd75db6d38"
+      },
+      {
+        "path": "packages/core/src/admission-policy-query.ts",
+        "sha256": "c1163c56128ce06c4a33813113b0c8f7592a3afa26faf1e221430590943403a9"
+      },
+      {
+        "path": "packages/core/src/admission-policy-transfer.ts",
+        "sha256": "4b2b5a3018b7c6152c617920c3801cf9e7bcdacbbcb47494a3aa44cea7d5ab3d"
+      },
+      {
+        "path": "packages/core/src/client-held-rpc-v1.ts",
+        "sha256": "96167dde76019c0748194a562feb544e75f77aa11fe430e45b1934aa8e02131f"
+      },
+      {
+        "path": "packages/core/src/protocol-v2.ts",
+        "sha256": "719c0c7adb3592e95003d4ea27016ff1c581f0531fc57937001f953c57d00eda"
+      },
+      {
+        "path": "packages/core/src/search-v2.ts",
+        "sha256": "d7c0bbff2b34bbff29167b4cba43502d8d0663f659113cb0142c5f81e87157e6"
+      },
+      {
+        "path": "packages/node/src/client-held-diagnostic-socket.ts",
+        "sha256": "0ebca04ad1c27698953f8a1fb114629dcb1448ac904888b561f8e5ca3cd093f8"
+      },
+      {
+        "path": "packages/node/src/client-held-semantic-event-sink.ts",
+        "sha256": "77e39b31b84d5162ee29be2d4b807cd914c0d9b268346cedd9b2a7148d34be94"
+      },
+      {
+        "path": "packages/node/src/client-held-local-http-telemetry.ts",
+        "sha256": "8ded1b2f8a5bfa06a0afa6d56bbcdceeb80eb02a3b1a70518dd91c45be33145c"
+      },
+      {
+        "path": "packages/node/src/index.ts",
+        "sha256": "b893129e7c96c14f0d8a3de631516a9978620673fba604d48cbacf7e7be384fc"
+      },
+      {
+        "path": "packages/node/src/relay-discovery-client.ts",
+        "sha256": "3fceb0b321cd60f739f4b1e92ee2f059bb7676ca0f50b71013397d487ccf90a9"
+      },
+      {
+        "path": "packages/node/src/client-held-runtime.ts",
+        "sha256": "10737b13dabe478154f894e4f9bbc8952975503bfca273c1afc7ffe56e0df99c"
+      },
+      {
+        "path": "packages/node/src/relay-client.ts",
+        "sha256": "ed495126312dfb206aa20b5fc7ef0061d24edfa75cf63e7d0f5768d5fef6ecea"
+      },
+      {
+        "path": "packages/node/src/private-relay-client.ts",
+        "sha256": "ad1a16807c05a1ec9d42b067e511a23fdfce602fff5d874a3455bbf2ed91eb30"
+      },
+      {
+        "path": "packages/node/src/managed-admission-wallet.ts",
+        "sha256": "2108caf78703f8e17221c5f1dd60e80e949335a343202c5302d84d0ab56f803a"
+      },
+      {
+        "path": "packages/node/src/offline-request-store.ts",
+        "sha256": "0bb369454be19aaace7c6502f7f4cd47fbda991646db18faeeea1abe191ab9d0"
+      },
+      {
+        "path": "packages/relay/src/server.ts",
+        "sha256": "162d019df9b6ebb59fa9926f8bac644367e062f69dff31efeecafa2606107a73"
+      },
+      {
+        "path": "packages/relay/src/client-held-diagnostic-socket.ts",
+        "sha256": "3072e6304fcda7d576946b9a51fc4cc7a95e3fb6b5e2ed9446870ac9aaef6246"
+      },
+      {
+        "path": "packages/relay/src/relay-link-client.ts",
+        "sha256": "9b120d48a9b14178ac508af3bc826c2fc1ef4b1b30c2ebe5ef1753abe714b266"
+      },
+      {
+        "path": "packages/relay/src/relay-discovery-client.ts",
+        "sha256": "ede62ebfc96f25d2f84cca120cfffebff8942d5c1615730fda1024d2fd3c9015"
+      },
+      {
+        "path": "packages/relay/src/rate-limiter.ts",
+        "sha256": "ee7a2e701a6c8d5089d2dc6aa7dcab534244759f36b9eaa0e9ac9bb7f900c8a7"
+      },
+      {
+        "path": "packages/relay/src/leased-index-store.ts",
+        "sha256": "4f0f584829a91d25dec67d2790d268f057a90a61f79242ece5850750a8e2bac9"
+      },
+      {
+        "path": "packages/relay/src/matching-engine.ts",
+        "sha256": "b8d38a17564939d593067154c263e598fa8bc7967808ef37ee7e798589f6b3ab"
+      },
+      {
+        "path": "packages/relay/src/mailbox-generation-store.ts",
+        "sha256": "a1f512b7e95925e3e1d09307bb8275991bd2b20f0332bc4713bfc9698963ef23"
+      },
+      {
+        "path": "packages/relay/src/configured-admission-verifier.ts",
+        "sha256": "65f51866b799770cc3c07ffb5d5eb0642263ab0c0b39b47c7e5ed00361d8fa89"
+      }
+    ]
+  },
+  "requested": {
+    "publicationCount": 12,
+    "operationCount": 6,
+    "idleSeconds": 1800,
+    "replicas": 5
+  },
+  "failureClass": "run_incomplete",
+  "stage": "load",
+  "publications": [
+    {
+      "role": "source",
+      "httpStatus": 200,
+      "apiStatus": "pending",
+      "state": "waiting",
+      "selectedRelays": 5,
+      "timing": {
+        "clock": "node-hrtime-same-host",
+        "startedMicros": 7099478810,
+        "respondedMicros": 7101613351,
+        "completedMicros": 7101613442
+      },
+      "errors": {
+        "local_discovery_cooldown": 5
+      }
+    },
+    {
+      "role": "target",
+      "httpStatus": 200,
+      "apiStatus": "pending",
+      "state": "waiting",
+      "selectedRelays": 5,
+      "timing": {
+        "clock": "node-hrtime-same-host",
+        "startedMicros": 7099479031,
+        "respondedMicros": 7101714224,
+        "completedMicros": 7101714283
+      },
+      "errors": {
+        "peer_private_request_rejected_outcome_unknown": 2
+      }
+    }
+  ],
+  "perRelayRateEvidenceRetained": false,
+  "goodOperations": 0,
+  "physicalAudit": {
+    "headerOnly": true,
+    "loopbackOnly": true,
+    "captureRecords": 21672,
+    "captureDirections": 1478,
+    "consumedDirections": 1436,
+    "unassociatedDirections": 42,
+    "proxyConnections": 359,
+    "exportedLocalOwners": 0,
+    "strictReconciled": false,
+    "strictErrors": [
+      "unassociated_capture_direction",
+      "strict: DispositionMismatch: unexplained_post_close_payload"
+    ],
+    "rowErrors": {
+      "DispositionMismatch: unexplained_post_close_payload": 129
+    },
+    "backErrors": {
+      "DispositionMismatch: unexplained_post_close_payload": 129
+    },
+    "repairedReconciled": false,
+    "repairedFailure": "AssertionError: Unassociated capture direction"
+  },
+  "limits": [
+    "No per-relay rate/window ledger: capacity and entry attribution unknown.",
+    "Local cooldown errors are not five independently observed destination refusals.",
+    "Peer close reason is not independently verified gate evidence.",
+    "42 unmatched directions cannot be assigned bytes or semantic roles.",
+    "Zero good operations: no bytes-per-good ratio or passing forecast."
+  ]
+}

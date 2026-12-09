@@ -1,0 +1,11 @@
+{
+  "base": "41c392ca30f6222e2c4f3547f2228ec672d1ee46",
+  "source": {
+    "packages/node/src/client-held-runtime.ts": "818775f79365d1c04c8618e32e8cae0c4866cbd5caa15674f114c54f16d7d3ee",
+    "packages/node/src/__tests__/client-held-runtime.test.ts": "144f14f26700e6afcffb0743de296b392c4e0c85ea4df5d41ebd982e1eb4ec22",
+    "packages/app/src/server/session.ts": "2f5e845e636a949f6971fe31c865d0f0cc9c093c46f040ca27e4f24e92bf138d",
+    "packages/app/src/server/api.ts": "dbd6be9b8975387860c2f002ba1a2a0cd394fced04447b33026e20fe0820b40b",
+    "packages/app/src/server/__tests__/local-http-boundary.integration.test.ts": "a669ec4f1b23269bb0e28c6f81a21aa238d05440be7af549540e12d419305283"
+  },
+  "affectedTestsPassed": 51
+}

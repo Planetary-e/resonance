@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "privateInputSha256": {
+    "edges": {
+      "storedSha256": "2e8fdfd350ef318af3e2c9c2478cd2d5ed8f7849fdd04ed81e5e49bd22d616ad",
+      "decodedSha256": "2e8fdfd350ef318af3e2c9c2478cd2d5ed8f7849fdd04ed81e5e49bd22d616ad"
+    },
+    "packet-metadata": {
+      "storedSha256": "d9c2fe7ab85769059d11290ed15f5eb3242d3b4953efb5886bf6824cd96126c4",
+      "decodedSha256": "d9c2fe7ab85769059d11290ed15f5eb3242d3b4953efb5886bf6824cd96126c4"
+    },
+    "result": {
+      "storedSha256": "e4f15976a50a33f2a8337d9e18e9389d0342e87686c472c221b50829b5fa8e3a",
+      "decodedSha256": "e4f15976a50a33f2a8337d9e18e9389d0342e87686c472c221b50829b5fa8e3a"
+    },
+    "application-artifact-0": {
+      "storedSha256": "7da2797acf608a1c47bfeb5a00589269d88e146c5bf6720e4a5943c3bd10560a",
+      "decodedSha256": "7da2797acf608a1c47bfeb5a00589269d88e146c5bf6720e4a5943c3bd10560a"
+    },
+    "capture-ownership-bounds": {
+      "storedSha256": "6eab170fa9cb44b030ea148938273f30c3a98732e6d69a65f77ce876ec344469",
+      "decodedSha256": "6eab170fa9cb44b030ea148938273f30c3a98732e6d69a65f77ce876ec344469"
+    }
+  },
+  "products": {
+    "edges.json.gz": {
+      "storedSha256": "8bd74e19c84cef5adbb9067e2e8b2cd2ec88310a0a4d662cb8880ed7da178075",
+      "decodedSha256": "c4b7484480f3cf73546829ef6a2f836fd91889865251badce362a4acefe3e6f1",
+      "storedBytes": 261785
+    },
+    "packet-metadata.json.gz": {
+      "storedSha256": "b25888fb05d426404f7361a4ec66265eee85ee5f1b099cec637dadac63954d0c",
+      "decodedSha256": "9486bd414bdd588d48742a06a0e5665b93e19398c0855a930f4355528d901243",
+      "storedBytes": 2264787
+    },
+    "result.json": {
+      "storedSha256": "7ef0eb0e087294b6dc167ea3f9a4d02883c618b58e0ec77a25e678b0d5c6fe9f",
+      "decodedSha256": "7ef0eb0e087294b6dc167ea3f9a4d02883c618b58e0ec77a25e678b0d5c6fe9f",
+      "storedBytes": 194
+    },
+    "strict-audit.json.gz": {
+      "storedSha256": "68e75996b7f4363fdecf86f9ca8c9bd13ca80c9f186401b270594bdb676a085f",
+      "decodedSha256": "5c02512dd9eb2e3a6866b3f08b8c8a290929761ecf3e64db5c6c96f41c3c28be",
+      "storedBytes": 88161
+    },
+    "native-audit.json.gz": {
+      "storedSha256": "e2cf8d2a9c42875bf8c3300e6cc411e1f1d3c42f7ef06d90ce842ec21dc70215",
+      "decodedSha256": "f1650797b0d18b85bab4e84bfe377f7370cb4b23270426409635c93bd052d010",
+      "storedBytes": 24658
+    },
+    "summary.json": {
+      "storedSha256": "6323ca1a5be644d4206c6420967503e47f1dfd00dcdacc1cdd47612d5041eddb",
+      "decodedSha256": "6323ca1a5be644d4206c6420967503e47f1dfd00dcdacc1cdd47612d5041eddb",
+      "storedBytes": 6573
+    }
+  },
+  "projectionReplayIdentical": true,
+  "privacy": "Only typed header/native evidence, fixed enums, numeric counts and whole-file provenance hashes; raw application/event/key/log data omitted.",
+  "auditSourceSha256": {
+    "audit_native_smoke.py": "5186b4d8b0615d95aca8132d1d1b70ed72b44217f90616e7a5184c1c0b2a1632",
+    "native_edge_repaired_audit.py": "b577072a465318e70fc92342469ab0e793911128caab5dded511d63e1a228eb8",
+    "native_edge_capture.py": "f921905fdaf42bbd1d8da655b237b3a4c0c331a2c5484e6d0594992fc79a4cdf",
+    "native_edge_reconciliation.py": "c1f40be833f7d9d70f9dd8ba0660c6944aae9784a3ff7924425e5a9ff5cd6e65",
+    "run_native_preflight.py": "0ae832ea6cf02616ae75a3b61704b40680d6873bc771dc23c2e8e55613e26e33"
+  },
+  "exporterSha256": "708c2af36639ff31b7b73d78ee4c966e2e75f32f5851933af56d89555629313f",
+  "projectionSourceSha256": "da7a0283eebc9bc65eb22493e458cfa814b775c278fab87065fd33661550a104"
+}

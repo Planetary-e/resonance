@@ -6,9 +6,10 @@
  * not float vectors. XOR + popcount is extremely fast on modern CPUs.
  */
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { guardUnmanagedExport } from './unmanaged-export.js';
+import { writeAtomicJson } from './atomic-file.js';
 import type { ItemType } from '@resonance/core';
 
 export interface HashMetadata {
@@ -19,6 +20,8 @@ export interface HashMetadata {
   scope?: string;
   /** Signed publication expiry. Entries without it are legacy/test data. */
   expiresAt?: number;
+  /** Exact leased generation used for network result resolution. */
+  generationId?: string;
 }
 
 export interface HammingMatch {
@@ -79,6 +82,10 @@ export class HammingIndex {
     return this.metadata[id];
   }
 
+  entriesInInsertionOrder(): HashMetadata[] {
+    return this.metadata.map(metadata => ({ ...metadata }));
+  }
+
   /** Remove entries older than ttlMs. */
   expireOlderThan(ttlMs: number): number {
     const cutoff = Date.now() - ttlMs;
@@ -120,7 +127,7 @@ export class HammingIndex {
       metadata: this.metadata,
       createdAt: this.createdAt,
     };
-    writeFileSync(join(dir, `${prefix}-hamming.json`), JSON.stringify(data));
+    writeAtomicJson(join(dir, `${prefix}-hamming.json`), data);
   }
 
   load(dir: string, prefix: string): void {
@@ -186,6 +193,10 @@ export class ComplementaryHammingIndex {
   getMetadata(id: number, itemType: ItemType): HashMetadata | undefined {
     if (itemType === 'need') return this.needsIndex.getMetadata(id);
     return this.offersIndex.getMetadata(id);
+  }
+
+  entriesInInsertionOrder(itemType: ItemType): HashMetadata[] {
+    return (itemType === 'need' ? this.needsIndex : this.offersIndex).entriesInInsertionOrder();
   }
 
   getCount(): { needs: number; offers: number; total: number } {

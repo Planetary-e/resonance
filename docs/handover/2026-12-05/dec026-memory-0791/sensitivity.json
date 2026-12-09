@@ -1,0 +1,1082 @@
+{
+  "candidate": "0791a0be3b4978581b7794f0bc9ae2d6367af061",
+  "inputSha256": {
+    "result.json": "c570186e8054d7b4f68e53a8c4da23475232b38f9ebfea300f22333d10a7f778",
+    "edges.json": "dd01ea148c020360d20a052796d567181e3409d3c4a4b5761dabaf99ee83882e",
+    "capture-ownership-bounds.json": "d3cd2697fa9a8e7088e67e994e48e987ddbca0b31ace4bf6ce7ce3851a32b5e2"
+  },
+  "aggregate": {
+    "source": "linux-proc-stat-field-24",
+    "scope": "dedicated evaluator group plus observed descendants",
+    "intervalMs": 250.0,
+    "samples": 2353,
+    "finalLiveMembers": 0,
+    "samplingErrors": 0,
+    "peakBytes": 1041059840,
+    "membersAtPeak": 13,
+    "peakRelativeMicros": 370764048,
+    "maximumStartGapMicros": 263943,
+    "maximumScanMicros": 4580,
+    "observedExcessOver2GiB": 0
+  },
+  "rawHighWater": {
+    "startMicros": 12147708859,
+    "endMicros": 12147709362,
+    "phase": "foreground",
+    "totalBytes": 1041059840,
+    "byRoleBytes": {
+      "parent": 122454016,
+      "desktop": 0,
+      "relay": 0,
+      "loader-helper": 0,
+      "unknown": 918605824
+    },
+    "unallocatedBytes": 0,
+    "members": [
+      {
+        "pid": 57,
+        "birthTicks": 1177694,
+        "role": "parent",
+        "rssBytes": 122454016
+      },
+      {
+        "pid": 86,
+        "birthTicks": 1177715,
+        "role": "unknown",
+        "rssBytes": 75505664
+      },
+      {
+        "pid": 98,
+        "birthTicks": 1177733,
+        "role": "unknown",
+        "rssBytes": 69726208
+      },
+      {
+        "pid": 110,
+        "birthTicks": 1177751,
+        "role": "unknown",
+        "rssBytes": 69644288
+      },
+      {
+        "pid": 122,
+        "birthTicks": 1177769,
+        "role": "unknown",
+        "rssBytes": 74801152
+      },
+      {
+        "pid": 134,
+        "birthTicks": 1177788,
+        "role": "unknown",
+        "rssBytes": 73981952
+      },
+      {
+        "pid": 146,
+        "birthTicks": 1177806,
+        "role": "unknown",
+        "rssBytes": 70750208
+      },
+      {
+        "pid": 158,
+        "birthTicks": 1177822,
+        "role": "unknown",
+        "rssBytes": 76414976
+      },
+      {
+        "pid": 170,
+        "birthTicks": 1177839,
+        "role": "unknown",
+        "rssBytes": 69484544
+      },
+      {
+        "pid": 182,
+        "birthTicks": 1177861,
+        "role": "unknown",
+        "rssBytes": 78884864
+      },
+      {
+        "pid": 183,
+        "birthTicks": 1177861,
+        "role": "unknown",
+        "rssBytes": 77328384
+      },
+      {
+        "pid": 184,
+        "birthTicks": 1177861,
+        "role": "unknown",
+        "rssBytes": 89030656
+      },
+      {
+        "pid": 185,
+        "birthTicks": 1177862,
+        "role": "unknown",
+        "rssBytes": 93052928
+      }
+    ]
+  },
+  "rawPhaseHighWaters": {
+    "unknown": {
+      "startMicros": 12213452973,
+      "endMicros": 12213453482,
+      "phase": "unknown",
+      "totalBytes": 1009750016,
+      "byRoleBytes": {
+        "parent": 122716160,
+        "desktop": 0,
+        "relay": 0,
+        "loader-helper": 0,
+        "unknown": 887033856
+      },
+      "unallocatedBytes": 0,
+      "members": [
+        {
+          "pid": 57,
+          "birthTicks": 1177694,
+          "role": "parent",
+          "rssBytes": 122716160
+        },
+        {
+          "pid": 86,
+          "birthTicks": 1177715,
+          "role": "unknown",
+          "rssBytes": 70488064
+        },
+        {
+          "pid": 98,
+          "birthTicks": 1177733,
+          "role": "unknown",
+          "rssBytes": 70459392
+        },
+        {
+          "pid": 110,
+          "birthTicks": 1177751,
+          "role": "unknown",
+          "rssBytes": 69730304
+        },
+        {
+          "pid": 122,
+          "birthTicks": 1177769,
+          "role": "unknown",
+          "rssBytes": 69799936
+        },
+        {
+          "pid": 134,
+          "birthTicks": 1177788,
+          "role": "unknown",
+          "rssBytes": 71102464
+        },
+        {
+          "pid": 146,
+          "birthTicks": 1177806,
+          "role": "unknown",
+          "rssBytes": 70541312
+        },
+        {
+          "pid": 158,
+          "birthTicks": 1177822,
+          "role": "unknown",
+          "rssBytes": 72503296
+        },
+        {
+          "pid": 170,
+          "birthTicks": 1177839,
+          "role": "unknown",
+          "rssBytes": 71880704
+        },
+        {
+          "pid": 182,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 83927040
+        },
+        {
+          "pid": 183,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 77328384
+        },
+        {
+          "pid": 184,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 82501632
+        },
+        {
+          "pid": 185,
+          "birthTicks": 1177862,
+          "role": "unknown",
+          "rssBytes": 76771328
+        }
+      ]
+    },
+    "setup": {
+      "startMicros": 11785025084,
+      "endMicros": 11785025569,
+      "phase": "setup",
+      "totalBytes": 1023971328,
+      "byRoleBytes": {
+        "parent": 125140992,
+        "desktop": 0,
+        "relay": 0,
+        "loader-helper": 0,
+        "unknown": 898830336
+      },
+      "unallocatedBytes": 0,
+      "members": [
+        {
+          "pid": 57,
+          "birthTicks": 1177694,
+          "role": "parent",
+          "rssBytes": 125140992
+        },
+        {
+          "pid": 86,
+          "birthTicks": 1177715,
+          "role": "unknown",
+          "rssBytes": 68149248
+        },
+        {
+          "pid": 98,
+          "birthTicks": 1177733,
+          "role": "unknown",
+          "rssBytes": 68104192
+        },
+        {
+          "pid": 110,
+          "birthTicks": 1177751,
+          "role": "unknown",
+          "rssBytes": 68509696
+        },
+        {
+          "pid": 122,
+          "birthTicks": 1177769,
+          "role": "unknown",
+          "rssBytes": 68460544
+        },
+        {
+          "pid": 134,
+          "birthTicks": 1177788,
+          "role": "unknown",
+          "rssBytes": 67989504
+        },
+        {
+          "pid": 146,
+          "birthTicks": 1177806,
+          "role": "unknown",
+          "rssBytes": 68366336
+        },
+        {
+          "pid": 158,
+          "birthTicks": 1177822,
+          "role": "unknown",
+          "rssBytes": 68648960
+        },
+        {
+          "pid": 170,
+          "birthTicks": 1177839,
+          "role": "unknown",
+          "rssBytes": 68464640
+        },
+        {
+          "pid": 182,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 74584064
+        },
+        {
+          "pid": 183,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 77496320
+        },
+        {
+          "pid": 184,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 135327744
+        },
+        {
+          "pid": 185,
+          "birthTicks": 1177862,
+          "role": "unknown",
+          "rssBytes": 64729088
+        }
+      ]
+    },
+    "mixed": {
+      "startMicros": 11966192701,
+      "endMicros": 11966195998,
+      "phase": "mixed",
+      "totalBytes": 992690176,
+      "byRoleBytes": {
+        "parent": 115089408,
+        "desktop": 0,
+        "relay": 0,
+        "loader-helper": 0,
+        "unknown": 877600768
+      },
+      "unallocatedBytes": 0,
+      "members": [
+        {
+          "pid": 57,
+          "birthTicks": 1177694,
+          "role": "parent",
+          "rssBytes": 115089408
+        },
+        {
+          "pid": 86,
+          "birthTicks": 1177715,
+          "role": "unknown",
+          "rssBytes": 70549504
+        },
+        {
+          "pid": 98,
+          "birthTicks": 1177733,
+          "role": "unknown",
+          "rssBytes": 69648384
+        },
+        {
+          "pid": 110,
+          "birthTicks": 1177751,
+          "role": "unknown",
+          "rssBytes": 70156288
+        },
+        {
+          "pid": 122,
+          "birthTicks": 1177769,
+          "role": "unknown",
+          "rssBytes": 70144000
+        },
+        {
+          "pid": 134,
+          "birthTicks": 1177788,
+          "role": "unknown",
+          "rssBytes": 69943296
+        },
+        {
+          "pid": 146,
+          "birthTicks": 1177806,
+          "role": "unknown",
+          "rssBytes": 70258688
+        },
+        {
+          "pid": 158,
+          "birthTicks": 1177822,
+          "role": "unknown",
+          "rssBytes": 69771264
+        },
+        {
+          "pid": 170,
+          "birthTicks": 1177839,
+          "role": "unknown",
+          "rssBytes": 69419008
+        },
+        {
+          "pid": 182,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 78757888
+        },
+        {
+          "pid": 183,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 78286848
+        },
+        {
+          "pid": 184,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 79056896
+        },
+        {
+          "pid": 185,
+          "birthTicks": 1177862,
+          "role": "unknown",
+          "rssBytes": 81608704
+        }
+      ]
+    },
+    "foreground": {
+      "startMicros": 12147708859,
+      "endMicros": 12147709362,
+      "phase": "foreground",
+      "totalBytes": 1041059840,
+      "byRoleBytes": {
+        "parent": 122454016,
+        "desktop": 0,
+        "relay": 0,
+        "loader-helper": 0,
+        "unknown": 918605824
+      },
+      "unallocatedBytes": 0,
+      "members": [
+        {
+          "pid": 57,
+          "birthTicks": 1177694,
+          "role": "parent",
+          "rssBytes": 122454016
+        },
+        {
+          "pid": 86,
+          "birthTicks": 1177715,
+          "role": "unknown",
+          "rssBytes": 75505664
+        },
+        {
+          "pid": 98,
+          "birthTicks": 1177733,
+          "role": "unknown",
+          "rssBytes": 69726208
+        },
+        {
+          "pid": 110,
+          "birthTicks": 1177751,
+          "role": "unknown",
+          "rssBytes": 69644288
+        },
+        {
+          "pid": 122,
+          "birthTicks": 1177769,
+          "role": "unknown",
+          "rssBytes": 74801152
+        },
+        {
+          "pid": 134,
+          "birthTicks": 1177788,
+          "role": "unknown",
+          "rssBytes": 73981952
+        },
+        {
+          "pid": 146,
+          "birthTicks": 1177806,
+          "role": "unknown",
+          "rssBytes": 70750208
+        },
+        {
+          "pid": 158,
+          "birthTicks": 1177822,
+          "role": "unknown",
+          "rssBytes": 76414976
+        },
+        {
+          "pid": 170,
+          "birthTicks": 1177839,
+          "role": "unknown",
+          "rssBytes": 69484544
+        },
+        {
+          "pid": 182,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 78884864
+        },
+        {
+          "pid": 183,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 77328384
+        },
+        {
+          "pid": 184,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 89030656
+        },
+        {
+          "pid": 185,
+          "birthTicks": 1177862,
+          "role": "unknown",
+          "rssBytes": 93052928
+        }
+      ]
+    },
+    "content": {
+      "startMicros": 12217001976,
+      "endMicros": 12217002470,
+      "phase": "content",
+      "totalBytes": 1040855040,
+      "byRoleBytes": {
+        "parent": 123109376,
+        "desktop": 0,
+        "relay": 0,
+        "loader-helper": 0,
+        "unknown": 917745664
+      },
+      "unallocatedBytes": 0,
+      "members": [
+        {
+          "pid": 57,
+          "birthTicks": 1177694,
+          "role": "parent",
+          "rssBytes": 123109376
+        },
+        {
+          "pid": 86,
+          "birthTicks": 1177715,
+          "role": "unknown",
+          "rssBytes": 74592256
+        },
+        {
+          "pid": 98,
+          "birthTicks": 1177733,
+          "role": "unknown",
+          "rssBytes": 73748480
+        },
+        {
+          "pid": 110,
+          "birthTicks": 1177751,
+          "role": "unknown",
+          "rssBytes": 75444224
+        },
+        {
+          "pid": 122,
+          "birthTicks": 1177769,
+          "role": "unknown",
+          "rssBytes": 70959104
+        },
+        {
+          "pid": 134,
+          "birthTicks": 1177788,
+          "role": "unknown",
+          "rssBytes": 72560640
+        },
+        {
+          "pid": 146,
+          "birthTicks": 1177806,
+          "role": "unknown",
+          "rssBytes": 76926976
+        },
+        {
+          "pid": 158,
+          "birthTicks": 1177822,
+          "role": "unknown",
+          "rssBytes": 71880704
+        },
+        {
+          "pid": 170,
+          "birthTicks": 1177839,
+          "role": "unknown",
+          "rssBytes": 77910016
+        },
+        {
+          "pid": 182,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 80949248
+        },
+        {
+          "pid": 183,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 83238912
+        },
+        {
+          "pid": 184,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 82763776
+        },
+        {
+          "pid": 185,
+          "birthTicks": 1177862,
+          "role": "unknown",
+          "rssBytes": 76771328
+        }
+      ]
+    },
+    "shutdown": {
+      "startMicros": 12376975846,
+      "endMicros": 12376977199,
+      "phase": "shutdown",
+      "totalBytes": 1022992384,
+      "byRoleBytes": {
+        "parent": 123621376,
+        "desktop": 0,
+        "relay": 0,
+        "loader-helper": 0,
+        "unknown": 899371008
+      },
+      "unallocatedBytes": 0,
+      "members": [
+        {
+          "pid": 57,
+          "birthTicks": 1177694,
+          "role": "parent",
+          "rssBytes": 123621376
+        },
+        {
+          "pid": 86,
+          "birthTicks": 1177715,
+          "role": "unknown",
+          "rssBytes": 71000064
+        },
+        {
+          "pid": 98,
+          "birthTicks": 1177733,
+          "role": "unknown",
+          "rssBytes": 70782976
+        },
+        {
+          "pid": 110,
+          "birthTicks": 1177751,
+          "role": "unknown",
+          "rssBytes": 70955008
+        },
+        {
+          "pid": 122,
+          "birthTicks": 1177769,
+          "role": "unknown",
+          "rssBytes": 71802880
+        },
+        {
+          "pid": 134,
+          "birthTicks": 1177788,
+          "role": "unknown",
+          "rssBytes": 71737344
+        },
+        {
+          "pid": 146,
+          "birthTicks": 1177806,
+          "role": "unknown",
+          "rssBytes": 72208384
+        },
+        {
+          "pid": 158,
+          "birthTicks": 1177822,
+          "role": "unknown",
+          "rssBytes": 72155136
+        },
+        {
+          "pid": 170,
+          "birthTicks": 1177839,
+          "role": "unknown",
+          "rssBytes": 74022912
+        },
+        {
+          "pid": 182,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 86437888
+        },
+        {
+          "pid": 183,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 81670144
+        },
+        {
+          "pid": 184,
+          "birthTicks": 1177861,
+          "role": "unknown",
+          "rssBytes": 79564800
+        },
+        {
+          "pid": 185,
+          "birthTicks": 1177862,
+          "role": "unknown",
+          "rssBytes": 77033472
+        }
+      ]
+    }
+  },
+  "rawParentMaximaByPhase": {
+    "unknown": {
+      "rssBytes": 122716160,
+      "startMicros": 12152754610,
+      "endMicros": 12152755327,
+      "aggregateBytesAtObservation": 1008099328
+    },
+    "setup": {
+      "rssBytes": 142249984,
+      "startMicros": 11817172828,
+      "endMicros": 11817176252,
+      "aggregateBytesAtObservation": 974499840
+    },
+    "mixed": {
+      "rssBytes": 115875840,
+      "startMicros": 11987457702,
+      "endMicros": 11987460513,
+      "aggregateBytesAtObservation": 989454336
+    },
+    "foreground": {
+      "rssBytes": 122454016,
+      "startMicros": 12145185862,
+      "endMicros": 12145186630,
+      "aggregateBytesAtObservation": 999206912
+    },
+    "content": {
+      "rssBytes": 123621376,
+      "startMicros": 12353188101,
+      "endMicros": 12353191538,
+      "aggregateBytesAtObservation": 1014423552
+    },
+    "shutdown": {
+      "rssBytes": 268640256,
+      "startMicros": 12378776154,
+      "endMicros": 12378776294,
+      "aggregateBytesAtObservation": 268640256
+    }
+  },
+  "pidBirthLifetimeMaximaNotSummable": [
+    {
+      "pid": 57,
+      "birthTicks": 1177694,
+      "firstObservedMicros": 11776944893,
+      "lastObservedMicros": 12378776294,
+      "maximumObservedRssBytes": 268640256
+    },
+    {
+      "pid": 86,
+      "birthTicks": 1177715,
+      "firstObservedMicros": 11777195929,
+      "lastObservedMicros": 12376977199,
+      "maximumObservedRssBytes": 75980800
+    },
+    {
+      "pid": 98,
+      "birthTicks": 1177733,
+      "firstObservedMicros": 11777449085,
+      "lastObservedMicros": 12376977199,
+      "maximumObservedRssBytes": 79171584
+    },
+    {
+      "pid": 110,
+      "birthTicks": 1177751,
+      "firstObservedMicros": 11777700240,
+      "lastObservedMicros": 12376977199,
+      "maximumObservedRssBytes": 76091392
+    },
+    {
+      "pid": 122,
+      "birthTicks": 1177769,
+      "firstObservedMicros": 11777700240,
+      "lastObservedMicros": 12376977199,
+      "maximumObservedRssBytes": 75108352
+    },
+    {
+      "pid": 134,
+      "birthTicks": 1177788,
+      "firstObservedMicros": 11777950596,
+      "lastObservedMicros": 12376977199,
+      "maximumObservedRssBytes": 74526720
+    },
+    {
+      "pid": 146,
+      "birthTicks": 1177806,
+      "firstObservedMicros": 11778202654,
+      "lastObservedMicros": 12376977199,
+      "maximumObservedRssBytes": 98623488
+    },
+    {
+      "pid": 158,
+      "birthTicks": 1177822,
+      "firstObservedMicros": 11778453553,
+      "lastObservedMicros": 12376977199,
+      "maximumObservedRssBytes": 76414976
+    },
+    {
+      "pid": 170,
+      "birthTicks": 1177839,
+      "firstObservedMicros": 11778453553,
+      "lastObservedMicros": 12376977199,
+      "maximumObservedRssBytes": 78835712
+    },
+    {
+      "pid": 182,
+      "birthTicks": 1177861,
+      "firstObservedMicros": 11778704166,
+      "lastObservedMicros": 12376977199,
+      "maximumObservedRssBytes": 137306112
+    },
+    {
+      "pid": 183,
+      "birthTicks": 1177861,
+      "firstObservedMicros": 11778704166,
+      "lastObservedMicros": 12376977199,
+      "maximumObservedRssBytes": 93364224
+    },
+    {
+      "pid": 184,
+      "birthTicks": 1177861,
+      "firstObservedMicros": 11778704166,
+      "lastObservedMicros": 12376977199,
+      "maximumObservedRssBytes": 135327744
+    },
+    {
+      "pid": 185,
+      "birthTicks": 1177862,
+      "firstObservedMicros": 11778704166,
+      "lastObservedMicros": 12376977199,
+      "maximumObservedRssBytes": 93052928
+    }
+  ],
+  "oneHighWaterCreationMembershipSensitivity": {
+    "originalClassificationUnchanged": true,
+    "assumption": "Creation-time group PID membership is continuous to this sample; exactly one birth per PID was observed. No independently retained cmdline is available; unobserved between-scan reuse/exec is not excluded.",
+    "members": [
+      {
+        "pid": 57,
+        "birthTicks": 1177694,
+        "role": "parent",
+        "rssBytes": 122454016,
+        "separateCreationMembership": "parent"
+      },
+      {
+        "pid": 86,
+        "birthTicks": 1177715,
+        "role": "unknown",
+        "rssBytes": 75505664,
+        "separateCreationMembership": "relay"
+      },
+      {
+        "pid": 98,
+        "birthTicks": 1177733,
+        "role": "unknown",
+        "rssBytes": 69726208,
+        "separateCreationMembership": "relay"
+      },
+      {
+        "pid": 110,
+        "birthTicks": 1177751,
+        "role": "unknown",
+        "rssBytes": 69644288,
+        "separateCreationMembership": "relay"
+      },
+      {
+        "pid": 122,
+        "birthTicks": 1177769,
+        "role": "unknown",
+        "rssBytes": 74801152,
+        "separateCreationMembership": "relay"
+      },
+      {
+        "pid": 134,
+        "birthTicks": 1177788,
+        "role": "unknown",
+        "rssBytes": 73981952,
+        "separateCreationMembership": "relay"
+      },
+      {
+        "pid": 146,
+        "birthTicks": 1177806,
+        "role": "unknown",
+        "rssBytes": 70750208,
+        "separateCreationMembership": "relay"
+      },
+      {
+        "pid": 158,
+        "birthTicks": 1177822,
+        "role": "unknown",
+        "rssBytes": 76414976,
+        "separateCreationMembership": "relay"
+      },
+      {
+        "pid": 170,
+        "birthTicks": 1177839,
+        "role": "unknown",
+        "rssBytes": 69484544,
+        "separateCreationMembership": "relay"
+      },
+      {
+        "pid": 182,
+        "birthTicks": 1177861,
+        "role": "unknown",
+        "rssBytes": 78884864,
+        "separateCreationMembership": "desktop"
+      },
+      {
+        "pid": 183,
+        "birthTicks": 1177861,
+        "role": "unknown",
+        "rssBytes": 77328384,
+        "separateCreationMembership": "desktop"
+      },
+      {
+        "pid": 184,
+        "birthTicks": 1177861,
+        "role": "unknown",
+        "rssBytes": 89030656,
+        "separateCreationMembership": "desktop"
+      },
+      {
+        "pid": 185,
+        "birthTicks": 1177862,
+        "role": "unknown",
+        "rssBytes": 93052928,
+        "separateCreationMembership": "desktop"
+      }
+    ],
+    "byCreationMembershipBytes": {
+      "parent": 122454016,
+      "relay": 580308992,
+      "desktop": 338296832
+    },
+    "conditional24WithConcurrentActualParentBytes": 2055950336,
+    "marginBelow2GiB": 91533312,
+    "limit": "One original aggregate-HWM sample only, not maximum24-role projection, not measured16-desktop process tree or burst/load/deadline pass."
+  },
+  "namespace": {
+    "beforeEvaluator": {
+      "complete": false,
+      "kernelTasks": 3,
+      "snapshots": {
+        "before": {
+          "processes": [
+            {
+              "pid": 1,
+              "birthTicks": 1177647,
+              "state": "R",
+              "dedicatedV2Root": true,
+              "threads": [
+                {
+                  "tid": 1,
+                  "birthTicks": 1177647,
+                  "state": "R",
+                  "dedicatedV2Root": true
+                }
+              ]
+            },
+            {
+              "pid": 56,
+              "birthTicks": 1177692,
+              "state": "S",
+              "dedicatedV2Root": true,
+              "threads": [
+                {
+                  "tid": 56,
+                  "birthTicks": 1177692,
+                  "state": "S",
+                  "dedicatedV2Root": true
+                }
+              ]
+            }
+          ],
+          "listedThreadCount": 2,
+          "listedTids": [
+            1,
+            56
+          ]
+        },
+        "after": {
+          "processes": [
+            {
+              "pid": 1,
+              "birthTicks": 1177647,
+              "state": "R",
+              "dedicatedV2Root": true,
+              "threads": [
+                {
+                  "tid": 1,
+                  "birthTicks": 1177647,
+                  "state": "R",
+                  "dedicatedV2Root": true
+                }
+              ]
+            },
+            {
+              "pid": 56,
+              "birthTicks": 1177692,
+              "state": "S",
+              "dedicatedV2Root": true,
+              "threads": [
+                {
+                  "tid": 56,
+                  "birthTicks": 1177692,
+                  "state": "S",
+                  "dedicatedV2Root": true
+                }
+              ]
+            }
+          ],
+          "listedThreadCount": 2,
+          "listedTids": [
+            1,
+            56
+          ]
+        }
+      }
+    },
+    "afterEvaluator": {
+      "complete": false,
+      "kernelTasks": 3,
+      "snapshots": {
+        "before": {
+          "processes": [
+            {
+              "pid": 1,
+              "birthTicks": 1177647,
+              "state": "R",
+              "dedicatedV2Root": true,
+              "threads": [
+                {
+                  "tid": 1,
+                  "birthTicks": 1177647,
+                  "state": "R",
+                  "dedicatedV2Root": true
+                }
+              ]
+            },
+            {
+              "pid": 56,
+              "birthTicks": 1177692,
+              "state": "S",
+              "dedicatedV2Root": true,
+              "threads": [
+                {
+                  "tid": 56,
+                  "birthTicks": 1177692,
+                  "state": "S",
+                  "dedicatedV2Root": true
+                }
+              ]
+            }
+          ],
+          "listedThreadCount": 2,
+          "listedTids": [
+            1,
+            56
+          ]
+        },
+        "after": {
+          "processes": [
+            {
+              "pid": 1,
+              "birthTicks": 1177647,
+              "state": "R",
+              "dedicatedV2Root": true,
+              "threads": [
+                {
+                  "tid": 1,
+                  "birthTicks": 1177647,
+                  "state": "R",
+                  "dedicatedV2Root": true
+                }
+              ]
+            },
+            {
+              "pid": 56,
+              "birthTicks": 1177692,
+              "state": "S",
+              "dedicatedV2Root": true,
+              "threads": [
+                {
+                  "tid": 56,
+                  "birthTicks": 1177692,
+                  "state": "S",
+                  "dedicatedV2Root": true
+                }
+              ]
+            }
+          ],
+          "listedThreadCount": 2,
+          "listedTids": [
+            1,
+            56
+          ]
+        }
+      }
+    }
+  },
+  "namespaceConclusion": "Only two actual listed TIDs at all four snapshots versus kernelTasks3. Historical nonlive processes were discarded, so no hidden thread or zombie identity can be inferred. Completeness stays false.",
+  "qualification": false
+}

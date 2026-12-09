@@ -1,0 +1,27 @@
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.creationtime'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+
+> resonance@0.3.0-beta.1 build
+> tsc -b
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+409 !== 200
+
+    at arm (file:///app/scripts/dec026-launch-memory.mjs:164:97)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///app/scripts/dec026-launch-memory.mjs:203:40 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 409,
+  expected: 200,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.19.0

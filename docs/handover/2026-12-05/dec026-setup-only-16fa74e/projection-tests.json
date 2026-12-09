@@ -1,0 +1,9 @@
+{
+  "projectionReplayIdentical": true,
+  "unknownFieldsAndInjectedSensitiveValuesDropped": true,
+  "negativeControlsRejected": [
+    "nonloopback",
+    "string-counter",
+    "unknown-native-failure"
+  ]
+}

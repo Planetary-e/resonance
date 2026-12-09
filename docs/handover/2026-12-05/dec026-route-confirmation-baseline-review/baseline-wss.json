@@ -1,0 +1,932 @@
+{
+  "receipts": [
+    {
+      "mode": "baseline",
+      "data": {
+        "entry": {
+          "sockets": 9,
+          "socketBytes": 97824,
+          "dataBytes": 94821,
+          "phases": {
+            "contact-discovery": 6,
+            "indirect-discovery": 6,
+            "private-entry-request": 3,
+            "application-response": 3
+          },
+          "phaseBytes": {
+            "contact-discovery": 7566,
+            "indirect-discovery": 7131,
+            "private-entry-request": 46485,
+            "application-response": 33639
+          }
+        },
+        "destination": {
+          "sockets": 6,
+          "socketBytes": 77659,
+          "dataBytes": 75669,
+          "phases": {
+            "contact-discovery": 6,
+            "destination-forward": 3,
+            "application-response": 3
+          },
+          "phaseBytes": {
+            "contact-discovery": 5667,
+            "destination-forward": 36363,
+            "application-response": 33639
+          }
+        }
+      },
+      "charges": {
+        "discovery": 15,
+        "publish": 1
+      },
+      "discoveryByHop": {
+        "entry": 9,
+        "destination": 6,
+        "unknown": 0
+      },
+      "capabilities": 3,
+      "observerErrors": 0,
+      "boundary": "Relay-inbound decrypted socket API bytes; each hop counted once. Not encrypted TCP or packet bytes.",
+      "admission": "Synthetic deterministic request-bound verifier; capability calls measured, not production wallet or blind spend evidence."
+    },
+    {
+      "mode": "reuse",
+      "data": {
+        "entry": {
+          "sockets": 5,
+          "socketBytes": 86734,
+          "dataBytes": 85023,
+          "phases": {
+            "contact-discovery": 2,
+            "indirect-discovery": 2,
+            "private-entry-request": 3,
+            "application-response": 3
+          },
+          "phaseBytes": {
+            "contact-discovery": 2522,
+            "indirect-discovery": 2377,
+            "private-entry-request": 46485,
+            "application-response": 33639
+          }
+        },
+        "destination": {
+          "sockets": 4,
+          "socketBytes": 73247,
+          "dataBytes": 71891,
+          "phases": {
+            "contact-discovery": 2,
+            "destination-forward": 3,
+            "application-response": 3
+          },
+          "phaseBytes": {
+            "contact-discovery": 1889,
+            "destination-forward": 36363,
+            "application-response": 33639
+          }
+        }
+      },
+      "charges": {
+        "discovery": 9,
+        "publish": 1
+      },
+      "discoveryByHop": {
+        "entry": 5,
+        "destination": 4,
+        "unknown": 0
+      },
+      "capabilities": 3,
+      "observerErrors": 0,
+      "boundary": "Relay-inbound decrypted socket API bytes; each hop counted once. Not encrypted TCP or packet bytes.",
+      "admission": "Synthetic deterministic request-bound verifier; capability calls measured, not production wallet or blind spend evidence."
+    },
+    {
+      "mode": "stop",
+      "data": {
+        "entry": {
+          "sockets": 3,
+          "socketBytes": 32608,
+          "dataBytes": 31607,
+          "phases": {
+            "contact-discovery": 2,
+            "indirect-discovery": 2,
+            "private-entry-request": 1,
+            "application-response": 1
+          },
+          "phaseBytes": {
+            "contact-discovery": 2522,
+            "indirect-discovery": 2377,
+            "private-entry-request": 15495,
+            "application-response": 11213
+          }
+        },
+        "destination": {
+          "sockets": 2,
+          "socketBytes": 25887,
+          "dataBytes": 25223,
+          "phases": {
+            "contact-discovery": 2,
+            "destination-forward": 1,
+            "application-response": 1
+          },
+          "phaseBytes": {
+            "contact-discovery": 1889,
+            "destination-forward": 12121,
+            "application-response": 11213
+          }
+        }
+      },
+      "charges": {
+        "discovery": 5
+      },
+      "discoveryByHop": {
+        "entry": 3,
+        "destination": 2,
+        "unknown": 0
+      },
+      "capabilities": 1,
+      "observerErrors": 0,
+      "boundary": "Relay-inbound decrypted socket API bytes; each hop counted once. Not encrypted TCP or packet bytes.",
+      "admission": "Synthetic deterministic request-bound verifier; capability calls measured, not production wallet or blind spend evidence."
+    },
+    {
+      "mode": "expired",
+      "data": {
+        "entry": {
+          "sockets": 3,
+          "socketBytes": 32608,
+          "dataBytes": 31607,
+          "phases": {
+            "contact-discovery": 2,
+            "indirect-discovery": 2,
+            "private-entry-request": 1,
+            "application-response": 1
+          },
+          "phaseBytes": {
+            "contact-discovery": 2522,
+            "indirect-discovery": 2377,
+            "private-entry-request": 15495,
+            "application-response": 11213
+          }
+        },
+        "destination": {
+          "sockets": 2,
+          "socketBytes": 25887,
+          "dataBytes": 25223,
+          "phases": {
+            "contact-discovery": 2,
+            "destination-forward": 1,
+            "application-response": 1
+          },
+          "phaseBytes": {
+            "contact-discovery": 1889,
+            "destination-forward": 12121,
+            "application-response": 11213
+          }
+        }
+      },
+      "charges": {
+        "discovery": 5
+      },
+      "discoveryByHop": {
+        "entry": 3,
+        "destination": 2,
+        "unknown": 0
+      },
+      "capabilities": 1,
+      "observerErrors": 0,
+      "boundary": "Relay-inbound decrypted socket API bytes; each hop counted once. Not encrypted TCP or packet bytes.",
+      "admission": "Synthetic deterministic request-bound verifier; capability calls measured, not production wallet or blind spend evidence."
+    },
+    {
+      "mode": "dns-invalid",
+      "data": {
+        "entry": {
+          "sockets": 4,
+          "socketBytes": 32891,
+          "dataBytes": 31607,
+          "phases": {
+            "contact-discovery": 2,
+            "indirect-discovery": 2,
+            "private-entry-request": 1,
+            "application-response": 1
+          },
+          "phaseBytes": {
+            "contact-discovery": 2522,
+            "indirect-discovery": 2377,
+            "private-entry-request": 15495,
+            "application-response": 11213
+          }
+        },
+        "destination": {
+          "sockets": 2,
+          "socketBytes": 25887,
+          "dataBytes": 25223,
+          "phases": {
+            "contact-discovery": 2,
+            "destination-forward": 1,
+            "application-response": 1
+          },
+          "phaseBytes": {
+            "contact-discovery": 1889,
+            "destination-forward": 12121,
+            "application-response": 11213
+          }
+        }
+      },
+      "charges": {
+        "discovery": 5
+      },
+      "discoveryByHop": {
+        "entry": 3,
+        "destination": 2,
+        "unknown": 0
+      },
+      "capabilities": 2,
+      "observerErrors": 0,
+      "boundary": "Relay-inbound decrypted socket API bytes; each hop counted once. Not encrypted TCP or packet bytes.",
+      "admission": "Synthetic deterministic request-bound verifier; capability calls measured, not production wallet or blind spend evidence."
+    },
+    {
+      "mode": "binding",
+      "data": {
+        "entry": {
+          "sockets": 3,
+          "socketBytes": 32608,
+          "dataBytes": 31607,
+          "phases": {
+            "contact-discovery": 2,
+            "indirect-discovery": 2,
+            "private-entry-request": 1,
+            "application-response": 1
+          },
+          "phaseBytes": {
+            "contact-discovery": 2522,
+            "indirect-discovery": 2377,
+            "private-entry-request": 15495,
+            "application-response": 11213
+          }
+        },
+        "destination": {
+          "sockets": 2,
+          "socketBytes": 25887,
+          "dataBytes": 25223,
+          "phases": {
+            "contact-discovery": 2,
+            "destination-forward": 1,
+            "application-response": 1
+          },
+          "phaseBytes": {
+            "contact-discovery": 1889,
+            "destination-forward": 12121,
+            "application-response": 11213
+          }
+        }
+      },
+      "charges": {
+        "discovery": 5
+      },
+      "discoveryByHop": {
+        "entry": 3,
+        "destination": 2,
+        "unknown": 0
+      },
+      "capabilities": 1,
+      "observerErrors": 0,
+      "boundary": "Relay-inbound decrypted socket API bytes; each hop counted once. Not encrypted TCP or packet bytes.",
+      "admission": "Synthetic deterministic request-bound verifier; capability calls measured, not production wallet or blind spend evidence."
+    },
+    {
+      "mode": "contact-expired",
+      "data": {
+        "entry": {
+          "sockets": 3,
+          "socketBytes": 32608,
+          "dataBytes": 31607,
+          "phases": {
+            "contact-discovery": 2,
+            "indirect-discovery": 2,
+            "private-entry-request": 1,
+            "application-response": 1
+          },
+          "phaseBytes": {
+            "contact-discovery": 2522,
+            "indirect-discovery": 2377,
+            "private-entry-request": 15495,
+            "application-response": 11213
+          }
+        },
+        "destination": {
+          "sockets": 2,
+          "socketBytes": 25887,
+          "dataBytes": 25223,
+          "phases": {
+            "contact-discovery": 2,
+            "destination-forward": 1,
+            "application-response": 1
+          },
+          "phaseBytes": {
+            "contact-discovery": 1889,
+            "destination-forward": 12121,
+            "application-response": 11213
+          }
+        }
+      },
+      "charges": {
+        "discovery": 5
+      },
+      "discoveryByHop": {
+        "entry": 3,
+        "destination": 2,
+        "unknown": 0
+      },
+      "capabilities": 1,
+      "observerErrors": 0,
+      "boundary": "Relay-inbound decrypted socket API bytes; each hop counted once. Not encrypted TCP or packet bytes.",
+      "admission": "Synthetic deterministic request-bound verifier; capability calls measured, not production wallet or blind spend evidence."
+    },
+    {
+      "mode": "ambiguous",
+      "data": {
+        "entry": {
+          "sockets": 4,
+          "socketBytes": 48394,
+          "dataBytes": 58315,
+          "phases": {
+            "contact-discovery": 2,
+            "indirect-discovery": 2,
+            "private-entry-request": 2,
+            "application-response": 2
+          },
+          "phaseBytes": {
+            "contact-discovery": 2522,
+            "indirect-discovery": 2377,
+            "private-entry-request": 30990,
+            "application-response": 22426
+          }
+        },
+        "destination": {
+          "sockets": 3,
+          "socketBytes": 49566,
+          "dataBytes": 48557,
+          "phases": {
+            "contact-discovery": 2,
+            "destination-forward": 2,
+            "application-response": 2
+          },
+          "phaseBytes": {
+            "contact-discovery": 1889,
+            "destination-forward": 24242,
+            "application-response": 22426
+          }
+        }
+      },
+      "charges": {
+        "discovery": 7,
+        "publish": 1
+      },
+      "discoveryByHop": {
+        "entry": 4,
+        "destination": 3,
+        "unknown": 0
+      },
+      "capabilities": 2,
+      "observerErrors": 0,
+      "boundary": "Relay-inbound decrypted socket API bytes; each hop counted once. Not encrypted TCP or packet bytes.",
+      "admission": "Synthetic deterministic request-bound verifier; capability calls measured, not production wallet or blind spend evidence."
+    },
+    {
+      "mode": "restart",
+      "data": {
+        "entry": {
+          "sockets": 4,
+          "socketBytes": 48450,
+          "dataBytes": 47102,
+          "phases": {
+            "contact-discovery": 2,
+            "indirect-discovery": 2,
+            "private-entry-request": 2,
+            "application-response": 1
+          },
+          "phaseBytes": {
+            "contact-discovery": 2522,
+            "indirect-discovery": 2377,
+            "private-entry-request": 30990,
+            "application-response": 11213
+          }
+        },
+        "destination": {
+          "sockets": 3,
+          "socketBytes": 38353,
+          "dataBytes": 37344,
+          "phases": {
+            "contact-discovery": 2,
+            "destination-forward": 2,
+            "application-response": 1
+          },
+          "phaseBytes": {
+            "contact-discovery": 1889,
+            "destination-forward": 24242,
+            "application-response": 11213
+          }
+        }
+      },
+      "charges": {
+        "discovery": 7
+      },
+      "discoveryByHop": {
+        "entry": 4,
+        "destination": 3,
+        "unknown": 0
+      },
+      "capabilities": 2,
+      "observerErrors": 0,
+      "boundary": "Relay-inbound decrypted socket API bytes; each hop counted once. Not encrypted TCP or packet bytes.",
+      "admission": "Synthetic deterministic request-bound verifier; capability calls measured, not production wallet or blind spend evidence."
+    },
+    {
+      "mode": "entry-changed",
+      "data": {
+        "entry": {
+          "sockets": 4,
+          "socketBytes": 32891,
+          "dataBytes": 31607,
+          "phases": {
+            "contact-discovery": 2,
+            "indirect-discovery": 2,
+            "private-entry-request": 1,
+            "application-response": 1
+          },
+          "phaseBytes": {
+            "contact-discovery": 2522,
+            "indirect-discovery": 2377,
+            "private-entry-request": 15495,
+            "application-response": 11213
+          }
+        },
+        "destination": {
+          "sockets": 2,
+          "socketBytes": 25887,
+          "dataBytes": 25223,
+          "phases": {
+            "contact-discovery": 2,
+            "destination-forward": 1,
+            "application-response": 1
+          },
+          "phaseBytes": {
+            "contact-discovery": 1889,
+            "destination-forward": 12121,
+            "application-response": 11213
+          }
+        }
+      },
+      "charges": {
+        "discovery": 5
+      },
+      "discoveryByHop": {
+        "entry": 3,
+        "destination": 2,
+        "unknown": 0
+      },
+      "capabilities": 2,
+      "observerErrors": 0,
+      "boundary": "Relay-inbound decrypted socket API bytes; each hop counted once. Not encrypted TCP or packet bytes.",
+      "admission": "Synthetic deterministic request-bound verifier; capability calls measured, not production wallet or blind spend evidence."
+    },
+    {
+      "mode": "redraw",
+      "data": {
+        "entry": {
+          "sockets": 7,
+          "socketBytes": 92279,
+          "dataBytes": 89922,
+          "phases": {
+            "contact-discovery": 4,
+            "indirect-discovery": 4,
+            "private-entry-request": 3,
+            "application-response": 3
+          },
+          "phaseBytes": {
+            "contact-discovery": 5044,
+            "indirect-discovery": 4754,
+            "private-entry-request": 46485,
+            "application-response": 33639
+          }
+        },
+        "destination": {
+          "sockets": 5,
+          "socketBytes": 75453,
+          "dataBytes": 73780,
+          "phases": {
+            "contact-discovery": 4,
+            "destination-forward": 3,
+            "application-response": 3
+          },
+          "phaseBytes": {
+            "contact-discovery": 3778,
+            "destination-forward": 36363,
+            "application-response": 33639
+          }
+        }
+      },
+      "charges": {
+        "discovery": 12,
+        "publish": 1
+      },
+      "discoveryByHop": {
+        "entry": 7,
+        "destination": 5,
+        "unknown": 0
+      },
+      "capabilities": 3,
+      "observerErrors": 0,
+      "boundary": "Relay-inbound decrypted socket API bytes; each hop counted once. Not encrypted TCP or packet bytes.",
+      "admission": "Synthetic deterministic request-bound verifier; capability calls measured, not production wallet or blind spend evidence."
+    },
+    {
+      "mode": "provisional",
+      "data": {
+        "entry": {
+          "sockets": 8,
+          "socketBytes": 119342,
+          "dataBytes": 116630,
+          "phases": {
+            "contact-discovery": 4,
+            "indirect-discovery": 4,
+            "private-entry-request": 4,
+            "application-response": 4
+          },
+          "phaseBytes": {
+            "contact-discovery": 5044,
+            "indirect-discovery": 4754,
+            "private-entry-request": 61980,
+            "application-response": 44852
+          }
+        },
+        "destination": {
+          "sockets": 6,
+          "socketBytes": 99134,
+          "dataBytes": 97114,
+          "phases": {
+            "contact-discovery": 4,
+            "destination-forward": 4,
+            "application-response": 4
+          },
+          "phaseBytes": {
+            "contact-discovery": 3778,
+            "destination-forward": 48484,
+            "application-response": 44852
+          }
+        }
+      },
+      "charges": {
+        "discovery": 14,
+        "publish": 1
+      },
+      "discoveryByHop": {
+        "entry": 8,
+        "destination": 6,
+        "unknown": 0
+      },
+      "capabilities": 4,
+      "observerErrors": 0,
+      "boundary": "Relay-inbound decrypted socket API bytes; each hop counted once. Not encrypted TCP or packet bytes.",
+      "admission": "Synthetic deterministic request-bound verifier; capability calls measured, not production wallet or blind spend evidence."
+    },
+    {
+      "mode": "sibling",
+      "data": {
+        "entry": {
+          "sockets": 8,
+          "socketBytes": 120598,
+          "dataBytes": 117886,
+          "phases": {
+            "contact-discovery": 4,
+            "indirect-discovery": 4,
+            "private-entry-request": 4,
+            "application-response": 4
+          },
+          "phaseBytes": {
+            "contact-discovery": 6300,
+            "indirect-discovery": 4754,
+            "private-entry-request": 61980,
+            "application-response": 44852
+          }
+        },
+        "destination": {
+          "sockets": 6,
+          "socketBytes": 99132,
+          "dataBytes": 97114,
+          "phases": {
+            "contact-discovery": 4,
+            "destination-forward": 4,
+            "application-response": 4
+          },
+          "phaseBytes": {
+            "contact-discovery": 3778,
+            "destination-forward": 48484,
+            "application-response": 44852
+          }
+        }
+      },
+      "charges": {
+        "discovery": 14,
+        "publish": 1
+      },
+      "discoveryByHop": {
+        "entry": 8,
+        "destination": 6,
+        "unknown": 0
+      },
+      "capabilities": 4,
+      "observerErrors": 0,
+      "boundary": "Relay-inbound decrypted socket API bytes; each hop counted once. Not encrypted TCP or packet bytes.",
+      "admission": "Synthetic deterministic request-bound verifier; capability calls measured, not production wallet or blind spend evidence."
+    },
+    {
+      "mode": "per-publication",
+      "data": {
+        "entry": {
+          "sockets": 14,
+          "socketBytes": 184558,
+          "dataBytes": 179844,
+          "phases": {
+            "contact-discovery": 8,
+            "indirect-discovery": 8,
+            "private-entry-request": 6,
+            "application-response": 6
+          },
+          "phaseBytes": {
+            "contact-discovery": 10088,
+            "indirect-discovery": 9508,
+            "private-entry-request": 92970,
+            "application-response": 67278
+          }
+        },
+        "destination": {
+          "sockets": 10,
+          "socketBytes": 150906,
+          "dataBytes": 147560,
+          "phases": {
+            "contact-discovery": 8,
+            "destination-forward": 6,
+            "application-response": 6
+          },
+          "phaseBytes": {
+            "contact-discovery": 7556,
+            "destination-forward": 72726,
+            "application-response": 67278
+          }
+        }
+      },
+      "charges": {
+        "discovery": 24,
+        "publish": 2
+      },
+      "discoveryByHop": {
+        "entry": 14,
+        "destination": 10,
+        "unknown": 0
+      },
+      "capabilities": 6,
+      "observerErrors": 0,
+      "boundary": "Relay-inbound decrypted socket API bytes; each hop counted once. Not encrypted TCP or packet bytes.",
+      "admission": "Synthetic deterministic request-bound verifier; capability calls measured, not production wallet or blind spend evidence."
+    },
+    {
+      "mode": "owner-reuse",
+      "data": {
+        "entry": {
+          "sockets": 10,
+          "socketBytes": 173468,
+          "dataBytes": 170046,
+          "phases": {
+            "contact-discovery": 4,
+            "indirect-discovery": 4,
+            "private-entry-request": 6,
+            "application-response": 6
+          },
+          "phaseBytes": {
+            "contact-discovery": 5044,
+            "indirect-discovery": 4754,
+            "private-entry-request": 92970,
+            "application-response": 67278
+          }
+        },
+        "destination": {
+          "sockets": 8,
+          "socketBytes": 146494,
+          "dataBytes": 143782,
+          "phases": {
+            "contact-discovery": 4,
+            "destination-forward": 6,
+            "application-response": 6
+          },
+          "phaseBytes": {
+            "contact-discovery": 3778,
+            "destination-forward": 72726,
+            "application-response": 67278
+          }
+        }
+      },
+      "charges": {
+        "discovery": 18,
+        "publish": 2
+      },
+      "discoveryByHop": {
+        "entry": 10,
+        "destination": 8,
+        "unknown": 0
+      },
+      "capabilities": 6,
+      "observerErrors": 0,
+      "boundary": "Relay-inbound decrypted socket API bytes; each hop counted once. Not encrypted TCP or packet bytes.",
+      "admission": "Synthetic deterministic request-bound verifier; capability calls measured, not production wallet or blind spend evidence."
+    },
+    {
+      "mode": "owner-permission",
+      "data": {
+        "entry": {
+          "sockets": 7,
+          "socketBytes": 92279,
+          "dataBytes": 89922,
+          "phases": {
+            "contact-discovery": 4,
+            "indirect-discovery": 4,
+            "private-entry-request": 3,
+            "application-response": 3
+          },
+          "phaseBytes": {
+            "contact-discovery": 5044,
+            "indirect-discovery": 4754,
+            "private-entry-request": 46485,
+            "application-response": 33639
+          }
+        },
+        "destination": {
+          "sockets": 5,
+          "socketBytes": 75453,
+          "dataBytes": 73780,
+          "phases": {
+            "contact-discovery": 4,
+            "destination-forward": 3,
+            "application-response": 3
+          },
+          "phaseBytes": {
+            "contact-discovery": 3778,
+            "destination-forward": 36363,
+            "application-response": 33639
+          }
+        }
+      },
+      "charges": {
+        "discovery": 12,
+        "publish": 1
+      },
+      "discoveryByHop": {
+        "entry": 7,
+        "destination": 5,
+        "unknown": 0
+      },
+      "capabilities": 3,
+      "observerErrors": 0,
+      "boundary": "Relay-inbound decrypted socket API bytes; each hop counted once. Not encrypted TCP or packet bytes.",
+      "admission": "Synthetic deterministic request-bound verifier; capability calls measured, not production wallet or blind spend evidence."
+    },
+    {
+      "mode": "remote-after-discovery",
+      "data": {
+        "entry": {
+          "sockets": 3,
+          "socketBytes": 32608,
+          "dataBytes": 31607,
+          "phases": {
+            "contact-discovery": 2,
+            "indirect-discovery": 2,
+            "private-entry-request": 1,
+            "application-response": 1
+          },
+          "phaseBytes": {
+            "contact-discovery": 2522,
+            "indirect-discovery": 2377,
+            "private-entry-request": 15495,
+            "application-response": 11213
+          }
+        },
+        "destination": {
+          "sockets": 2,
+          "socketBytes": 25885,
+          "dataBytes": 25223,
+          "phases": {
+            "contact-discovery": 2,
+            "destination-forward": 1,
+            "application-response": 1
+          },
+          "phaseBytes": {
+            "contact-discovery": 1889,
+            "destination-forward": 12121,
+            "application-response": 11213
+          }
+        }
+      },
+      "charges": {
+        "discovery": 5
+      },
+      "discoveryByHop": {
+        "entry": 3,
+        "destination": 2,
+        "unknown": 0
+      },
+      "capabilities": 1,
+      "admissionChecks": 1,
+      "raceOrder": [
+        "remote-revoke-after-fresh-route",
+        "entry-application-DATA",
+        "destination-application-DATA",
+        "destination-admission-refused"
+      ],
+      "committedPublications": 0,
+      "observerErrors": 0,
+      "boundary": "Original private client; fresh route; trusted WSS, decrypted relay socket counters. No packet/no-disclosure qualification.",
+      "admission": "Synthetic request-bound verifier; remote refusal is changed after fresh metadata validation and before application socket send."
+    },
+    {
+      "mode": "local-at-send",
+      "data": {
+        "entry": {
+          "sockets": 3,
+          "socketBytes": 5828,
+          "dataBytes": 4899,
+          "phases": {
+            "contact-discovery": 2,
+            "indirect-discovery": 2
+          },
+          "phaseBytes": {
+            "contact-discovery": 2522,
+            "indirect-discovery": 2377
+          }
+        },
+        "destination": {
+          "sockets": 1,
+          "socketBytes": 2206,
+          "dataBytes": 1889,
+          "phases": {
+            "contact-discovery": 2
+          },
+          "phaseBytes": {
+            "contact-discovery": 1889
+          }
+        }
+      },
+      "charges": {
+        "discovery": 3
+      },
+      "discoveryByHop": {
+        "entry": 2,
+        "destination": 1,
+        "unknown": 0
+      },
+      "capabilities": 1,
+      "admissionChecks": 0,
+      "raceOrder": [
+        "local-revoke-at-actual-open",
+        "local-current-guard-refused"
+      ],
+      "committedPublications": 0,
+      "observerErrors": 0,
+      "boundary": "Original private client; fresh route; trusted WSS, decrypted relay socket counters. No packet/no-disclosure qualification.",
+      "admission": "Synthetic request-bound verifier; remote refusal is changed after fresh metadata validation and before application socket send."
+    }
+  ],
+  "source": [
+    {
+      "path": "packages/node/src/private-relay-client.ts",
+      "sha256": "ad1a16807c05a1ec9d42b067e511a23fdfce602fff5d874a3455bbf2ed91eb30"
+    },
+    {
+      "path": "packages/node/src/client-held-runtime.ts",
+      "sha256": "10737b13dabe478154f894e4f9bbc8952975503bfca273c1afc7ffe56e0df99c"
+    },
+    {
+      "path": "packages/node/src/relay-client.ts",
+      "sha256": "ed495126312dfb206aa20b5fc7ef0061d24edfa75cf63e7d0f5768d5fef6ecea"
+    },
+    {
+      "path": "packages/node/src/index.ts",
+      "sha256": "b893129e7c96c14f0d8a3de631516a9978620673fba604d48cbacf7e7be384fc"
+    },
+    {
+      "path": "scripts/dec026-publication-contact.config.ts",
+      "sha256": "b061061eca5156bcdfe27d5d1dd6618324d0df6739a85d8e6f0e311263458ee5"
+    },
+    {
+      "path": "packages/node/src/experimental-publication-contact-scope.ts",
+      "sha256": "d4f0f07e944053ef52cc76c316a8c4a4f568e7a72d0b97184ca7d26b32901e0c"
+    },
+    {
+      "path": "packages/node/src/__tests__/publication-contact-reuse.integration.test.ts",
+      "sha256": "1a9a5a6d1cb0816b8c1867411bb2e3d94f42e976172aab326607470cc44d1dc6"
+    }
+  ],
+  "qualified": false
+}

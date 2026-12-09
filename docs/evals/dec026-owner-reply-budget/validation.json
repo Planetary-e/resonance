@@ -1,0 +1,54 @@
+{
+  "scope": "opt-in owner receive/reply component controls only",
+  "base": "9bb1f75",
+  "sourceCommit": "620653e",
+  "qualificationEligible": false,
+  "defaultEnabled": false,
+  "controls": {
+    "files": 6,
+    "passed": 131,
+    "failed": 0,
+    "durationSeconds": 71.95
+  },
+  "rootBuildPassed": true,
+  "whitespacePassed": true,
+  "nativeOrEvaluatorLaunched": false,
+  "files": [
+    {
+      "path": "packages/node/src/admission-capacity-holds.ts",
+      "sha256": "547b780a7a9eb8d07fd7d56ebcaaba4b5f0656d0fe7660d44f4e132087d781b1"
+    },
+    {
+      "path": "packages/node/src/managed-admission-wallet.ts",
+      "sha256": "09496408ead821dce4c9947b4ce9b01dfad691dc92d244d411d56ca6434830a9"
+    },
+    {
+      "path": "packages/node/src/client-held-runtime.ts",
+      "sha256": "736517872a9fd644f4a08c5db4b6d77a7f6267cbb1c93ae6fab05ccdcc66f19b"
+    },
+    {
+      "path": "packages/app/src/server/session.ts",
+      "sha256": "1f7335360151cb8fee40ca274a5b87290577b605e90bdad43de2c536c1ce130d"
+    },
+    {
+      "path": "packages/node/src/__tests__/admission-capacity-holds.test.ts",
+      "sha256": "ecb798f8955318b81a33192fe8eb4345274ca41eec226aa9a231b51b277d3cad"
+    },
+    {
+      "path": "packages/node/src/__tests__/owner-reply-budget.test.ts",
+      "sha256": "0def8d16930af681eaeb45ddc1ab3e744f52df58f0c5d3efbb861f8792ef112e"
+    },
+    {
+      "path": "packages/node/src/__tests__/managed-admission-wallet.test.ts",
+      "sha256": "81a2025955394fb0079b2e189c03c0014461b4dca99d2398270eea1ca99a7efe"
+    },
+    {
+      "path": "packages/node/src/__tests__/admission-policy.test.ts",
+      "sha256": "880a71a836a33c3217c6f15fac93c247aeaa1eb1b85322d89987af5d40feec58"
+    },
+    {
+      "path": "packages/app/src/server/__tests__/client-held-reply-replay.integration.test.ts",
+      "sha256": "2f5e61b3e71c2ac6cf785d693ba68c763dbfbc11feb9b837cec55c12ee011f31"
+    }
+  ]
+}

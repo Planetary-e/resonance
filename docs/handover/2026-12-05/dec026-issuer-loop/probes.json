@@ -1,0 +1,60 @@
+{
+  "node": "v24.19.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "boundary": "independent host loopback TCP probes during four real eight-token wallets; signed request and finalize costs included",
+  "results": [
+    {
+      "mode": "batch",
+      "tokens": 32,
+      "elapsedMs": 7703.584042,
+      "service": {
+        "offered": 11,
+        "skippedAtEightOutstanding": 445,
+        "failed": 0,
+        "p95Ms": 7652.4827080000005,
+        "maxMs": 7652.4827080000005,
+        "overTwoSeconds": 8
+      }
+    },
+    {
+      "mode": "cooperative",
+      "tokens": 32,
+      "elapsedMs": 7706.646542,
+      "service": {
+        "offered": 292,
+        "skippedAtEightOutstanding": 166,
+        "failed": 0,
+        "p95Ms": 212.88329200000044,
+        "maxMs": 237.82541700000002,
+        "overTwoSeconds": 0
+      }
+    },
+    {
+      "mode": "cooperative",
+      "tokens": 32,
+      "elapsedMs": 7728.279624999999,
+      "service": {
+        "offered": 291,
+        "skippedAtEightOutstanding": 170,
+        "failed": 0,
+        "p95Ms": 216.69658300000003,
+        "maxMs": 227.18333299999995,
+        "overTwoSeconds": 0
+      }
+    },
+    {
+      "mode": "batch",
+      "tokens": 32,
+      "elapsedMs": 7729.964291,
+      "service": {
+        "offered": 11,
+        "skippedAtEightOutstanding": 447,
+        "failed": 0,
+        "p95Ms": 7678.674417,
+        "maxMs": 7678.674417,
+        "overTwoSeconds": 8
+      }
+    }
+  ]
+}

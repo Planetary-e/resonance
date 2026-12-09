@@ -1,0 +1,1679 @@
+{
+  "sourceCommit": "46dc0c4",
+  "runs": [
+    {
+      "arm": "sealed2",
+      "repeat": 1,
+      "receipt": {
+        "kind": "common-feed-full-geometry-local-data-wave",
+        "qualified": false,
+        "width": 2,
+        "fronts": 5,
+        "entries": 3,
+        "clients": 16,
+        "cadenceMs": 1000,
+        "ticks": 12,
+        "rows": [
+          {
+            "tick": 1,
+            "publishedMs": 1851,
+            "queuedBefore": [
+              8,
+              7,
+              7,
+              7,
+              7
+            ]
+          },
+          {
+            "tick": 2,
+            "publishedMs": 2084,
+            "queuedBefore": [
+              6,
+              6,
+              6,
+              6,
+              6
+            ]
+          },
+          {
+            "tick": 3,
+            "publishedMs": 3004,
+            "queuedBefore": [
+              8,
+              8,
+              8,
+              8,
+              8
+            ]
+          },
+          {
+            "tick": 4,
+            "publishedMs": 4005,
+            "queuedBefore": [
+              8,
+              8,
+              8,
+              8,
+              8
+            ]
+          },
+          {
+            "tick": 5,
+            "publishedMs": 5003,
+            "queuedBefore": [
+              8,
+              8,
+              8,
+              8,
+              8
+            ]
+          },
+          {
+            "tick": 6,
+            "publishedMs": 6005,
+            "queuedBefore": [
+              6,
+              6,
+              6,
+              6,
+              6
+            ]
+          },
+          {
+            "tick": 7,
+            "publishedMs": 7004,
+            "queuedBefore": [
+              4,
+              4,
+              4,
+              4,
+              4
+            ]
+          },
+          {
+            "tick": 8,
+            "publishedMs": 8004,
+            "queuedBefore": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ]
+          },
+          {
+            "tick": 9,
+            "publishedMs": 9002,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 10,
+            "publishedMs": 10001,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 11,
+            "publishedMs": 11004,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 12,
+            "publishedMs": 12002,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "byPair": [
+          {
+            "firstDepositMs": 922,
+            "allDepositsMs": 1060,
+            "firstInboxMs": 2175,
+            "firstRelayAckMs": 2178,
+            "allFiveRelayAcksMs": 2307,
+            "senderConfirmedMs": 5088,
+            "completeMs": 5088
+          },
+          {
+            "firstDepositMs": 1001,
+            "allDepositsMs": 1099,
+            "firstInboxMs": 2340,
+            "firstRelayAckMs": 2345,
+            "allFiveRelayAcksMs": 2479,
+            "senderConfirmedMs": 5072,
+            "completeMs": 5072
+          },
+          {
+            "firstDepositMs": 1119,
+            "allDepositsMs": 1225,
+            "firstInboxMs": 2748,
+            "firstRelayAckMs": 2753,
+            "allFiveRelayAcksMs": 2922,
+            "senderConfirmedMs": 6097,
+            "completeMs": 6097
+          },
+          {
+            "firstDepositMs": 1257,
+            "allDepositsMs": 1396,
+            "firstInboxMs": 2558,
+            "firstRelayAckMs": 2562,
+            "allFiveRelayAcksMs": 2714,
+            "senderConfirmedMs": 6109,
+            "completeMs": 6109
+          },
+          {
+            "firstDepositMs": 1429,
+            "allDepositsMs": 1549,
+            "firstInboxMs": 3156,
+            "firstRelayAckMs": 3160,
+            "allFiveRelayAcksMs": 3300,
+            "senderConfirmedMs": 7091,
+            "completeMs": 7091
+          },
+          {
+            "firstDepositMs": 1574,
+            "allDepositsMs": 1705,
+            "firstInboxMs": 3333,
+            "firstRelayAckMs": 3338,
+            "allFiveRelayAcksMs": 3513,
+            "senderConfirmedMs": 7108,
+            "completeMs": 7108
+          },
+          {
+            "firstDepositMs": 1678,
+            "allDepositsMs": 1813,
+            "firstInboxMs": 4167,
+            "firstRelayAckMs": 4170,
+            "allFiveRelayAcksMs": 4406,
+            "senderConfirmedMs": 8107,
+            "completeMs": 8107
+          },
+          {
+            "firstDepositMs": 1841,
+            "allDepositsMs": 1942,
+            "firstInboxMs": 4256,
+            "firstRelayAckMs": 4260,
+            "allFiveRelayAcksMs": 4445,
+            "senderConfirmedMs": 8093,
+            "completeMs": 8093
+          }
+        ],
+        "within10Seconds": 8,
+        "within6Seconds": 2,
+        "candidate": "one-64-byte-sealed-wake-per-cell",
+        "secretboxOpenAttempts": 343200,
+        "matchedSignals": 80,
+        "ticketLookups": 0,
+        "initializedTickets": 0,
+        "ticketSetupMs": 0,
+        "chargedOwnerFetches": 40,
+        "chargedSenderAckFetches": 8,
+        "chargedDeposits": 40,
+        "localInboxRows": 8,
+        "originalReplicaAcks": 40,
+        "exactRelayAcksAfterReopen": 40,
+        "admissions": [
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 16
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          }
+        ],
+        "feedOnly": {
+          "endToEndSignedOrigins": true,
+          "publicHeaderAndSignatureBytesPerFront": 80,
+          "warmIntervalBytes": 246792,
+          "observedBytesPerTick": 20566,
+          "connections": 31,
+          "encryptedTcpBytes": 409408
+        },
+        "rssBytes": {
+          "beforeFunding": 127385600,
+          "afterFunding": 193888256,
+          "afterTicketIndex": 193888256,
+          "afterConnect": 200032256,
+          "observedPeakOverTicks": 213123072
+        },
+        "waveCpuUs": {
+          "user": 1590962,
+          "system": 299415
+        },
+        "clock": "All eight offers share an origin one full tick before the first scheduled wave batch; a prior padding batch calibrated the wire. Queueing, blind spend, both causal wake queues and original ACK persistence included.",
+        "boundary": "31 verified WSS connections and independent TCP proxies carry all feed cells. Deposit, targeted fetch, recipient ACK and sender ACK fetch use real stores and configured admission in-process. Each front has two shared fixture wallets; wake grants and setup preinstalled. Healthy eight-pair burst only; no deployed RTT, native packet or full memory qualification."
+      }
+    },
+    {
+      "arm": "sealed4",
+      "repeat": 1,
+      "receipt": {
+        "kind": "common-feed-full-geometry-local-data-wave",
+        "qualified": false,
+        "width": 4,
+        "fronts": 5,
+        "entries": 3,
+        "clients": 16,
+        "cadenceMs": 1000,
+        "ticks": 12,
+        "rows": [
+          {
+            "tick": 1,
+            "publishedMs": 1810,
+            "queuedBefore": [
+              8,
+              7,
+              7,
+              7,
+              7
+            ]
+          },
+          {
+            "tick": 2,
+            "publishedMs": 2131,
+            "queuedBefore": [
+              4,
+              4,
+              4,
+              4,
+              4
+            ]
+          },
+          {
+            "tick": 3,
+            "publishedMs": 3150,
+            "queuedBefore": [
+              4,
+              4,
+              4,
+              4,
+              4
+            ]
+          },
+          {
+            "tick": 4,
+            "publishedMs": 4019,
+            "queuedBefore": [
+              4,
+              4,
+              4,
+              4,
+              4
+            ]
+          },
+          {
+            "tick": 5,
+            "publishedMs": 5005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 6,
+            "publishedMs": 6005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 7,
+            "publishedMs": 7004,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 8,
+            "publishedMs": 8004,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 9,
+            "publishedMs": 9005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 10,
+            "publishedMs": 10005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 11,
+            "publishedMs": 11005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 12,
+            "publishedMs": 12005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "byPair": [
+          {
+            "firstDepositMs": 954,
+            "allDepositsMs": 1080,
+            "firstInboxMs": 2329,
+            "firstRelayAckMs": 2334,
+            "allFiveRelayAcksMs": 2523,
+            "senderConfirmedMs": 4065,
+            "completeMs": 4065
+          },
+          {
+            "firstDepositMs": 1053,
+            "allDepositsMs": 1185,
+            "firstInboxMs": 2728,
+            "firstRelayAckMs": 2735,
+            "allFiveRelayAcksMs": 2884,
+            "senderConfirmedMs": 4037,
+            "completeMs": 4037
+          },
+          {
+            "firstDepositMs": 1205,
+            "allDepositsMs": 1292,
+            "firstInboxMs": 2914,
+            "firstRelayAckMs": 2919,
+            "allFiveRelayAcksMs": 3070,
+            "senderConfirmedMs": 4051,
+            "completeMs": 4051
+          },
+          {
+            "firstDepositMs": 1312,
+            "allDepositsMs": 1396,
+            "firstInboxMs": 2484,
+            "firstRelayAckMs": 2489,
+            "allFiveRelayAcksMs": 2682,
+            "senderConfirmedMs": 4144,
+            "completeMs": 4144
+          },
+          {
+            "firstDepositMs": 1417,
+            "allDepositsMs": 1518,
+            "firstInboxMs": 3361,
+            "firstRelayAckMs": 3366,
+            "allFiveRelayAcksMs": 3522,
+            "senderConfirmedMs": 4177,
+            "completeMs": 4177
+          },
+          {
+            "firstDepositMs": 1544,
+            "allDepositsMs": 1672,
+            "firstInboxMs": 3855,
+            "firstRelayAckMs": 3859,
+            "allFiveRelayAcksMs": 3996,
+            "senderConfirmedMs": 4203,
+            "completeMs": 4203
+          },
+          {
+            "firstDepositMs": 1646,
+            "allDepositsMs": 1770,
+            "firstInboxMs": 3178,
+            "firstRelayAckMs": 3183,
+            "allFiveRelayAcksMs": 3327,
+            "senderConfirmedMs": 4221,
+            "completeMs": 4221
+          },
+          {
+            "firstDepositMs": 1798,
+            "allDepositsMs": 1909,
+            "firstInboxMs": 3554,
+            "firstRelayAckMs": 3557,
+            "allFiveRelayAcksMs": 3725,
+            "senderConfirmedMs": 4192,
+            "completeMs": 4192
+          }
+        ],
+        "within10Seconds": 8,
+        "within6Seconds": 8,
+        "candidate": "one-64-byte-sealed-wake-per-cell",
+        "secretboxOpenAttempts": 686400,
+        "matchedSignals": 80,
+        "ticketLookups": 0,
+        "initializedTickets": 0,
+        "ticketSetupMs": 0,
+        "chargedOwnerFetches": 40,
+        "chargedSenderAckFetches": 8,
+        "chargedDeposits": 40,
+        "localInboxRows": 8,
+        "originalReplicaAcks": 40,
+        "exactRelayAcksAfterReopen": 40,
+        "admissions": [
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 16
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          }
+        ],
+        "feedOnly": {
+          "endToEndSignedOrigins": true,
+          "publicHeaderAndSignatureBytesPerFront": 80,
+          "warmIntervalBytes": 392712,
+          "observedBytesPerTick": 32726,
+          "connections": 31,
+          "encryptedTcpBytes": 567483
+        },
+        "rssBytes": {
+          "beforeFunding": 127860736,
+          "afterFunding": 193773568,
+          "afterTicketIndex": 193773568,
+          "afterConnect": 200392704,
+          "observedPeakOverTicks": 211812352
+        },
+        "waveCpuUs": {
+          "user": 2068890,
+          "system": 354037
+        },
+        "clock": "All eight offers share an origin one full tick before the first scheduled wave batch; a prior padding batch calibrated the wire. Queueing, blind spend, both causal wake queues and original ACK persistence included.",
+        "boundary": "31 verified WSS connections and independent TCP proxies carry all feed cells. Deposit, targeted fetch, recipient ACK and sender ACK fetch use real stores and configured admission in-process. Each front has two shared fixture wallets; wake grants and setup preinstalled. Healthy eight-pair burst only; no deployed RTT, native packet or full memory qualification."
+      }
+    },
+    {
+      "arm": "tickets",
+      "repeat": 1,
+      "receipt": {
+        "kind": "common-feed-full-geometry-local-data-wave",
+        "qualified": false,
+        "width": 2,
+        "fronts": 5,
+        "entries": 3,
+        "clients": 16,
+        "cadenceMs": 1000,
+        "ticks": 12,
+        "rows": [
+          {
+            "tick": 1,
+            "publishedMs": 1865,
+            "queuedBefore": [
+              7,
+              7,
+              7,
+              7,
+              6
+            ]
+          },
+          {
+            "tick": 2,
+            "publishedMs": 2030,
+            "queuedBefore": [
+              4,
+              4,
+              4,
+              4,
+              4
+            ]
+          },
+          {
+            "tick": 3,
+            "publishedMs": 3817,
+            "queuedBefore": [
+              8,
+              7,
+              7,
+              7,
+              7
+            ]
+          },
+          {
+            "tick": 4,
+            "publishedMs": 4055,
+            "queuedBefore": [
+              4,
+              4,
+              4,
+              4,
+              4
+            ]
+          },
+          {
+            "tick": 5,
+            "publishedMs": 5005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 6,
+            "publishedMs": 6005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 7,
+            "publishedMs": 7005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 8,
+            "publishedMs": 8004,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 9,
+            "publishedMs": 9005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 10,
+            "publishedMs": 10005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 11,
+            "publishedMs": 11005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 12,
+            "publishedMs": 12004,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "byPair": [
+          {
+            "firstDepositMs": 971,
+            "allDepositsMs": 1071,
+            "firstInboxMs": 2447,
+            "firstRelayAckMs": 2453,
+            "allFiveRelayAcksMs": 2619,
+            "senderConfirmedMs": 4138,
+            "completeMs": 4138
+          },
+          {
+            "firstDepositMs": 1093,
+            "allDepositsMs": 1203,
+            "firstInboxMs": 3056,
+            "firstRelayAckMs": 3062,
+            "allFiveRelayAcksMs": 3207,
+            "senderConfirmedMs": 4123,
+            "completeMs": 4123
+          },
+          {
+            "firstDepositMs": 1229,
+            "allDepositsMs": 1336,
+            "firstInboxMs": 3628,
+            "firstRelayAckMs": 3634,
+            "allFiveRelayAcksMs": 3769,
+            "senderConfirmedMs": 4223,
+            "completeMs": 4223
+          },
+          {
+            "firstDepositMs": 1363,
+            "allDepositsMs": 1467,
+            "firstInboxMs": 2654,
+            "firstRelayAckMs": 2659,
+            "allFiveRelayAcksMs": 2811,
+            "senderConfirmedMs": 4170,
+            "completeMs": 4170
+          },
+          {
+            "firstDepositMs": 1497,
+            "allDepositsMs": 1618,
+            "firstInboxMs": 3245,
+            "firstRelayAckMs": 3250,
+            "allFiveRelayAcksMs": 3404,
+            "senderConfirmedMs": 4188,
+            "completeMs": 4188
+          },
+          {
+            "firstDepositMs": 1647,
+            "allDepositsMs": 1777,
+            "firstInboxMs": 3805,
+            "firstRelayAckMs": 3808,
+            "allFiveRelayAcksMs": 3980,
+            "senderConfirmedMs": 4243,
+            "completeMs": 4243
+          },
+          {
+            "firstDepositMs": 1750,
+            "allDepositsMs": 1881,
+            "firstInboxMs": 2848,
+            "firstRelayAckMs": 2854,
+            "allFiveRelayAcksMs": 3011,
+            "senderConfirmedMs": 4153,
+            "completeMs": 4153
+          },
+          {
+            "firstDepositMs": 1911,
+            "allDepositsMs": 2021,
+            "firstInboxMs": 3439,
+            "firstRelayAckMs": 3443,
+            "allFiveRelayAcksMs": 3591,
+            "senderConfirmedMs": 4205,
+            "completeMs": 4205
+          }
+        ],
+        "within10Seconds": 8,
+        "within6Seconds": 8,
+        "candidate": "two-32-byte-tickets-per-cell",
+        "secretboxOpenAttempts": 0,
+        "matchedSignals": 80,
+        "ticketLookups": 4160,
+        "initializedTickets": 42240,
+        "ticketSetupMs": 414,
+        "chargedOwnerFetches": 40,
+        "chargedSenderAckFetches": 8,
+        "chargedDeposits": 40,
+        "localInboxRows": 8,
+        "originalReplicaAcks": 40,
+        "exactRelayAcksAfterReopen": 40,
+        "admissions": [
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 16
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          }
+        ],
+        "feedOnly": {
+          "endToEndSignedOrigins": true,
+          "publicHeaderAndSignatureBytesPerFront": 80,
+          "warmIntervalBytes": 246792,
+          "observedBytesPerTick": 20566,
+          "connections": 31,
+          "encryptedTcpBytes": 409402
+        },
+        "rssBytes": {
+          "beforeFunding": 127254528,
+          "afterFunding": 193036288,
+          "afterTicketIndex": 198098944,
+          "afterConnect": 211697664,
+          "observedPeakOverTicks": 292831232
+        },
+        "waveCpuUs": {
+          "user": 1444673,
+          "system": 451505
+        },
+        "clock": "All eight offers share an origin one full tick before the first scheduled wave batch; a prior padding batch calibrated the wire. Queueing, blind spend, both causal wake queues and original ACK persistence included.",
+        "boundary": "31 verified WSS connections and independent TCP proxies carry all feed cells. Deposit, targeted fetch, recipient ACK and sender ACK fetch use real stores and configured admission in-process. Each front has two shared fixture wallets; wake grants and setup preinstalled. Healthy eight-pair burst only; no deployed RTT, native packet or full memory qualification."
+      }
+    },
+    {
+      "arm": "tickets",
+      "repeat": 2,
+      "receipt": {
+        "kind": "common-feed-full-geometry-local-data-wave",
+        "qualified": false,
+        "width": 2,
+        "fronts": 5,
+        "entries": 3,
+        "clients": 16,
+        "cadenceMs": 1000,
+        "ticks": 12,
+        "rows": [
+          {
+            "tick": 1,
+            "publishedMs": 1920,
+            "queuedBefore": [
+              8,
+              7,
+              7,
+              7,
+              7
+            ]
+          },
+          {
+            "tick": 2,
+            "publishedMs": 2034,
+            "queuedBefore": [
+              4,
+              4,
+              4,
+              4,
+              4
+            ]
+          },
+          {
+            "tick": 3,
+            "publishedMs": 3847,
+            "queuedBefore": [
+              7,
+              7,
+              7,
+              7,
+              7
+            ]
+          },
+          {
+            "tick": 4,
+            "publishedMs": 4058,
+            "queuedBefore": [
+              4,
+              4,
+              4,
+              4,
+              4
+            ]
+          },
+          {
+            "tick": 5,
+            "publishedMs": 5004,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 6,
+            "publishedMs": 6006,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 7,
+            "publishedMs": 7005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 8,
+            "publishedMs": 8004,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 9,
+            "publishedMs": 9006,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 10,
+            "publishedMs": 10004,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 11,
+            "publishedMs": 11005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 12,
+            "publishedMs": 12005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "byPair": [
+          {
+            "firstDepositMs": 1017,
+            "allDepositsMs": 1115,
+            "firstInboxMs": 2466,
+            "firstRelayAckMs": 2470,
+            "allFiveRelayAcksMs": 2624,
+            "senderConfirmedMs": 4274,
+            "completeMs": 4274
+          },
+          {
+            "firstDepositMs": 1142,
+            "allDepositsMs": 1276,
+            "firstInboxMs": 3061,
+            "firstRelayAckMs": 3066,
+            "allFiveRelayAcksMs": 3217,
+            "senderConfirmedMs": 4182,
+            "completeMs": 4182
+          },
+          {
+            "firstDepositMs": 1248,
+            "allDepositsMs": 1370,
+            "firstInboxMs": 3662,
+            "firstRelayAckMs": 3668,
+            "allFiveRelayAcksMs": 3836,
+            "senderConfirmedMs": 4237,
+            "completeMs": 4237
+          },
+          {
+            "firstDepositMs": 1395,
+            "allDepositsMs": 1496,
+            "firstInboxMs": 2661,
+            "firstRelayAckMs": 2671,
+            "allFiveRelayAcksMs": 2830,
+            "senderConfirmedMs": 4293,
+            "completeMs": 4293
+          },
+          {
+            "firstDepositMs": 1520,
+            "allDepositsMs": 1614,
+            "firstInboxMs": 3253,
+            "firstRelayAckMs": 3259,
+            "allFiveRelayAcksMs": 3426,
+            "senderConfirmedMs": 4203,
+            "completeMs": 4203
+          },
+          {
+            "firstDepositMs": 1642,
+            "allDepositsMs": 1749,
+            "firstInboxMs": 3875,
+            "firstRelayAckMs": 3881,
+            "allFiveRelayAcksMs": 4048,
+            "senderConfirmedMs": 4257,
+            "completeMs": 4257
+          },
+          {
+            "firstDepositMs": 1775,
+            "allDepositsMs": 1881,
+            "firstInboxMs": 2867,
+            "firstRelayAckMs": 2872,
+            "allFiveRelayAcksMs": 3029,
+            "senderConfirmedMs": 4315,
+            "completeMs": 4315
+          },
+          {
+            "firstDepositMs": 1910,
+            "allDepositsMs": 2022,
+            "firstInboxMs": 3467,
+            "firstRelayAckMs": 3471,
+            "allFiveRelayAcksMs": 3624,
+            "senderConfirmedMs": 4220,
+            "completeMs": 4220
+          }
+        ],
+        "within10Seconds": 8,
+        "within6Seconds": 8,
+        "candidate": "two-32-byte-tickets-per-cell",
+        "secretboxOpenAttempts": 0,
+        "matchedSignals": 80,
+        "ticketLookups": 4160,
+        "initializedTickets": 42240,
+        "ticketSetupMs": 423,
+        "chargedOwnerFetches": 40,
+        "chargedSenderAckFetches": 8,
+        "chargedDeposits": 40,
+        "localInboxRows": 8,
+        "originalReplicaAcks": 40,
+        "exactRelayAcksAfterReopen": 40,
+        "admissions": [
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 16
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          }
+        ],
+        "feedOnly": {
+          "endToEndSignedOrigins": true,
+          "publicHeaderAndSignatureBytesPerFront": 80,
+          "warmIntervalBytes": 246792,
+          "observedBytesPerTick": 20566,
+          "connections": 31,
+          "encryptedTcpBytes": 409399
+        },
+        "rssBytes": {
+          "beforeFunding": 127254528,
+          "afterFunding": 192905216,
+          "afterTicketIndex": 197984256,
+          "afterConnect": 211746816,
+          "observedPeakOverTicks": 292962304
+        },
+        "waveCpuUs": {
+          "user": 1497792,
+          "system": 496582
+        },
+        "clock": "All eight offers share an origin one full tick before the first scheduled wave batch; a prior padding batch calibrated the wire. Queueing, blind spend, both causal wake queues and original ACK persistence included.",
+        "boundary": "31 verified WSS connections and independent TCP proxies carry all feed cells. Deposit, targeted fetch, recipient ACK and sender ACK fetch use real stores and configured admission in-process. Each front has two shared fixture wallets; wake grants and setup preinstalled. Healthy eight-pair burst only; no deployed RTT, native packet or full memory qualification."
+      }
+    },
+    {
+      "arm": "sealed4",
+      "repeat": 2,
+      "receipt": {
+        "kind": "common-feed-full-geometry-local-data-wave",
+        "qualified": false,
+        "width": 4,
+        "fronts": 5,
+        "entries": 3,
+        "clients": 16,
+        "cadenceMs": 1000,
+        "ticks": 12,
+        "rows": [
+          {
+            "tick": 1,
+            "publishedMs": 1774,
+            "queuedBefore": [
+              8,
+              8,
+              7,
+              7,
+              7
+            ]
+          },
+          {
+            "tick": 2,
+            "publishedMs": 2031,
+            "queuedBefore": [
+              4,
+              4,
+              4,
+              4,
+              4
+            ]
+          },
+          {
+            "tick": 3,
+            "publishedMs": 3112,
+            "queuedBefore": [
+              6,
+              7,
+              6,
+              5,
+              5
+            ]
+          },
+          {
+            "tick": 4,
+            "publishedMs": 4002,
+            "queuedBefore": [
+              4,
+              4,
+              4,
+              4,
+              4
+            ]
+          },
+          {
+            "tick": 5,
+            "publishedMs": 5003,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 6,
+            "publishedMs": 6005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 7,
+            "publishedMs": 7004,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 8,
+            "publishedMs": 8005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 9,
+            "publishedMs": 9005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 10,
+            "publishedMs": 10004,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 11,
+            "publishedMs": 11005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 12,
+            "publishedMs": 12004,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "byPair": [
+          {
+            "firstDepositMs": 905,
+            "allDepositsMs": 1019,
+            "firstInboxMs": 2057,
+            "firstRelayAckMs": 2062,
+            "allFiveRelayAcksMs": 2284,
+            "senderConfirmedMs": 3556,
+            "completeMs": 3556
+          },
+          {
+            "firstDepositMs": 953,
+            "allDepositsMs": 1106,
+            "firstInboxMs": 2339,
+            "firstRelayAckMs": 2343,
+            "allFiveRelayAcksMs": 2560,
+            "senderConfirmedMs": 3542,
+            "completeMs": 3542
+          },
+          {
+            "firstDepositMs": 1128,
+            "allDepositsMs": 1242,
+            "firstInboxMs": 2495,
+            "firstRelayAckMs": 2498,
+            "allFiveRelayAcksMs": 2648,
+            "senderConfirmedMs": 3584,
+            "completeMs": 3584
+          },
+          {
+            "firstDepositMs": 1216,
+            "allDepositsMs": 1341,
+            "firstInboxMs": 2118,
+            "firstRelayAckMs": 2122,
+            "allFiveRelayAcksMs": 2376,
+            "senderConfirmedMs": 3572,
+            "completeMs": 3572
+          },
+          {
+            "firstDepositMs": 1364,
+            "allDepositsMs": 1466,
+            "firstInboxMs": 2952,
+            "firstRelayAckMs": 2956,
+            "allFiveRelayAcksMs": 3198,
+            "senderConfirmedMs": 4094,
+            "completeMs": 4094
+          },
+          {
+            "firstDepositMs": 1491,
+            "allDepositsMs": 1606,
+            "firstInboxMs": 3227,
+            "firstRelayAckMs": 3230,
+            "allFiveRelayAcksMs": 3441,
+            "senderConfirmedMs": 4107,
+            "completeMs": 4107
+          },
+          {
+            "firstDepositMs": 1631,
+            "allDepositsMs": 1724,
+            "firstInboxMs": 2868,
+            "firstRelayAckMs": 2872,
+            "allFiveRelayAcksMs": 3019,
+            "senderConfirmedMs": 4138,
+            "completeMs": 4138
+          },
+          {
+            "firstDepositMs": 1746,
+            "allDepositsMs": 1833,
+            "firstInboxMs": 3102,
+            "firstRelayAckMs": 3106,
+            "allFiveRelayAcksMs": 3322,
+            "senderConfirmedMs": 4121,
+            "completeMs": 4121
+          }
+        ],
+        "within10Seconds": 8,
+        "within6Seconds": 8,
+        "candidate": "one-64-byte-sealed-wake-per-cell",
+        "secretboxOpenAttempts": 686400,
+        "matchedSignals": 80,
+        "ticketLookups": 0,
+        "initializedTickets": 0,
+        "ticketSetupMs": 0,
+        "chargedOwnerFetches": 40,
+        "chargedSenderAckFetches": 8,
+        "chargedDeposits": 40,
+        "localInboxRows": 8,
+        "originalReplicaAcks": 40,
+        "exactRelayAcksAfterReopen": 40,
+        "admissions": [
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 16
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          }
+        ],
+        "feedOnly": {
+          "endToEndSignedOrigins": true,
+          "publicHeaderAndSignatureBytesPerFront": 80,
+          "warmIntervalBytes": 392712,
+          "observedBytesPerTick": 32726,
+          "connections": 31,
+          "encryptedTcpBytes": 567476
+        },
+        "rssBytes": {
+          "beforeFunding": 126795776,
+          "afterFunding": 193789952,
+          "afterTicketIndex": 193789952,
+          "afterConnect": 199983104,
+          "observedPeakOverTicks": 211222528
+        },
+        "waveCpuUs": {
+          "user": 1668762,
+          "system": 242288
+        },
+        "clock": "All eight offers share an origin one full tick before the first scheduled wave batch; a prior padding batch calibrated the wire. Queueing, blind spend, both causal wake queues and original ACK persistence included.",
+        "boundary": "31 verified WSS connections and independent TCP proxies carry all feed cells. Deposit, targeted fetch, recipient ACK and sender ACK fetch use real stores and configured admission in-process. Each front has two shared fixture wallets; wake grants and setup preinstalled. Healthy eight-pair burst only; no deployed RTT, native packet or full memory qualification."
+      }
+    },
+    {
+      "arm": "sealed2",
+      "repeat": 2,
+      "receipt": {
+        "kind": "common-feed-full-geometry-local-data-wave",
+        "qualified": false,
+        "width": 2,
+        "fronts": 5,
+        "entries": 3,
+        "clients": 16,
+        "cadenceMs": 1000,
+        "ticks": 12,
+        "rows": [
+          {
+            "tick": 1,
+            "publishedMs": 1756,
+            "queuedBefore": [
+              8,
+              7,
+              7,
+              7,
+              7
+            ]
+          },
+          {
+            "tick": 2,
+            "publishedMs": 2176,
+            "queuedBefore": [
+              7,
+              7,
+              7,
+              7,
+              7
+            ]
+          },
+          {
+            "tick": 3,
+            "publishedMs": 3004,
+            "queuedBefore": [
+              8,
+              8,
+              8,
+              8,
+              8
+            ]
+          },
+          {
+            "tick": 4,
+            "publishedMs": 4004,
+            "queuedBefore": [
+              8,
+              8,
+              8,
+              8,
+              8
+            ]
+          },
+          {
+            "tick": 5,
+            "publishedMs": 5005,
+            "queuedBefore": [
+              8,
+              8,
+              8,
+              8,
+              8
+            ]
+          },
+          {
+            "tick": 6,
+            "publishedMs": 6004,
+            "queuedBefore": [
+              6,
+              6,
+              6,
+              6,
+              6
+            ]
+          },
+          {
+            "tick": 7,
+            "publishedMs": 7004,
+            "queuedBefore": [
+              4,
+              4,
+              4,
+              4,
+              4
+            ]
+          },
+          {
+            "tick": 8,
+            "publishedMs": 8003,
+            "queuedBefore": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ]
+          },
+          {
+            "tick": 9,
+            "publishedMs": 9004,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 10,
+            "publishedMs": 10005,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 11,
+            "publishedMs": 11001,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 12,
+            "publishedMs": 12002,
+            "queuedBefore": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "byPair": [
+          {
+            "firstDepositMs": 935,
+            "allDepositsMs": 1031,
+            "firstInboxMs": 2020,
+            "firstRelayAckMs": 2027,
+            "allFiveRelayAcksMs": 2166,
+            "senderConfirmedMs": 5126,
+            "completeMs": 5126
+          },
+          {
+            "firstDepositMs": 1060,
+            "allDepositsMs": 1171,
+            "firstInboxMs": 2199,
+            "firstRelayAckMs": 2203,
+            "allFiveRelayAcksMs": 2718,
+            "senderConfirmedMs": 5099,
+            "completeMs": 5099
+          },
+          {
+            "firstDepositMs": 1145,
+            "allDepositsMs": 1249,
+            "firstInboxMs": 2347,
+            "firstRelayAckMs": 2353,
+            "allFiveRelayAcksMs": 2870,
+            "senderConfirmedMs": 5111,
+            "completeMs": 5111
+          },
+          {
+            "firstDepositMs": 1268,
+            "allDepositsMs": 1348,
+            "firstInboxMs": 2537,
+            "firstRelayAckMs": 2541,
+            "allFiveRelayAcksMs": 2681,
+            "senderConfirmedMs": 6080,
+            "completeMs": 6080
+          },
+          {
+            "firstDepositMs": 1368,
+            "allDepositsMs": 1463,
+            "firstInboxMs": 3154,
+            "firstRelayAckMs": 3159,
+            "allFiveRelayAcksMs": 3287,
+            "senderConfirmedMs": 7089,
+            "completeMs": 7089
+          },
+          {
+            "firstDepositMs": 1485,
+            "allDepositsMs": 1592,
+            "firstInboxMs": 3321,
+            "firstRelayAckMs": 3326,
+            "allFiveRelayAcksMs": 3459,
+            "senderConfirmedMs": 7105,
+            "completeMs": 7105
+          },
+          {
+            "firstDepositMs": 1614,
+            "allDepositsMs": 1718,
+            "firstInboxMs": 4168,
+            "firstRelayAckMs": 4172,
+            "allFiveRelayAcksMs": 4318,
+            "senderConfirmedMs": 8101,
+            "completeMs": 8101
+          },
+          {
+            "firstDepositMs": 1745,
+            "allDepositsMs": 1849,
+            "firstInboxMs": 4355,
+            "firstRelayAckMs": 4359,
+            "allFiveRelayAcksMs": 4517,
+            "senderConfirmedMs": 8085,
+            "completeMs": 8085
+          }
+        ],
+        "within10Seconds": 8,
+        "within6Seconds": 3,
+        "candidate": "one-64-byte-sealed-wake-per-cell",
+        "secretboxOpenAttempts": 343200,
+        "matchedSignals": 80,
+        "ticketLookups": 0,
+        "initializedTickets": 0,
+        "ticketSetupMs": 0,
+        "chargedOwnerFetches": 40,
+        "chargedSenderAckFetches": 8,
+        "chargedDeposits": 40,
+        "localInboxRows": 8,
+        "originalReplicaAcks": 40,
+        "exactRelayAcksAfterReopen": 40,
+        "admissions": [
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 15
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 9
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          },
+          {
+            "mailbox-deposit:accepted": 8,
+            "mailbox-fetch:accepted": 8
+          }
+        ],
+        "feedOnly": {
+          "endToEndSignedOrigins": true,
+          "publicHeaderAndSignatureBytesPerFront": 80,
+          "warmIntervalBytes": 246792,
+          "observedBytesPerTick": 20566,
+          "connections": 31,
+          "encryptedTcpBytes": 409392
+        },
+        "rssBytes": {
+          "beforeFunding": 128188416,
+          "afterFunding": 195100672,
+          "afterTicketIndex": 195100672,
+          "afterConnect": 201326592,
+          "observedPeakOverTicks": 213942272
+        },
+        "waveCpuUs": {
+          "user": 1677635,
+          "system": 323948
+        },
+        "clock": "All eight offers share an origin one full tick before the first scheduled wave batch; a prior padding batch calibrated the wire. Queueing, blind spend, both causal wake queues and original ACK persistence included.",
+        "boundary": "31 verified WSS connections and independent TCP proxies carry all feed cells. Deposit, targeted fetch, recipient ACK and sender ACK fetch use real stores and configured admission in-process. Each front has two shared fixture wallets; wake grants and setup preinstalled. Healthy eight-pair burst only; no deployed RTT, native packet or full memory qualification."
+      }
+    }
+  ]
+}

@@ -1,0 +1,2170 @@
+{
+  "kind": "preflight-only-same-operation-fresh-contact-control",
+  "dataRepresentation": "nested-canonical",
+  "qualified": false,
+  "productChanges": 0,
+  "privateSession": false,
+  "applicationAdmission": "genuine configured blind tokens and original recipient parser",
+  "currentProtocolSupportsReusingTheseSockets": false,
+  "publicDictionaryBytes": 931,
+  "publicSnapshotRows": 0,
+  "rotatedTransportKeysAfterDictionary": 8,
+  "rotatedDescriptorsAfterDictionary": 8,
+  "metadataSlotBytes": {
+    "peer-request": 320,
+    "entry-response": 2816,
+    "indirect-request": 384,
+    "destination-response": 1024,
+    "indirect-response": 1280
+  },
+  "staticSchemaDictionary": true,
+  "copiedPrivateIdentifiers": false,
+  "staticMetadataMeasurements": [
+    {
+      "phase": "peer-request",
+      "originalBytes": 393,
+      "compressedBytes": 197,
+      "slotBytes": 320,
+      "overflow": false
+    },
+    {
+      "phase": "entry-response",
+      "originalBytes": 4641,
+      "compressedBytes": 1448,
+      "slotBytes": 2816,
+      "overflow": false
+    },
+    {
+      "phase": "indirect-request",
+      "originalBytes": 542,
+      "compressedBytes": 252,
+      "slotBytes": 384,
+      "overflow": false
+    },
+    {
+      "phase": "peer-request",
+      "originalBytes": 392,
+      "compressedBytes": 200,
+      "slotBytes": 320,
+      "overflow": false
+    },
+    {
+      "phase": "destination-response",
+      "originalBytes": 1497,
+      "compressedBytes": 655,
+      "slotBytes": 1024,
+      "overflow": false
+    },
+    {
+      "phase": "indirect-response",
+      "originalBytes": 1835,
+      "compressedBytes": 813,
+      "slotBytes": 1280,
+      "overflow": false
+    },
+    {
+      "phase": "peer-request",
+      "originalBytes": 393,
+      "compressedBytes": 203,
+      "slotBytes": 320,
+      "overflow": false
+    },
+    {
+      "phase": "entry-response",
+      "originalBytes": 4641,
+      "compressedBytes": 1446,
+      "slotBytes": 2816,
+      "overflow": false
+    },
+    {
+      "phase": "indirect-request",
+      "originalBytes": 542,
+      "compressedBytes": 255,
+      "slotBytes": 384,
+      "overflow": false
+    },
+    {
+      "phase": "peer-request",
+      "originalBytes": 392,
+      "compressedBytes": 203,
+      "slotBytes": 320,
+      "overflow": false
+    },
+    {
+      "phase": "destination-response",
+      "originalBytes": 1497,
+      "compressedBytes": 652,
+      "slotBytes": 1024,
+      "overflow": false
+    },
+    {
+      "phase": "indirect-response",
+      "originalBytes": 1835,
+      "compressedBytes": 811,
+      "slotBytes": 1280,
+      "overflow": false
+    },
+    {
+      "phase": "peer-request",
+      "originalBytes": 393,
+      "compressedBytes": 199,
+      "slotBytes": 320,
+      "overflow": false
+    },
+    {
+      "phase": "entry-response",
+      "originalBytes": 4641,
+      "compressedBytes": 1449,
+      "slotBytes": 2816,
+      "overflow": false
+    },
+    {
+      "phase": "indirect-request",
+      "originalBytes": 542,
+      "compressedBytes": 256,
+      "slotBytes": 384,
+      "overflow": false
+    },
+    {
+      "phase": "peer-request",
+      "originalBytes": 392,
+      "compressedBytes": 205,
+      "slotBytes": 320,
+      "overflow": false
+    },
+    {
+      "phase": "destination-response",
+      "originalBytes": 1497,
+      "compressedBytes": 655,
+      "slotBytes": 1024,
+      "overflow": false
+    },
+    {
+      "phase": "indirect-response",
+      "originalBytes": 1835,
+      "compressedBytes": 813,
+      "slotBytes": 1280,
+      "overflow": false
+    },
+    {
+      "phase": "peer-request",
+      "originalBytes": 393,
+      "compressedBytes": 204,
+      "slotBytes": 320,
+      "overflow": false
+    },
+    {
+      "phase": "entry-response",
+      "originalBytes": 4641,
+      "compressedBytes": 1460,
+      "slotBytes": 2816,
+      "overflow": false
+    },
+    {
+      "phase": "indirect-request",
+      "originalBytes": 542,
+      "compressedBytes": 252,
+      "slotBytes": 384,
+      "overflow": false
+    },
+    {
+      "phase": "peer-request",
+      "originalBytes": 392,
+      "compressedBytes": 198,
+      "slotBytes": 320,
+      "overflow": false
+    },
+    {
+      "phase": "destination-response",
+      "originalBytes": 1497,
+      "compressedBytes": 653,
+      "slotBytes": 1024,
+      "overflow": false
+    },
+    {
+      "phase": "indirect-response",
+      "originalBytes": 1835,
+      "compressedBytes": 812,
+      "slotBytes": 1280,
+      "overflow": false
+    },
+    {
+      "phase": "peer-request",
+      "originalBytes": 393,
+      "compressedBytes": 197,
+      "slotBytes": 320,
+      "overflow": false
+    },
+    {
+      "phase": "entry-response",
+      "originalBytes": 4641,
+      "compressedBytes": 1461,
+      "slotBytes": 2816,
+      "overflow": false
+    },
+    {
+      "phase": "indirect-request",
+      "originalBytes": 542,
+      "compressedBytes": 252,
+      "slotBytes": 384,
+      "overflow": false
+    },
+    {
+      "phase": "peer-request",
+      "originalBytes": 392,
+      "compressedBytes": 200,
+      "slotBytes": 320,
+      "overflow": false
+    },
+    {
+      "phase": "destination-response",
+      "originalBytes": 1497,
+      "compressedBytes": 654,
+      "slotBytes": 1024,
+      "overflow": false
+    },
+    {
+      "phase": "indirect-response",
+      "originalBytes": 1835,
+      "compressedBytes": 811,
+      "slotBytes": 1280,
+      "overflow": false
+    },
+    {
+      "phase": "peer-request",
+      "originalBytes": 393,
+      "compressedBytes": 200,
+      "slotBytes": 320,
+      "overflow": false
+    },
+    {
+      "phase": "entry-response",
+      "originalBytes": 4641,
+      "compressedBytes": 1461,
+      "slotBytes": 2816,
+      "overflow": false
+    },
+    {
+      "phase": "peer-request",
+      "originalBytes": 393,
+      "compressedBytes": 201,
+      "slotBytes": 320,
+      "overflow": false
+    },
+    {
+      "phase": "entry-response",
+      "originalBytes": 24141,
+      "compressedBytes": 12467,
+      "slotBytes": 2816,
+      "overflow": true
+    },
+    {
+      "phase": "peer-request",
+      "originalBytes": 393,
+      "compressedBytes": 201,
+      "slotBytes": 320,
+      "overflow": false
+    },
+    {
+      "phase": "entry-response",
+      "originalBytes": 4641,
+      "compressedBytes": 1449,
+      "slotBytes": 2816,
+      "overflow": false
+    },
+    {
+      "phase": "indirect-request",
+      "originalBytes": 542,
+      "compressedBytes": 253,
+      "slotBytes": 384,
+      "overflow": false
+    },
+    {
+      "phase": "peer-request",
+      "originalBytes": 393,
+      "compressedBytes": 200,
+      "slotBytes": 320,
+      "overflow": false
+    },
+    {
+      "phase": "entry-response",
+      "originalBytes": 4641,
+      "compressedBytes": 1446,
+      "slotBytes": 2816,
+      "overflow": false
+    },
+    {
+      "phase": "peer-request",
+      "originalBytes": 393,
+      "compressedBytes": 202,
+      "slotBytes": 320,
+      "overflow": false
+    },
+    {
+      "phase": "entry-response",
+      "originalBytes": 4641,
+      "compressedBytes": 1461,
+      "slotBytes": 2816,
+      "overflow": false
+    },
+    {
+      "phase": "peer-request",
+      "originalBytes": 393,
+      "compressedBytes": 197,
+      "slotBytes": 320,
+      "overflow": false
+    },
+    {
+      "phase": "peer-request",
+      "originalBytes": 5464,
+      "compressedBytes": 4131,
+      "slotBytes": 320,
+      "overflow": true
+    }
+  ],
+  "assertions": 608,
+  "controls": [
+    "static phase, length, digest, dictionary, overflow and roundtrip negatives",
+    "fresh nonce not replaced by public dictionary"
+  ],
+  "rows": [
+    {
+      "mode": "data-reference",
+      "fault": null,
+      "success": true,
+      "closedHops": {
+        "CE": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 8909,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 8909,
+            "apiWritten": 11665,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 11665,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 11665,
+            "apiWritten": 8909,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        },
+        "ED": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9320,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9320,
+            "apiWritten": 11663,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 11663,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 11663,
+            "apiWritten": 9320,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        }
+      },
+      "targetOrdinal": 0,
+      "entryOrdinal": 0,
+      "elapsedMs": 58.190332999998645,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 1,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 15492,
+        "ED": 15907,
+        "total": 31399
+      },
+      "webSocketBytes": {
+        "CE": 15504,
+        "ED": 15919,
+        "total": 31423
+      },
+      "metadataData": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "metadataWebSocketBytes": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "stream": {
+        "CE": 20574,
+        "ED": 20983,
+        "total": 41557
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "Natural proxy TCP payload closure verified on both hops; IP overhead and retransmissions excluded"
+    },
+    {
+      "mode": "same-operation-full",
+      "fault": null,
+      "success": true,
+      "closedHops": {
+        "CE": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9904,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9904,
+            "apiWritten": 18192,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 18192,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 18192,
+            "apiWritten": 9904,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        },
+        "ED": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9742,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9742,
+            "apiWritten": 13186,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 13186,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 13186,
+            "apiWritten": 9742,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        }
+      },
+      "targetOrdinal": 0,
+      "entryOrdinal": 0,
+      "elapsedMs": 57.553124999998545,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 22903,
+        "ED": 17796,
+        "total": 40699
+      },
+      "webSocketBytes": {
+        "CE": 22939,
+        "ED": 17820,
+        "total": 40759
+      },
+      "metadataData": {
+        "CE": 7411,
+        "ED": 1889,
+        "total": 9300
+      },
+      "metadataWebSocketBytes": {
+        "CE": 7435,
+        "ED": 1901,
+        "total": 9336
+      },
+      "stream": {
+        "CE": 28096,
+        "ED": 22928,
+        "total": 51024
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "Natural proxy TCP payload closure verified on both hops; IP overhead and retransmissions excluded"
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": null,
+      "success": true,
+      "closedHops": {
+        "CE": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9673,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9673,
+            "apiWritten": 15811,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 15811,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 15811,
+            "apiWritten": 9673,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        },
+        "ED": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9670,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9670,
+            "apiWritten": 12713,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 12713,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 12713,
+            "apiWritten": 9670,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        }
+      },
+      "targetOrdinal": 0,
+      "entryOrdinal": 0,
+      "elapsedMs": 49.95295900000019,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 20292,
+        "ED": 17251,
+        "total": 37543
+      },
+      "webSocketBytes": {
+        "CE": 20328,
+        "ED": 17275,
+        "total": 37603
+      },
+      "metadataData": {
+        "CE": 4800,
+        "ED": 1344,
+        "total": 6144
+      },
+      "metadataWebSocketBytes": {
+        "CE": 4824,
+        "ED": 1356,
+        "total": 6180
+      },
+      "stream": {
+        "CE": 25484,
+        "ED": 22383,
+        "total": 47867
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "Natural proxy TCP payload closure verified on both hops; IP overhead and retransmissions excluded"
+    },
+    {
+      "mode": "data-reference",
+      "fault": null,
+      "success": true,
+      "closedHops": {
+        "CE": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 8909,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 8909,
+            "apiWritten": 11664,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 11664,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 11664,
+            "apiWritten": 8909,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        },
+        "ED": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9320,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9320,
+            "apiWritten": 11664,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 11664,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 11664,
+            "apiWritten": 9320,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        }
+      },
+      "targetOrdinal": 1,
+      "entryOrdinal": 1,
+      "elapsedMs": 31.8538750000007,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 1,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 15492,
+        "ED": 15907,
+        "total": 31399
+      },
+      "webSocketBytes": {
+        "CE": 15504,
+        "ED": 15919,
+        "total": 31423
+      },
+      "metadataData": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "metadataWebSocketBytes": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "stream": {
+        "CE": 20573,
+        "ED": 20984,
+        "total": 41557
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "Natural proxy TCP payload closure verified on both hops; IP overhead and retransmissions excluded"
+    },
+    {
+      "mode": "same-operation-full",
+      "fault": null,
+      "success": true,
+      "closedHops": {
+        "CE": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9904,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9904,
+            "apiWritten": 18193,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 18193,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 18193,
+            "apiWritten": 9904,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        },
+        "ED": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9742,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9742,
+            "apiWritten": 13187,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 13187,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 13187,
+            "apiWritten": 9742,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        }
+      },
+      "targetOrdinal": 1,
+      "entryOrdinal": 1,
+      "elapsedMs": 43.295625000000655,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 22903,
+        "ED": 17796,
+        "total": 40699
+      },
+      "webSocketBytes": {
+        "CE": 22939,
+        "ED": 17820,
+        "total": 40759
+      },
+      "metadataData": {
+        "CE": 7411,
+        "ED": 1889,
+        "total": 9300
+      },
+      "metadataWebSocketBytes": {
+        "CE": 7435,
+        "ED": 1901,
+        "total": 9336
+      },
+      "stream": {
+        "CE": 28097,
+        "ED": 22929,
+        "total": 51026
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "Natural proxy TCP payload closure verified on both hops; IP overhead and retransmissions excluded"
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": null,
+      "success": true,
+      "closedHops": {
+        "CE": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9673,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9673,
+            "apiWritten": 15813,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 15813,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 15813,
+            "apiWritten": 9673,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        },
+        "ED": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9670,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9670,
+            "apiWritten": 12713,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 12713,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 12713,
+            "apiWritten": 9670,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        }
+      },
+      "targetOrdinal": 1,
+      "entryOrdinal": 1,
+      "elapsedMs": 44.61187500000051,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 20292,
+        "ED": 17251,
+        "total": 37543
+      },
+      "webSocketBytes": {
+        "CE": 20328,
+        "ED": 17275,
+        "total": 37603
+      },
+      "metadataData": {
+        "CE": 4800,
+        "ED": 1344,
+        "total": 6144
+      },
+      "metadataWebSocketBytes": {
+        "CE": 4824,
+        "ED": 1356,
+        "total": 6180
+      },
+      "stream": {
+        "CE": 25486,
+        "ED": 22383,
+        "total": 47869
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "Natural proxy TCP payload closure verified on both hops; IP overhead and retransmissions excluded"
+    },
+    {
+      "mode": "data-reference",
+      "fault": null,
+      "success": true,
+      "closedHops": {
+        "CE": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 8909,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 8909,
+            "apiWritten": 11664,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 11664,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 11664,
+            "apiWritten": 8909,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        },
+        "ED": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9320,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9320,
+            "apiWritten": 11664,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 11664,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 11664,
+            "apiWritten": 9320,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        }
+      },
+      "targetOrdinal": 2,
+      "entryOrdinal": 0,
+      "elapsedMs": 29.036167000000205,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 1,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 15492,
+        "ED": 15907,
+        "total": 31399
+      },
+      "webSocketBytes": {
+        "CE": 15504,
+        "ED": 15919,
+        "total": 31423
+      },
+      "metadataData": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "metadataWebSocketBytes": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "stream": {
+        "CE": 20573,
+        "ED": 20984,
+        "total": 41557
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "Natural proxy TCP payload closure verified on both hops; IP overhead and retransmissions excluded"
+    },
+    {
+      "mode": "same-operation-full",
+      "fault": null,
+      "success": true,
+      "closedHops": {
+        "CE": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9904,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9904,
+            "apiWritten": 18192,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 18192,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 18192,
+            "apiWritten": 9904,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        },
+        "ED": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9742,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9742,
+            "apiWritten": 13187,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 13187,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 13187,
+            "apiWritten": 9742,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        }
+      },
+      "targetOrdinal": 2,
+      "entryOrdinal": 0,
+      "elapsedMs": 42.178625000000466,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 22903,
+        "ED": 17796,
+        "total": 40699
+      },
+      "webSocketBytes": {
+        "CE": 22939,
+        "ED": 17820,
+        "total": 40759
+      },
+      "metadataData": {
+        "CE": 7411,
+        "ED": 1889,
+        "total": 9300
+      },
+      "metadataWebSocketBytes": {
+        "CE": 7435,
+        "ED": 1901,
+        "total": 9336
+      },
+      "stream": {
+        "CE": 28096,
+        "ED": 22929,
+        "total": 51025
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "Natural proxy TCP payload closure verified on both hops; IP overhead and retransmissions excluded"
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": null,
+      "success": true,
+      "closedHops": {
+        "CE": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9673,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9673,
+            "apiWritten": 15811,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 15811,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 15811,
+            "apiWritten": 9673,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        },
+        "ED": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9670,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9670,
+            "apiWritten": 12713,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 12713,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 12713,
+            "apiWritten": 9670,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        }
+      },
+      "targetOrdinal": 2,
+      "entryOrdinal": 0,
+      "elapsedMs": 44.718415999999706,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 20292,
+        "ED": 17251,
+        "total": 37543
+      },
+      "webSocketBytes": {
+        "CE": 20328,
+        "ED": 17275,
+        "total": 37603
+      },
+      "metadataData": {
+        "CE": 4800,
+        "ED": 1344,
+        "total": 6144
+      },
+      "metadataWebSocketBytes": {
+        "CE": 4824,
+        "ED": 1356,
+        "total": 6180
+      },
+      "stream": {
+        "CE": 25484,
+        "ED": 22383,
+        "total": 47867
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "Natural proxy TCP payload closure verified on both hops; IP overhead and retransmissions excluded"
+    },
+    {
+      "mode": "data-reference",
+      "fault": null,
+      "success": true,
+      "closedHops": {
+        "CE": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 8909,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 8909,
+            "apiWritten": 11665,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 11665,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 11665,
+            "apiWritten": 8909,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        },
+        "ED": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9320,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9320,
+            "apiWritten": 11665,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 11665,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 11665,
+            "apiWritten": 9320,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        }
+      },
+      "targetOrdinal": 3,
+      "entryOrdinal": 2,
+      "elapsedMs": 28.084249999999884,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 1,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 15492,
+        "ED": 15907,
+        "total": 31399
+      },
+      "webSocketBytes": {
+        "CE": 15504,
+        "ED": 15919,
+        "total": 31423
+      },
+      "metadataData": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "metadataWebSocketBytes": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "stream": {
+        "CE": 20574,
+        "ED": 20985,
+        "total": 41559
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "Natural proxy TCP payload closure verified on both hops; IP overhead and retransmissions excluded"
+    },
+    {
+      "mode": "same-operation-full",
+      "fault": null,
+      "success": true,
+      "closedHops": {
+        "CE": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9904,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9904,
+            "apiWritten": 18192,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 18192,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 18192,
+            "apiWritten": 9904,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        },
+        "ED": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9742,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9742,
+            "apiWritten": 13186,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 13186,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 13186,
+            "apiWritten": 9742,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        }
+      },
+      "targetOrdinal": 3,
+      "entryOrdinal": 2,
+      "elapsedMs": 41.838708000001134,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 22903,
+        "ED": 17796,
+        "total": 40699
+      },
+      "webSocketBytes": {
+        "CE": 22939,
+        "ED": 17820,
+        "total": 40759
+      },
+      "metadataData": {
+        "CE": 7411,
+        "ED": 1889,
+        "total": 9300
+      },
+      "metadataWebSocketBytes": {
+        "CE": 7435,
+        "ED": 1901,
+        "total": 9336
+      },
+      "stream": {
+        "CE": 28096,
+        "ED": 22928,
+        "total": 51024
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "Natural proxy TCP payload closure verified on both hops; IP overhead and retransmissions excluded"
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": null,
+      "success": true,
+      "closedHops": {
+        "CE": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9673,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9673,
+            "apiWritten": 15812,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 15812,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 15812,
+            "apiWritten": 9673,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        },
+        "ED": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9670,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9670,
+            "apiWritten": 12714,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 12714,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 12714,
+            "apiWritten": 9670,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        }
+      },
+      "targetOrdinal": 3,
+      "entryOrdinal": 2,
+      "elapsedMs": 41.726542000000336,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 20292,
+        "ED": 17251,
+        "total": 37543
+      },
+      "webSocketBytes": {
+        "CE": 20328,
+        "ED": 17275,
+        "total": 37603
+      },
+      "metadataData": {
+        "CE": 4800,
+        "ED": 1344,
+        "total": 6144
+      },
+      "metadataWebSocketBytes": {
+        "CE": 4824,
+        "ED": 1356,
+        "total": 6180
+      },
+      "stream": {
+        "CE": 25485,
+        "ED": 22384,
+        "total": 47869
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "Natural proxy TCP payload closure verified on both hops; IP overhead and retransmissions excluded"
+    },
+    {
+      "mode": "data-reference",
+      "fault": null,
+      "success": true,
+      "closedHops": {
+        "CE": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 8909,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 8909,
+            "apiWritten": 11665,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 11665,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 11665,
+            "apiWritten": 8909,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        },
+        "ED": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9320,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9320,
+            "apiWritten": 11663,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 11663,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 11663,
+            "apiWritten": 9320,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        }
+      },
+      "targetOrdinal": 4,
+      "entryOrdinal": 2,
+      "elapsedMs": 30.129417000000103,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 1,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 15492,
+        "ED": 15907,
+        "total": 31399
+      },
+      "webSocketBytes": {
+        "CE": 15504,
+        "ED": 15919,
+        "total": 31423
+      },
+      "metadataData": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "metadataWebSocketBytes": {
+        "CE": 0,
+        "ED": 0,
+        "total": 0
+      },
+      "stream": {
+        "CE": 20574,
+        "ED": 20983,
+        "total": 41557
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "Natural proxy TCP payload closure verified on both hops; IP overhead and retransmissions excluded"
+    },
+    {
+      "mode": "same-operation-full",
+      "fault": null,
+      "success": true,
+      "closedHops": {
+        "CE": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9904,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9904,
+            "apiWritten": 18193,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 18193,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 18193,
+            "apiWritten": 9904,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        },
+        "ED": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9742,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9742,
+            "apiWritten": 13187,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 13187,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 13187,
+            "apiWritten": 9742,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        }
+      },
+      "targetOrdinal": 4,
+      "entryOrdinal": 2,
+      "elapsedMs": 45.95783400000073,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 22903,
+        "ED": 17796,
+        "total": 40699
+      },
+      "webSocketBytes": {
+        "CE": 22939,
+        "ED": 17820,
+        "total": 40759
+      },
+      "metadataData": {
+        "CE": 7411,
+        "ED": 1889,
+        "total": 9300
+      },
+      "metadataWebSocketBytes": {
+        "CE": 7435,
+        "ED": 1901,
+        "total": 9336
+      },
+      "stream": {
+        "CE": 28097,
+        "ED": 22929,
+        "total": 51026
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "Natural proxy TCP payload closure verified on both hops; IP overhead and retransmissions excluded"
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": null,
+      "success": true,
+      "closedHops": {
+        "CE": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9673,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9673,
+            "apiWritten": 15813,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 15813,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 15813,
+            "apiWritten": 9673,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        },
+        "ED": {
+          "connections": 1,
+          "forcedCleanup": false,
+          "errors": 0,
+          "frontend": {
+            "dataBytes": 9670,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 9670,
+            "apiWritten": 12714,
+            "readableResidue": 0,
+            "writableResidue": 0
+          },
+          "backend": {
+            "dataBytes": 12714,
+            "endObserved": true,
+            "closed": true,
+            "closeHadError": false,
+            "apiRead": 12714,
+            "apiWritten": 9670,
+            "readableResidue": 0,
+            "writableResidue": 0
+          }
+        }
+      },
+      "targetOrdinal": 4,
+      "entryOrdinal": 2,
+      "elapsedMs": 44.91979100000026,
+      "gateUnits": {
+        "entry": 3,
+        "destination": 2,
+        "application": 1
+      },
+      "applicationAccepted": true,
+      "data": {
+        "CE": 20292,
+        "ED": 17251,
+        "total": 37543
+      },
+      "webSocketBytes": {
+        "CE": 20328,
+        "ED": 17275,
+        "total": 37603
+      },
+      "metadataData": {
+        "CE": 4800,
+        "ED": 1344,
+        "total": 6144
+      },
+      "metadataWebSocketBytes": {
+        "CE": 4824,
+        "ED": 1356,
+        "total": 6180
+      },
+      "stream": {
+        "CE": 25486,
+        "ED": 22384,
+        "total": 47870
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 1
+      },
+      "proxyTcpJoined": true,
+      "streamBoundary": "Natural proxy TCP payload closure verified on both hops; IP overhead and retransmissions excluded"
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": "dictionary-mismatch",
+      "success": false,
+      "targetOrdinal": 0,
+      "entryOrdinal": 2,
+      "elapsedMs": 12.249625000000378,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 0,
+        "application": 0
+      },
+      "applicationAccepted": false,
+      "data": {
+        "CE": 3136,
+        "ED": 0,
+        "total": 3136
+      },
+      "receivedData": {
+        "CE": 3136,
+        "ED": 0,
+        "total": 3136
+      },
+      "stream": {
+        "CE": 8117,
+        "ED": 0,
+        "total": 8117
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 0
+      },
+      "proxyTcpJoined": true,
+      "failureClass": "bounded-metadata-incomplete",
+      "fallback": false
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": "dictionary-overflow",
+      "success": false,
+      "targetOrdinal": 0,
+      "entryOrdinal": 0,
+      "elapsedMs": 18.237417000000278,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 0,
+        "application": 0
+      },
+      "applicationAccepted": false,
+      "data": {
+        "CE": 3136,
+        "ED": 0,
+        "total": 3136
+      },
+      "receivedData": {
+        "CE": 3136,
+        "ED": 0,
+        "total": 3136
+      },
+      "stream": {
+        "CE": 8117,
+        "ED": 0,
+        "total": 8117
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 0
+      },
+      "proxyTcpJoined": true,
+      "failureClass": "bounded-metadata-incomplete",
+      "fallback": false
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": "permission-withdrawn",
+      "success": false,
+      "targetOrdinal": 0,
+      "entryOrdinal": 1,
+      "elapsedMs": 14.727750000000015,
+      "gateUnits": {
+        "entry": 2,
+        "destination": 0,
+        "application": 0
+      },
+      "applicationAccepted": false,
+      "data": {
+        "CE": 3520,
+        "ED": 0,
+        "total": 3520
+      },
+      "receivedData": {
+        "CE": 3520,
+        "ED": 0,
+        "total": 3520
+      },
+      "stream": {
+        "CE": 8532,
+        "ED": 0,
+        "total": 8532
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 0
+      },
+      "proxyTcpJoined": true,
+      "failureClass": "bounded-metadata-incomplete",
+      "fallback": false
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": "cancel-after-proof",
+      "success": false,
+      "targetOrdinal": 0,
+      "entryOrdinal": 0,
+      "elapsedMs": 12.400416000000405,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 0,
+        "application": 0
+      },
+      "applicationAccepted": false,
+      "data": {
+        "CE": 3136,
+        "ED": 0,
+        "total": 3136
+      },
+      "receivedData": {
+        "CE": 3136,
+        "ED": 0,
+        "total": 3136
+      },
+      "stream": {
+        "CE": 8117,
+        "ED": 0,
+        "total": 8117
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 0
+      },
+      "proxyTcpJoined": true,
+      "failureClass": "bounded-metadata-incomplete",
+      "fallback": false
+    },
+    {
+      "mode": "same-operation-dictionary",
+      "fault": "deadline-after-proof",
+      "success": false,
+      "targetOrdinal": 0,
+      "entryOrdinal": 2,
+      "elapsedMs": 10006.328000000001,
+      "gateUnits": {
+        "entry": 1,
+        "destination": 0,
+        "application": 0
+      },
+      "applicationAccepted": false,
+      "data": {
+        "CE": 3136,
+        "ED": 0,
+        "total": 3136
+      },
+      "receivedData": {
+        "CE": 3136,
+        "ED": 0,
+        "total": 3136
+      },
+      "stream": {
+        "CE": 8117,
+        "ED": 0,
+        "total": 8117
+      },
+      "connections": {
+        "CE": 1,
+        "ED": 0
+      },
+      "proxyTcpJoined": true,
+      "failureClass": "bounded-metadata-incomplete",
+      "fallback": false
+    }
+  ],
+  "pairs": [
+    {
+      "targetOrdinal": 0,
+      "metadataData": {
+        "CE": 4800,
+        "ED": 1344,
+        "total": 6144
+      },
+      "metadataWs": {
+        "CE": 4824,
+        "ED": 1356,
+        "total": 6180
+      },
+      "dictionaryMarginalStream": {
+        "CE": 4910,
+        "ED": 1400,
+        "total": 6310
+      },
+      "fullMarginalStream": {
+        "CE": 7522,
+        "ED": 1945,
+        "total": 9467
+      },
+      "referenceResidual": {
+        "CE": 5082,
+        "ED": 5076,
+        "total": 10158
+      }
+    },
+    {
+      "targetOrdinal": 1,
+      "metadataData": {
+        "CE": 4800,
+        "ED": 1344,
+        "total": 6144
+      },
+      "metadataWs": {
+        "CE": 4824,
+        "ED": 1356,
+        "total": 6180
+      },
+      "dictionaryMarginalStream": {
+        "CE": 4913,
+        "ED": 1399,
+        "total": 6312
+      },
+      "fullMarginalStream": {
+        "CE": 7524,
+        "ED": 1945,
+        "total": 9469
+      },
+      "referenceResidual": {
+        "CE": 5081,
+        "ED": 5077,
+        "total": 10158
+      }
+    },
+    {
+      "targetOrdinal": 2,
+      "metadataData": {
+        "CE": 4800,
+        "ED": 1344,
+        "total": 6144
+      },
+      "metadataWs": {
+        "CE": 4824,
+        "ED": 1356,
+        "total": 6180
+      },
+      "dictionaryMarginalStream": {
+        "CE": 4911,
+        "ED": 1399,
+        "total": 6310
+      },
+      "fullMarginalStream": {
+        "CE": 7523,
+        "ED": 1945,
+        "total": 9468
+      },
+      "referenceResidual": {
+        "CE": 5081,
+        "ED": 5077,
+        "total": 10158
+      }
+    },
+    {
+      "targetOrdinal": 3,
+      "metadataData": {
+        "CE": 4800,
+        "ED": 1344,
+        "total": 6144
+      },
+      "metadataWs": {
+        "CE": 4824,
+        "ED": 1356,
+        "total": 6180
+      },
+      "dictionaryMarginalStream": {
+        "CE": 4911,
+        "ED": 1399,
+        "total": 6310
+      },
+      "fullMarginalStream": {
+        "CE": 7522,
+        "ED": 1943,
+        "total": 9465
+      },
+      "referenceResidual": {
+        "CE": 5082,
+        "ED": 5078,
+        "total": 10160
+      }
+    },
+    {
+      "targetOrdinal": 4,
+      "metadataData": {
+        "CE": 4800,
+        "ED": 1344,
+        "total": 6144
+      },
+      "metadataWs": {
+        "CE": 4824,
+        "ED": 1356,
+        "total": 6180
+      },
+      "dictionaryMarginalStream": {
+        "CE": 4912,
+        "ED": 1401,
+        "total": 6313
+      },
+      "fullMarginalStream": {
+        "CE": 7523,
+        "ED": 1946,
+        "total": 9469
+      },
+      "referenceResidual": {
+        "CE": 5082,
+        "ED": 5076,
+        "total": 10158
+      }
+    }
+  ],
+  "dictionaryFreshnessAuthority": false,
+  "metadataEliminated": 0,
+  "metadataConnectionsAvoidedPerColdRPC": 3,
+  "operationDeadlineMs": 10000,
+  "successfulArmsNaturalCloseAttested": true,
+  "proxyLosslessDrainAttested": false,
+  "marginalBoundary": "Paired closed TCP payload differences include TLS variation; no deployment-wide upper bound",
+  "source": [
+    {
+      "path": "scripts/dec026-fixed-prefix-codec.ts",
+      "sha256": "a59d06fb25e919643a1dd9529cc176c9f45ae9b5099b6c96b7ed7afd3114f54c"
+    },
+    {
+      "path": "scripts/dec026-operation-contact-collapse.ts",
+      "sha256": "d73c1af0118df0b98717d50dd0838b7a123ca4d43591fd3d4afc68325b18f456"
+    },
+    {
+      "path": "scripts/dec026-operation-metadata-codec.ts",
+      "sha256": "30ba09691074c8daec17b3c1a4a480c7c984c6c9cb0ae7e3bb2b5d5d48b817bf"
+    },
+    {
+      "path": "scripts/dec026-static-metadata-codec.ts",
+      "sha256": "753285b7aea4764384523c52699262f877b8e2138693de3caf537c2e5ee406ce"
+    },
+    {
+      "path": "packages/core/src/relay-discovery.ts",
+      "sha256": "8d9e558e63e0c33721f7fd3bdb4733e9e57c944582a66aa6f23f2dc90b732b34"
+    },
+    {
+      "path": "packages/core/src/private-discovery.ts",
+      "sha256": "38490489a3ab3c060fb0f00749f1ba6626c889d92b1bb06bca22e8bb1a643e4b"
+    },
+    {
+      "path": "packages/core/src/private-forward.ts",
+      "sha256": "e7566635d291b5abe1dd995ebf19f8199ad8984e46ed940d72d1666b8f7611b5"
+    },
+    {
+      "path": "packages/node/src/private-relay-client.ts",
+      "sha256": "5114bd999f27a866d340586ec485fa9a240473f6af1a2e3b607bbd0b9f2da759"
+    },
+    {
+      "path": "packages/relay/src/server.ts",
+      "sha256": "0ae8423002f1e4d5c40df7ca20ba24b72ceb580f806833d38a1a0825167f40f6"
+    },
+    {
+      "path": "scripts/dec026-envelope-fixture-module.ts",
+      "sha256": "439c64b4096c50fe5319051a3982a846c779b4d74dffa445a32125c02ef69c3b"
+    },
+    {
+      "path": "scripts/dec026-offline-envelope-codec.ts",
+      "sha256": "0ee9c008cc5e577df75d0d65c02aecc608e34037f5fe007b42cbe6862ebdcc15"
+    },
+    {
+      "path": "scripts/dec026-closed-stream-proxy.ts",
+      "sha256": "30ec9ad29d5060bf628fadb0b2269dd3505b8ba1aee823995b4efd96f99955f9"
+    },
+    {
+      "path": "packages/core/src/private-envelope.ts",
+      "sha256": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78"
+    }
+  ]
+}

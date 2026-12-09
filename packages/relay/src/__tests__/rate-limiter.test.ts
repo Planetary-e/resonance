@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { RateLimiter } from '../rate-limiter.js';
 
 describe('RateLimiter', () => {
@@ -60,6 +60,29 @@ describe('RateLimiter', () => {
     while (Date.now() - start < 15) { /* spin */ }
 
     expect(limiter.check('did:a', 'publish')).toBe(true);
+  });
+
+  it('reports the strict fixed-window retry boundary without changing admission', () => {
+    vi.useFakeTimers();
+    try {
+      const start = Date.now();
+      const limiter = new RateLimiter({ maxPublishesPerMin: 1, windowMs: 60_000 });
+      expect(limiter.retryAfterMs('did:a', 'publish')).toBe(0);
+      expect(limiter.check('did:a', 'publish')).toBe(true);
+      expect(limiter.retryAfterMs('did:a', 'publish')).toBe(60_001);
+
+      vi.setSystemTime(start + 1_234);
+      expect(limiter.retryAfterMs('did:a', 'publish')).toBe(58_767);
+      expect(limiter.check('did:a', 'publish')).toBe(false);
+
+      vi.setSystemTime(start + 60_000);
+      expect(limiter.retryAfterMs('did:a', 'publish')).toBe(1);
+      expect(limiter.check('did:a', 'publish')).toBe(false);
+
+      vi.setSystemTime(start + 60_001);
+      expect(limiter.retryAfterMs('did:a', 'publish')).toBe(0);
+      expect(limiter.check('did:a', 'publish')).toBe(true);
+    } finally { vi.useRealTimers(); }
   });
 
   it('cleanup removes expired windows', () => {

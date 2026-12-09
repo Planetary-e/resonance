@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "base": "ff0e227bde1247b013f9918ed1d6ff20de657233",
+  "tests": {
+    "files": 3,
+    "passed": 46,
+    "failed": 0
+  },
+  "rootBuild": "pass",
+  "desktopServerBuild": "pass",
+  "integratedSmokeRun": false,
+  "sourceSha256": {
+    "packages/eval/src/client-held-integrated-evidence.ts": "4431a38cd66bf2a9b9b97cabf2b0fb6a7d8619f8c149819c54e5b8d74676b4b3",
+    "packages/eval/src/client-held-integrated-resources.ts": "9b69cc8e356aca963e2d1c2a62c92c444cf4f93544ae9be47ec9d668dd80ec10",
+    "packages/eval/src/fixtures/client-held-integrated-relay.ts": "b06a28cebd6d0a345640d9ad390a33213316c2245ec02b1a8f0db29fe585d3af",
+    "packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts": "fa4ae9aef3c1e3fbfec35c96ed75fde1a1a7ff5e1ccdf152224fc1c199b74743",
+    "packages/relay/src/server.ts": "162d019df9b6ebb59fa9926f8bac644367e062f69dff31efeecafa2606107a73",
+    "packages/relay/src/matching-engine.ts": "b8d38a17564939d593067154c263e598fa8bc7967808ef37ee7e798589f6b3ab",
+    "packages/eval/src/__tests__/client-held-integrated-evidence.test.ts": "95a5450d9f064c7962c1ba8e672f5556cb60e05f55f944bb393300c33566b375",
+    "packages/eval/src/__tests__/client-held-integrated-resources.test.ts": "a051cd16e2eceb6ab46f2ae80edf7236dd31efc0b7e9c59e92e2be7a007a2473"
+  },
+  "localLogSha256": {
+    "dec026-evidence-composed.log": "74b52b5d54a0ab7622006f187a7a603074e45fc4c756dc115b56b8f36ae63893",
+    "dec026-evidence-build.log": "9994044577fca261598abecb0924a7e50591e7c88ca1b26e9c642ad9c9a77301",
+    "dec026-evidence-server-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

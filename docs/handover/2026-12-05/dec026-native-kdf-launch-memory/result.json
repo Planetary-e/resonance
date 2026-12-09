@@ -1,0 +1,2383 @@
+{
+  "kind": "bounded-independent-launch-memory-control",
+  "node": "v24.19.0",
+  "platform": "linux",
+  "architecture": "arm64",
+  "candidate": {
+    "baseCommit": "1453118c2ffe2ab8ce65c6326fa6adc91e894580",
+    "archiveSha256": "0b3af2d2f06aab6c6652474ad63cee241256f0667f9267e444862eca12038568",
+    "scripts": {
+      "scripts/dec026-launch-memory.mjs": "68344753263e90df68cacecb9b116952de8b74b8f651fe765c385df2690a2711",
+      "scripts/dec026-stage-bundled.mjs": "ef218c8b0aad86fe7687ba36d9a54d4b08eea3b83791fce38c4497b18ab5347a",
+      "scripts/dec026-stage-compiled.mjs": "377ec12953135580e8734cb3676462fbff49de61639ea46c3138cd5902877b98"
+    }
+  },
+  "source": [
+    {
+      "path": "scripts/dec026-launch-memory.mjs",
+      "sha256": "68344753263e90df68cacecb9b116952de8b74b8f651fe765c385df2690a2711"
+    },
+    {
+      "path": "scripts/dec026-stage-compiled.mjs",
+      "sha256": "377ec12953135580e8734cb3676462fbff49de61639ea46c3138cd5902877b98"
+    },
+    {
+      "path": "scripts/dec026-stage-bundled.mjs",
+      "sha256": "ef218c8b0aad86fe7687ba36d9a54d4b08eea3b83791fce38c4497b18ab5347a"
+    },
+    {
+      "path": "packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts",
+      "sha256": "1b9a5b387c6e42b1115465ccaba21c62fc4cbea0c9d6b5f3ed7f1f889138ee11"
+    },
+    {
+      "path": "packages/eval/src/fixtures/client-held-integrated-relay.ts",
+      "sha256": "4c019341683802deaf894d418c3d1bf20758cbc5a81c55360efdcc072b9bb47c"
+    },
+    {
+      "path": "packages/app/src/server/start.ts",
+      "sha256": "457681d64bed86ab3a1e2fe1ff051d08fee32d7da57eaad6d1a426d85db06d90"
+    },
+    {
+      "path": "packages/app/scripts/bundle-server.sh",
+      "sha256": "228a0d5c3a3330155dcca0282ab0461490fbb85478f8f5159f92adbee4256a91"
+    },
+    {
+      "path": "packages/core/src/crypto.ts",
+      "sha256": "35773c965dc231a0c0859e0d8f42be3540f129057c1967993df8a2a6d02a0c62"
+    }
+  ],
+  "stage": {
+    "kind": "existing-tsc-output-layout",
+    "source": "/app",
+    "packageLockSha256": "2645d9a600971095a28cb7d4ad13100d051ce81ae29a286b6e0876a9b3a40987",
+    "codeTransformation": "none after tsc; deployment package entry metadata .ts to .js only",
+    "treeShaking": false,
+    "dependencies": "same installed third-party closure via symlinks; workspace JS copied into independent package layout",
+    "files": 956,
+    "emittedTreeSha256": "520d9a837744bdc034322e0e693e22a6573899be274f3a54cf4c5e6798d17be0"
+  },
+  "bundleStage": {
+    "kind": "existing-tsc-output-layout",
+    "source": "/app",
+    "packageLockSha256": "2645d9a600971095a28cb7d4ad13100d051ce81ae29a286b6e0876a9b3a40987",
+    "codeTransformation": "none after tsc; deployment package entry metadata .ts to .js only",
+    "treeShaking": false,
+    "dependencies": "same installed third-party closure via symlinks; workspace JS copied into independent package layout",
+    "files": 956,
+    "emittedTreeSha256": "520d9a837744bdc034322e0e693e22a6573899be274f3a54cf4c5e6798d17be0"
+  },
+  "bundle": {
+    "kind": "tree-shaken-workspace-only",
+    "minify": false,
+    "thirdPartyDependencies": "unchanged external installed closure",
+    "moduleAssetLocations": "original staged module URL retained, including lazy module paths",
+    "results": [
+      {
+        "entry": "packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.js",
+        "bytes": 2585447,
+        "sha256": "f9c269ef7a40052326dc8dccd0a779abcf7fca6d4f1947fdb7485022c0194b05",
+        "inputModules": 287
+      },
+      {
+        "entry": "packages/eval/src/fixtures/client-held-integrated-relay.js",
+        "bytes": 1462634,
+        "sha256": "96dca5bf394956478b3b94f782d5c13fc20d0de7837e884e07e6c3fe70bb18d2",
+        "inputModules": 256
+      }
+    ]
+  },
+  "sizedStage": {
+    "kind": "existing-tsc-output-layout",
+    "source": "/app",
+    "packageLockSha256": "2645d9a600971095a28cb7d4ad13100d051ce81ae29a286b6e0876a9b3a40987",
+    "codeTransformation": "none after tsc; deployment package entry metadata .ts to .js only",
+    "treeShaking": false,
+    "dependencies": "same installed third-party closure via symlinks; workspace JS copied into independent package layout",
+    "files": 956,
+    "emittedTreeSha256": "520d9a837744bdc034322e0e693e22a6573899be274f3a54cf4c5e6798d17be0"
+  },
+  "sizeBundle": {
+    "kind": "tree-shaken-workspace-only",
+    "minify": true,
+    "thirdPartyDependencies": "unchanged external installed closure",
+    "moduleAssetLocations": "original staged module URL retained, including lazy module paths",
+    "results": [
+      {
+        "entry": "packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.js",
+        "bytes": 1345501,
+        "sha256": "059d03fbc3396ef4766e7e4d7b89d99e09b0bec2c5263518b2183745d87818e9",
+        "inputModules": 287
+      },
+      {
+        "entry": "packages/eval/src/fixtures/client-held-integrated-relay.js",
+        "bytes": 756691,
+        "sha256": "8f157d3d42330ee1e6d096c3e620b89d1478c8ce09bac20bf6dc88ebccdc6ca2",
+        "inputModules": 256
+      }
+    ]
+  },
+  "processBoundary": "50ms Linux procfs RSS sum of each actual child and observed descendants; controller measured separately; no forced GC or cache clearing",
+  "qualification": false,
+  "results": [
+    {
+      "completed": true,
+      "mode": "bundled-size64",
+      "kdfBackend": "wasm",
+      "arm": 0,
+      "requesterTokenCount": 256,
+      "ownerTokenCount": 64,
+      "independentDesktops": 2,
+      "independentRelays": 2,
+      "fixedModel": "unchanged integrated fixture fixedEmbedding; real model weights/activation memory excluded in BOTH arms",
+      "controls": {
+        "independentIdentityAndStores": true,
+        "unauthenticatedReadsRejected": true,
+        "realPolicyAndTokenImport": true,
+        "realPrivateSearchAndAdmission": true,
+        "lockRevokesToken": true,
+        "persistedIdentityReopened": true
+      },
+      "checkpoints": [
+        {
+          "name": "relays-ready",
+          "parentBytes": 115695616,
+          "totalBytes": 273178624,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 78741504,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 78741504,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 78741504,
+              "moduleEntryRssBytes": 73932800
+            },
+            {
+              "role": "destination",
+              "rssBytes": 78741504,
+              "moduleEntryRssBytes": 73175040
+            }
+          ]
+        },
+        {
+          "name": "desktops-ready",
+          "parentBytes": 116088832,
+          "totalBytes": 427094016,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 78741504,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 78741504,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 76873728,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 76648448,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 78741504,
+              "moduleEntryRssBytes": 73932800
+            },
+            {
+              "role": "destination",
+              "rssBytes": 78741504,
+              "moduleEntryRssBytes": 73175040
+            },
+            {
+              "role": "owner",
+              "rssBytes": 76873728,
+              "moduleEntryRssBytes": 76288000,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 76648448,
+              "moduleEntryRssBytes": 75800576,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "owner-unlocked-configured",
+          "parentBytes": 155398144,
+          "totalBytes": 490577920,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 77250560,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 76734464,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 106348544,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 74846208,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 77250560,
+              "moduleEntryRssBytes": 73932800
+            },
+            {
+              "role": "destination",
+              "rssBytes": 76734464,
+              "moduleEntryRssBytes": 73175040
+            },
+            {
+              "role": "owner",
+              "rssBytes": 106348544,
+              "moduleEntryRssBytes": 76288000,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 64,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 74846208,
+              "moduleEntryRssBytes": 75800576,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "requester-unlocked-configured",
+          "parentBytes": 194719744,
+          "totalBytes": 566915072,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 80396288,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 78045184,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 106348544,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 107405312,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 80396288,
+              "moduleEntryRssBytes": 73932800
+            },
+            {
+              "role": "destination",
+              "rssBytes": 77914112,
+              "moduleEntryRssBytes": 73175040
+            },
+            {
+              "role": "owner",
+              "rssBytes": 106348544,
+              "moduleEntryRssBytes": 76288000,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 64,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 107405312,
+              "moduleEntryRssBytes": 75800576,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 256,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "after-real-private-search",
+          "parentBytes": 194719744,
+          "totalBytes": 573947904,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 80658432,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 80142336,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 106348544,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 112078848,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 80658432,
+              "moduleEntryRssBytes": 73932800
+            },
+            {
+              "role": "destination",
+              "rssBytes": 80142336,
+              "moduleEntryRssBytes": 73175040
+            },
+            {
+              "role": "owner",
+              "rssBytes": 106348544,
+              "moduleEntryRssBytes": 76288000,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 64,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 112078848,
+              "moduleEntryRssBytes": 75800576,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 256,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "after-lock-reunlock",
+          "parentBytes": 194719744,
+          "totalBytes": 640454656,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 80658432,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 80142336,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 106348544,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 178585600,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 80658432,
+              "moduleEntryRssBytes": 73932800
+            },
+            {
+              "role": "destination",
+              "rssBytes": 80142336,
+              "moduleEntryRssBytes": 73175040
+            },
+            {
+              "role": "owner",
+              "rssBytes": 106348544,
+              "moduleEntryRssBytes": 76288000,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 64,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 178585600,
+              "moduleEntryRssBytes": 75800576,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 256,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "quiesced",
+          "parentBytes": 194719744,
+          "totalBytes": 640585728,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 80658432,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 80142336,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 106348544,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 178716672,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 80658432,
+              "moduleEntryRssBytes": 73932800
+            },
+            {
+              "role": "destination",
+              "rssBytes": 80142336,
+              "moduleEntryRssBytes": 73175040
+            },
+            {
+              "role": "owner",
+              "rssBytes": 106348544,
+              "moduleEntryRssBytes": 76288000,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 178716672,
+              "moduleEntryRssBytes": 75800576,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            }
+          ]
+        }
+      ],
+      "simultaneousObservedPeakBytes": 640585728,
+      "samples": 375,
+      "samplingErrors": 0,
+      "maximumSampleGapMs": 269.501209,
+      "maximumScanMs": 0.772832999995444,
+      "perRoleObservedHighWaters": [
+        {
+          "role": "entry",
+          "rootBytes": 80658432,
+          "helperBytes": 0,
+          "helpers": 0
+        },
+        {
+          "role": "destination",
+          "rootBytes": 110862336,
+          "helperBytes": 0,
+          "helpers": 0
+        },
+        {
+          "role": "owner",
+          "rootBytes": 173019136,
+          "helperBytes": 0,
+          "helpers": 0
+        },
+        {
+          "role": "requester",
+          "rootBytes": 178716672,
+          "helperBytes": 0,
+          "helpers": 0
+        }
+      ],
+      "processes": [
+        {
+          "role": "entry",
+          "nodeFlags": [
+            "--max-old-space-size=64",
+            "--max-semi-space-size=1",
+            "--optimize-for-size"
+          ],
+          "nativeKdfRequested": false,
+          "oomObserved": false,
+          "exitCode": null,
+          "signal": "SIGTERM",
+          "apiTimings": []
+        },
+        {
+          "role": "destination",
+          "nodeFlags": [
+            "--max-old-space-size=64",
+            "--max-semi-space-size=1",
+            "--optimize-for-size"
+          ],
+          "nativeKdfRequested": false,
+          "oomObserved": false,
+          "exitCode": null,
+          "signal": "SIGTERM",
+          "apiTimings": []
+        },
+        {
+          "role": "owner",
+          "nodeFlags": [
+            "--max-old-space-size=64",
+            "--max-semi-space-size=1",
+            "--optimize-for-size"
+          ],
+          "nativeKdfRequested": false,
+          "oomObserved": false,
+          "exitCode": 0,
+          "signal": null,
+          "apiTimings": [
+            {
+              "path": "/api/items",
+              "durationMs": 15.850665999999933,
+              "status": 401
+            },
+            {
+              "path": "/api/init",
+              "durationMs": 172.9212920000001,
+              "status": 200
+            },
+            {
+              "path": "/api/unlock",
+              "durationMs": 526.396792,
+              "status": 200
+            },
+            {
+              "path": "/api/admission-wallet/policy",
+              "durationMs": 10.023957999999993,
+              "status": 200
+            },
+            {
+              "path": "/api/admission-wallet/import",
+              "durationMs": 143.37174999999843,
+              "status": 200
+            }
+          ]
+        },
+        {
+          "role": "requester",
+          "nodeFlags": [
+            "--max-old-space-size=64",
+            "--max-semi-space-size=1",
+            "--optimize-for-size"
+          ],
+          "nativeKdfRequested": false,
+          "oomObserved": false,
+          "exitCode": 0,
+          "signal": null,
+          "apiTimings": [
+            {
+              "path": "/api/items",
+              "durationMs": 3.29175000000032,
+              "status": 401
+            },
+            {
+              "path": "/api/init",
+              "durationMs": 169.80629199999748,
+              "status": 200
+            },
+            {
+              "path": "/api/unlock",
+              "durationMs": 504.536709,
+              "status": 200
+            },
+            {
+              "path": "/api/admission-wallet/policy",
+              "durationMs": 10.666874999998981,
+              "status": 200
+            },
+            {
+              "path": "/api/admission-wallet/import",
+              "durationMs": 100.63470799999777,
+              "status": 200
+            },
+            {
+              "path": "/api/search",
+              "durationMs": 433.93279099999927,
+              "status": 200
+            },
+            {
+              "path": "/api/lock",
+              "durationMs": 2.9383340000058524,
+              "status": 200
+            },
+            {
+              "path": "/api/items",
+              "durationMs": 1.419207999992068,
+              "status": 401
+            },
+            {
+              "path": "/api/unlock",
+              "durationMs": 187.58562600000005,
+              "status": 200
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "completed": true,
+      "mode": "bundled-size64",
+      "kdfBackend": "native",
+      "arm": 1,
+      "requesterTokenCount": 256,
+      "ownerTokenCount": 64,
+      "independentDesktops": 2,
+      "independentRelays": 2,
+      "fixedModel": "unchanged integrated fixture fixedEmbedding; real model weights/activation memory excluded in BOTH arms",
+      "controls": {
+        "independentIdentityAndStores": true,
+        "unauthenticatedReadsRejected": true,
+        "realPolicyAndTokenImport": true,
+        "realPrivateSearchAndAdmission": true,
+        "lockRevokesToken": true,
+        "persistedIdentityReopened": true
+      },
+      "checkpoints": [
+        {
+          "name": "relays-ready",
+          "parentBytes": 195043328,
+          "totalBytes": 352657408,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 78635008,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 78979072,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 78635008,
+              "moduleEntryRssBytes": 73146368
+            },
+            {
+              "role": "destination",
+              "rssBytes": 78848000,
+              "moduleEntryRssBytes": 73392128
+            }
+          ]
+        },
+        {
+          "name": "desktops-ready",
+          "parentBytes": 195043328,
+          "totalBytes": 506224640,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 78635008,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 78979072,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 76709888,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 76857344,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 78635008,
+              "moduleEntryRssBytes": 73146368
+            },
+            {
+              "role": "destination",
+              "rssBytes": 78979072,
+              "moduleEntryRssBytes": 73392128
+            },
+            {
+              "role": "owner",
+              "rssBytes": 76709888,
+              "moduleEntryRssBytes": 76054528,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 76857344,
+              "moduleEntryRssBytes": 76070912,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "owner-unlocked-configured",
+          "parentBytes": 195174400,
+          "totalBytes": 531836928,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 77234176,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 76787712,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 107855872,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 74784768,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 77234176,
+              "moduleEntryRssBytes": 73146368
+            },
+            {
+              "role": "destination",
+              "rssBytes": 76656640,
+              "moduleEntryRssBytes": 73392128
+            },
+            {
+              "role": "owner",
+              "rssBytes": 107855872,
+              "moduleEntryRssBytes": 76054528,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 64,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 74784768,
+              "moduleEntryRssBytes": 76070912,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "requester-unlocked-configured",
+          "parentBytes": 262414336,
+          "totalBytes": 635338752,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 79724544,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 77967360,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 107855872,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 107376640,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 79724544,
+              "moduleEntryRssBytes": 73146368
+            },
+            {
+              "role": "destination",
+              "rssBytes": 77967360,
+              "moduleEntryRssBytes": 73392128
+            },
+            {
+              "role": "owner",
+              "rssBytes": 107855872,
+              "moduleEntryRssBytes": 76054528,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 64,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 107376640,
+              "moduleEntryRssBytes": 76070912,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 256,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "after-real-private-search",
+          "parentBytes": 262414336,
+          "totalBytes": 642215936,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 80642048,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 80326656,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 107855872,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 110977024,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 80642048,
+              "moduleEntryRssBytes": 73146368
+            },
+            {
+              "role": "destination",
+              "rssBytes": 80326656,
+              "moduleEntryRssBytes": 73392128
+            },
+            {
+              "role": "owner",
+              "rssBytes": 107855872,
+              "moduleEntryRssBytes": 76054528,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 64,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 110977024,
+              "moduleEntryRssBytes": 76070912,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 256,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "after-lock-reunlock",
+          "parentBytes": 262414336,
+          "totalBytes": 642772992,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 80642048,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 80326656,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 107855872,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 111534080,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 80642048,
+              "moduleEntryRssBytes": 73146368
+            },
+            {
+              "role": "destination",
+              "rssBytes": 80326656,
+              "moduleEntryRssBytes": 73392128
+            },
+            {
+              "role": "owner",
+              "rssBytes": 107855872,
+              "moduleEntryRssBytes": 76054528,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 64,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 111534080,
+              "moduleEntryRssBytes": 76070912,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 256,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "quiesced",
+          "parentBytes": 262414336,
+          "totalBytes": 643035136,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 80642048,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 80457728,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 107855872,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 111665152,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 80642048,
+              "moduleEntryRssBytes": 73146368
+            },
+            {
+              "role": "destination",
+              "rssBytes": 80326656,
+              "moduleEntryRssBytes": 73392128
+            },
+            {
+              "role": "owner",
+              "rssBytes": 107855872,
+              "moduleEntryRssBytes": 76054528,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 111534080,
+              "moduleEntryRssBytes": 76070912,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            }
+          ]
+        }
+      ],
+      "simultaneousObservedPeakBytes": 709341184,
+      "samples": 372,
+      "samplingErrors": 0,
+      "maximumSampleGapMs": 273.3897500000021,
+      "maximumScanMs": 0.7385839999769814,
+      "perRoleObservedHighWaters": [
+        {
+          "role": "entry",
+          "rootBytes": 109842432,
+          "helperBytes": 0,
+          "helpers": 0
+        },
+        {
+          "role": "destination",
+          "rootBytes": 96948224,
+          "helperBytes": 0,
+          "helpers": 0
+        },
+        {
+          "role": "owner",
+          "rootBytes": 166776832,
+          "helperBytes": 0,
+          "helpers": 0
+        },
+        {
+          "role": "requester",
+          "rootBytes": 178102272,
+          "helperBytes": 0,
+          "helpers": 0
+        }
+      ],
+      "processes": [
+        {
+          "role": "entry",
+          "nodeFlags": [
+            "--max-old-space-size=64",
+            "--max-semi-space-size=1",
+            "--optimize-for-size"
+          ],
+          "nativeKdfRequested": true,
+          "oomObserved": false,
+          "exitCode": null,
+          "signal": "SIGTERM",
+          "apiTimings": []
+        },
+        {
+          "role": "destination",
+          "nodeFlags": [
+            "--max-old-space-size=64",
+            "--max-semi-space-size=1",
+            "--optimize-for-size"
+          ],
+          "nativeKdfRequested": true,
+          "oomObserved": false,
+          "exitCode": null,
+          "signal": "SIGTERM",
+          "apiTimings": []
+        },
+        {
+          "role": "owner",
+          "nodeFlags": [
+            "--max-old-space-size=64",
+            "--max-semi-space-size=1",
+            "--optimize-for-size"
+          ],
+          "nativeKdfRequested": true,
+          "oomObserved": false,
+          "exitCode": 0,
+          "signal": null,
+          "apiTimings": [
+            {
+              "path": "/api/items",
+              "durationMs": 3.054334000000381,
+              "status": 401
+            },
+            {
+              "path": "/api/init",
+              "durationMs": 132.6451659999875,
+              "status": 200
+            },
+            {
+              "path": "/api/unlock",
+              "durationMs": 514.7844590000022,
+              "status": 200
+            },
+            {
+              "path": "/api/admission-wallet/policy",
+              "durationMs": 12.413583999994444,
+              "status": 200
+            },
+            {
+              "path": "/api/admission-wallet/import",
+              "durationMs": 39.89020900000469,
+              "status": 200
+            }
+          ]
+        },
+        {
+          "role": "requester",
+          "nodeFlags": [
+            "--max-old-space-size=64",
+            "--max-semi-space-size=1",
+            "--optimize-for-size"
+          ],
+          "nativeKdfRequested": true,
+          "oomObserved": false,
+          "exitCode": 0,
+          "signal": null,
+          "apiTimings": [
+            {
+              "path": "/api/items",
+              "durationMs": 3.4044579999899724,
+              "status": 401
+            },
+            {
+              "path": "/api/init",
+              "durationMs": 121.09870799999044,
+              "status": 200
+            },
+            {
+              "path": "/api/unlock",
+              "durationMs": 500.4402919999993,
+              "status": 200
+            },
+            {
+              "path": "/api/admission-wallet/policy",
+              "durationMs": 10.017957999996725,
+              "status": 200
+            },
+            {
+              "path": "/api/admission-wallet/import",
+              "durationMs": 105.87408300000243,
+              "status": 200
+            },
+            {
+              "path": "/api/search",
+              "durationMs": 450.84825000001,
+              "status": 200
+            },
+            {
+              "path": "/api/lock",
+              "durationMs": 2.5801250000076834,
+              "status": 200
+            },
+            {
+              "path": "/api/items",
+              "durationMs": 1.0780420000082813,
+              "status": 401
+            },
+            {
+              "path": "/api/unlock",
+              "durationMs": 102.76724999997532,
+              "status": 200
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "completed": true,
+      "mode": "bundled-size64",
+      "kdfBackend": "native",
+      "arm": 2,
+      "requesterTokenCount": 256,
+      "ownerTokenCount": 64,
+      "independentDesktops": 2,
+      "independentRelays": 2,
+      "fixedModel": "unchanged integrated fixture fixedEmbedding; real model weights/activation memory excluded in BOTH arms",
+      "controls": {
+        "independentIdentityAndStores": true,
+        "unauthenticatedReadsRejected": true,
+        "realPolicyAndTokenImport": true,
+        "realPrivateSearchAndAdmission": true,
+        "lockRevokesToken": true,
+        "persistedIdentityReopened": true
+      },
+      "checkpoints": [
+        {
+          "name": "relays-ready",
+          "parentBytes": 262414336,
+          "totalBytes": 419553280,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 79040512,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 78098432,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 79040512,
+              "moduleEntryRssBytes": 73494528
+            },
+            {
+              "role": "destination",
+              "rssBytes": 78098432,
+              "moduleEntryRssBytes": 73207808
+            }
+          ]
+        },
+        {
+          "name": "desktops-ready",
+          "parentBytes": 262414336,
+          "totalBytes": 573423616,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 79040512,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 78098432,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 76738560,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 77131776,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 79040512,
+              "moduleEntryRssBytes": 73494528
+            },
+            {
+              "role": "destination",
+              "rssBytes": 78098432,
+              "moduleEntryRssBytes": 73207808
+            },
+            {
+              "role": "owner",
+              "rssBytes": 76738560,
+              "moduleEntryRssBytes": 75759616,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 77131776,
+              "moduleEntryRssBytes": 76021760,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "owner-unlocked-configured",
+          "parentBytes": 262545408,
+          "totalBytes": 612786176,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 77553664,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 76365824,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 121155584,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 75165696,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 77553664,
+              "moduleEntryRssBytes": 73494528
+            },
+            {
+              "role": "destination",
+              "rssBytes": 76234752,
+              "moduleEntryRssBytes": 73207808
+            },
+            {
+              "role": "owner",
+              "rssBytes": 121155584,
+              "moduleEntryRssBytes": 75759616,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 64,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 75165696,
+              "moduleEntryRssBytes": 76021760,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "requester-unlocked-configured",
+          "parentBytes": 139018240,
+          "totalBytes": 539336704,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 81092608,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 77545472,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 121155584,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 120524800,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 81092608,
+              "moduleEntryRssBytes": 73494528
+            },
+            {
+              "role": "destination",
+              "rssBytes": 77414400,
+              "moduleEntryRssBytes": 73207808
+            },
+            {
+              "role": "owner",
+              "rssBytes": 121155584,
+              "moduleEntryRssBytes": 75759616,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 64,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 120524800,
+              "moduleEntryRssBytes": 76021760,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 256,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "after-real-private-search",
+          "parentBytes": 139018240,
+          "totalBytes": 543080448,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 81354752,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 79773696,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 121155584,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 121778176,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 81354752,
+              "moduleEntryRssBytes": 73494528
+            },
+            {
+              "role": "destination",
+              "rssBytes": 79773696,
+              "moduleEntryRssBytes": 73207808
+            },
+            {
+              "role": "owner",
+              "rssBytes": 121155584,
+              "moduleEntryRssBytes": 75759616,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 64,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 121778176,
+              "moduleEntryRssBytes": 76021760,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 256,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "after-lock-reunlock",
+          "parentBytes": 139018240,
+          "totalBytes": 544440320,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 81354752,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 79904768,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 121155584,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 123006976,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 81354752,
+              "moduleEntryRssBytes": 73494528
+            },
+            {
+              "role": "destination",
+              "rssBytes": 79773696,
+              "moduleEntryRssBytes": 73207808
+            },
+            {
+              "role": "owner",
+              "rssBytes": 121155584,
+              "moduleEntryRssBytes": 75759616,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 64,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 123006976,
+              "moduleEntryRssBytes": 76021760,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 256,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "quiesced",
+          "parentBytes": 139018240,
+          "totalBytes": 544440320,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 81354752,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 79904768,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 121155584,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 123006976,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 81354752,
+              "moduleEntryRssBytes": 73494528
+            },
+            {
+              "role": "destination",
+              "rssBytes": 79904768,
+              "moduleEntryRssBytes": 73207808
+            },
+            {
+              "role": "owner",
+              "rssBytes": 121155584,
+              "moduleEntryRssBytes": 75759616,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 123006976,
+              "moduleEntryRssBytes": 76021760,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            }
+          ]
+        }
+      ],
+      "simultaneousObservedPeakBytes": 718012416,
+      "samples": 372,
+      "samplingErrors": 0,
+      "maximumSampleGapMs": 267.59833399998024,
+      "maximumScanMs": 0.8753750000032596,
+      "perRoleObservedHighWaters": [
+        {
+          "role": "entry",
+          "rootBytes": 109985792,
+          "helperBytes": 0,
+          "helpers": 0
+        },
+        {
+          "role": "destination",
+          "rootBytes": 98029568,
+          "helperBytes": 0,
+          "helpers": 0
+        },
+        {
+          "role": "owner",
+          "rootBytes": 181596160,
+          "helperBytes": 0,
+          "helpers": 0
+        },
+        {
+          "role": "requester",
+          "rootBytes": 188997632,
+          "helperBytes": 0,
+          "helpers": 0
+        }
+      ],
+      "processes": [
+        {
+          "role": "entry",
+          "nodeFlags": [
+            "--max-old-space-size=64",
+            "--max-semi-space-size=1",
+            "--optimize-for-size"
+          ],
+          "nativeKdfRequested": true,
+          "oomObserved": false,
+          "exitCode": null,
+          "signal": "SIGTERM",
+          "apiTimings": []
+        },
+        {
+          "role": "destination",
+          "nodeFlags": [
+            "--max-old-space-size=64",
+            "--max-semi-space-size=1",
+            "--optimize-for-size"
+          ],
+          "nativeKdfRequested": true,
+          "oomObserved": false,
+          "exitCode": null,
+          "signal": "SIGTERM",
+          "apiTimings": []
+        },
+        {
+          "role": "owner",
+          "nodeFlags": [
+            "--max-old-space-size=64",
+            "--max-semi-space-size=1",
+            "--optimize-for-size"
+          ],
+          "nativeKdfRequested": true,
+          "oomObserved": false,
+          "exitCode": 0,
+          "signal": null,
+          "apiTimings": [
+            {
+              "path": "/api/items",
+              "durationMs": 2.7487079999991693,
+              "status": 401
+            },
+            {
+              "path": "/api/init",
+              "durationMs": 111.11512499998207,
+              "status": 200
+            },
+            {
+              "path": "/api/unlock",
+              "durationMs": 661.0364580000169,
+              "status": 200
+            },
+            {
+              "path": "/api/admission-wallet/policy",
+              "durationMs": 12.338125000009313,
+              "status": 200
+            },
+            {
+              "path": "/api/admission-wallet/import",
+              "durationMs": 39.554375000006985,
+              "status": 200
+            }
+          ]
+        },
+        {
+          "role": "requester",
+          "nodeFlags": [
+            "--max-old-space-size=64",
+            "--max-semi-space-size=1",
+            "--optimize-for-size"
+          ],
+          "nativeKdfRequested": true,
+          "oomObserved": false,
+          "exitCode": 0,
+          "signal": null,
+          "apiTimings": [
+            {
+              "path": "/api/items",
+              "durationMs": 2.8637499999895226,
+              "status": 401
+            },
+            {
+              "path": "/api/init",
+              "durationMs": 118.86670799998683,
+              "status": 200
+            },
+            {
+              "path": "/api/unlock",
+              "durationMs": 562.1393329999992,
+              "status": 200
+            },
+            {
+              "path": "/api/admission-wallet/policy",
+              "durationMs": 10.315042000001995,
+              "status": 200
+            },
+            {
+              "path": "/api/admission-wallet/import",
+              "durationMs": 107.34820800001035,
+              "status": 200
+            },
+            {
+              "path": "/api/search",
+              "durationMs": 394.17216700001154,
+              "status": 200
+            },
+            {
+              "path": "/api/lock",
+              "durationMs": 2.5718749999941792,
+              "status": 200
+            },
+            {
+              "path": "/api/items",
+              "durationMs": 1.032082999998238,
+              "status": 401
+            },
+            {
+              "path": "/api/unlock",
+              "durationMs": 108.34124999999767,
+              "status": 200
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "completed": true,
+      "mode": "bundled-size64",
+      "kdfBackend": "wasm",
+      "arm": 3,
+      "requesterTokenCount": 256,
+      "ownerTokenCount": 64,
+      "independentDesktops": 2,
+      "independentRelays": 2,
+      "fixedModel": "unchanged integrated fixture fixedEmbedding; real model weights/activation memory excluded in BOTH arms",
+      "controls": {
+        "independentIdentityAndStores": true,
+        "unauthenticatedReadsRejected": true,
+        "realPolicyAndTokenImport": true,
+        "realPrivateSearchAndAdmission": true,
+        "lockRevokesToken": true,
+        "persistedIdentityReopened": true
+      },
+      "checkpoints": [
+        {
+          "name": "relays-ready",
+          "parentBytes": 139018240,
+          "totalBytes": 297340928,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 79364096,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 78958592,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 79364096,
+              "moduleEntryRssBytes": 73453568
+            },
+            {
+              "role": "destination",
+              "rssBytes": 78958592,
+              "moduleEntryRssBytes": 73588736
+            }
+          ]
+        },
+        {
+          "name": "desktops-ready",
+          "parentBytes": 139018240,
+          "totalBytes": 450957312,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 79364096,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 78958592,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 76898304,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 76718080,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 79364096,
+              "moduleEntryRssBytes": 73453568
+            },
+            {
+              "role": "destination",
+              "rssBytes": 78958592,
+              "moduleEntryRssBytes": 73588736
+            },
+            {
+              "role": "owner",
+              "rssBytes": 76374016,
+              "moduleEntryRssBytes": 75657216,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 76718080,
+              "moduleEntryRssBytes": 75608064,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "owner-unlocked-configured",
+          "parentBytes": 156450816,
+          "totalBytes": 507830272,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 77459456,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 77045760,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 122232832,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 74641408,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 77459456,
+              "moduleEntryRssBytes": 73453568
+            },
+            {
+              "role": "destination",
+              "rssBytes": 76914688,
+              "moduleEntryRssBytes": 73588736
+            },
+            {
+              "role": "owner",
+              "rssBytes": 122232832,
+              "moduleEntryRssBytes": 75657216,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 64,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 74641408,
+              "moduleEntryRssBytes": 75608064,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "requester-unlocked-configured",
+          "parentBytes": 193937408,
+          "totalBytes": 596955136,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 79818752,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 78225408,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 122232832,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 122740736,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 79818752,
+              "moduleEntryRssBytes": 73453568
+            },
+            {
+              "role": "destination",
+              "rssBytes": 78094336,
+              "moduleEntryRssBytes": 73588736
+            },
+            {
+              "role": "owner",
+              "rssBytes": 122232832,
+              "moduleEntryRssBytes": 75657216,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 64,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 122740736,
+              "moduleEntryRssBytes": 75608064,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 256,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "after-real-private-search",
+          "parentBytes": 193937408,
+          "totalBytes": 603480064,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 80867328,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 80584704,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 122232832,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 125857792,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 80867328,
+              "moduleEntryRssBytes": 73453568
+            },
+            {
+              "role": "destination",
+              "rssBytes": 80584704,
+              "moduleEntryRssBytes": 73588736
+            },
+            {
+              "role": "owner",
+              "rssBytes": 122232832,
+              "moduleEntryRssBytes": 75657216,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 64,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 125857792,
+              "moduleEntryRssBytes": 75608064,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 256,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "after-lock-reunlock",
+          "parentBytes": 193937408,
+          "totalBytes": 670089216,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 80867328,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 80584704,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 122232832,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 192466944,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 80867328,
+              "moduleEntryRssBytes": 73453568
+            },
+            {
+              "role": "destination",
+              "rssBytes": 80584704,
+              "moduleEntryRssBytes": 73588736
+            },
+            {
+              "role": "owner",
+              "rssBytes": 122232832,
+              "moduleEntryRssBytes": 75657216,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 64,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 192466944,
+              "moduleEntryRssBytes": 75608064,
+              "unlocked": true,
+              "configuredWallet": true,
+              "walletTokens": 256,
+              "runtimeDefaultOn": true
+            }
+          ]
+        },
+        {
+          "name": "quiesced",
+          "parentBytes": 193937408,
+          "totalBytes": 670220288,
+          "units": [
+            {
+              "role": "entry",
+              "rootBytes": 80867328,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "destination",
+              "rootBytes": 80584704,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "owner",
+              "rootBytes": 122232832,
+              "helperBytes": 0,
+              "helpers": 0
+            },
+            {
+              "role": "requester",
+              "rootBytes": 192598016,
+              "helperBytes": 0,
+              "helpers": 0
+            }
+          ],
+          "reported": [
+            {
+              "role": "entry",
+              "rssBytes": 80867328,
+              "moduleEntryRssBytes": 73453568
+            },
+            {
+              "role": "destination",
+              "rssBytes": 80584704,
+              "moduleEntryRssBytes": 73588736
+            },
+            {
+              "role": "owner",
+              "rssBytes": 122232832,
+              "moduleEntryRssBytes": 75657216,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            },
+            {
+              "role": "requester",
+              "rssBytes": 192598016,
+              "moduleEntryRssBytes": 75608064,
+              "unlocked": false,
+              "runtimeDefaultOn": true
+            }
+          ]
+        }
+      ],
+      "simultaneousObservedPeakBytes": 670220288,
+      "samples": 379,
+      "samplingErrors": 0,
+      "maximumSampleGapMs": 263.59875100001227,
+      "maximumScanMs": 1.4331249999813735,
+      "perRoleObservedHighWaters": [
+        {
+          "role": "entry",
+          "rootBytes": 80867328,
+          "helperBytes": 0,
+          "helpers": 0
+        },
+        {
+          "role": "destination",
+          "rootBytes": 111144960,
+          "helperBytes": 0,
+          "helpers": 0
+        },
+        {
+          "role": "owner",
+          "rootBytes": 187584512,
+          "helperBytes": 0,
+          "helpers": 0
+        },
+        {
+          "role": "requester",
+          "rootBytes": 192598016,
+          "helperBytes": 0,
+          "helpers": 0
+        }
+      ],
+      "processes": [
+        {
+          "role": "entry",
+          "nodeFlags": [
+            "--max-old-space-size=64",
+            "--max-semi-space-size=1",
+            "--optimize-for-size"
+          ],
+          "nativeKdfRequested": false,
+          "oomObserved": false,
+          "exitCode": null,
+          "signal": "SIGTERM",
+          "apiTimings": []
+        },
+        {
+          "role": "destination",
+          "nodeFlags": [
+            "--max-old-space-size=64",
+            "--max-semi-space-size=1",
+            "--optimize-for-size"
+          ],
+          "nativeKdfRequested": false,
+          "oomObserved": false,
+          "exitCode": null,
+          "signal": "SIGTERM",
+          "apiTimings": []
+        },
+        {
+          "role": "owner",
+          "nodeFlags": [
+            "--max-old-space-size=64",
+            "--max-semi-space-size=1",
+            "--optimize-for-size"
+          ],
+          "nativeKdfRequested": false,
+          "oomObserved": false,
+          "exitCode": 0,
+          "signal": null,
+          "apiTimings": [
+            {
+              "path": "/api/items",
+              "durationMs": 2.6216659999918193,
+              "status": 401
+            },
+            {
+              "path": "/api/init",
+              "durationMs": 166.52375000002212,
+              "status": 200
+            },
+            {
+              "path": "/api/unlock",
+              "durationMs": 624.1924160000053,
+              "status": 200
+            },
+            {
+              "path": "/api/admission-wallet/policy",
+              "durationMs": 10.71937499998603,
+              "status": 200
+            },
+            {
+              "path": "/api/admission-wallet/import",
+              "durationMs": 37.64554200001294,
+              "status": 200
+            }
+          ]
+        },
+        {
+          "role": "requester",
+          "nodeFlags": [
+            "--max-old-space-size=64",
+            "--max-semi-space-size=1",
+            "--optimize-for-size"
+          ],
+          "nativeKdfRequested": false,
+          "oomObserved": false,
+          "exitCode": 0,
+          "signal": null,
+          "apiTimings": [
+            {
+              "path": "/api/items",
+              "durationMs": 3.1033340000140015,
+              "status": 401
+            },
+            {
+              "path": "/api/init",
+              "durationMs": 173.93020800000522,
+              "status": 200
+            },
+            {
+              "path": "/api/unlock",
+              "durationMs": 585.0595010000106,
+              "status": 200
+            },
+            {
+              "path": "/api/admission-wallet/policy",
+              "durationMs": 11.464375000010477,
+              "status": 200
+            },
+            {
+              "path": "/api/admission-wallet/import",
+              "durationMs": 108.69845800002804,
+              "status": 200
+            },
+            {
+              "path": "/api/search",
+              "durationMs": 539.824375999975,
+              "status": 200
+            },
+            {
+              "path": "/api/lock",
+              "durationMs": 2.466582999972161,
+              "status": 200
+            },
+            {
+              "path": "/api/items",
+              "durationMs": 1.019166000012774,
+              "status": 401
+            },
+            {
+              "path": "/api/unlock",
+              "durationMs": 151.64891699998407,
+              "status": 200
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

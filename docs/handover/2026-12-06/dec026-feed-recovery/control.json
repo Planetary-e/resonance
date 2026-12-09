@@ -1,0 +1,731 @@
+{
+  "kind": "isolated-durable-shared-feed-recovery",
+  "qualified": false,
+  "productChanges": 0,
+  "assertions": 164,
+  "checks": [
+    "fresh paid initial scope check plus distinct fixture-only signed feed permission",
+    "fresh paid initial scope check plus distinct fixture-only signed feed permission",
+    "fresh paid initial scope check plus distinct fixture-only signed feed permission",
+    "fresh paid initial scope check plus distinct fixture-only signed feed permission",
+    "fresh paid initial scope check plus distinct fixture-only signed feed permission",
+    "signed feed permission cannot be reused with a substituted key",
+    "fresh correctly signed permission for another front cannot authorize this scope",
+    "signed wrong-generation permission is refused",
+    "authority failures create no service read or wallet reservation",
+    "real deposit journal survives reopen before any signal",
+    "duplicate committed deposit is idempotent without fresh funding",
+    "singleton exists only at fifth front",
+    "durable page and mailbox checkpoints survive restart before receiver signal",
+    "receiver refuses missing public interval rather than empty success",
+    "original exact owner ACK durably committed",
+    "original sender verifies exact deposit-bound ACK",
+    "producer restart recovers actual committed deposit through exact sender ACK",
+    "real deposit journal survives reopen before any signal",
+    "restarted receiver requests retained common interval without target label",
+    "receiver refuses missing public interval rather than empty success",
+    "original exact owner ACK durably committed",
+    "original sender verifies exact deposit-bound ACK",
+    "duplicate public replay spends no fresh read",
+    "real deposit journal survives reopen before any signal",
+    "pruned common interval stays explicit gap",
+    "original exact owner ACK durably committed",
+    "original sender verifies exact deposit-bound ACK",
+    "real deposit journal survives reopen before any signal",
+    "gap reconciliation pins preceding head and cannot skip a concurrent deposit",
+    "pinned catch-up interval remains retained",
+    "receiver refuses missing public interval rather than empty success",
+    "original exact owner ACK durably committed",
+    "original sender verifies exact deposit-bound ACK",
+    "real concurrent deposit survives paid reconciliation cursor advancement",
+    "real deposit journal survives reopen before any signal",
+    "real deposit journal survives reopen before any signal",
+    "real deposit journal survives reopen before any signal",
+    "real deposit journal survives reopen before any signal",
+    "fixed page capacity is applied to actual durable source deposit events",
+    "source cursor does not pass events omitted by a full page",
+    "receiver refuses missing public interval rather than empty success",
+    "original exact owner ACK durably committed",
+    "original sender verifies exact deposit-bound ACK",
+    "original exact owner ACK durably committed",
+    "original sender verifies exact deposit-bound ACK",
+    "original exact owner ACK durably committed",
+    "original sender verifies exact deposit-bound ACK",
+    "original exact owner ACK durably committed",
+    "original sender verifies exact deposit-bound ACK",
+    "receiver refuses missing public interval rather than empty success",
+    "all burst requests reach original inbox and sender ACK through bounded targeted fetch",
+    "real deposit journal survives reopen before any signal",
+    "retained secret can decrypt historical membership: no cryptographic revocation claim",
+    "receiver refuses missing public interval rather than empty success",
+    "withdrawn current publication refuses protected automatic read",
+    "real deposit journal survives reopen before any signal",
+    "signed expiring watch is genuinely live when original wake is published",
+    "receiver refuses missing public interval rather than empty success",
+    "expired signed scope refuses protected automatic read",
+    "withdrawn local consent refuses automatic read",
+    "exact repeated ACK does not create another durable delivery",
+    "original durable recipient store has exactly eight complete requests and no pending ACK",
+    "original durable sender outbox has exactly eight exact ACK completions",
+    "original inbox/outbox exact completion survives restart",
+    "reopened source journal retains exact original ACK",
+    "reopened source journal retains exact original ACK",
+    "reopened source journal retains exact original ACK",
+    "reopened source journal retains exact original ACK",
+    "reopened source journal retains exact original ACK",
+    "reopened source journal retains exact original ACK",
+    "reopened source journal retains exact original ACK",
+    "reopened source journal retains exact original ACK",
+    "expiry/withdrawal negatives are incomplete and never manufacture delivery success",
+    "receiver refuses missing public interval rather than empty success",
+    "receiver refuses missing public interval rather than empty success",
+    "empty idle feed ticks cause zero repeated client queries",
+    "future cursor fails closed",
+    "foreign feed key cannot open the observed cell",
+    "altered public page signature/capacity is refused",
+    "missing receiver recovery state is not silently created",
+    "corrupted durable producer checkpoint fails closed",
+    "actual independent configured-wallet reservations equal all service work",
+    "fresh paid initial scope check plus distinct fixture-only signed feed permission",
+    "fresh paid initial scope check plus distinct fixture-only signed feed permission",
+    "fresh paid initial scope check plus distinct fixture-only signed feed permission",
+    "fresh paid initial scope check plus distinct fixture-only signed feed permission",
+    "fresh paid initial scope check plus distinct fixture-only signed feed permission",
+    "signed feed permission cannot be reused with a substituted key",
+    "fresh correctly signed permission for another front cannot authorize this scope",
+    "signed wrong-generation permission is refused",
+    "authority failures create no service read or wallet reservation",
+    "real deposit journal survives reopen before any signal",
+    "duplicate committed deposit is idempotent without fresh funding",
+    "singleton exists only at fifth front",
+    "durable page and mailbox checkpoints survive restart before receiver signal",
+    "receiver refuses missing public interval rather than empty success",
+    "original exact owner ACK durably committed",
+    "original sender verifies exact deposit-bound ACK",
+    "producer restart recovers actual committed deposit through exact sender ACK",
+    "real deposit journal survives reopen before any signal",
+    "restarted receiver requests retained common interval without target label",
+    "receiver refuses missing public interval rather than empty success",
+    "original exact owner ACK durably committed",
+    "original sender verifies exact deposit-bound ACK",
+    "duplicate public replay spends no fresh read",
+    "real deposit journal survives reopen before any signal",
+    "pruned common interval stays explicit gap",
+    "original exact owner ACK durably committed",
+    "original sender verifies exact deposit-bound ACK",
+    "real deposit journal survives reopen before any signal",
+    "gap reconciliation pins preceding head and cannot skip a concurrent deposit",
+    "pinned catch-up interval remains retained",
+    "receiver refuses missing public interval rather than empty success",
+    "original exact owner ACK durably committed",
+    "original sender verifies exact deposit-bound ACK",
+    "real concurrent deposit survives paid reconciliation cursor advancement",
+    "real deposit journal survives reopen before any signal",
+    "real deposit journal survives reopen before any signal",
+    "real deposit journal survives reopen before any signal",
+    "real deposit journal survives reopen before any signal",
+    "fixed page capacity is applied to actual durable source deposit events",
+    "source cursor does not pass events omitted by a full page",
+    "receiver refuses missing public interval rather than empty success",
+    "original exact owner ACK durably committed",
+    "original sender verifies exact deposit-bound ACK",
+    "original exact owner ACK durably committed",
+    "original sender verifies exact deposit-bound ACK",
+    "original exact owner ACK durably committed",
+    "original sender verifies exact deposit-bound ACK",
+    "original exact owner ACK durably committed",
+    "original sender verifies exact deposit-bound ACK",
+    "receiver refuses missing public interval rather than empty success",
+    "all burst requests reach original inbox and sender ACK through bounded targeted fetch",
+    "real deposit journal survives reopen before any signal",
+    "retained secret can decrypt historical membership: no cryptographic revocation claim",
+    "receiver refuses missing public interval rather than empty success",
+    "withdrawn current publication refuses protected automatic read",
+    "real deposit journal survives reopen before any signal",
+    "signed expiring watch is genuinely live when original wake is published",
+    "receiver refuses missing public interval rather than empty success",
+    "expired signed scope refuses protected automatic read",
+    "withdrawn local consent refuses automatic read",
+    "exact repeated ACK does not create another durable delivery",
+    "original durable recipient store has exactly eight complete requests and no pending ACK",
+    "original durable sender outbox has exactly eight exact ACK completions",
+    "original inbox/outbox exact completion survives restart",
+    "reopened source journal retains exact original ACK",
+    "reopened source journal retains exact original ACK",
+    "reopened source journal retains exact original ACK",
+    "reopened source journal retains exact original ACK",
+    "reopened source journal retains exact original ACK",
+    "reopened source journal retains exact original ACK",
+    "reopened source journal retains exact original ACK",
+    "reopened source journal retains exact original ACK",
+    "expiry/withdrawal negatives are incomplete and never manufacture delivery success",
+    "receiver refuses missing public interval rather than empty success",
+    "receiver refuses missing public interval rather than empty success",
+    "empty idle feed ticks cause zero repeated client queries",
+    "future cursor fails closed",
+    "foreign feed key cannot open the observed cell",
+    "altered public page signature/capacity is refused",
+    "missing receiver recovery state is not silently created",
+    "corrupted durable producer checkpoint fails closed",
+    "actual independent configured-wallet reservations equal all service work"
+  ],
+  "rows": [
+    {
+      "slots": 2,
+      "qualified": false,
+      "componentPassed": true,
+      "feedTransport": "in-process signed shared pages; no sockets or TLS measured",
+      "counts": {
+        "registrationReadCostAssumptions": 5,
+        "ownerFreshPaidReads": 15,
+        "senderFreshPaidAckReads": 8,
+        "deposits": 10,
+        "received": 8,
+        "duplicateReceives": 0,
+        "durableACKs": 8,
+        "exactACKs": 8,
+        "gapScopedReads": 5,
+        "emptyReads": 10,
+        "automaticReadRefusals": 6,
+        "duplicatePages": 1,
+        "cellTrials": 450,
+        "globalPeriodicInboxScans": 0,
+        "operatorJournalChecks": 78,
+        "senderSearchGateDebits": 8,
+        "duplicateDeposits": 1,
+        "publicPages": 13
+      },
+      "inventory": [
+        [
+          {
+            "available": 5,
+            "reserved": 3,
+            "total": 8
+          },
+          {
+            "available": 4,
+            "reserved": 4,
+            "total": 8
+          }
+        ],
+        [
+          {
+            "available": 6,
+            "reserved": 2,
+            "total": 8
+          },
+          {
+            "available": 7,
+            "reserved": 1,
+            "total": 8
+          }
+        ],
+        [
+          {
+            "available": 6,
+            "reserved": 2,
+            "total": 8
+          },
+          {
+            "available": 7,
+            "reserved": 1,
+            "total": 8
+          }
+        ],
+        [
+          {
+            "available": 4,
+            "reserved": 4,
+            "total": 8
+          },
+          {
+            "available": 0,
+            "reserved": 8,
+            "total": 8
+          }
+        ],
+        [
+          {
+            "available": 4,
+            "reserved": 4,
+            "total": 8
+          },
+          {
+            "available": 4,
+            "reserved": 4,
+            "total": 8
+          }
+        ]
+      ],
+      "admission": [
+        {
+          "mailbox-fetch:accepted": 5,
+          "mailbox-deposit:accepted": 2
+        },
+        {
+          "mailbox-fetch:accepted": 2,
+          "mailbox-deposit:accepted": 1
+        },
+        {
+          "mailbox-fetch:accepted": 2,
+          "mailbox-deposit:accepted": 1
+        },
+        {
+          "mailbox-fetch:accepted": 8,
+          "mailbox-deposit:accepted": 4
+        },
+        {
+          "mailbox-fetch:accepted": 6,
+          "mailbox-deposit:accepted": 2
+        }
+      ],
+      "sourceCheckpointRetainedPages": 2,
+      "sourceWalkBoundPerFrontPerTick": 128,
+      "emissionCapPerScope": 16,
+      "feedKeyAuthorization": "NEW fixture-only signed permission plus charged initial read; not an existing subscription permission",
+      "originalPublicationSetup": "preinstalled signed index; setup admissions not exercised or priced here",
+      "sourceJournalContinuity": "owned noncompacted journals below auto-compaction threshold; original syncEvents exposes no retention/rotation attestation; production continuity not qualified",
+      "ownerInitialAllocation": 40,
+      "phaseClock": "actual process monotonic milliseconds from start; includes local crypto/storage, fixture sleeps; not network E2E",
+      "phases": [
+        {
+          "offerOrdinal": 1,
+          "frontOrdinal": 4,
+          "scenario": "crash-before-signal",
+          "offerMs": 20397.068,
+          "relayCommitMs": 20486.523,
+          "batchMs": 20516.822,
+          "fetchMs": 20566.984,
+          "ownerDurableMs": 20590.752,
+          "relayAckMs": 20594.495,
+          "senderDurableAckMs": 20641.939,
+          "e2eMs": 244.871,
+          "outcome": "exact-acknowledged"
+        },
+        {
+          "offerOrdinal": 2,
+          "frontOrdinal": 4,
+          "scenario": "receiver-disconnected",
+          "offerMs": 20648.021,
+          "relayCommitMs": 20735.866,
+          "batchMs": 21529.562,
+          "fetchMs": 21619.18,
+          "ownerDurableMs": 21649.925,
+          "relayAckMs": 21657.022,
+          "senderDurableAckMs": 21703.969,
+          "e2eMs": 1055.948,
+          "outcome": "exact-acknowledged"
+        },
+        {
+          "offerOrdinal": 3,
+          "frontOrdinal": 0,
+          "scenario": "pruned-gap",
+          "offerMs": 21715.12,
+          "relayCommitMs": 21812.667,
+          "batchMs": 22533.436,
+          "fetchMs": 25599.227,
+          "ownerDurableMs": 25650.023,
+          "relayAckMs": 25666.641,
+          "senderDurableAckMs": 25763.506,
+          "e2eMs": 4048.386,
+          "outcome": "exact-acknowledged"
+        },
+        {
+          "offerOrdinal": 4,
+          "frontOrdinal": 0,
+          "scenario": "during-gap-reconciliation",
+          "offerMs": 25763.539,
+          "relayCommitMs": 25953.207,
+          "batchMs": 26534.35,
+          "fetchMs": 26616.943,
+          "ownerDurableMs": 26632.906,
+          "relayAckMs": 26636.802,
+          "senderDurableAckMs": 26665.245,
+          "e2eMs": 901.706,
+          "outcome": "exact-acknowledged"
+        },
+        {
+          "offerOrdinal": 5,
+          "frontOrdinal": 3,
+          "scenario": "burst0",
+          "offerMs": 26672.977,
+          "relayCommitMs": 26722.337,
+          "batchMs": 27547.849,
+          "fetchMs": 28701.266,
+          "ownerDurableMs": 28723.477,
+          "relayAckMs": 28729.492,
+          "senderDurableAckMs": 28766.454,
+          "e2eMs": 2093.477,
+          "outcome": "exact-acknowledged"
+        },
+        {
+          "offerOrdinal": 6,
+          "frontOrdinal": 3,
+          "scenario": "burst1",
+          "offerMs": 26723.103,
+          "relayCommitMs": 26777.305,
+          "batchMs": 27547.92,
+          "fetchMs": 28767.436,
+          "ownerDurableMs": 28789.391,
+          "relayAckMs": 28794.397,
+          "senderDurableAckMs": 28829.73,
+          "e2eMs": 2106.627,
+          "outcome": "exact-acknowledged"
+        },
+        {
+          "offerOrdinal": 7,
+          "frontOrdinal": 3,
+          "scenario": "burst2",
+          "offerMs": 26784.669,
+          "relayCommitMs": 26842.128,
+          "batchMs": 28552.097,
+          "fetchMs": 28578.766,
+          "ownerDurableMs": 28598.093,
+          "relayAckMs": 28603.557,
+          "senderDurableAckMs": 28634.904,
+          "e2eMs": 1850.235,
+          "outcome": "exact-acknowledged"
+        },
+        {
+          "offerOrdinal": 8,
+          "frontOrdinal": 3,
+          "scenario": "burst3",
+          "offerMs": 26844.414,
+          "relayCommitMs": 26907.085,
+          "batchMs": 28552.136,
+          "fetchMs": 28635.924,
+          "ownerDurableMs": 28657.498,
+          "relayAckMs": 28663.655,
+          "senderDurableAckMs": 28700.41,
+          "e2eMs": 1855.996,
+          "outcome": "exact-acknowledged"
+        },
+        {
+          "offerOrdinal": 9,
+          "frontOrdinal": 1,
+          "scenario": "withdrawn-before-open",
+          "offerMs": 28864.582,
+          "relayCommitMs": 28925.803,
+          "batchMs": 29555.734,
+          "fetchMs": null,
+          "ownerDurableMs": null,
+          "relayAckMs": null,
+          "senderDurableAckMs": null,
+          "e2eMs": null,
+          "outcome": "intentionally-incomplete"
+        },
+        {
+          "offerOrdinal": 10,
+          "frontOrdinal": 2,
+          "scenario": "expired-before-open",
+          "offerMs": 29573.18,
+          "relayCommitMs": 29649.064,
+          "batchMs": 30547.417,
+          "fetchMs": null,
+          "ownerDurableMs": null,
+          "relayAckMs": null,
+          "senderDurableAckMs": null,
+          "e2eMs": null,
+          "outcome": "intentionally-incomplete"
+        }
+      ]
+    },
+    {
+      "slots": 4,
+      "qualified": false,
+      "componentPassed": true,
+      "feedTransport": "in-process signed shared pages; no sockets or TLS measured",
+      "counts": {
+        "registrationReadCostAssumptions": 5,
+        "ownerFreshPaidReads": 14,
+        "senderFreshPaidAckReads": 8,
+        "deposits": 10,
+        "received": 8,
+        "duplicateReceives": 0,
+        "durableACKs": 8,
+        "exactACKs": 8,
+        "gapScopedReads": 5,
+        "emptyReads": 9,
+        "automaticReadRefusals": 6,
+        "duplicatePages": 1,
+        "cellTrials": 900,
+        "globalPeriodicInboxScans": 0,
+        "operatorJournalChecks": 78,
+        "senderSearchGateDebits": 8,
+        "duplicateDeposits": 1,
+        "publicPages": 13
+      },
+      "inventory": [
+        [
+          {
+            "available": 5,
+            "reserved": 3,
+            "total": 8
+          },
+          {
+            "available": 4,
+            "reserved": 4,
+            "total": 8
+          }
+        ],
+        [
+          {
+            "available": 6,
+            "reserved": 2,
+            "total": 8
+          },
+          {
+            "available": 7,
+            "reserved": 1,
+            "total": 8
+          }
+        ],
+        [
+          {
+            "available": 6,
+            "reserved": 2,
+            "total": 8
+          },
+          {
+            "available": 7,
+            "reserved": 1,
+            "total": 8
+          }
+        ],
+        [
+          {
+            "available": 5,
+            "reserved": 3,
+            "total": 8
+          },
+          {
+            "available": 0,
+            "reserved": 8,
+            "total": 8
+          }
+        ],
+        [
+          {
+            "available": 4,
+            "reserved": 4,
+            "total": 8
+          },
+          {
+            "available": 4,
+            "reserved": 4,
+            "total": 8
+          }
+        ]
+      ],
+      "admission": [
+        {
+          "mailbox-fetch:accepted": 5,
+          "mailbox-deposit:accepted": 2
+        },
+        {
+          "mailbox-fetch:accepted": 2,
+          "mailbox-deposit:accepted": 1
+        },
+        {
+          "mailbox-fetch:accepted": 2,
+          "mailbox-deposit:accepted": 1
+        },
+        {
+          "mailbox-fetch:accepted": 7,
+          "mailbox-deposit:accepted": 4
+        },
+        {
+          "mailbox-fetch:accepted": 6,
+          "mailbox-deposit:accepted": 2
+        }
+      ],
+      "sourceCheckpointRetainedPages": 2,
+      "sourceWalkBoundPerFrontPerTick": 128,
+      "emissionCapPerScope": 16,
+      "feedKeyAuthorization": "NEW fixture-only signed permission plus charged initial read; not an existing subscription permission",
+      "originalPublicationSetup": "preinstalled signed index; setup admissions not exercised or priced here",
+      "sourceJournalContinuity": "owned noncompacted journals below auto-compaction threshold; original syncEvents exposes no retention/rotation attestation; production continuity not qualified",
+      "ownerInitialAllocation": 40,
+      "phaseClock": "actual process monotonic milliseconds from start; includes local crypto/storage, fixture sleeps; not network E2E",
+      "phases": [
+        {
+          "offerOrdinal": 1,
+          "frontOrdinal": 4,
+          "scenario": "crash-before-signal",
+          "offerMs": 20029.136,
+          "relayCommitMs": 20087.087,
+          "batchMs": 20112.084,
+          "fetchMs": 20138.344,
+          "ownerDurableMs": 20153.17,
+          "relayAckMs": 20158.037,
+          "senderDurableAckMs": 20186.094,
+          "e2eMs": 156.958,
+          "outcome": "exact-acknowledged"
+        },
+        {
+          "offerOrdinal": 2,
+          "frontOrdinal": 4,
+          "scenario": "receiver-disconnected",
+          "offerMs": 20192.008,
+          "relayCommitMs": 20271.175,
+          "batchMs": 21117.693,
+          "fetchMs": 21164.562,
+          "ownerDurableMs": 21179.51,
+          "relayAckMs": 21183.414,
+          "senderDurableAckMs": 21209.371,
+          "e2eMs": 1017.363,
+          "outcome": "exact-acknowledged"
+        },
+        {
+          "offerOrdinal": 3,
+          "frontOrdinal": 0,
+          "scenario": "pruned-gap",
+          "offerMs": 21216.588,
+          "relayCommitMs": 21270.032,
+          "batchMs": 22117.69,
+          "fetchMs": 25137.812,
+          "ownerDurableMs": 25151.809,
+          "relayAckMs": 25155.871,
+          "senderDurableAckMs": 25182.915,
+          "e2eMs": 3966.327,
+          "outcome": "exact-acknowledged"
+        },
+        {
+          "offerOrdinal": 4,
+          "frontOrdinal": 0,
+          "scenario": "during-gap-reconciliation",
+          "offerMs": 25182.921,
+          "relayCommitMs": 25233.882,
+          "batchMs": 26124.539,
+          "fetchMs": 26191.926,
+          "ownerDurableMs": 26207.091,
+          "relayAckMs": 26211.031,
+          "senderDurableAckMs": 26238.056,
+          "e2eMs": 1055.135,
+          "outcome": "exact-acknowledged"
+        },
+        {
+          "offerOrdinal": 5,
+          "frontOrdinal": 3,
+          "scenario": "burst0",
+          "offerMs": 26245.122,
+          "relayCommitMs": 26298.383,
+          "batchMs": 27130.506,
+          "fetchMs": 28187.376,
+          "ownerDurableMs": 28202.101,
+          "relayAckMs": 28206.134,
+          "senderDurableAckMs": 28230.126,
+          "e2eMs": 1985.004,
+          "outcome": "exact-acknowledged"
+        },
+        {
+          "offerOrdinal": 6,
+          "frontOrdinal": 3,
+          "scenario": "burst1",
+          "offerMs": 26299.054,
+          "relayCommitMs": 26353.146,
+          "batchMs": 27130.519,
+          "fetchMs": 28230.461,
+          "ownerDurableMs": 28245.074,
+          "relayAckMs": 28249.015,
+          "senderDurableAckMs": 28276.052,
+          "e2eMs": 1976.998,
+          "outcome": "exact-acknowledged"
+        },
+        {
+          "offerOrdinal": 7,
+          "frontOrdinal": 3,
+          "scenario": "burst2",
+          "offerMs": 26354.419,
+          "relayCommitMs": 26407.867,
+          "batchMs": 27130.555,
+          "fetchMs": 28276.433,
+          "ownerDurableMs": 28290.018,
+          "relayAckMs": 28294.03,
+          "senderDurableAckMs": 28323.112,
+          "e2eMs": 1968.693,
+          "outcome": "exact-acknowledged"
+        },
+        {
+          "offerOrdinal": 8,
+          "frontOrdinal": 3,
+          "scenario": "burst3",
+          "offerMs": 26409.777,
+          "relayCommitMs": 26462.282,
+          "batchMs": 27130.563,
+          "fetchMs": 28140.994,
+          "ownerDurableMs": 28155.054,
+          "relayAckMs": 28159.135,
+          "senderDurableAckMs": 28187.045,
+          "e2eMs": 1777.268,
+          "outcome": "exact-acknowledged"
+        },
+        {
+          "offerOrdinal": 9,
+          "frontOrdinal": 1,
+          "scenario": "withdrawn-before-open",
+          "offerMs": 28335.018,
+          "relayCommitMs": 28389.413,
+          "batchMs": 29133.51,
+          "fetchMs": null,
+          "ownerDurableMs": null,
+          "relayAckMs": null,
+          "senderDurableAckMs": null,
+          "e2eMs": null,
+          "outcome": "intentionally-incomplete"
+        },
+        {
+          "offerOrdinal": 10,
+          "frontOrdinal": 2,
+          "scenario": "expired-before-open",
+          "offerMs": 29146.545,
+          "relayCommitMs": 29200.554,
+          "batchMs": 30132.219,
+          "fetchMs": null,
+          "ownerDurableMs": null,
+          "relayAckMs": null,
+          "senderDurableAckMs": null,
+          "e2eMs": null,
+          "outcome": "intentionally-incomplete"
+        }
+      ]
+    }
+  ],
+  "privacyLimits": [
+    "Retained former key opens historical cells; current local delivery guard is not cryptographic revocation.",
+    "No claim current entitlement to membership after revocation, source/entry partition, cover traffic or public routing qualification.",
+    "Shared epochs contain fixed shuffled encrypted cells; private front/source cursors and keys never exported."
+  ],
+  "scopeLimits": [
+    "One known publication; gap reconciles that publication at all five fronts, not a global resident scan.",
+    "Single-front accepted deposits; no five-replica deposit quorum or globally complete absence claim.",
+    "Actual original configured admission, mailbox, encrypted inbox/outbox and exact ACK; proposed feed authority and transport remain fixture-only.",
+    "ACK presence rechecks are white-box proof checks, not uncharged service reads."
+  ],
+  "source": [
+    {
+      "path": "scripts/dec026-feed-recovery-control.ts",
+      "sha256": "b1e0c64e7a94a01e395b1d4868e401cf0e8513f8e1fd091c3b035ba4a9171d5d"
+    },
+    {
+      "path": "scripts/dec026-feed-recovery-journal.ts",
+      "sha256": "9ca17c6acca0b2de55074dbc1514284ed08aca1fb82c77d9cfa70ecaac592d4b"
+    },
+    {
+      "path": "packages/relay/src/mailbox-generation-store.ts",
+      "sha256": "a1f512b7e95925e3e1d09307bb8275991bd2b20f0332bc4713bfc9698963ef23"
+    },
+    {
+      "path": "packages/node/src/offline-request-store.ts",
+      "sha256": "0bb369454be19aaace7c6502f7f4cd47fbda991646db18faeeea1abe191ab9d0"
+    },
+    {
+      "path": "packages/core/src/local-encrypted-state.ts",
+      "sha256": "0cd76b05e415788bdf9113458ae7ff60d8ef19d40dce0ba2238ad0b1fc37c5a2"
+    },
+    {
+      "path": "packages/node/src/__tests__/fixtures/dec026-configured-admission.ts",
+      "sha256": "5ebae14e5e6ff02235f4367b16866fec06d108458f64a01458a772675fb06c49"
+    }
+  ]
+}

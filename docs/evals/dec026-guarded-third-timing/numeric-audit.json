@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "frozenHead": "e5ef01d31a489f0dd9137eb3af16596d4e684c13",
+  "scope": "offline guarded third content exchange timing",
+  "qualificationEligible": false,
+  "overallApplicationPass": false,
+  "evidence": {
+    "fullSemanticPass": true,
+    "nativeReconciled": true,
+    "captureBoundsComplete": true,
+    "directionsConsumed": 6694,
+    "originalStrictNativeReconciled": false,
+    "privateValuesExported": false
+  },
+  "outcomes": {
+    "primaryGood": 6,
+    "contentGood": 3,
+    "contentSubmitted": 4,
+    "thirdElapsedMs": 10004.582087999966,
+    "originalGrantHttpStatus": 409,
+    "originalGrantDisposition": "counterparty_offline",
+    "recoveryGetAttempts": 1,
+    "recoveryGetHttpStatus": 200,
+    "snapshotEligibilityRefused": false
+  },
+  "wallet": {
+    "ownerTotal": 128,
+    "thirdBeforeAvailable": 75,
+    "thirdAfterAvailable": 72,
+    "thirdFundedHoldsBefore": 2,
+    "thirdFundedHoldsAfter": 3,
+    "lastFundedHolds": 4,
+    "observedProtectionRefusals": 0,
+    "observedEmptyWalletFailures": 0,
+    "policyInvalidated": false
+  },
+  "originalDeadlineNoLaterThanSeconds": 7.905558,
+  "requesterOriginalPost": {
+    "startedSeconds": -2.094442,
+    "returnedSeconds": -1.551618,
+    "responseBodyBytes": 98
+  },
+  "requesterEarlyRecoveryGet": {
+    "startedSeconds": -1.545263,
+    "returnedSeconds": -1.504707,
+    "responseBodyBytes": 1145
+  },
+  "requesterGrantReadGet": {
+    "startedSeconds": 0.005423,
+    "returnedSeconds": 0.603145,
+    "responseBodyBytes": 1134
+  },
+  "requesterFollowingGet": {
+    "startedSeconds": 0.708327,
+    "responseBodyRetained": false
+  },
+  "initialM1": {
+    "clientEmittedSeconds": -1.6041,
+    "destinationArrivedSeconds": -1.572205,
+    "destinationRespondedSeconds": -1.567113,
+    "signedResponseBytes": 327,
+    "clientTerminalSeconds": -1.554234,
+    "clientTerminalOutcome": "rejected"
+  },
+  "ownerM1Poll": {
+    "clientEmittedSeconds": -1.569644,
+    "destinationArrivedSeconds": -1.537163,
+    "destinationRespondedSeconds": -0.029942,
+    "signedResponseBytes": 2162,
+    "clientTerminalSeconds": -0.015832,
+    "clientTerminalOutcome": "accepted"
+  },
+  "M1Retry": {
+    "clientEmittedSeconds": -0.064661,
+    "destinationArrivedSeconds": -0.034454,
+    "destinationRespondedSeconds": 0.570023,
+    "signedResponseBytes": 320,
+    "clientTerminalSeconds": 0.58358,
+    "clientTerminalOutcome": "accepted"
+  },
+  "originalResponse": {
+    "clientEmittedSeconds": 0.540891,
+    "destinationArrivedSeconds": 0.589253,
+    "destinationRespondedSeconds": 0.598819,
+    "signedResponseBytes": 327,
+    "clientTerminalSeconds": 0.611686,
+    "clientTerminalOutcome": "rejected"
+  },
+  "ownerRecoveryGet": {
+    "startedSeconds": 0.62628,
+    "returnedSeconds": 1.197585,
+    "responseBodyBytes": 1182
+  },
+  "singleImmediateResponseRetry": {
+    "clientEmittedSeconds": 1.133556,
+    "destinationArrivedSeconds": 1.165915,
+    "destinationRespondedSeconds": 1.173912,
+    "signedResponseBytes": 327,
+    "clientTerminalSeconds": 1.187589,
+    "clientTerminalOutcome": "rejected"
+  },
+  "requesterResponsePoll": {
+    "clientEmittedSeconds": 1.558909,
+    "destinationArrivedSeconds": 1.607961,
+    "destinationRespondedSeconds": 8.714104,
+    "signedResponseBytes": 319,
+    "clientTerminalSeconds": 8.75124,
+    "clientTerminalOutcome": "rejected"
+  },
+  "lateRequesterPoll": {
+    "clientEmittedSeconds": 10.805975,
+    "destinationArrivedSeconds": 10.841052,
+    "destinationRespondedSeconds": 12.572434,
+    "signedResponseBytes": 4058,
+    "clientTerminalSeconds": 12.607209,
+    "clientTerminalOutcome": "accepted"
+  },
+  "lateOwnerResponse": {
+    "clientEmittedSeconds": 12.529842,
+    "destinationArrivedSeconds": 12.563747,
+    "destinationRespondedSeconds": 13.340676,
+    "signedResponseBytes": 320,
+    "clientTerminalSeconds": 13.355109,
+    "clientTerminalOutcome": "accepted"
+  },
+  "responseRetryArrivedBeforePollMilliseconds": 442.046,
+  "preDeadlineActualSourceGateRefusals": 0,
+  "proofLimits": {
+    "atTimeoutExactThirdRequestResponseReceived": false,
+    "atTimeoutExactThirdGrantUsed": false,
+    "laterSignedAckAndAcceptedTerminalObserved": true,
+    "postTimeoutGrantUsedSnapshotRetained": false,
+    "rawRetryOperationByteEqualityRetained": false,
+    "lateResponseAssignedByUniquePendingOutboxAndFrozenSource": true,
+    "exactRunFlightBranchObserved": false,
+    "get200ProvesNewPollDispatchOrRemoteRegistration": false,
+    "eventualAckCanQualifyOriginalDeadline": false
+  },
+  "privateInputSha256": {
+    "application": "6e982998ecd9101cc468deaa39b21dfe87e374903f44d246c0b8bbf691737236",
+    "edges": "51ee2ceca3410359dac4ddb4690b6d22b1ba7cf3514fd38b6fc257a7e00b9121",
+    "supervisor": "e02289109b8fd4ff15ad0cd4d2b83f9fa3ac2e0d2f74c866db36da4f39a611c2"
+  },
+  "offlineControls": {
+    "positive": 1,
+    "negative": 8,
+    "passed": true
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "qualified": false,
+  "deadlineMs": 10000,
+  "threeEntries": true,
+  "entryUnitsPerColdRPC": 3,
+  "limitPerWindow": 60,
+  "minimumWindowStartSpacingMs": 60001,
+  "profiles": [
+    {
+      "placement": "exact source burst8 batched worker allocation",
+      "residentHistogram": {
+        "1": 6,
+        "2": 24,
+        "3": 24,
+        "4": 24,
+        "5": 24,
+        "6": 24,
+        "7": 24,
+        "8": 24,
+        "9": 24,
+        "10": 24,
+        "11": 20,
+        "12": 16,
+        "13": 16,
+        "14": 16,
+        "15": 16,
+        "16": 16,
+        "17": 12
+      },
+      "scenarios": [
+        {
+          "targetSearchRPCsPerMailbox": 0,
+          "offersNeedingAtLeastThisManyEntryResets": {
+            "1": 160,
+            "2": 76,
+            "3": 12
+          },
+          "oneEmptyWindowPerEntry": {
+            "expectedOffersExceedingFirstRouteCapacity": 195.058920643,
+            "probabilityMoreThanFiveFirstRouteOverflows": 1.0,
+            "expectedExcessWholeRPCsAtSaturatedEntries": 3236.470175096
+          },
+          "twoEmptyWindowsPerEntry": {
+            "expectedOffersExceedingFirstRouteCapacity": 5.281090364,
+            "probabilityMoreThanFiveFirstRouteOverflows": 0.436717418,
+            "expectedExcessWholeRPCsAtSaturatedEntries": 13.408629542
+          }
+        },
+        {
+          "targetSearchRPCsPerMailbox": 5,
+          "offersNeedingAtLeastThisManyEntryResets": {
+            "1": 184,
+            "2": 92,
+            "3": 28
+          },
+          "oneEmptyWindowPerEntry": {
+            "expectedOffersExceedingFirstRouteCapacity": 219.05887037,
+            "probabilityMoreThanFiveFirstRouteOverflows": 1.0,
+            "expectedExcessWholeRPCsAtSaturatedEntries": 4066.921926944
+          },
+          "twoEmptyWindowsPerEntry": {
+            "expectedOffersExceedingFirstRouteCapacity": 11.302032092,
+            "probabilityMoreThanFiveFirstRouteOverflows": 0.984848845,
+            "expectedExcessWholeRPCsAtSaturatedEntries": 31.894369096
+          }
+        }
+      ]
+    },
+    {
+      "placement": "equal-speed stride2 nominal scenario; actual nominal next-free allocation unmeasured",
+      "residentHistogram": {
+        "2": 22,
+        "3": 22,
+        "4": 22,
+        "5": 22,
+        "6": 22,
+        "7": 22,
+        "8": 22,
+        "9": 20,
+        "10": 20,
+        "11": 20,
+        "12": 20,
+        "13": 20,
+        "14": 20,
+        "15": 20,
+        "16": 20,
+        "17": 20
+      },
+      "scenarios": [
+        {
+          "targetSearchRPCsPerMailbox": 0,
+          "offersNeedingAtLeastThisManyEntryResets": {
+            "1": 180,
+            "2": 100,
+            "3": 20
+          },
+          "oneEmptyWindowPerEntry": {
+            "expectedOffersExceedingFirstRouteCapacity": 212.137343921,
+            "probabilityMoreThanFiveFirstRouteOverflows": 1.0,
+            "expectedExcessWholeRPCsAtSaturatedEntries": 4027.911890952
+          },
+          "twoEmptyWindowsPerEntry": {
+            "expectedOffersExceedingFirstRouteCapacity": 7.740821479,
+            "probabilityMoreThanFiveFirstRouteOverflows": 0.808775938,
+            "expectedExcessWholeRPCsAtSaturatedEntries": 19.881414585
+          }
+        },
+        {
+          "targetSearchRPCsPerMailbox": 5,
+          "offersNeedingAtLeastThisManyEntryResets": {
+            "1": 202,
+            "2": 120,
+            "3": 40
+          },
+          "oneEmptyWindowPerEntry": {
+            "expectedOffersExceedingFirstRouteCapacity": 234.137282479,
+            "probabilityMoreThanFiveFirstRouteOverflows": 1.0,
+            "expectedExcessWholeRPCsAtSaturatedEntries": 4957.737981284
+          },
+          "twoEmptyWindowsPerEntry": {
+            "expectedOffersExceedingFirstRouteCapacity": 16.252097613,
+            "probabilityMoreThanFiveFirstRouteOverflows": 0.999780423,
+            "expectedExcessWholeRPCsAtSaturatedEntries": 46.523125983
+          }
+        }
+      ]
+    }
+  ],
+  "boundary": "Independent uniform first choices, fixed healthy placement and fresh all-cold RPCs. First-choice capacity pressure only. Rerouting, retries, carry-in work, background, socket latency and actual good operations are unmeasured.",
+  "inputs": {
+    "scripts/dec026-entry-window-demand.py": "d96ca059107f954c9228263ee880a18f074c62e4eb95325405506c906c7a0bb8",
+    "scripts/dec026-resident-mailbox-forecast.py": "1417265d00d96ea83d280210b413825472521561b04e1854f1704d39a44eaafb",
+    "scripts/dec026-mailbox-deadline.py": "a71f80136ffe9f127ba893f454e47dcb94fd3443c55acc252d5779e94e363c41",
+    "packages/node/src/private-relay-client.ts": "5114bd999f27a866d340586ec485fa9a240473f6af1a2e3b607bbd0b9f2da759",
+    "packages/relay/src/rate-limiter.ts": "ee7a2e701a6c8d5089d2dc6aa7dcab534244759f36b9eaa0e9ac9bb7f900c8a7",
+    "packages/eval/src/client-held-integrated-resources.ts": "bf9766759d4d800765a67d1862bbeaa870cd6f4522225fd6b5b8cf6222822086",
+    "docs/evals/dec026-static-metadata/control.json": "546be5d7773582c63796cdbab87f9ddd289163fb3e33d933d6ee1548dafadb6f",
+    "scripts/dec026-mailbox-window-control.ts": "e556212986f1ea5b578edf890487f65593b1b29951c2659a2913c175f0c6703a",
+    "docs/handover/2026-12-06/dec026-mailbox-deadline/limiter.json": "a4a1154473e413021a117a7c4c2e2a32c2bb777b77ccbff5202919d318918856"
+  }
+}

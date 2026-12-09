@@ -1,0 +1,148 @@
+{
+  "qualification": false,
+  "model": "Linear replication of observed checkpoints, not actual 24-process load or a hard bound",
+  "counts": {
+    "entry": 3,
+    "destination": 5,
+    "owner": 8,
+    "requester": 8
+  },
+  "excluded": [
+    "actual integrated parent",
+    "full workload and retained stores",
+    "real embedding model",
+    "transient overlap and missed peaks"
+  ],
+  "rows": [
+    {
+      "backend": "wasm",
+      "phase": "desktops-ready",
+      "roleRssBytes": {
+        "entry": 78741504,
+        "destination": 79798272,
+        "owner": 76656640,
+        "requester": 76742656
+      },
+      "conditional24ProcessBytesExcludingParent": 1862410240,
+      "remaining2GiBForActualParentAndOmissions": 285073408,
+      "controlParentBytesNotExtrapolated": 116015104
+    },
+    {
+      "backend": "wasm",
+      "phase": "both-unlocked-configured",
+      "roleRssBytes": {
+        "entry": 78110720,
+        "destination": 78262272,
+        "owner": 105484288,
+        "requester": 107909120
+      },
+      "conditional24ProcessBytesExcludingParent": 2332790784,
+      "remaining2GiBForActualParentAndOmissions": -185307136,
+      "controlParentBytesNotExtrapolated": 189222912
+    },
+    {
+      "backend": "wasm",
+      "phase": "after-real-private-search",
+      "roleRssBytes": {
+        "entry": 80732160,
+        "destination": 81276928,
+        "owner": 108417024,
+        "requester": 110112768
+      },
+      "conditional24ProcessBytesExcludingParent": 2396819456,
+      "remaining2GiBForActualParentAndOmissions": -249335808,
+      "controlParentBytesNotExtrapolated": 189222912
+    },
+    {
+      "backend": "wasm",
+      "phase": "after-lock-reunlock",
+      "roleRssBytes": {
+        "entry": 80732160,
+        "destination": 81276928,
+        "owner": 108417024,
+        "requester": 110669824
+      },
+      "conditional24ProcessBytesExcludingParent": 2401275904,
+      "remaining2GiBForActualParentAndOmissions": -253792256,
+      "controlParentBytesNotExtrapolated": 189222912
+    },
+    {
+      "backend": "wasm",
+      "phase": "quiesced",
+      "roleRssBytes": {
+        "entry": 80732160,
+        "destination": 81276928,
+        "owner": 108417024,
+        "requester": 110931968
+      },
+      "conditional24ProcessBytesExcludingParent": 2403373056,
+      "remaining2GiBForActualParentAndOmissions": -255889408,
+      "controlParentBytesNotExtrapolated": 189222912
+    },
+    {
+      "backend": "native",
+      "phase": "desktops-ready",
+      "roleRssBytes": {
+        "entry": 79261696,
+        "destination": 78659584,
+        "owner": 76828672,
+        "requester": 76374016
+      },
+      "conditional24ProcessBytesExcludingParent": 1856704512,
+      "remaining2GiBForActualParentAndOmissions": 290779136,
+      "controlParentBytesNotExtrapolated": 189222912
+    },
+    {
+      "backend": "native",
+      "phase": "both-unlocked-configured",
+      "roleRssBytes": {
+        "entry": 77643776,
+        "destination": 77197312,
+        "owner": 85843968,
+        "requester": 88977408
+      },
+      "conditional24ProcessBytesExcludingParent": 2017488896,
+      "remaining2GiBForActualParentAndOmissions": 129994752,
+      "controlParentBytesNotExtrapolated": 267341824
+    },
+    {
+      "backend": "native",
+      "phase": "after-real-private-search",
+      "roleRssBytes": {
+        "entry": 80924672,
+        "destination": 79949824,
+        "owner": 90193920,
+        "requester": 92606464
+      },
+      "conditional24ProcessBytesExcludingParent": 2104926208,
+      "remaining2GiBForActualParentAndOmissions": 42557440,
+      "controlParentBytesNotExtrapolated": 267341824
+    },
+    {
+      "backend": "native",
+      "phase": "after-lock-reunlock",
+      "roleRssBytes": {
+        "entry": 80924672,
+        "destination": 79949824,
+        "owner": 90193920,
+        "requester": 91516928
+      },
+      "conditional24ProcessBytesExcludingParent": 2096209920,
+      "remaining2GiBForActualParentAndOmissions": 51273728,
+      "controlParentBytesNotExtrapolated": 267341824
+    },
+    {
+      "backend": "native",
+      "phase": "quiesced",
+      "roleRssBytes": {
+        "entry": 80924672,
+        "destination": 79949824,
+        "owner": 90193920,
+        "requester": 91516928
+      },
+      "conditional24ProcessBytesExcludingParent": 2096209920,
+      "remaining2GiBForActualParentAndOmissions": 51273728,
+      "controlParentBytesNotExtrapolated": 267341824
+    }
+  ]
+}

@@ -73,6 +73,7 @@ export interface AckPayload {
   ref: string;
   status: 'ok' | 'error';
   message?: string;
+  retryAfterMs?: number;
 }
 
 // --- Direct Channel Payloads ---

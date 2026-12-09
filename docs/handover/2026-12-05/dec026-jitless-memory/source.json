@@ -1,0 +1,5 @@
+{
+  "baseCommit": "c223fd74c92eeb6de887bfa2c728b2f3ef00070d",
+  "archiveSha256": "1236130b7c1fa663954ff19adc0f5b5d1652920b670085701801f1fc31fe05e5",
+  "description": "native signer/KDF/SQL with same size64 flags, jitless child comparator only"
+}

@@ -1,5 +1,44 @@
 # Working on Resonance
 
+> **DEC-026 follow-up:** Independent review accepted the bounded socket-stream
+> instrumentation correction. The transport forecast remains NO-GO pending
+> independent packet evidence. See [the final correction and checks](docs/evals/v04-dec026-private-session-preflight-no-go-2026-12-04.md#follow-up-review-and-final-validation).
+> The original handoff and review findings below describe the earlier candidate.
+
+## DEC-026 private-session preflight no-go — December 2026
+
+On `feature/client-held-resource-qualification`, read
+[the private-session no-go receipt](docs/evals/v04-dec026-private-session-preflight-no-go-2026-12-04.md).
+Independent instrumentation review remains REVISE: occurrence evidence is coupled to
+emitters, explicit missing/duplicate counterexamples pass, per-attempt labels are
+incorrect, and socket residuals do not measure packet retransmission. No forecast,
+private-session implementation, DEC-026 smoke, or DEC-025 campaign is accepted. Do
+not proceed without independent occurrence/transport evidence and a fresh review.
+
+## DEC-025 resource qualification failed — December 2026
+
+On `feature/client-held-resource-qualification`, read
+[the failed integrated resource receipt](docs/evals/v04-dec025-integrated-resource-qualification-2026-12-04.md).
+The actual desktop development candidate failed operation-deadline/content/network
+checks; the long nominal/burst/idle campaign was not started. Cumulative one-host
+work exhausts the unchanged per-IP discovery windows and the composed desktop suite
+is red. This branch preserves experiments, not an accepted candidate. The last green
+application integration remains `fea6617` / documentation HEAD `7d4d0e9` on
+`feature/client-held-discovery`. Do not run the campaign, relax limits, or continue
+same-design retry tuning. A new attempt needs owner authorization and independent
+architecture review.
+
+## Current client-held integration — December 2026
+
+For the current desktop integration, read
+[the client-held application receipt](docs/evals/v04-client-held-application-integration-2026-12-03.md).
+`feature/client-held-discovery` at `fea6617` integrates the real desktop lifecycle
+and has independent local protocol/application/evidence acceptance. This does not
+change FEAT-001 suspension, any K1–K8 gate, resource/privacy limits, or production
+routing prohibition. Packet impairment remains deferred. Tauri compilation is
+unverified because the local Rust toolchain is unavailable. Preserve the unrelated
+untracked delivery artifacts and do not infer production qualification from commits.
+
 ## Portable resume entry — October 24, 2026
 
 Read [HANDOVER](HANDOVER.md), then the [single active checkpoint](docs/developers/v0.4-completion-plan.md).

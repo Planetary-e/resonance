@@ -1,0 +1,78 @@
+{
+  "base_head": "b6fd96c7f6d004eb2b4c2072810da44372b98641",
+  "tracked_patch_sha256": "57a3c90f71f3f483a99439fefc62b4cc035371a767c71395fd141c8b97bd29b5",
+  "files": [
+    {
+      "path": "packages/core/src/__tests__/client-held-wire-diagnostics.test.ts",
+      "sha256": "aae0fb6e1466e19d7c552f164ee4bb02849fab2738b4526cb531d7ec43cd3844"
+    },
+    {
+      "path": "packages/core/src/client-held-diagnostics.ts",
+      "sha256": "a021cd7bff439817c0f19e7dce199ebf1c2c2c252a164a73f93cc8dcb82948ff"
+    },
+    {
+      "path": "packages/core/src/client-held-wire-diagnostics.ts",
+      "sha256": "931f8fc9d5f422b2321e0725599692a9176d18ed4fd3098403e0f939e81075ec"
+    },
+    {
+      "path": "packages/core/src/index.ts",
+      "sha256": "d76bde21e9085f326a117b6bbb1f8844c12fb51dbd4d8691800ec99c95b63a04"
+    },
+    {
+      "path": "packages/eval/src/__tests__/client-held-integrated-resources.test.ts",
+      "sha256": "74b0542c491141990259be7ef860f0da2d97afa17f31c4eaa395d470be24f4a0"
+    },
+    {
+      "path": "packages/eval/src/client-held-integrated-network.ts",
+      "sha256": "4c321b929059ece10d994c53d11359f552c704c11ced13db3720a0fa28119d7f"
+    },
+    {
+      "path": "packages/eval/src/client-held-integrated-resources.ts",
+      "sha256": "3e15fd0deb6710bb2bde93538ae992485f42f469c3d6794083431042560c6f10"
+    },
+    {
+      "path": "packages/node/src/__tests__/client-held-diagnostic-socket.test.ts",
+      "sha256": "d019662635290a6748255bae2234ff68a55342cb8d8b0142028ca6167e54c8df"
+    },
+    {
+      "path": "packages/node/src/__tests__/client-held-runtime.test.ts",
+      "sha256": "3cdff9f7abf7887521fb09bc506c6ad4719d2769e7320cc740d3e4554d2697c3"
+    },
+    {
+      "path": "packages/node/src/__tests__/private-policy-proof.integration.test.ts",
+      "sha256": "ff17c3f8f67164505ad8cc2e70a770de2f919658cff0e1d029bbceab96eef15e"
+    },
+    {
+      "path": "packages/node/src/__tests__/private-relay-client.integration.test.ts",
+      "sha256": "025867ba309dccab11a03aaa6dd4b28a34070c23bb1bad26152be39700bfba52"
+    },
+    {
+      "path": "packages/node/src/client-held-diagnostic-socket.ts",
+      "sha256": "de87e253f5d936df9a1f4690c0d6f269beebd96f9dd7d77806817b19c464239f"
+    },
+    {
+      "path": "packages/node/src/client-held-local-http-telemetry.ts",
+      "sha256": "9a7c64a932ad583f8ee4fd8551f61ee228665da8911dd9fde8d9b9f9b21eeb92"
+    },
+    {
+      "path": "packages/node/src/client-held-runtime.ts",
+      "sha256": "8f5770acd0cbfcf440f851b91533938f9795b038b204491ac48c56b18dfce2e0"
+    },
+    {
+      "path": "packages/node/src/private-relay-client.ts",
+      "sha256": "de7d5e0f994f497054c3aa7c53a4666ecf56e2be284dc85cba91f2e2bc565cff"
+    },
+    {
+      "path": "packages/node/src/relay-discovery-client.ts",
+      "sha256": "3fceb0b321cd60f739f4b1e92ee2f059bb7676ca0f50b71013397d487ccf90a9"
+    },
+    {
+      "path": "packages/relay/src/client-held-diagnostic-socket.ts",
+      "sha256": "c53052b384d6f71e938f5160ec1171107f858f64626a20986c3168da5eab26af"
+    },
+    {
+      "path": "packages/relay/src/server.ts",
+      "sha256": "72bb26cedb67386870c898604a678f04100ed1b7acc244e1d7506f376bf1dd6a"
+    }
+  ]
+}

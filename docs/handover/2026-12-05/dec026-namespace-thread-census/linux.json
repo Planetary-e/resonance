@@ -1,0 +1,447 @@
+{
+  "stableThreadedPair": {
+    "schemaVersion": 2,
+    "kind": "stable-pid-thread-census-v1",
+    "supervisorPid": 1,
+    "capturePid": 8,
+    "livePids": [
+      1,
+      8
+    ],
+    "complete": true,
+    "dedicatedV2Root": true,
+    "kernelTasks": 3,
+    "collectorStateAfterCounter": "R",
+    "threadCensus": {
+      "before": {
+        "beforeMicros": 11155010242,
+        "afterMicros": 11155010551,
+        "livePids": [
+          1,
+          8
+        ],
+        "processes": [
+          {
+            "pid": 1,
+            "birthTicks": 1115492,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 1,
+                "birthTicks": 1115492,
+                "state": "R",
+                "dedicatedV2Root": true
+              },
+              {
+                "tid": 7,
+                "birthTicks": 1115500,
+                "state": "S",
+                "dedicatedV2Root": true
+              }
+            ]
+          },
+          {
+            "pid": 8,
+            "birthTicks": 1115501,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 8,
+                "birthTicks": 1115501,
+                "state": "R",
+                "dedicatedV2Root": true
+              }
+            ]
+          }
+        ]
+      },
+      "counter": {
+        "beforeMicros": 11155010553,
+        "afterMicros": 11155010596,
+        "tasks": 3
+      },
+      "after": {
+        "beforeMicros": 11155010596,
+        "afterMicros": 11155010759,
+        "livePids": [
+          1,
+          8
+        ],
+        "processes": [
+          {
+            "pid": 1,
+            "birthTicks": 1115492,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 1,
+                "birthTicks": 1115492,
+                "state": "R",
+                "dedicatedV2Root": true
+              },
+              {
+                "tid": 7,
+                "birthTicks": 1115500,
+                "state": "S",
+                "dedicatedV2Root": true
+              }
+            ]
+          },
+          {
+            "pid": 8,
+            "birthTicks": 1115501,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 8,
+                "birthTicks": 1115501,
+                "state": "R",
+                "dedicatedV2Root": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "extraProcess": {
+    "schemaVersion": 2,
+    "kind": "stable-pid-thread-census-v1",
+    "supervisorPid": 1,
+    "capturePid": 8,
+    "livePids": [
+      1,
+      8,
+      9
+    ],
+    "complete": false,
+    "dedicatedV2Root": true,
+    "kernelTasks": 4,
+    "collectorStateAfterCounter": "R",
+    "threadCensus": {
+      "before": {
+        "beforeMicros": 11155010897,
+        "afterMicros": 11155011099,
+        "livePids": [
+          1,
+          8,
+          9
+        ],
+        "processes": [
+          {
+            "pid": 1,
+            "birthTicks": 1115492,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 1,
+                "birthTicks": 1115492,
+                "state": "R",
+                "dedicatedV2Root": true
+              },
+              {
+                "tid": 7,
+                "birthTicks": 1115500,
+                "state": "S",
+                "dedicatedV2Root": true
+              }
+            ]
+          },
+          {
+            "pid": 8,
+            "birthTicks": 1115501,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 8,
+                "birthTicks": 1115501,
+                "state": "R",
+                "dedicatedV2Root": true
+              }
+            ]
+          }
+        ]
+      },
+      "counter": {
+        "beforeMicros": 11155011100,
+        "afterMicros": 11155011109,
+        "tasks": 4
+      },
+      "after": {
+        "beforeMicros": 11155011109,
+        "afterMicros": 11155011254,
+        "livePids": [
+          1,
+          8,
+          9
+        ],
+        "processes": [
+          {
+            "pid": 1,
+            "birthTicks": 1115492,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 1,
+                "birthTicks": 1115492,
+                "state": "R",
+                "dedicatedV2Root": true
+              },
+              {
+                "tid": 7,
+                "birthTicks": 1115500,
+                "state": "S",
+                "dedicatedV2Root": true
+              }
+            ]
+          },
+          {
+            "pid": 8,
+            "birthTicks": 1115501,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 8,
+                "birthTicks": 1115501,
+                "state": "R",
+                "dedicatedV2Root": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "hiddenProcess": {
+    "schemaVersion": 2,
+    "kind": "stable-pid-thread-census-v1",
+    "supervisorPid": 1,
+    "capturePid": 8,
+    "livePids": [
+      1,
+      8
+    ],
+    "complete": false,
+    "dedicatedV2Root": true,
+    "kernelTasks": 4,
+    "collectorStateAfterCounter": "R",
+    "threadCensus": {
+      "before": {
+        "beforeMicros": 11155011272,
+        "afterMicros": 11155011418,
+        "livePids": [
+          1,
+          8
+        ],
+        "processes": [
+          {
+            "pid": 1,
+            "birthTicks": 1115492,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 1,
+                "birthTicks": 1115492,
+                "state": "R",
+                "dedicatedV2Root": true
+              },
+              {
+                "tid": 7,
+                "birthTicks": 1115500,
+                "state": "S",
+                "dedicatedV2Root": true
+              }
+            ]
+          },
+          {
+            "pid": 8,
+            "birthTicks": 1115501,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 8,
+                "birthTicks": 1115501,
+                "state": "R",
+                "dedicatedV2Root": true
+              }
+            ]
+          }
+        ]
+      },
+      "counter": {
+        "beforeMicros": 11155011419,
+        "afterMicros": 11155011427,
+        "tasks": 4
+      },
+      "after": {
+        "beforeMicros": 11155011427,
+        "afterMicros": 11155011576,
+        "livePids": [
+          1,
+          8
+        ],
+        "processes": [
+          {
+            "pid": 1,
+            "birthTicks": 1115492,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 1,
+                "birthTicks": 1115492,
+                "state": "R",
+                "dedicatedV2Root": true
+              },
+              {
+                "tid": 7,
+                "birthTicks": 1115500,
+                "state": "S",
+                "dedicatedV2Root": true
+              }
+            ]
+          },
+          {
+            "pid": 8,
+            "birthTicks": 1115501,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 8,
+                "birthTicks": 1115501,
+                "state": "R",
+                "dedicatedV2Root": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "threadChurn": {
+    "schemaVersion": 2,
+    "kind": "stable-pid-thread-census-v1",
+    "supervisorPid": 1,
+    "capturePid": 8,
+    "livePids": [
+      1,
+      8
+    ],
+    "complete": false,
+    "dedicatedV2Root": true,
+    "kernelTasks": 3,
+    "collectorStateAfterCounter": "R",
+    "threadCensus": {
+      "before": {
+        "beforeMicros": 11155011703,
+        "afterMicros": 11155011912,
+        "livePids": [
+          1,
+          8
+        ],
+        "processes": [
+          {
+            "pid": 1,
+            "birthTicks": 1115492,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 1,
+                "birthTicks": 1115492,
+                "state": "R",
+                "dedicatedV2Root": true
+              },
+              {
+                "tid": 7,
+                "birthTicks": 1115500,
+                "state": "S",
+                "dedicatedV2Root": true
+              }
+            ]
+          },
+          {
+            "pid": 8,
+            "birthTicks": 1115501,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 8,
+                "birthTicks": 1115501,
+                "state": "R",
+                "dedicatedV2Root": true
+              }
+            ]
+          }
+        ]
+      },
+      "counter": {
+        "beforeMicros": 11155011913,
+        "afterMicros": 11155011928,
+        "tasks": 3
+      },
+      "after": {
+        "beforeMicros": 11155012034,
+        "afterMicros": 11155012258,
+        "livePids": [
+          1,
+          8
+        ],
+        "processes": [
+          {
+            "pid": 1,
+            "birthTicks": 1115492,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 1,
+                "birthTicks": 1115492,
+                "state": "R",
+                "dedicatedV2Root": true
+              },
+              {
+                "tid": 7,
+                "birthTicks": 1115500,
+                "state": "S",
+                "dedicatedV2Root": true
+              },
+              {
+                "tid": 10,
+                "birthTicks": 1115501,
+                "state": "S",
+                "dedicatedV2Root": true
+              }
+            ]
+          },
+          {
+            "pid": 8,
+            "birthTicks": 1115501,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 8,
+                "birthTicks": 1115501,
+                "state": "R",
+                "dedicatedV2Root": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,355 @@
+{
+  "source": "f1e9a0d74c239e34b7bd0e58c532cdc4f2f1e77e",
+  "tree": "677110eb16d0e74d33cb8a971b694c527c7686d1",
+  "qualificationEligible": false,
+  "exit": 124,
+  "capturedBeforeAbort": true,
+  "operations": {
+    "started": 6,
+    "completed": 6,
+    "failed": 0,
+    "good": 6,
+    "recent": [
+      {
+        "sequence": 0,
+        "kind": "publish",
+        "worker": 0,
+        "substage": "executing-operation",
+        "outcome": "good",
+        "latencyMs": 2417.3572509999794
+      },
+      {
+        "sequence": 1,
+        "kind": "search",
+        "worker": 1,
+        "substage": "executing-operation",
+        "outcome": "good",
+        "latencyMs": 928.4397509999981
+      },
+      {
+        "sequence": 2,
+        "kind": "mailbox",
+        "worker": 0,
+        "substage": "executing-operation",
+        "outcome": "good",
+        "latencyMs": 6637.374
+      },
+      {
+        "sequence": 4,
+        "kind": "search",
+        "worker": 0,
+        "substage": "executing-operation",
+        "outcome": "good",
+        "latencyMs": 959.6240419999813
+      },
+      {
+        "sequence": 3,
+        "kind": "publish",
+        "worker": 1,
+        "substage": "executing-operation",
+        "outcome": "good",
+        "latencyMs": 2729.6330019999878
+      },
+      {
+        "sequence": 5,
+        "kind": "mailbox",
+        "worker": 1,
+        "substage": "executing-operation",
+        "outcome": "good",
+        "latencyMs": 7807.896
+      }
+    ],
+    "current": []
+  },
+  "boundedResults": {
+    "exactReplayPass": true,
+    "invalidAdmissionPass": true,
+    "contentAttempts": [
+      {
+        "iteration": 0,
+        "status": "good",
+        "walletBefore": {
+          "requester": {
+            "available": 166,
+            "reserved": 90,
+            "total": 256,
+            "allocator": {
+              "presentations": 0,
+              "unconfigured": 0,
+              "otherErrors": 0,
+              "empty": {}
+            }
+          },
+          "owner": {
+            "available": 21,
+            "reserved": 43,
+            "total": 64,
+            "allocator": {
+              "presentations": 0,
+              "unconfigured": 0,
+              "otherErrors": 0,
+              "empty": {}
+            }
+          }
+        },
+        "latencyMs": 3479.540793000022,
+        "walletAfter": {
+          "requester": {
+            "available": 158,
+            "reserved": 98,
+            "total": 256,
+            "allocator": {
+              "presentations": 9,
+              "unconfigured": 0,
+              "otherErrors": 0,
+              "empty": {}
+            }
+          },
+          "owner": {
+            "available": 8,
+            "reserved": 56,
+            "total": 64,
+            "allocator": {
+              "presentations": 13,
+              "unconfigured": 0,
+              "otherErrors": 0,
+              "empty": {}
+            }
+          }
+        }
+      },
+      {
+        "iteration": 1,
+        "status": "good",
+        "walletBefore": {
+          "requester": {
+            "available": 158,
+            "reserved": 98,
+            "total": 256,
+            "allocator": {
+              "presentations": 9,
+              "unconfigured": 0,
+              "otherErrors": 0,
+              "empty": {}
+            }
+          },
+          "owner": {
+            "available": 7,
+            "reserved": 57,
+            "total": 64,
+            "allocator": {
+              "presentations": 14,
+              "unconfigured": 0,
+              "otherErrors": 0,
+              "empty": {}
+            }
+          }
+        },
+        "latencyMs": 2507.838667999953,
+        "walletAfter": {
+          "requester": {
+            "available": 150,
+            "reserved": 106,
+            "total": 256,
+            "allocator": {
+              "presentations": 17,
+              "unconfigured": 0,
+              "otherErrors": 0,
+              "empty": {}
+            }
+          },
+          "owner": {
+            "available": 4,
+            "reserved": 60,
+            "total": 64,
+            "allocator": {
+              "presentations": 17,
+              "unconfigured": 0,
+              "otherErrors": 0,
+              "empty": {}
+            }
+          }
+        }
+      },
+      {
+        "iteration": 2,
+        "status": "waiting-for-capacity"
+      }
+    ]
+  },
+  "warmups": [
+    {
+      "pair": 0,
+      "worker": 0,
+      "role": "need",
+      "waitMs": 2104.2951669999984,
+      "elapsedMs": 2839.075,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    },
+    {
+      "pair": 0,
+      "worker": 0,
+      "role": "offer",
+      "waitMs": 50874.535648000005,
+      "elapsedMs": 2587.176,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    },
+    {
+      "pair": 1,
+      "worker": 1,
+      "role": "need",
+      "waitMs": 104775.020423,
+      "elapsedMs": 2419.589,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    },
+    {
+      "pair": 1,
+      "worker": 1,
+      "role": "offer",
+      "waitMs": 165545.945576,
+      "elapsedMs": 2604.214,
+      "httpStatus": 200,
+      "selected": 5,
+      "exactCommits": 5,
+      "ready": true
+    }
+  ],
+  "finalSubstage": "attempt-3-capacity",
+  "waits": [
+    {
+      "substage": "waiting-for-offered-completion-quiet",
+      "elapsedMs": 60002.31706899998,
+      "paidFramesByDesktopOrdinal": [
+        {},
+        {},
+        {
+          "search": 25
+        },
+        {}
+      ]
+    },
+    {
+      "substage": "setup-capacity",
+      "elapsedMs": 49389.48577299999,
+      "paidFramesByDesktopOrdinal": [
+        {},
+        {},
+        {
+          "search": 19,
+          "mailbox": 10
+        },
+        {}
+      ]
+    },
+    {
+      "substage": "attempt-1-capacity",
+      "elapsedMs": 55308.065983999986,
+      "paidFramesByDesktopOrdinal": [
+        {},
+        {
+          "mailbox": 2
+        },
+        {
+          "search": 19
+        },
+        {}
+      ]
+    },
+    {
+      "substage": "attempt-2-capacity",
+      "elapsedMs": 57186.02119300002,
+      "paidFramesByDesktopOrdinal": [
+        {},
+        {
+          "content": 1
+        },
+        {
+          "search": 25,
+          "mailbox": 1
+        },
+        {}
+      ]
+    },
+    {
+      "substage": "attempt-3-capacity",
+      "elapsedMs": 47211.49956300005,
+      "paidFramesByDesktopOrdinal": [
+        {
+          "search": 5,
+          "content": 1
+        },
+        {
+          "mailbox": 4
+        },
+        {
+          "search": 25
+        },
+        {}
+      ]
+    }
+  ],
+  "partialSemantic": {
+    "completeObservers": true,
+    "valid": true,
+    "relay": {
+      "valid": true,
+      "physicalBytes": 39818231,
+      "semanticBytes": 27850703,
+      "residualBytes": 11967528,
+      "reasons": {}
+    },
+    "local": [
+      {
+        "valid": true,
+        "physicalBytes": 135733,
+        "semanticBytes": 126098,
+        "residualBytes": 9635,
+        "reasons": {},
+        "byteCoverage": true
+      },
+      {
+        "valid": true,
+        "physicalBytes": 42571,
+        "semanticBytes": 34071,
+        "residualBytes": 8500,
+        "reasons": {},
+        "byteCoverage": true
+      },
+      {
+        "valid": true,
+        "physicalBytes": 130942,
+        "semanticBytes": 124331,
+        "residualBytes": 6611,
+        "reasons": {},
+        "byteCoverage": true
+      },
+      {
+        "valid": true,
+        "physicalBytes": 37226,
+        "semanticBytes": 32447,
+        "residualBytes": 4779,
+        "reasons": {},
+        "byteCoverage": true
+      }
+    ]
+  },
+  "captureOwnershipBounds": "complete",
+  "strictResult": {
+    "nativeReconciled": false,
+    "failure": "DispositionMismatch: unexplained_post_close_payload"
+  },
+  "nativeReconciled": true,
+  "directions": 9484,
+  "workloadIpBytes": 44502960,
+  "peakRssBytes": 1042182144,
+  "finalLiveMembers": 0
+}

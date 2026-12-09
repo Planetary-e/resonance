@@ -1,0 +1,42 @@
+--- a/docs/handover/2026-12-04/dec026-desktop-coverage/desktop.py
++++ b/docs/handover/2026-12-04/dec026-desktop-coverage/desktop.py
+@@ -84,7 +84,7 @@
+     artifact = json.loads(file.read_text())
+     if file.name.startswith('client-held-session-preflight-interruption-'):
+         checkpoint = {k: artifact.get(k) for k in ('status', 'cause', 'stage', 'substage',
+-                      'capturedBeforeAbort', 'capturedBeforeCleanup', 'operations', 'edges')}
++                      'capturedBeforeAbort', 'capturedBeforeCleanup', 'operations', 'edges', 'phaseElapsedMs', 'phaseHistory', 'schedulers')}
+         print(json.dumps({'artifact': file.name, 'interruption': checkpoint}), flush=True)
+         continue
+     if artifact.get('evaluation'):
+@@ -203,7 +203,13 @@
+             candidates = lifetimes.by_tuple.get(tuple(sorted(direction)), ())
+             closed_at = row['closedAtMicros']
+             try:
+-                take_connection(packets, lifetimes, used, direction, observed_at, closed_at)
++                sent, received = take_connection(packets, lifetimes, used, direction, observed_at, closed_at)
++                if scope == 'relay' and (row['clientBytesRead'] != row['diagnosticBackBytesWritten']
++                        or row['clientBytesWritten'] != row['diagnosticBackBytesRead']):
++                    print(json.dumps({'proxy_counter_gap_leg': {
++                        'relay': index, 'connection': row['connectionId'], 'leg': edge,
++                        'captured_unique_sent': sent['unique'], 'captured_unique_received': received['unique'],
++                    }}), flush=True)
+                 continue
+             except CaptureAmbiguity as error:
+                 reason = str(error)
+@@ -223,6 +229,15 @@
+ 
+ edges = json.loads(Path('/tmp/edges.json').read_text())
+ locals_ = json.loads(Path('/tmp/locals.json').read_text())
++for relay, connections in enumerate(edges):
++    for row in connections:
++        if (row['clientBytesRead'] != row['diagnosticBackBytesWritten']
++                or row['clientBytesWritten'] != row['diagnosticBackBytesRead']):
++            print(json.dumps({'proxy_counter_gap': {
++                'relay': relay, 'connection': row['connectionId'],
++                'front_read': row['clientBytesRead'], 'front_written': row['clientBytesWritten'],
++                'back_read': row['diagnosticBackBytesRead'], 'back_written': row['diagnosticBackBytesWritten'],
++            }}), flush=True)
+ diagnose_mappings(edges, locals_)
+ rows = []
+ mismatches = []

@@ -1,0 +1,102 @@
+{
+  "kind": "real-store-paid-inbox-coverage",
+  "qualified": false,
+  "boundary": "Actual public ClientHeldRuntime and encrypted local stores; five real LeasedIndexStores/MailboxGenerationStores; in-memory transport. Requester inbox and sender-ACK fetches use genuine configured-wallet capabilities and independent configured verifiers. Setup publications/deposits and owner receive use synthetic admission fixture; no real relay handler, HTTP, WSS, packets or deadline qualification.",
+  "unexpectedAdmissionFailures": 0,
+  "independentValidResidentFronts": 1,
+  "residentBefore": [
+    0,
+    0,
+    0,
+    0,
+    1
+  ],
+  "spentOneTokenWallet": {
+    "available": 0,
+    "reserved": 1,
+    "total": 1
+  },
+  "counts": {
+    "spend-original-one-token:inbox": {
+      "attempted": 5,
+      "exhausted": 4,
+      "accepted": 1,
+      "returned": 0
+    },
+    "positive-ack-unfunded-inbox:sender-ack": {
+      "attempted": 5,
+      "exhausted": 0,
+      "accepted": 5,
+      "returned": 1
+    },
+    "positive-ack-unfunded-inbox:inbox": {
+      "attempted": 5,
+      "exhausted": 5,
+      "accepted": 0,
+      "returned": 0
+    },
+    "restored-five-fresh-paid-reads:inbox": {
+      "attempted": 5,
+      "exhausted": 0,
+      "accepted": 5,
+      "returned": 1
+    },
+    "restart-with-exhausted-wallet:inbox": {
+      "attempted": 5,
+      "exhausted": 5,
+      "accepted": 0,
+      "returned": 0
+    },
+    "restart-fully-paid-repeat:inbox": {
+      "attempted": 5,
+      "exhausted": 0,
+      "accepted": 5,
+      "returned": 0
+    }
+  },
+  "nominalStatusErrors": 0,
+  "originalSenderAckDurable": true,
+  "unrelatedInboxVisibleWithoutFunds": false,
+  "restoredDurableInboxRows": 1,
+  "recipientAckTransmissions": 1,
+  "distinctRecipientAckBytes": 1,
+  "survivesRequesterRestart": true,
+  "issuedInboxTokens": 11,
+  "finalInboxInventory": {
+    "available": 0,
+    "reserved": 11,
+    "total": 11
+  },
+  "issuedSeparateSenderAckTokens": 5,
+  "authorizationRestoration": "Explicitly issued/imported5 fresh tokens before each complete recovery/repeat pass; same issuer/policy/wallet, no reused binding or implicit refill.",
+  "source": [
+    {
+      "path": "packages/node/src/__tests__/paid-inbox-coverage.control.test.ts",
+      "sha256": "37cdbca3915ee4c8bfb4765e7991b7e191bb339bfe2c4d89b5252fe093a742f4"
+    },
+    {
+      "path": "packages/node/src/__tests__/fixtures/client-held-runtime-transport.ts",
+      "sha256": "d9ab00d68360bd392ac192305c42db281d2732e9c892ed55f8c68530119cb056"
+    },
+    {
+      "path": "packages/node/src/client-held-runtime.ts",
+      "sha256": "736517872a9fd644f4a08c5db4b6d77a7f6267cbb1c93ae6fab05ccdcc66f19b"
+    },
+    {
+      "path": "packages/node/src/managed-admission-wallet.ts",
+      "sha256": "09496408ead821dce4c9947b4ce9b01dfad691dc92d244d411d56ca6434830a9"
+    },
+    {
+      "path": "packages/node/src/blind-admission-wallet.ts",
+      "sha256": "990762de475accbbe652cb753893bc5b16b2c026bf1ac191128e99b5d3c7be34"
+    },
+    {
+      "path": "packages/relay/src/mailbox-generation-store.ts",
+      "sha256": "a1f512b7e95925e3e1d09307bb8275991bd2b20f0332bc4713bfc9698963ef23"
+    },
+    {
+      "path": "packages/app/src/server/client-held-session.ts",
+      "sha256": "02641ef022aa4a5a6e57980562e49868fba430566c4dc5ef6b851ce425c01912"
+    }
+  ]
+}

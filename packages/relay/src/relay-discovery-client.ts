@@ -19,6 +19,15 @@ import {
   type RelayPeerRequestV1,
   type RelayTransportKeyV1,
 } from '@resonance/core';
+import { clientHeldDiagnosticObserver } from '@resonance/core';
+import { observeRelaySocket } from './client-held-diagnostic-socket.js';
+
+export class RelayContactDiscoveryError extends Error {
+  constructor(message: string, readonly retryAfterMs?: number) {
+    super(message);
+    this.name = 'RelayContactDiscoveryError';
+  }
+}
 
 export interface RelayContactDiscoveryOptions {
   supportedGroups?: string[];
@@ -28,6 +37,8 @@ export interface RelayContactDiscoveryOptions {
   onTransportSocket?: (socket: Socket) => void;
   /** Forward a caller-created one-use challenge unchanged to the contacted relay. */
   request?: RelayPeerRequestV1;
+  /** Cancels the actual downstream socket; a caller deadline is never restarted here. */
+  signal?: AbortSignal;
 }
 
 export interface RelayContactDiscoveryResult {
@@ -46,6 +57,7 @@ export function discoverRelayContactV1(
   hint: RelayContactHintV1,
   options: RelayContactDiscoveryOptions = {},
 ): Promise<RelayContactDiscoveryResult> {
+  if (options.signal?.aborted) return Promise.reject(options.signal.reason);
   if (!verifyRelayContactHintV1(hint)) {
     return Promise.reject(new Error('Invalid relay contact hint'));
   }
@@ -84,6 +96,7 @@ export function discoverRelayContactV1(
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      options.signal?.removeEventListener('abort', abort);
       socket.terminate();
       if (!error && performance.now() >= deadline) error = new Error('Relay discovery timed out');
       if (error) reject(error);
@@ -106,6 +119,17 @@ export function discoverRelayContactV1(
       reject(asError(error, 'Cannot open relay discovery connection'));
       return;
     }
+
+    const abort = () => finish(options.signal?.reason instanceof Error ? options.signal.reason : new Error('Relay discovery cancelled'));
+    options.signal?.addEventListener('abort', abort, { once: true });
+    if (options.signal?.aborted) { abort(); return; }
+
+    observeRelaySocket(
+      socket,
+      undefined,
+      clientHeldDiagnosticObserver(),
+      true,
+    );
 
     socket.on('upgrade', response => {
       if (settled) return;
@@ -155,7 +179,15 @@ export function discoverRelayContactV1(
       }
     });
     socket.on('error', error => finish(asError(error, 'Relay discovery connection failed')));
-    socket.on('close', () => finish(new Error('Relay discovery connection closed without a response')));
+    socket.on('close', (code, reason) => {
+      const text = reason.toString();
+      const match = code === 4008 ? /^rate_limited:([1-9]\d{0,5})$/.exec(text) : null;
+      const retryAfterMs = match ? Number(match[1]) : undefined;
+      finish(new RelayContactDiscoveryError(
+        `Relay discovery connection closed without a response: ${code} ${text}`,
+        retryAfterMs !== undefined && retryAfterMs <= 60_001 ? retryAfterMs : undefined,
+      ));
+    });
   });
 }
 

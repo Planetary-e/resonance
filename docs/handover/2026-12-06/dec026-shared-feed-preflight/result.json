@@ -1,0 +1,327 @@
+{
+  "qualified": false,
+  "signedGeometry": [
+    {
+      "arm": "sealed2",
+      "observedSignedFeedBytesPerTick": 20566,
+      "offered": 16,
+      "within6000ms": 5,
+      "within10000ms": 16,
+      "completeMsRange": [
+        5072,
+        8107
+      ],
+      "perRepeatMaxMs": [
+        8107,
+        8101
+      ],
+      "rssAfterInstallDelta": [
+        0,
+        0
+      ],
+      "ticketInitMs": [
+        0,
+        0
+      ]
+    },
+    {
+      "arm": "sealed4",
+      "observedSignedFeedBytesPerTick": 32726,
+      "offered": 16,
+      "within6000ms": 16,
+      "within10000ms": 16,
+      "completeMsRange": [
+        3542,
+        4221
+      ],
+      "perRepeatMaxMs": [
+        4221,
+        4138
+      ],
+      "rssAfterInstallDelta": [
+        0,
+        0
+      ],
+      "ticketInitMs": [
+        0,
+        0
+      ]
+    },
+    {
+      "arm": "tickets",
+      "observedSignedFeedBytesPerTick": 20566,
+      "offered": 16,
+      "within6000ms": 16,
+      "within10000ms": 16,
+      "completeMsRange": [
+        4123,
+        4315
+      ],
+      "perRepeatMaxMs": [
+        4243,
+        4315
+      ],
+      "rssAfterInstallDelta": [
+        5062656,
+        5079040
+      ],
+      "ticketInitMs": [
+        414,
+        423
+      ]
+    }
+  ],
+  "receiverPrivateWire": [
+    {
+      "width": 2,
+      "bytes": 1491030,
+      "perFetchAndAck": 186378.75,
+      "failedStrictStreamClosures": 2
+    },
+    {
+      "width": 4,
+      "bytes": 1491050,
+      "perFetchAndAck": 186381.25,
+      "failedStrictStreamClosures": 1
+    }
+  ],
+  "pacedEightPairWire": {
+    "pairs": 8,
+    "completeChainRpcCount": 128,
+    "offeredRpcBytes": 14787291,
+    "meanRpcBytesPerMailbox": 1848411.375,
+    "failedStrictStreamClosuresAllPhases": 3,
+    "maxActiveMs": 3338,
+    "maxQueuedMs": 123632,
+    "lastCompleteFromOfferMs": 126566,
+    "completeFromOfferWithin10s": 4
+  },
+  "retainedPublicReplay": {
+    "reconnects": 16,
+    "logicalSeconds": 120,
+    "cacheBytesPerEntry": 124800,
+    "healthyTcpBytes": 2082096,
+    "interpretation": "One retained, contiguous interval of public records only. Adds all replay connection bytes to the otherwise continuously connected modeled feed. Targeted reconciles, additional dwell, authenticated heads and unretained intervals have separate costs."
+  },
+  "paidFixedPrefix": {
+    "samples": [
+      {
+        "pairs": 1,
+        "ordinaryTiming": false,
+        "activeMsRawPacked": [
+          [
+            2140
+          ],
+          [
+            2111
+          ]
+        ],
+        "lastAckToCompletionRawPacked": [
+          [
+            {
+              "allFiveAckRepliesFromAdmissionMs": 1651,
+              "remainingToOperationCompleteMs": 489
+            }
+          ],
+          [
+            {
+              "allFiveAckRepliesFromAdmissionMs": 1671,
+              "remainingToOperationCompleteMs": 440
+            }
+          ]
+        ],
+        "feedTicksRawPacked": [
+          2,
+          2
+        ],
+        "rawMeanBytesPerMailbox": 1848397.0,
+        "packedMeanBytesPerMailbox": 1674193.0,
+        "observedSavingPerMailbox": 174204,
+        "exactDataSavingPerMailbox": 174208,
+        "strictCloseFailuresRawPacked": [
+          1,
+          1
+        ]
+      },
+      {
+        "pairs": 2,
+        "ordinaryTiming": false,
+        "activeMsRawPacked": [
+          [
+            2345,
+            3029
+          ],
+          [
+            4186,
+            4067
+          ]
+        ],
+        "lastAckToCompletionRawPacked": [
+          [
+            {
+              "allFiveAckRepliesFromAdmissionMs": 2123,
+              "remainingToOperationCompleteMs": 222
+            },
+            {
+              "allFiveAckRepliesFromAdmissionMs": 2407,
+              "remainingToOperationCompleteMs": 622
+            }
+          ],
+          [
+            {
+              "allFiveAckRepliesFromAdmissionMs": 3290,
+              "remainingToOperationCompleteMs": 896
+            },
+            {
+              "allFiveAckRepliesFromAdmissionMs": 3200,
+              "remainingToOperationCompleteMs": 867
+            }
+          ]
+        ],
+        "feedTicksRawPacked": [
+          3,
+          4
+        ],
+        "rawMeanBytesPerMailbox": 1848433.5,
+        "packedMeanBytesPerMailbox": 1674217.5,
+        "observedSavingPerMailbox": 174216,
+        "exactDataSavingPerMailbox": 174208,
+        "strictCloseFailuresRawPacked": [
+          0,
+          0
+        ]
+      },
+      {
+        "pairs": 2,
+        "ordinaryTiming": true,
+        "activeMsRawPacked": [
+          [
+            6617,
+            6516
+          ],
+          [
+            7462,
+            7337
+          ]
+        ],
+        "lastAckToCompletionRawPacked": [
+          [
+            {
+              "allFiveAckRepliesFromAdmissionMs": 5336,
+              "remainingToOperationCompleteMs": 1281
+            },
+            {
+              "allFiveAckRepliesFromAdmissionMs": 5224,
+              "remainingToOperationCompleteMs": 1292
+            }
+          ],
+          [
+            {
+              "allFiveAckRepliesFromAdmissionMs": 5712,
+              "remainingToOperationCompleteMs": 1750
+            },
+            {
+              "allFiveAckRepliesFromAdmissionMs": 5598,
+              "remainingToOperationCompleteMs": 1739
+            }
+          ]
+        ],
+        "feedTicksRawPacked": [
+          6,
+          7
+        ],
+        "rawMeanBytesPerMailbox": 1848374.5,
+        "packedMeanBytesPerMailbox": 1674216.5,
+        "observedSavingPerMailbox": 174158,
+        "exactDataSavingPerMailbox": 174208,
+        "strictCloseFailuresRawPacked": [
+          4,
+          0
+        ]
+      }
+    ],
+    "meanPriceUsedInProjection": 1674217.5,
+    "pricingRule": "Highest offered-phase mean across the measured one- and two-pair comparisons including the ordinary timing sample, excluding feed and setup. The gap case retains its additional reads, wallet bytes and longer modeled dwell. No physical upper bound."
+  },
+  "completeChainSensitivity": {
+    "referenceBytes": 1104288,
+    "samplePremiumPerMailbox": 744123.375,
+    "interpretation": "Replace five deposits, five paid recipient fetches, five signed ACK writes and one paid sender receipt read in each of 334 offers. Extra sender receipts stay at reference price. Excludes setup and feed from the measured substitution. Assumes the same average mailbox bytes and keeps the remaining compact workload costs and favorable modeled dwell. Distinct from the receiver-only substitution."
+  },
+  "byteSensitivity": {
+    "referencePair": 112140,
+    "measuredPremiumPerPair": 74241.25,
+    "cases": [
+      {
+        "width": 2,
+        "senderReadsPerOffer": 1,
+        "serviceFloorSecondsRoundedUp": 17881,
+        "referenceRemainingBytes": 217455592,
+        "remainingUsingMeasuredPackedMailboxChains": 27099139.0,
+        "remainingAfterOneRetainedPublicReplayWithPackedMailboxChains": 25017043.0,
+        "remainingWithPackedMailboxChainsAndModeledMatureGap": -22501501.0,
+        "breakEvenMeanRpcBytesPerMailbox": 1755352.6467065867,
+        "remainingIfCompleteMailboxChainReplacesCompactReference": -31081615.25,
+        "remainingIfMeasuredFetchAckPairReplacesCompactReference": 93472704.5
+      },
+      {
+        "width": 4,
+        "senderReadsPerOffer": 1,
+        "serviceFloorSecondsRoundedUp": 17881,
+        "referenceRemainingBytes": 22632,
+        "remainingUsingMeasuredPackedMailboxChains": -190333821.0,
+        "remainingAfterOneRetainedPublicReplayWithPackedMailboxChains": null,
+        "remainingWithPackedMailboxChainsAndModeledMatureGap": -248689661.0,
+        "breakEvenMeanRpcBytesPerMailbox": 1104355.7604790418,
+        "remainingIfCompleteMailboxChainReplacesCompactReference": -248514575.25,
+        "remainingIfMeasuredFetchAckPairReplacesCompactReference": -123960255.5
+      },
+      {
+        "width": 2,
+        "senderReadsPerOffer": 5,
+        "serviceFloorSecondsRoundedUp": 19261,
+        "referenceRemainingBytes": 124478912,
+        "remainingUsingMeasuredPackedMailboxChains": -65877541.0,
+        "remainingAfterOneRetainedPublicReplayWithPackedMailboxChains": -67959637.0,
+        "remainingWithPackedMailboxChainsAndModeledMatureGap": -115478181.0,
+        "breakEvenMeanRpcBytesPerMailbox": 1476979.3532934133,
+        "remainingIfCompleteMailboxChainReplacesCompactReference": -124058295.25,
+        "remainingIfMeasuredFetchAckPairReplacesCompactReference": 496024.5
+      },
+      {
+        "width": 4,
+        "senderReadsPerOffer": 5,
+        "serviceFloorSecondsRoundedUp": 19261,
+        "referenceRemainingBytes": -109734848,
+        "remainingUsingMeasuredPackedMailboxChains": -300091301.0,
+        "remainingAfterOneRetainedPublicReplayWithPackedMailboxChains": null,
+        "remainingWithPackedMailboxChainsAndModeledMatureGap": -358447141.0,
+        "breakEvenMeanRpcBytesPerMailbox": 775740.5508982036,
+        "remainingIfCompleteMailboxChainReplacesCompactReference": -358272055.25,
+        "remainingIfMeasuredFetchAckPairReplacesCompactReference": -233717735.5
+      }
+    ],
+    "interpretation": "One uncompressed one-front loopback measured pair is substituted 1,670 times in the otherwise compact reference. Descriptive sensitivity, not a physical bound or measured full workload."
+  },
+  "eightSimultaneousAllFive": {
+    "coldRPCs": 128,
+    "entryUnits": 384,
+    "entryCapacityAcrossFavorableReset": 360,
+    "excess": 24,
+    "limits": "Existing shared source buckets and fresh private routing for all operations. Even favorable resets cannot serve this particular active wave in ten seconds. Original mixed offers and admission pacing are separate."
+  },
+  "inputs": {
+    "docs/handover/2026-12-06/dec026-shared-feed-preflight/wave-runs.json": "e6d2d93006ded4f8f1791e6ee2493308533ff0d6f3cabc950a5f71c5424f8586",
+    "docs/handover/2026-12-06/dec026-feed-wire/result.json": "592c6ff5267daf75991d8ea55751999ee3e61ac9ddad1e311fe936220e4683a1",
+    "docs/handover/2026-12-06/dec026-feed-budget/signed-result.json": "288c7f9d6f581f28fe7a90f2bb881eeb5ca1f2b450e4ba23e727561eae5f387a",
+    "docs/handover/2026-12-06/dec026-notification-budget/result.json": "af05a6e30cd6d4e1a1ec5355cce864daa9ebd9563ae700eb3d64c67839183a09",
+    "docs/handover/2026-12-06/dec026-paced-feed-path/eight.json": "05a69d7bf52fa53fe9adc04cb25ebdcd8a222876740992444f0e29def4a5bb2b",
+    "docs/handover/2026-12-06/dec026-public-replay/result.json": "4c09d081fd26615df963fa1ce133888fddf65fd53f051b1bbc048f0c2ccc0102",
+    "docs/handover/2026-12-06/dec026-paid-rsc1/raw-one.json": "b9f283617df5a649b3bf8d3019b31b6701839b32128300567db223989b2a2cb2",
+    "docs/handover/2026-12-06/dec026-paid-rsc1/rsc1-one.json": "03c1d67b19b694ac4d7647ea5754e211e1c0926bdcb4534abc72bc92a76495b4",
+    "docs/handover/2026-12-06/dec026-paid-rsc1/raw-two.json": "187f19895fa2b6c067680a2c712a445e7ed29b1bfac0ac690b3746ef65d29d84",
+    "docs/handover/2026-12-06/dec026-paid-rsc1/rsc1-two.json": "c5b43fdba678bd554b6382f80bd66ca8a7d9e4151cd71f499cc6c151deeddc76",
+    "docs/handover/2026-12-06/dec026-paid-rsc1/ordinary/raw-two.json": "626b0fdf5639c84f9ece413864a33107dfcfa88cd1c145d8bcf9aaef0eb0d3c2",
+    "docs/handover/2026-12-06/dec026-paid-rsc1/ordinary/rsc1-two.json": "5cf80860a316bc452c95a2e73705b03c8d855b832dc11b256b973242d8c01fb6"
+  }
+}

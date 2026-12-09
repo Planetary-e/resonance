@@ -1,0 +1,507 @@
+{
+  "qualified": false,
+  "windowMs": 60000,
+  "perEntryLimit": 60,
+  "entries": 3,
+  "destinations": 5,
+  "activeDeadlineMs": 10000,
+  "sourceGateModel": "every cold original RPC charges E3+D2; existing held-channel wake pushes do not add fresh discovery calls",
+  "scenarios": [
+    {
+      "name": "search",
+      "coldRPCs": 5,
+      "entryUnits": 15,
+      "destinationUnitsPerFront": 2.0,
+      "worstSingleEntryUnits": 15,
+      "fitsEmptySingleWindowAggregate": true,
+      "fitsEveryFrozenEntryDrawInEmptySingleWindow": true,
+      "fitsTenSecondsAggregateEvenAcrossFavorableReset": true,
+      "favorableElapsedServiceFloorMs": 0,
+      "freshWindowRouteRefusal": {
+        "numerator": 0,
+        "denominator": 243,
+        "probability": 0.0
+      },
+      "halfUsedWindowRouteRefusal": {
+        "numerator": 0,
+        "denominator": 243,
+        "probability": 0.0
+      }
+    },
+    {
+      "name": "singletonFetchACKAndFiveSenderFollows",
+      "coldRPCs": 7,
+      "entryUnits": 21,
+      "destinationUnitsPerFront": [
+        6,
+        2,
+        2,
+        2,
+        2
+      ],
+      "worstSingleEntryUnits": 21,
+      "fitsEmptySingleWindowAggregate": true,
+      "fitsEveryFrozenEntryDrawInEmptySingleWindow": true,
+      "fitsTenSecondsAggregateEvenAcrossFavorableReset": true,
+      "favorableElapsedServiceFloorMs": 0,
+      "freshWindowRouteRefusal": {
+        "numerator": 0,
+        "denominator": 2187,
+        "probability": 0.0
+      },
+      "halfUsedWindowRouteRefusal": {
+        "numerator": 0,
+        "denominator": 2187,
+        "probability": 0.0
+      }
+    },
+    {
+      "name": "pendingSingletonAfterFiveRegistrations",
+      "coldRPCs": 12,
+      "entryUnits": 36,
+      "destinationUnitsPerFront": [
+        8,
+        4,
+        4,
+        4,
+        4
+      ],
+      "worstSingleEntryUnits": 36,
+      "fitsEmptySingleWindowAggregate": true,
+      "fitsEveryFrozenEntryDrawInEmptySingleWindow": true,
+      "fitsTenSecondsAggregateEvenAcrossFavorableReset": true,
+      "favorableElapsedServiceFloorMs": 0,
+      "freshWindowRouteRefusal": {
+        "numerator": 0,
+        "denominator": 531441,
+        "probability": 0.0
+      },
+      "halfUsedWindowRouteRefusal": {
+        "numerator": 75,
+        "denominator": 531441,
+        "probability": 0.00014112573173691905
+      }
+    },
+    {
+      "name": "recipientFiveFetchFiveACK",
+      "coldRPCs": 10,
+      "entryUnits": 30,
+      "destinationUnitsPerFront": 4.0,
+      "worstSingleEntryUnits": 30,
+      "fitsEmptySingleWindowAggregate": true,
+      "fitsEveryFrozenEntryDrawInEmptySingleWindow": true,
+      "fitsTenSecondsAggregateEvenAcrossFavorableReset": true,
+      "favorableElapsedServiceFloorMs": 0,
+      "freshWindowRouteRefusal": {
+        "numerator": 0,
+        "denominator": 59049,
+        "probability": 0.0
+      },
+      "halfUsedWindowRouteRefusal": {
+        "numerator": 0,
+        "denominator": 59049,
+        "probability": 0.0
+      }
+    },
+    {
+      "name": "recipientPlusFiveSenderFollows",
+      "coldRPCs": 15,
+      "entryUnits": 45,
+      "destinationUnitsPerFront": 6.0,
+      "worstSingleEntryUnits": 45,
+      "fitsEmptySingleWindowAggregate": true,
+      "fitsEveryFrozenEntryDrawInEmptySingleWindow": true,
+      "fitsTenSecondsAggregateEvenAcrossFavorableReset": true,
+      "favorableElapsedServiceFloorMs": 0,
+      "freshWindowRouteRefusal": {
+        "numerator": 0,
+        "denominator": 14348907,
+        "probability": 0.0
+      },
+      "halfUsedWindowRouteRefusal": {
+        "numerator": 77793,
+        "denominator": 14348907,
+        "probability": 0.005421527925437108
+      }
+    },
+    {
+      "name": "publicationPlusIncomingRegistration",
+      "coldRPCs": 20,
+      "entryUnits": 60,
+      "destinationUnitsPerFront": 8.0,
+      "worstSingleEntryUnits": 60,
+      "fitsEmptySingleWindowAggregate": true,
+      "fitsEveryFrozenEntryDrawInEmptySingleWindow": true,
+      "fitsTenSecondsAggregateEvenAcrossFavorableReset": true,
+      "favorableElapsedServiceFloorMs": 0,
+      "freshWindowRouteRefusal": {
+        "numerator": 0,
+        "denominator": 3486784401,
+        "probability": 0.0
+      },
+      "halfUsedWindowRouteRefusal": {
+        "numerator": 393691827,
+        "denominator": 3486784401,
+        "probability": 0.11290971328399034
+      }
+    },
+    {
+      "name": "mailboxWithoutTargetOrReceiptRegistration",
+      "coldRPCs": 20,
+      "entryUnits": 60,
+      "destinationUnitsPerFront": 8.0,
+      "worstSingleEntryUnits": 60,
+      "fitsEmptySingleWindowAggregate": true,
+      "fitsEveryFrozenEntryDrawInEmptySingleWindow": true,
+      "fitsTenSecondsAggregateEvenAcrossFavorableReset": true,
+      "favorableElapsedServiceFloorMs": 0,
+      "freshWindowRouteRefusal": {
+        "numerator": 0,
+        "denominator": 3486784401,
+        "probability": 0.0
+      },
+      "halfUsedWindowRouteRefusal": {
+        "numerator": 393691827,
+        "denominator": 3486784401,
+        "probability": 0.11290971328399034
+      }
+    },
+    {
+      "name": "mailboxPlusTarget",
+      "coldRPCs": 25,
+      "entryUnits": 75,
+      "destinationUnitsPerFront": 10.0,
+      "worstSingleEntryUnits": 75,
+      "fitsEmptySingleWindowAggregate": true,
+      "fitsEveryFrozenEntryDrawInEmptySingleWindow": false,
+      "fitsTenSecondsAggregateEvenAcrossFavorableReset": true,
+      "favorableElapsedServiceFloorMs": 0,
+      "freshWindowRouteRefusal": {
+        "numerator": 666153,
+        "denominator": 847288609443,
+        "probability": 7.862173438610523e-07
+      },
+      "halfUsedWindowRouteRefusal": {
+        "numerator": 444478497453,
+        "denominator": 847288609443,
+        "probability": 0.5245892515245735
+      }
+    },
+    {
+      "name": "mailboxPlusTargetAndExactReceiptRegistration",
+      "coldRPCs": 30,
+      "entryUnits": 90,
+      "destinationUnitsPerFront": 12.0,
+      "worstSingleEntryUnits": 90,
+      "fitsEmptySingleWindowAggregate": true,
+      "fitsEveryFrozenEntryDrawInEmptySingleWindow": false,
+      "fitsTenSecondsAggregateEvenAcrossFavorableReset": true,
+      "favorableElapsedServiceFloorMs": 0,
+      "freshWindowRouteRefusal": {
+        "numerator": 27381679659,
+        "denominator": 205891132094649,
+        "probability": 0.0001329910588204087
+      },
+      "halfUsedWindowRouteRefusal": {
+        "numerator": 200340135303309,
+        "denominator": 205891132094649,
+        "probability": 0.9730391652381212
+      }
+    },
+    {
+      "name": "mailboxWithAllFrontCapRenewalAndCatchup",
+      "coldRPCs": 40,
+      "entryUnits": 120,
+      "destinationUnitsPerFront": 16.0,
+      "worstSingleEntryUnits": 120,
+      "fitsEmptySingleWindowAggregate": true,
+      "fitsEveryFrozenEntryDrawInEmptySingleWindow": false,
+      "fitsTenSecondsAggregateEvenAcrossFavorableReset": true,
+      "favorableElapsedServiceFloorMs": 0,
+      "freshWindowRouteRefusal": {
+        "numerator": 348380110943926371,
+        "denominator": 12157665459056928801,
+        "probability": 0.028655181549217448
+      },
+      "halfUsedWindowRouteRefusal": {
+        "numerator": 12157665459056928801,
+        "denominator": 12157665459056928801,
+        "probability": 1.0
+      }
+    },
+    {
+      "name": "oneMaturePairReconnect",
+      "coldRPCs": 90,
+      "entryUnits": 270,
+      "destinationUnitsPerFront": 36.0,
+      "worstSingleEntryUnits": 270,
+      "fitsEmptySingleWindowAggregate": false,
+      "fitsEveryFrozenEntryDrawInEmptySingleWindow": false,
+      "fitsTenSecondsAggregateEvenAcrossFavorableReset": true,
+      "favorableElapsedServiceFloorMs": 0
+    },
+    {
+      "name": "eightMaturePairsReconnect",
+      "coldRPCs": 720,
+      "entryUnits": 2160,
+      "destinationUnitsPerFront": 288.0,
+      "worstSingleEntryUnits": 2160,
+      "fitsEmptySingleWindowAggregate": false,
+      "fitsEveryFrozenEntryDrawInEmptySingleWindow": false,
+      "fitsTenSecondsAggregateEvenAcrossFavorableReset": false,
+      "favorableElapsedServiceFloorMs": 600010
+    }
+  ],
+  "eightOfferBatchCuts": [
+    {
+      "firstKind": 0,
+      "publishes": 3,
+      "searches": 3,
+      "mailboxes": 2,
+      "mailboxRPCs": 20,
+      "coldRPCs": 115,
+      "entryUnits": 345,
+      "destinationDiscoveryUnitsPerFront": 46.0,
+      "optimisticPublicationContactReuseEntryUnits": 285,
+      "optimisticScopedExcessOverTenSecondCapacity": 0,
+      "excessOverOneFreshAggregateWindow": 165,
+      "excessOverAnyTenSecondAggregateTwoWindowCapacity": 0
+    },
+    {
+      "firstKind": 0,
+      "publishes": 3,
+      "searches": 3,
+      "mailboxes": 2,
+      "mailboxRPCs": 25,
+      "coldRPCs": 125,
+      "entryUnits": 375,
+      "destinationDiscoveryUnitsPerFront": 50.0,
+      "optimisticPublicationContactReuseEntryUnits": 315,
+      "optimisticScopedExcessOverTenSecondCapacity": 0,
+      "excessOverOneFreshAggregateWindow": 195,
+      "excessOverAnyTenSecondAggregateTwoWindowCapacity": 15
+    },
+    {
+      "firstKind": 0,
+      "publishes": 3,
+      "searches": 3,
+      "mailboxes": 2,
+      "mailboxRPCs": 30,
+      "coldRPCs": 135,
+      "entryUnits": 405,
+      "destinationDiscoveryUnitsPerFront": 54.0,
+      "optimisticPublicationContactReuseEntryUnits": 345,
+      "optimisticScopedExcessOverTenSecondCapacity": 0,
+      "excessOverOneFreshAggregateWindow": 225,
+      "excessOverAnyTenSecondAggregateTwoWindowCapacity": 45
+    },
+    {
+      "firstKind": 0,
+      "publishes": 3,
+      "searches": 3,
+      "mailboxes": 2,
+      "mailboxRPCs": 40,
+      "coldRPCs": 155,
+      "entryUnits": 465,
+      "destinationDiscoveryUnitsPerFront": 62.0,
+      "optimisticPublicationContactReuseEntryUnits": 405,
+      "optimisticScopedExcessOverTenSecondCapacity": 45,
+      "excessOverOneFreshAggregateWindow": 285,
+      "excessOverAnyTenSecondAggregateTwoWindowCapacity": 105
+    },
+    {
+      "firstKind": 1,
+      "publishes": 2,
+      "searches": 3,
+      "mailboxes": 3,
+      "mailboxRPCs": 20,
+      "coldRPCs": 115,
+      "entryUnits": 345,
+      "destinationDiscoveryUnitsPerFront": 46.0,
+      "optimisticPublicationContactReuseEntryUnits": 305,
+      "optimisticScopedExcessOverTenSecondCapacity": 0,
+      "excessOverOneFreshAggregateWindow": 165,
+      "excessOverAnyTenSecondAggregateTwoWindowCapacity": 0
+    },
+    {
+      "firstKind": 1,
+      "publishes": 2,
+      "searches": 3,
+      "mailboxes": 3,
+      "mailboxRPCs": 25,
+      "coldRPCs": 130,
+      "entryUnits": 390,
+      "destinationDiscoveryUnitsPerFront": 52.0,
+      "optimisticPublicationContactReuseEntryUnits": 350,
+      "optimisticScopedExcessOverTenSecondCapacity": 0,
+      "excessOverOneFreshAggregateWindow": 210,
+      "excessOverAnyTenSecondAggregateTwoWindowCapacity": 30
+    },
+    {
+      "firstKind": 1,
+      "publishes": 2,
+      "searches": 3,
+      "mailboxes": 3,
+      "mailboxRPCs": 30,
+      "coldRPCs": 145,
+      "entryUnits": 435,
+      "destinationDiscoveryUnitsPerFront": 58.0,
+      "optimisticPublicationContactReuseEntryUnits": 395,
+      "optimisticScopedExcessOverTenSecondCapacity": 35,
+      "excessOverOneFreshAggregateWindow": 255,
+      "excessOverAnyTenSecondAggregateTwoWindowCapacity": 75
+    },
+    {
+      "firstKind": 1,
+      "publishes": 2,
+      "searches": 3,
+      "mailboxes": 3,
+      "mailboxRPCs": 40,
+      "coldRPCs": 175,
+      "entryUnits": 525,
+      "destinationDiscoveryUnitsPerFront": 70.0,
+      "optimisticPublicationContactReuseEntryUnits": 485,
+      "optimisticScopedExcessOverTenSecondCapacity": 125,
+      "excessOverOneFreshAggregateWindow": 345,
+      "excessOverAnyTenSecondAggregateTwoWindowCapacity": 165
+    },
+    {
+      "firstKind": 2,
+      "publishes": 3,
+      "searches": 2,
+      "mailboxes": 3,
+      "mailboxRPCs": 20,
+      "coldRPCs": 130,
+      "entryUnits": 390,
+      "destinationDiscoveryUnitsPerFront": 52.0,
+      "optimisticPublicationContactReuseEntryUnits": 330,
+      "optimisticScopedExcessOverTenSecondCapacity": 0,
+      "excessOverOneFreshAggregateWindow": 210,
+      "excessOverAnyTenSecondAggregateTwoWindowCapacity": 30
+    },
+    {
+      "firstKind": 2,
+      "publishes": 3,
+      "searches": 2,
+      "mailboxes": 3,
+      "mailboxRPCs": 25,
+      "coldRPCs": 145,
+      "entryUnits": 435,
+      "destinationDiscoveryUnitsPerFront": 58.0,
+      "optimisticPublicationContactReuseEntryUnits": 375,
+      "optimisticScopedExcessOverTenSecondCapacity": 15,
+      "excessOverOneFreshAggregateWindow": 255,
+      "excessOverAnyTenSecondAggregateTwoWindowCapacity": 75
+    },
+    {
+      "firstKind": 2,
+      "publishes": 3,
+      "searches": 2,
+      "mailboxes": 3,
+      "mailboxRPCs": 30,
+      "coldRPCs": 160,
+      "entryUnits": 480,
+      "destinationDiscoveryUnitsPerFront": 64.0,
+      "optimisticPublicationContactReuseEntryUnits": 420,
+      "optimisticScopedExcessOverTenSecondCapacity": 60,
+      "excessOverOneFreshAggregateWindow": 300,
+      "excessOverAnyTenSecondAggregateTwoWindowCapacity": 120
+    },
+    {
+      "firstKind": 2,
+      "publishes": 3,
+      "searches": 2,
+      "mailboxes": 3,
+      "mailboxRPCs": 40,
+      "coldRPCs": 190,
+      "entryUnits": 570,
+      "destinationDiscoveryUnitsPerFront": 76.0,
+      "optimisticPublicationContactReuseEntryUnits": 510,
+      "optimisticScopedExcessOverTenSecondCapacity": 150,
+      "excessOverOneFreshAggregateWindow": 390,
+      "excessOverAnyTenSecondAggregateTwoWindowCapacity": 210
+    }
+  ],
+  "symbolicWitnesses": {
+    "balanced30CallsAccepted": true,
+    "concentrated30CallsRefusedWithoutReset": true,
+    "sameConcentratedFrozenRouteAcceptedAcrossKnownReset": true,
+    "boundaryElapsedMs": 2901,
+    "windowResetAt60000Rejected": true,
+    "windowResetAt60001Accepted": true,
+    "measuredNetworkLatency": false,
+    "routeSelectionChanged": false
+  },
+  "staggeredEightOfferWitness": {
+    "seed": 260612,
+    "rpcCounts": [
+      20,
+      5,
+      30,
+      20,
+      5,
+      30,
+      20,
+      5
+    ],
+    "admissionMs": [
+      0,
+      0,
+      60001,
+      0,
+      0,
+      120002,
+      60001,
+      60001
+    ],
+    "queuedOfferMilliseconds": 300005,
+    "finishMs": 129002,
+    "offersPerElapsedSecond": 0.06201454241019519,
+    "peakDebitsBySource": [
+      58,
+      57,
+      60,
+      22,
+      22,
+      22,
+      22,
+      22
+    ],
+    "assumptions": "One prior unit per source; five parallel calls/stage; fixed 1500 ms stage spacing, response within 1000 ms, completion after 9000 ms, no additional concurrent work. No latency or throughput qualification."
+  },
+  "unscheduledOverlapCut": {
+    "futureFollowupColdRPCs": 15,
+    "worstCaseReservePerEntry": 45,
+    "totalResidualAfterReservingEveryPossibleConcentration": 45,
+    "publicationPlusRegistrationUnits": 60,
+    "conclusion": "Cannot admit20-call publication while guaranteeing this arbitrary future15-call draw in the same windows; actual bounded route vectors or another window are required."
+  },
+  "registrationBoundaries": {
+    "publication": 15,
+    "newMailboxRegistrations": 5,
+    "outgoingExactReceiptRegistrations": 5,
+    "receiptScopesKnownBeforeRequestExists": false,
+    "singleMatureRequesterRegistrationRPCs": 85,
+    "singleMatureOwnerRegistrationRPCs": 5,
+    "initialEightPairsRPCs": 320,
+    "tokenRefillChargedAsDiscoveryRPCs": 0,
+    "refillReason": "Local authenticated HTTP/issuer work remains physical/elapsed cost, but no invented E3+D2 charge is assigned without actual private transport."
+  },
+  "limits": [
+    "Not a proof of outcome probability: multinomial results describe frozen IID route demand only; no retry/reroll or deadline reset.",
+    "A ten-second interval spans at most two windows per caller/relay. Capacity360 is an optimistic aggregate bound even if phases differ and prior usage is nonzero.",
+    "Simultaneous batch cuts assume all operations share the same10-second active interval. Source offer pacing can defer admission before that interval and must charge whole elapsed time.",
+    "Recipient ACKs still pay cold transport/discovery although no admission token. No all-publication inbox scan is present.",
+    "All-front six-emission cap recovery adds five renewal and five catchup RPCs when due; independent unsolicited events and further failures remain additional demand.",
+    "Prospective registration uses the same E3+D2 reference. A new accepted frame/gate definition requires independent verification; policy-query extras are not included.",
+    "Current source receiver fetch/recipient ACK do not add an extra search limiter check in handleClientHeld; sender ACK fetch and publication search do; exact lookup does not. Existing per-destination gates must still pass.",
+    "No network/runtime implementation, guarantee of sufficient WSS/crypto time, privacy change or qualifying schedule is claimed."
+  ],
+  "sourceHashes": {
+    "scripts/dec026-entry-window-demand.py": "d96ca059107f954c9228263ee880a18f074c62e4eb95325405506c906c7a0bb8",
+    "packages/relay/src/rate-limiter.ts": "ee7a2e701a6c8d5089d2dc6aa7dcab534244759f36b9eaa0e9ac9bb7f900c8a7",
+    "packages/relay/src/server.ts": "0ae8423002f1e4d5c40df7ca20ba24b72ceb580f806833d38a1a0825167f40f6",
+    "packages/eval/src/client-held-integrated-resources.ts": "bf9766759d4d800765a67d1862bbeaa870cd6f4522225fd6b5b8cf6222822086",
+    "scripts/dec026-operation-contact-collapse.ts": "cf59ae907b60efdd5bc3aef87ea6c43db825f73746a573df53a0b3d37fbe1c8c"
+  }
+}

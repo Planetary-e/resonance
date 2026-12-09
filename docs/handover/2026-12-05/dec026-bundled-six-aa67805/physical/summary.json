@@ -1,0 +1,254 @@
+{
+  "schemaVersion": 1,
+  "scope": "public-physical-receipt-only",
+  "qualificationEligible": false,
+  "overallPass": false,
+  "receiptStatus": "physical-closed",
+  "sourceResultAvailable": true,
+  "missingOrInvalidPhysicalInputs": [],
+  "physical": {
+    "replayAvailable": true,
+    "projectionReplayIdentical": true,
+    "strictReconciled": false,
+    "nativeReconciled": true,
+    "strictCaptureDirections": 7936,
+    "strictUnconsumedDirections": 4,
+    "nativeCaptureDirections": 7936,
+    "nativeConsumedDirections": 7936,
+    "nativeUnconsumedDirections": 0,
+    "mappedWorkloadIpBytes": 38163871,
+    "nativeFailure": null,
+    "agreesWithSourceNativeReport": true
+  },
+  "privateApplicationDataPublished": false,
+  "sourceReportedNativeReconciled": true,
+  "sourceReportedStrictReconciled": false,
+  "sourceCandidate": "aa67805c2dba3beddcac663195183b1b2ff1d071",
+  "sourceEvaluatorExit": 1,
+  "processes": {
+    "roots": {
+      "desktop": {
+        "rootsReported": 4,
+        "stopped": 4,
+        "closureStatusUnknown": 0,
+        "evidenceAvailable": 4,
+        "evidenceStatusUnknown": 0
+      },
+      "relay": {
+        "rootsReported": 8,
+        "stopped": 8,
+        "closureStatusUnknown": 0,
+        "evidenceAvailable": 8,
+        "evidenceStatusUnknown": 0
+      }
+    },
+    "independentMemory": {
+      "peakBytes": 1030864896,
+      "membersAtPeak": 13,
+      "samples": 2246,
+      "finalLiveMembers": 0,
+      "samplingErrors": 0,
+      "peakRelativeMicros": 381813338,
+      "maximumStartGapMicros": 263936,
+      "maximumScanMicros": 4242,
+      "observedExcessOver2GiB": 0,
+      "observedRssWithin2GiB": true,
+      "attributionConsistent": true,
+      "aggregateHighWater": {
+        "totalBytes": 1030864896,
+        "byRoleBytes": {
+          "parent": 122388480,
+          "desktop": 325554176,
+          "relay": 582922240,
+          "loader-helper": 0,
+          "unknown": 0
+        },
+        "phase": "content",
+        "unallocatedBytes": 0
+      },
+      "attributionOverflow": false,
+      "phaseJournalAccepted": true
+    }
+  },
+  "operations": {
+    "artifactAvailable": true,
+    "recordsAvailable": true,
+    "artifactCandidateMatches": true,
+    "sourceArtifactPass": false,
+    "evaluation": {
+      "fixedPairsPass": true,
+      "sixGoodOffersPass": true,
+      "operationShapePass": true,
+      "exactReplayPass": true,
+      "failedAdmissionPass": true,
+      "contentPass": false,
+      "protectedDecisionPass": true,
+      "privateOperationPass": true,
+      "networkCoveragePass": true,
+      "semanticReconciliationPass": false,
+      "diskReconciliationPass": true,
+      "applicationRssPass": true,
+      "aggregateRssPass": true,
+      "startupRssPass": true,
+      "relayRssPass": true
+    },
+    "records": [
+      {
+        "sequence": 0,
+        "worker": 0,
+        "pair": 0,
+        "latencyMs": 2476.361001000012,
+        "offeredWaitMs": 187557.564044,
+        "pairReadinessWaitMs": 68433.002865,
+        "kind": "publish",
+        "outcome": "good"
+      },
+      {
+        "sequence": 1,
+        "worker": 1,
+        "pair": 1,
+        "latencyMs": 904.6731250000012,
+        "offeredWaitMs": 190019.199212,
+        "pairReadinessWaitMs": 187536.636336,
+        "kind": "search",
+        "outcome": "good"
+      },
+      {
+        "sequence": 2,
+        "worker": 0,
+        "pair": 0,
+        "latencyMs": 6662.138,
+        "offeredWaitMs": 55714.28310900001,
+        "pairReadinessWaitMs": 0.08804200001759455,
+        "kind": "mailbox",
+        "outcome": "good"
+      },
+      {
+        "sequence": 3,
+        "worker": 1,
+        "pair": 1,
+        "latencyMs": 2400.5397509999457,
+        "offeredWaitMs": 115445.58022,
+        "pairReadinessWaitMs": 0.12137500001699664,
+        "kind": "publish",
+        "outcome": "good"
+      },
+      {
+        "sequence": 4,
+        "worker": 0,
+        "pair": 0,
+        "latencyMs": 929.0299999999697,
+        "offeredWaitMs": 56396.98177700001,
+        "pairReadinessWaitMs": 0.08129199998802505,
+        "kind": "search",
+        "outcome": "good"
+      },
+      {
+        "sequence": 5,
+        "worker": 1,
+        "pair": 1,
+        "latencyMs": 7233.371,
+        "offeredWaitMs": 2.7775000000256114,
+        "pairReadinessWaitMs": 0.08187500003259629,
+        "kind": "mailbox",
+        "outcome": "good"
+      },
+      {
+        "sequence": 6,
+        "worker": 1,
+        "pair": 1,
+        "latencyMs": 876.5051669999957,
+        "offeredWaitMs": 0.34316699992632493,
+        "kind": "publish",
+        "outcome": "retry"
+      }
+    ],
+    "recordsObserved": 7,
+    "outcomeCounts": {
+      "good": 6,
+      "retry": 1
+    },
+    "kindCounts": {
+      "publish": 3,
+      "search": 2,
+      "mailbox": 2
+    },
+    "primaryOffersObserved": 6,
+    "intentionalRetryRecordsObserved": 1,
+    "primaryOutcomeCounts": {
+      "good": 6
+    },
+    "primaryKindCounts": {
+      "publish": 2,
+      "search": 2,
+      "mailbox": 2
+    },
+    "sixDistinctPrimaryOffersObserved": true,
+    "sourceOperationCounts": {
+      "submitted": 6,
+      "good": 6,
+      "refused": 0,
+      "uncertain": 0,
+      "inconclusive": 0,
+      "deadlineExceeded": 0,
+      "retries": 1
+    },
+    "sourceCountsAgreeWithPrimaryOffers": true,
+    "sourceRetryCountAgrees": true,
+    "countsEvidence": "reported by frozen evaluator; application signatures are not exported or reverified here",
+    "warmupCounts": {
+      "observed": 4,
+      "ready": 4,
+      "fiveExactCommits": 4
+    }
+  },
+  "semantic": {
+    "sourceLedgerValid": true,
+    "failureReasons": {},
+    "unexportedReasonEvents": 0,
+    "local": [
+      {
+        "ownerOrdinal": 0,
+        "valid": false,
+        "physicalCoveragePass": true,
+        "failureReasons": {
+          "missing_connection": 2
+        }
+      },
+      {
+        "ownerOrdinal": 1,
+        "valid": true,
+        "physicalCoveragePass": true,
+        "failureReasons": {}
+      },
+      {
+        "ownerOrdinal": 2,
+        "valid": true,
+        "physicalCoveragePass": true,
+        "failureReasons": {}
+      },
+      {
+        "ownerOrdinal": 3,
+        "valid": true,
+        "physicalCoveragePass": true,
+        "failureReasons": {}
+      }
+    ],
+    "completeObservers": null
+  },
+  "contentReportedCounts": {
+    "submitted": 4,
+    "good": 1,
+    "failures": 3
+  },
+  "captureOwnershipBoundsStatus": "complete",
+  "captureOwnershipSummary": {
+    "complete": true,
+    "registeredRoots": 13,
+    "closedRoots": 13,
+    "namespaceKernelTasks": {
+      "beforeEvaluator": 2,
+      "afterEvaluator": 2
+    }
+  }
+}

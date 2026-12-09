@@ -1,0 +1,180 @@
+{
+  "candidate": "73f433a65ddfa6749c9faf28c2e58eb8a893b1b9",
+  "originalSha256": {
+    "edges.json": "d0fe5c5c349ffdad41400764763745d2403422f48cf68565d1f5b6754bcbab83",
+    "packet-metadata.json": "a17b3d6f352aec9e301ceaba2e512b765da016df16167fd10e26218aef1d30d9",
+    "result.json": "cfe7e140d8eab25b99f46eb3071c3ea857773da4283a870dfc78b9090c10e61c"
+  },
+  "originalEvaluatorSha256": "e66addc2d64b3b408a55af5d65486627872ed2ad95ea6bcc5431c38e10bcd793",
+  "designControls": {
+    "publicationContacts": true,
+    "contentHandoff": true
+  },
+  "evaluation": {
+    "operationShapePass": true,
+    "exactReplayPass": false,
+    "failedAdmissionPass": true,
+    "contentPass": false,
+    "protectedDecisionPass": true,
+    "privateOperationPass": true,
+    "networkCoveragePass": true,
+    "semanticReconciliationPass": false,
+    "diskReconciliationPass": true,
+    "applicationRssPass": true,
+    "aggregateRssPass": true,
+    "startupRssPass": true,
+    "relayRssPass": true
+  },
+  "operations": [
+    {
+      "sequence": 1,
+      "kind": "search",
+      "worker": 1,
+      "pair": 1,
+      "outcome": "inconclusive",
+      "latencyMs": 544.7869999999821,
+      "offeredWaitMs": 4.326166999991983,
+      "relaySearchCount": 4
+    },
+    {
+      "sequence": 0,
+      "kind": "publish",
+      "worker": 0,
+      "pair": 0,
+      "outcome": "uncertain",
+      "latencyMs": 1479.4600009999995,
+      "offeredWaitMs": 7.348041999997804,
+      "committedRelayIndices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "publicationState": "ready"
+    },
+    {
+      "sequence": 2,
+      "kind": "mailbox",
+      "worker": 1,
+      "pair": 1,
+      "outcome": "good",
+      "latencyMs": 3081.5237510000006,
+      "offeredWaitMs": 915.5640419999836,
+      "phases": {
+        "requestMs": 1118.305250000005,
+        "ownerReceiveMs": 965.9991670000018,
+        "senderAckMs": 996.6506250000093
+      },
+      "depositRelayIndices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "acknowledgementCount": 1,
+      "selectedReplicas": 4
+    },
+    {
+      "sequence": 3,
+      "kind": "publish",
+      "worker": 0,
+      "pair": 0,
+      "outcome": "uncertain",
+      "latencyMs": 1522.1430420000106,
+      "offeredWaitMs": 3083.402627000003,
+      "committedRelayIndices": [
+        0,
+        1,
+        3
+      ],
+      "publicationState": "ready"
+    },
+    {
+      "sequence": 4,
+      "kind": "search",
+      "worker": 1,
+      "pair": 1,
+      "outcome": "inconclusive",
+      "latencyMs": 493.57816700002877,
+      "offeredWaitMs": 61534.56806899997,
+      "relaySearchCount": 4
+    },
+    {
+      "sequence": 5,
+      "kind": "mailbox",
+      "worker": 0,
+      "pair": 0,
+      "outcome": "good",
+      "latencyMs": 4719.912544000021,
+      "offeredWaitMs": 60010.73881899999,
+      "phases": {
+        "requestMs": 1190.6735840000329,
+        "ownerReceiveMs": 1104.2386249999981,
+        "senderAckMs": 2424.6108760000207
+      },
+      "depositRelayIndices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "acknowledgementCount": 1,
+      "selectedReplicas": 4
+    }
+  ],
+  "content": {
+    "submitted": 4,
+    "good": 0,
+    "failures": 4,
+    "errors": [
+      "Channel setup failed: {\"status\":503,\"body\":{\"error\":\"Selected relay did not return its exact deposit receipt\"}}"
+    ],
+    "latency": {
+      "count": 0,
+      "p50Ms": null,
+      "p95Ms": null,
+      "p99Ms": null,
+      "maximumMs": null
+    },
+    "setup": {
+      "status": "failed",
+      "step": "owner-channel-post",
+      "error": "Channel setup failed: {\"status\":503,\"body\":{\"error\":\"Selected relay did not return its exact deposit receipt\"}}",
+      "offeredWaitMs": 1.0963749999646097
+    },
+    "attempts": []
+  },
+  "replay": {
+    "status": "not_run",
+    "reason": "no_active_good_publication",
+    "discoveryQuietMs": 60003.74236099998
+  },
+  "good": 2,
+  "relaySocketBytes": 16565251,
+  "localHttpSocketBytes": 332692,
+  "socketBytesPerGood": 8448971.5,
+  "peakAggregateRssBytes": 2078445568,
+  "peakApplicationRssBytes": 1087000576,
+  "peakRelayRssBytes": 189493248,
+  "semanticFailureCounts": {
+    "ambiguous_connection": 12,
+    "unmatched_or_duplicate_frame": 8,
+    "missing_semantic_events": 2
+  },
+  "desktopObserverErrorCounts": [
+    2,
+    0,
+    2,
+    0
+  ],
+  "edgeRefusals": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    6,
+    0
+  ]
+}

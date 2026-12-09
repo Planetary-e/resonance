@@ -1,0 +1,28 @@
+client_to_server=32768 server_to_client=4096
+12 packets captured
+24 packets received by filter
+0 packets dropped by kernel
+{
+  "client_to_server": {
+    "packets": 7,
+    "ip_bytes": 33140,
+    "ip_header_bytes": 140,
+    "tcp_header_bytes": 232,
+    "ack_only_packets": 3,
+    "ack_only_ip_bytes": 156,
+    "payload_bytes": 32768,
+    "unique_payload_bytes": 32768,
+    "repeated_sequence_payload_bytes": 0
+  },
+  "server_to_client": {
+    "packets": 5,
+    "ip_bytes": 4364,
+    "ip_header_bytes": 100,
+    "tcp_header_bytes": 168,
+    "ack_only_packets": 2,
+    "ack_only_ip_bytes": 104,
+    "payload_bytes": 4096,
+    "unique_payload_bytes": 4096,
+    "repeated_sequence_payload_bytes": 0
+  }
+}

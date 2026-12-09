@@ -1,0 +1,153 @@
+{
+  "sources": [
+    {
+      "path": "docs/handover/2026-12-04/dec026-peer-run/result.json",
+      "sha256": "a4fda353f29a4ad8359020358cf7a5597cfd383d9d327e9ba03cc69049c67246"
+    },
+    {
+      "path": "docs/handover/2026-12-04/dec026-desktop-finalization/result.json",
+      "sha256": "a220b04d3dcff8b3e37ac75e0ade732d427d8a9ae3e67509454795d1a74598da"
+    }
+  ],
+  "boundary": "Historical proxy TCP stream and matched DATA, not packet/IP totals.",
+  "status": "partial diagnostic attribution, not an accepted forecast",
+  "runs": [
+    {
+      "run": "dec026-peer-run",
+      "semanticValid": false,
+      "semanticFailureCounts": {
+        "missing_terminal_lifecycle": 1,
+        "missing_semantic_events": 20
+      },
+      "actualGood": 6,
+      "relayStreamBytes": 30057156,
+      "localApiStreamBytes": 373357,
+      "pairedDataBytes": 20947076,
+      "pairedDataFractionOfRelayStream": 0.6969081173215457,
+      "unattributedRelayStreamBytes": 9110080,
+      "knownHopData": {
+        "entryPrivateRequest": 9595396,
+        "entryIndirectDiscovery": 794520,
+        "destinationForwardRequest": 4311525
+      },
+      "matchedButHopUnsplitData": {
+        "contactDiscovery": 2418909,
+        "response": 3826726
+      },
+      "retainedMatchedEntryDataBytes": 10389916,
+      "retainedMatchedDestinationDataBytes": 4311525,
+      "hopPhysicalDenominators": null,
+      "retainedMatchedNonDiscoveryDataBytes": 17733647,
+      "counterfactualBytesAssignedZeroCostDiscoveryAndUnattributed": 12323509,
+      "demonstratedOneTimeSetupBytes": null,
+      "unchangedCounterfactualAssumptions": [
+        "Retain matched non-discovery DATA counts and bodies, including setup, maintenance, retries and failures.",
+        "Retain local API bytes unchanged.",
+        "Assign zero cost to discovery and all unmatched stream bytes.",
+        "Treat partial matched attribution as given; do not certify its physical completeness."
+      ],
+      "fullLifecycleContains": [
+        "initialization",
+        "offered operations",
+        "retries",
+        "failed work",
+        "background maintenance"
+      ],
+      "physicalOutcomeAndTrafficClassPartitions": null,
+      "denominators": [
+        {
+          "good": 4,
+          "budget": 4194304,
+          "necessaryTotalReductionBytes": 26236209,
+          "necessaryTotalReductionFraction": 0.8621678182027361,
+          "conditionalZeroDiscoveryAndUnallocatedRelayRemainingBytes": 18107004,
+          "conditionalZeroDiscoveryAndUnallocatedRelayMiBPerGood": 4.317046165466309,
+          "conditionalRetainedNonDiscoveryDataReductionFractionWithCountsBodiesLocalFixed": 0.7845368750150491,
+          "unchangedCountsBodiesLocalCounterfactualCanMeetBudget": false
+        },
+        {
+          "good": 6,
+          "budget": 6291456,
+          "necessaryTotalReductionBytes": 24139057,
+          "necessaryTotalReductionFraction": 0.7932517273041042,
+          "conditionalZeroDiscoveryAndUnallocatedRelayRemainingBytes": 18107004,
+          "conditionalZeroDiscoveryAndUnallocatedRelayMiBPerGood": 2.878030776977539,
+          "conditionalRetainedNonDiscoveryDataReductionFractionWithCountsBodiesLocalFixed": 0.6662785156375335,
+          "unchangedCountsBodiesLocalCounterfactualCanMeetBudget": false
+        }
+      ]
+    },
+    {
+      "run": "dec026-desktop-finalization",
+      "semanticValid": false,
+      "semanticFailureCounts": {
+        "missing_semantic_events": 20
+      },
+      "actualGood": 4,
+      "relayStreamBytes": 25187147,
+      "localApiStreamBytes": 424481,
+      "pairedDataBytes": 17432539,
+      "pairedDataFractionOfRelayStream": 0.6921204295190718,
+      "unattributedRelayStreamBytes": 7754608,
+      "knownHopData": {
+        "entryPrivateRequest": 8009563,
+        "entryIndirectDiscovery": 651213,
+        "destinationForwardRequest": 3620286
+      },
+      "matchedButHopUnsplitData": {
+        "contactDiscovery": 1996379,
+        "response": 3155098
+      },
+      "retainedMatchedEntryDataBytes": 8660776,
+      "retainedMatchedDestinationDataBytes": 3620286,
+      "hopPhysicalDenominators": null,
+      "retainedMatchedNonDiscoveryDataBytes": 14784947,
+      "counterfactualBytesAssignedZeroCostDiscoveryAndUnattributed": 10402200,
+      "demonstratedOneTimeSetupBytes": null,
+      "unchangedCounterfactualAssumptions": [
+        "Retain matched non-discovery DATA counts and bodies, including setup, maintenance, retries and failures.",
+        "Retain local API bytes unchanged.",
+        "Assign zero cost to discovery and all unmatched stream bytes.",
+        "Treat partial matched attribution as given; do not certify its physical completeness."
+      ],
+      "fullLifecycleContains": [
+        "initialization",
+        "offered operations",
+        "retries",
+        "failed work",
+        "background maintenance"
+      ],
+      "physicalOutcomeAndTrafficClassPartitions": null,
+      "denominators": [
+        {
+          "good": 4,
+          "budget": 4194304,
+          "necessaryTotalReductionBytes": 21417324,
+          "necessaryTotalReductionFraction": 0.8362343854127507,
+          "conditionalZeroDiscoveryAndUnallocatedRelayRemainingBytes": 15209428,
+          "conditionalZeroDiscoveryAndUnallocatedRelayMiBPerGood": 3.6262102127075195,
+          "conditionalRetainedNonDiscoveryDataReductionFractionWithCountsBodiesLocalFixed": 0.7450228938933633,
+          "unchangedCountsBodiesLocalCounterfactualCanMeetBudget": false
+        },
+        {
+          "good": 6,
+          "budget": 6291456,
+          "necessaryTotalReductionBytes": 19320172,
+          "necessaryTotalReductionFraction": 0.7543515781191262,
+          "conditionalZeroDiscoveryAndUnallocatedRelayRemainingBytes": 15209428,
+          "conditionalZeroDiscoveryAndUnallocatedRelayMiBPerGood": 2.417473475138346,
+          "conditionalRetainedNonDiscoveryDataReductionFractionWithCountsBodiesLocalFixed": 0.6031791659449304,
+          "unchangedCountsBodiesLocalCounterfactualCanMeetBudget": false
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Matched DATA totals are not full independent coverage; failed gates remain failed.",
+    "Unknown stream bytes are not asserted to be connection setup.",
+    "Inner cost fields are nested and are not added to raw DATA.",
+    "No per-hop physical denominators or per-outcome DATA partitions survive in these summaries.",
+    "This unchanged-count/body/local counterfactual does not establish a recurring or inevitable workload cost.",
+    "Source-format control is a separate measurement, not a rescaling of these historical runs."
+  ]
+}

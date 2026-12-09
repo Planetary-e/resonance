@@ -1,0 +1,9 @@
+{
+  "positiveFrozenFailureReproduced": true,
+  "negativeControlsRejectedBeforePublication": [
+    "candidate",
+    "drops",
+    "payload",
+    "nonloopback"
+  ]
+}

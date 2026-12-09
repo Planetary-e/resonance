@@ -12,14 +12,17 @@ import { useSession } from './hooks/useSession';
 import { useItems } from './hooks/useItems';
 import { useMatches } from './hooks/useMatches';
 import { useChannels } from './hooks/useChannels';
+import { useContentRequests } from './hooks/useContentRequests';
 import { useRelay } from './hooks/useRelay';
 import { useToast } from './hooks/useToast';
 import { connectEvents, type AppEvent } from './api.client';
+import { refreshClientHeldViews } from './screens/search-actions';
 
 type AppState = 'loading' | 'login' | 'app';
 
 export default function App() {
   const [appState, setAppState] = useState<AppState>('loading');
+  const [connectionDelayed, setConnectionDelayed] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
   const [activities, setActivities] = useState<Activity[]>([]);
 
@@ -27,6 +30,7 @@ export default function App() {
   const items = useItems();
   const matches = useMatches();
   const channels = useChannels(session.status?.automaticMailboxes ?? true);
+  const content = useContentRequests();
   const relay = useRelay(session.isUnlocked);
   const { toasts, toast, dismiss } = useToast();
 
@@ -50,15 +54,13 @@ export default function App() {
         const pct = Math.round((sim || 0) * 100);
         toast(`New match found! Similarity: ${pct}%`, 'success');
         addActivity('match', `Match with ${partner?.substring(0, 20)}... (${pct}%)`);
-        matches.refresh();
-        session.refresh();
+        void refreshClientHeldViews({ matches, channels, content, session });
         break;
       }
       case 'channel_ready':
         toast('Channel is ready for disclosure.', 'success');
         addActivity('channel', 'Channel opened');
-        channels.refresh();
-        session.refresh();
+        void refreshClientHeldViews({ matches, channels, content, session });
         break;
       case 'confirm_result': {
         const confirmed = event.confirmed as boolean;
@@ -93,6 +95,7 @@ export default function App() {
             time: new Date().toISOString(),
           });
         }
+        content.refresh();
         break;
       }
       case 'accept': {
@@ -113,11 +116,10 @@ export default function App() {
         if (channels.activeChannel?.id === (event.channelId as string)) {
           channels.setActive(null);
         }
-        channels.refresh();
-        session.refresh();
+        void refreshClientHeldViews({ matches, channels, content, session });
         break;
     }
-  }, [toast, addActivity, matches, session, channels]);
+  }, [toast, addActivity, matches, session, channels, content]);
 
   // ---- Connect WebSocket ----
   const connectWs = useCallback((token: string) => {
@@ -157,6 +159,7 @@ export default function App() {
   // ---- Initial status check ----
   useEffect(() => {
     let cancelled = false;
+    const delayTimer = setTimeout(() => setConnectionDelayed(true), 15000);
 
     async function check() {
       const data = await session.refresh();
@@ -174,7 +177,7 @@ export default function App() {
     }
 
     check();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; clearTimeout(delayTimer); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- After unlock, load data and connect WS ----
@@ -192,9 +195,10 @@ export default function App() {
       items.refresh(),
       matches.refresh(),
       channels.refresh(),
+      content.refresh(),
       relay.refresh(),
     ]);
-  }, [connectWs, session, items, matches, channels, relay]);
+  }, [connectWs, session, items, matches, channels, content, relay]);
 
   // ---- Auth handlers ----
   const handleUnlock = useCallback(async (password: string) => {
@@ -255,13 +259,13 @@ export default function App() {
         items.refresh();
         break;
       case 'matches':
-        matches.refresh();
+        void refreshClientHeldViews({ matches, channels, content, session });
         break;
       case 'channels':
-        channels.refresh();
+        void refreshClientHeldViews({ matches, channels, content, session });
         break;
     }
-  }, [session, relay, items, matches, channels]);
+  }, [session, relay, items, matches, channels, content]);
 
   // ============================
   // Render
@@ -274,7 +278,9 @@ export default function App() {
         <div className="loading-screen">
           <div className="logo">Resonance</div>
           <div className="spinner" />
-          <div className="subtitle">Connecting...</div>
+          <div className="subtitle">{connectionDelayed
+            ? 'The local service is taking longer than expected. Close and reopen Resonance.'
+            : 'Connecting...'}</div>
         </div>
         <ToastContainer toasts={toasts} onDismiss={dismiss} />
       </>
@@ -345,7 +351,7 @@ export default function App() {
         )}
 
         {activeTab === 'search' && (
-          <Search onToast={toast} onSearchComplete={session.refresh} privateDeliveryAvailable={session.status?.privateDeliveryAvailable ?? false}
+          <Search items={items.items} onToast={toast} onSearchComplete={() => refreshClientHeldViews({ matches, channels, content, session })} privateDeliveryAvailable={session.status?.privateDeliveryAvailable ?? false}
             savedRequestsAvailable={session.status?.savedRequestsAvailable ?? false} />
         )}
 
@@ -356,6 +362,9 @@ export default function App() {
             onMailboxChange={async () => { await Promise.all([matches.refresh(), channels.refresh(), session.refresh()]); }}
             matches={matches.matches}
             items={items.items}
+            contentRequests={content.contentRequests}
+            onContentGrant={content.grant}
+            onContentDeny={content.deny}
             onConnect={async (matchId) => {
               const result = await matches.connect(matchId);
               if (!result.error) {
@@ -376,6 +385,10 @@ export default function App() {
             channels={channels.channels}
             activeChannel={channels.activeChannel}
             messages={channels.messages}
+            contentRequests={content.contentRequests}
+            onRequestContent={content.request}
+            onContentGrant={content.grant}
+            onContentDeny={content.deny}
             onSelect={channels.setActive}
             onDisclose={channels.disclose}
             onAccept={channels.accept}

@@ -1,0 +1,2005 @@
+{
+  "baseCommit": "8c9b6f8",
+  "source": [
+    {
+      "path": "packages/node/src/client-held-runtime.ts",
+      "sha256": "aef45ee97f0fac6ee4a37a49b4c43296811827a0f26f1ee016f5b2f3101e9305"
+    },
+    {
+      "path": "packages/node/src/leased-index-store.ts",
+      "sha256": "5c749d7395fb02138f677bc1cbc55fbbed94c0c3aaebd07cc5f196ae663829f2"
+    },
+    {
+      "path": "packages/relay/src/leased-index-store.ts",
+      "sha256": "4f0f584829a91d25dec67d2790d268f057a90a61f79242ece5850750a8e2bac9"
+    },
+    {
+      "path": "packages/node/src/__tests__/publication-readback-order.control.test.ts",
+      "sha256": "1ae10be32a72c335be969a3e735d820e5d0834b8c17ed7f52249387df2611e21"
+    }
+  ],
+  "receipts": [
+    {
+      "mode": "baseline-post-barrier",
+      "fault": "none",
+      "status": "ready",
+      "currentOperationKind": "leased-discovery-index",
+      "fastReplicaAnswer": "original",
+      "exactOriginalReadbacks": 5,
+      "actions": {
+        "publicationWrite": 5,
+        "search": 10
+      },
+      "submissions": [
+        {
+          "replica": 0,
+          "status": "accepted"
+        },
+        {
+          "replica": 1,
+          "status": "accepted"
+        },
+        {
+          "replica": 2,
+          "status": "accepted"
+        },
+        {
+          "replica": 3,
+          "status": "accepted"
+        },
+        {
+          "replica": 4,
+          "status": "accepted"
+        }
+      ],
+      "events": [
+        {
+          "event": "initial-read",
+          "replica": 0,
+          "tick": 1
+        },
+        {
+          "event": "initial-read",
+          "replica": 1,
+          "tick": 2
+        },
+        {
+          "event": "initial-read",
+          "replica": 2,
+          "tick": 3
+        },
+        {
+          "event": "initial-read",
+          "replica": 3,
+          "tick": 4
+        },
+        {
+          "event": "initial-read",
+          "replica": 4,
+          "tick": 5
+        },
+        {
+          "event": "initial-all-replica-read-complete",
+          "tick": 6
+        },
+        {
+          "event": "write",
+          "replica": 0,
+          "tick": 7
+        },
+        {
+          "event": "write",
+          "replica": 1,
+          "tick": 8
+        },
+        {
+          "event": "write",
+          "replica": 2,
+          "tick": 9
+        },
+        {
+          "event": "write",
+          "replica": 3,
+          "tick": 10
+        },
+        {
+          "event": "slow-submission-held",
+          "replica": 4,
+          "tick": 11
+        },
+        {
+          "event": "mutation-before-slow-sibling",
+          "tick": 12
+        },
+        {
+          "event": "write",
+          "replica": 4,
+          "tick": 13
+        },
+        {
+          "event": "all-submissions-settled",
+          "tick": 14
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 0,
+          "tick": 15
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 1,
+          "tick": 16
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 2,
+          "tick": 17
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 3,
+          "tick": 18
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 4,
+          "tick": 19
+        }
+      ],
+      "originalBudgetMs": 10000,
+      "modelElapsedTicks": 19,
+      "networkConnections": 0,
+      "limit": "Actual cryptographic signed operations/answers and store reconciliation under deterministic controlled ordering; not a runtime transport/protocol implementation or admission-wallet control."
+    },
+    {
+      "mode": "eager-inline",
+      "fault": "none",
+      "status": "ready",
+      "currentOperationKind": "leased-discovery-index",
+      "fastReplicaAnswer": "original",
+      "exactOriginalReadbacks": 5,
+      "actions": {
+        "publicationWrite": 5,
+        "search": 10
+      },
+      "submissions": [
+        {
+          "replica": 0,
+          "status": "accepted"
+        },
+        {
+          "replica": 1,
+          "status": "accepted"
+        },
+        {
+          "replica": 2,
+          "status": "accepted"
+        },
+        {
+          "replica": 3,
+          "status": "accepted"
+        },
+        {
+          "replica": 4,
+          "status": "accepted"
+        }
+      ],
+      "events": [
+        {
+          "event": "initial-read",
+          "replica": 0,
+          "tick": 1
+        },
+        {
+          "event": "initial-read",
+          "replica": 1,
+          "tick": 2
+        },
+        {
+          "event": "initial-read",
+          "replica": 2,
+          "tick": 3
+        },
+        {
+          "event": "initial-read",
+          "replica": 3,
+          "tick": 4
+        },
+        {
+          "event": "initial-read",
+          "replica": 4,
+          "tick": 5
+        },
+        {
+          "event": "initial-all-replica-read-complete",
+          "tick": 6
+        },
+        {
+          "event": "write",
+          "replica": 0,
+          "tick": 7
+        },
+        {
+          "event": "inline-read",
+          "replica": 0,
+          "tick": 8
+        },
+        {
+          "event": "write",
+          "replica": 1,
+          "tick": 9
+        },
+        {
+          "event": "inline-read",
+          "replica": 1,
+          "tick": 10
+        },
+        {
+          "event": "write",
+          "replica": 2,
+          "tick": 11
+        },
+        {
+          "event": "inline-read",
+          "replica": 2,
+          "tick": 12
+        },
+        {
+          "event": "write",
+          "replica": 3,
+          "tick": 13
+        },
+        {
+          "event": "inline-read",
+          "replica": 3,
+          "tick": 14
+        },
+        {
+          "event": "slow-submission-held",
+          "replica": 4,
+          "tick": 15
+        },
+        {
+          "event": "mutation-before-slow-sibling",
+          "tick": 16
+        },
+        {
+          "event": "write",
+          "replica": 4,
+          "tick": 17
+        },
+        {
+          "event": "inline-read",
+          "replica": 4,
+          "tick": 18
+        },
+        {
+          "event": "all-submissions-settled",
+          "tick": 19
+        }
+      ],
+      "originalBudgetMs": 10000,
+      "modelElapsedTicks": 19,
+      "networkConnections": 0,
+      "limit": "Actual cryptographic signed operations/answers and store reconciliation under deterministic controlled ordering; not a runtime transport/protocol implementation or admission-wallet control."
+    },
+    {
+      "mode": "fenced-separate-read",
+      "fault": "none",
+      "status": "ready",
+      "currentOperationKind": "leased-discovery-index",
+      "fastReplicaAnswer": "original",
+      "exactOriginalReadbacks": 5,
+      "actions": {
+        "publicationWrite": 5,
+        "search": 10
+      },
+      "submissions": [
+        {
+          "replica": 0,
+          "status": "accepted"
+        },
+        {
+          "replica": 1,
+          "status": "accepted"
+        },
+        {
+          "replica": 2,
+          "status": "accepted"
+        },
+        {
+          "replica": 3,
+          "status": "accepted"
+        },
+        {
+          "replica": 4,
+          "status": "accepted"
+        }
+      ],
+      "events": [
+        {
+          "event": "initial-read",
+          "replica": 0,
+          "tick": 1
+        },
+        {
+          "event": "initial-read",
+          "replica": 1,
+          "tick": 2
+        },
+        {
+          "event": "initial-read",
+          "replica": 2,
+          "tick": 3
+        },
+        {
+          "event": "initial-read",
+          "replica": 3,
+          "tick": 4
+        },
+        {
+          "event": "initial-read",
+          "replica": 4,
+          "tick": 5
+        },
+        {
+          "event": "initial-all-replica-read-complete",
+          "tick": 6
+        },
+        {
+          "event": "write",
+          "replica": 0,
+          "tick": 7
+        },
+        {
+          "event": "write",
+          "replica": 1,
+          "tick": 8
+        },
+        {
+          "event": "write",
+          "replica": 2,
+          "tick": 9
+        },
+        {
+          "event": "write",
+          "replica": 3,
+          "tick": 10
+        },
+        {
+          "event": "slow-submission-held",
+          "replica": 4,
+          "tick": 11
+        },
+        {
+          "event": "mutation-before-slow-sibling",
+          "tick": 12
+        },
+        {
+          "event": "write",
+          "replica": 4,
+          "tick": 13
+        },
+        {
+          "event": "all-submissions-settled",
+          "tick": 14
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 0,
+          "tick": 15
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 1,
+          "tick": 16
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 2,
+          "tick": 17
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 3,
+          "tick": 18
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 4,
+          "tick": 19
+        }
+      ],
+      "originalBudgetMs": 10000,
+      "modelElapsedTicks": 19,
+      "networkConnections": 0,
+      "limit": "Actual cryptographic signed operations/answers and store reconciliation under deterministic controlled ordering; not a runtime transport/protocol implementation or admission-wallet control."
+    },
+    {
+      "mode": "baseline-post-barrier",
+      "fault": "superseded",
+      "status": "waiting",
+      "currentOperationKind": "leased-discovery-index",
+      "fastReplicaAnswer": "successor",
+      "exactOriginalReadbacks": 4,
+      "actions": {
+        "publicationWrite": 5,
+        "search": 10
+      },
+      "submissions": [
+        {
+          "replica": 0,
+          "status": "accepted"
+        },
+        {
+          "replica": 1,
+          "status": "accepted"
+        },
+        {
+          "replica": 2,
+          "status": "accepted"
+        },
+        {
+          "replica": 3,
+          "status": "accepted"
+        },
+        {
+          "replica": 4,
+          "status": "accepted"
+        }
+      ],
+      "events": [
+        {
+          "event": "initial-read",
+          "replica": 0,
+          "tick": 1
+        },
+        {
+          "event": "initial-read",
+          "replica": 1,
+          "tick": 2
+        },
+        {
+          "event": "initial-read",
+          "replica": 2,
+          "tick": 3
+        },
+        {
+          "event": "initial-read",
+          "replica": 3,
+          "tick": 4
+        },
+        {
+          "event": "initial-read",
+          "replica": 4,
+          "tick": 5
+        },
+        {
+          "event": "initial-all-replica-read-complete",
+          "tick": 6
+        },
+        {
+          "event": "write",
+          "replica": 0,
+          "tick": 7
+        },
+        {
+          "event": "write",
+          "replica": 1,
+          "tick": 8
+        },
+        {
+          "event": "write",
+          "replica": 2,
+          "tick": 9
+        },
+        {
+          "event": "write",
+          "replica": 3,
+          "tick": 10
+        },
+        {
+          "event": "slow-submission-held",
+          "replica": 4,
+          "tick": 11
+        },
+        {
+          "event": "mutation-before-slow-sibling",
+          "tick": 12
+        },
+        {
+          "event": "write",
+          "replica": 4,
+          "tick": 13
+        },
+        {
+          "event": "all-submissions-settled",
+          "tick": 14
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 0,
+          "tick": 15
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 1,
+          "tick": 16
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 2,
+          "tick": 17
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 3,
+          "tick": 18
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 4,
+          "tick": 19
+        }
+      ],
+      "originalBudgetMs": 10000,
+      "modelElapsedTicks": 19,
+      "networkConnections": 0,
+      "limit": "Actual cryptographic signed operations/answers and store reconciliation under deterministic controlled ordering; not a runtime transport/protocol implementation or admission-wallet control."
+    },
+    {
+      "mode": "eager-inline",
+      "fault": "superseded",
+      "status": "ready",
+      "currentOperationKind": "leased-discovery-index",
+      "fastReplicaAnswer": "original",
+      "exactOriginalReadbacks": 5,
+      "actions": {
+        "publicationWrite": 5,
+        "search": 10
+      },
+      "submissions": [
+        {
+          "replica": 0,
+          "status": "accepted"
+        },
+        {
+          "replica": 1,
+          "status": "accepted"
+        },
+        {
+          "replica": 2,
+          "status": "accepted"
+        },
+        {
+          "replica": 3,
+          "status": "accepted"
+        },
+        {
+          "replica": 4,
+          "status": "accepted"
+        }
+      ],
+      "events": [
+        {
+          "event": "initial-read",
+          "replica": 0,
+          "tick": 1
+        },
+        {
+          "event": "initial-read",
+          "replica": 1,
+          "tick": 2
+        },
+        {
+          "event": "initial-read",
+          "replica": 2,
+          "tick": 3
+        },
+        {
+          "event": "initial-read",
+          "replica": 3,
+          "tick": 4
+        },
+        {
+          "event": "initial-read",
+          "replica": 4,
+          "tick": 5
+        },
+        {
+          "event": "initial-all-replica-read-complete",
+          "tick": 6
+        },
+        {
+          "event": "write",
+          "replica": 0,
+          "tick": 7
+        },
+        {
+          "event": "inline-read",
+          "replica": 0,
+          "tick": 8
+        },
+        {
+          "event": "write",
+          "replica": 1,
+          "tick": 9
+        },
+        {
+          "event": "inline-read",
+          "replica": 1,
+          "tick": 10
+        },
+        {
+          "event": "write",
+          "replica": 2,
+          "tick": 11
+        },
+        {
+          "event": "inline-read",
+          "replica": 2,
+          "tick": 12
+        },
+        {
+          "event": "write",
+          "replica": 3,
+          "tick": 13
+        },
+        {
+          "event": "inline-read",
+          "replica": 3,
+          "tick": 14
+        },
+        {
+          "event": "slow-submission-held",
+          "replica": 4,
+          "tick": 15
+        },
+        {
+          "event": "mutation-before-slow-sibling",
+          "tick": 16
+        },
+        {
+          "event": "write",
+          "replica": 4,
+          "tick": 17
+        },
+        {
+          "event": "inline-read",
+          "replica": 4,
+          "tick": 18
+        },
+        {
+          "event": "all-submissions-settled",
+          "tick": 19
+        }
+      ],
+      "originalBudgetMs": 10000,
+      "modelElapsedTicks": 19,
+      "networkConnections": 0,
+      "limit": "Actual cryptographic signed operations/answers and store reconciliation under deterministic controlled ordering; not a runtime transport/protocol implementation or admission-wallet control."
+    },
+    {
+      "mode": "fenced-separate-read",
+      "fault": "superseded",
+      "status": "waiting",
+      "currentOperationKind": "leased-discovery-index",
+      "fastReplicaAnswer": "successor",
+      "exactOriginalReadbacks": 4,
+      "actions": {
+        "publicationWrite": 5,
+        "search": 10
+      },
+      "submissions": [
+        {
+          "replica": 0,
+          "status": "accepted"
+        },
+        {
+          "replica": 1,
+          "status": "accepted"
+        },
+        {
+          "replica": 2,
+          "status": "accepted"
+        },
+        {
+          "replica": 3,
+          "status": "accepted"
+        },
+        {
+          "replica": 4,
+          "status": "accepted"
+        }
+      ],
+      "events": [
+        {
+          "event": "initial-read",
+          "replica": 0,
+          "tick": 1
+        },
+        {
+          "event": "initial-read",
+          "replica": 1,
+          "tick": 2
+        },
+        {
+          "event": "initial-read",
+          "replica": 2,
+          "tick": 3
+        },
+        {
+          "event": "initial-read",
+          "replica": 3,
+          "tick": 4
+        },
+        {
+          "event": "initial-read",
+          "replica": 4,
+          "tick": 5
+        },
+        {
+          "event": "initial-all-replica-read-complete",
+          "tick": 6
+        },
+        {
+          "event": "write",
+          "replica": 0,
+          "tick": 7
+        },
+        {
+          "event": "write",
+          "replica": 1,
+          "tick": 8
+        },
+        {
+          "event": "write",
+          "replica": 2,
+          "tick": 9
+        },
+        {
+          "event": "write",
+          "replica": 3,
+          "tick": 10
+        },
+        {
+          "event": "slow-submission-held",
+          "replica": 4,
+          "tick": 11
+        },
+        {
+          "event": "mutation-before-slow-sibling",
+          "tick": 12
+        },
+        {
+          "event": "write",
+          "replica": 4,
+          "tick": 13
+        },
+        {
+          "event": "all-submissions-settled",
+          "tick": 14
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 0,
+          "tick": 15
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 1,
+          "tick": 16
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 2,
+          "tick": 17
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 3,
+          "tick": 18
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 4,
+          "tick": 19
+        }
+      ],
+      "originalBudgetMs": 10000,
+      "modelElapsedTicks": 19,
+      "networkConnections": 0,
+      "limit": "Actual cryptographic signed operations/answers and store reconciliation under deterministic controlled ordering; not a runtime transport/protocol implementation or admission-wallet control."
+    },
+    {
+      "mode": "baseline-post-barrier",
+      "fault": "withdrawn",
+      "status": "withdrawn",
+      "currentOperationKind": "leased-discovery-withdrawal",
+      "fastReplicaAnswer": "withdrawal",
+      "exactOriginalReadbacks": 4,
+      "actions": {
+        "publicationWrite": 5,
+        "search": 10
+      },
+      "submissions": [
+        {
+          "replica": 0,
+          "status": "accepted"
+        },
+        {
+          "replica": 1,
+          "status": "accepted"
+        },
+        {
+          "replica": 2,
+          "status": "accepted"
+        },
+        {
+          "replica": 3,
+          "status": "accepted"
+        },
+        {
+          "replica": 4,
+          "status": "accepted"
+        }
+      ],
+      "events": [
+        {
+          "event": "initial-read",
+          "replica": 0,
+          "tick": 1
+        },
+        {
+          "event": "initial-read",
+          "replica": 1,
+          "tick": 2
+        },
+        {
+          "event": "initial-read",
+          "replica": 2,
+          "tick": 3
+        },
+        {
+          "event": "initial-read",
+          "replica": 3,
+          "tick": 4
+        },
+        {
+          "event": "initial-read",
+          "replica": 4,
+          "tick": 5
+        },
+        {
+          "event": "initial-all-replica-read-complete",
+          "tick": 6
+        },
+        {
+          "event": "write",
+          "replica": 0,
+          "tick": 7
+        },
+        {
+          "event": "write",
+          "replica": 1,
+          "tick": 8
+        },
+        {
+          "event": "write",
+          "replica": 2,
+          "tick": 9
+        },
+        {
+          "event": "write",
+          "replica": 3,
+          "tick": 10
+        },
+        {
+          "event": "slow-submission-held",
+          "replica": 4,
+          "tick": 11
+        },
+        {
+          "event": "mutation-before-slow-sibling",
+          "tick": 12
+        },
+        {
+          "event": "write",
+          "replica": 4,
+          "tick": 13
+        },
+        {
+          "event": "all-submissions-settled",
+          "tick": 14
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 0,
+          "tick": 15
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 1,
+          "tick": 16
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 2,
+          "tick": 17
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 3,
+          "tick": 18
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 4,
+          "tick": 19
+        }
+      ],
+      "originalBudgetMs": 10000,
+      "modelElapsedTicks": 19,
+      "networkConnections": 0,
+      "limit": "Actual cryptographic signed operations/answers and store reconciliation under deterministic controlled ordering; not a runtime transport/protocol implementation or admission-wallet control."
+    },
+    {
+      "mode": "eager-inline",
+      "fault": "withdrawn",
+      "status": "ready",
+      "currentOperationKind": "leased-discovery-index",
+      "fastReplicaAnswer": "original",
+      "exactOriginalReadbacks": 5,
+      "actions": {
+        "publicationWrite": 5,
+        "search": 10
+      },
+      "submissions": [
+        {
+          "replica": 0,
+          "status": "accepted"
+        },
+        {
+          "replica": 1,
+          "status": "accepted"
+        },
+        {
+          "replica": 2,
+          "status": "accepted"
+        },
+        {
+          "replica": 3,
+          "status": "accepted"
+        },
+        {
+          "replica": 4,
+          "status": "accepted"
+        }
+      ],
+      "events": [
+        {
+          "event": "initial-read",
+          "replica": 0,
+          "tick": 1
+        },
+        {
+          "event": "initial-read",
+          "replica": 1,
+          "tick": 2
+        },
+        {
+          "event": "initial-read",
+          "replica": 2,
+          "tick": 3
+        },
+        {
+          "event": "initial-read",
+          "replica": 3,
+          "tick": 4
+        },
+        {
+          "event": "initial-read",
+          "replica": 4,
+          "tick": 5
+        },
+        {
+          "event": "initial-all-replica-read-complete",
+          "tick": 6
+        },
+        {
+          "event": "write",
+          "replica": 0,
+          "tick": 7
+        },
+        {
+          "event": "inline-read",
+          "replica": 0,
+          "tick": 8
+        },
+        {
+          "event": "write",
+          "replica": 1,
+          "tick": 9
+        },
+        {
+          "event": "inline-read",
+          "replica": 1,
+          "tick": 10
+        },
+        {
+          "event": "write",
+          "replica": 2,
+          "tick": 11
+        },
+        {
+          "event": "inline-read",
+          "replica": 2,
+          "tick": 12
+        },
+        {
+          "event": "write",
+          "replica": 3,
+          "tick": 13
+        },
+        {
+          "event": "inline-read",
+          "replica": 3,
+          "tick": 14
+        },
+        {
+          "event": "slow-submission-held",
+          "replica": 4,
+          "tick": 15
+        },
+        {
+          "event": "mutation-before-slow-sibling",
+          "tick": 16
+        },
+        {
+          "event": "write",
+          "replica": 4,
+          "tick": 17
+        },
+        {
+          "event": "inline-read",
+          "replica": 4,
+          "tick": 18
+        },
+        {
+          "event": "all-submissions-settled",
+          "tick": 19
+        }
+      ],
+      "originalBudgetMs": 10000,
+      "modelElapsedTicks": 19,
+      "networkConnections": 0,
+      "limit": "Actual cryptographic signed operations/answers and store reconciliation under deterministic controlled ordering; not a runtime transport/protocol implementation or admission-wallet control."
+    },
+    {
+      "mode": "fenced-separate-read",
+      "fault": "withdrawn",
+      "status": "withdrawn",
+      "currentOperationKind": "leased-discovery-withdrawal",
+      "fastReplicaAnswer": "withdrawal",
+      "exactOriginalReadbacks": 4,
+      "actions": {
+        "publicationWrite": 5,
+        "search": 10
+      },
+      "submissions": [
+        {
+          "replica": 0,
+          "status": "accepted"
+        },
+        {
+          "replica": 1,
+          "status": "accepted"
+        },
+        {
+          "replica": 2,
+          "status": "accepted"
+        },
+        {
+          "replica": 3,
+          "status": "accepted"
+        },
+        {
+          "replica": 4,
+          "status": "accepted"
+        }
+      ],
+      "events": [
+        {
+          "event": "initial-read",
+          "replica": 0,
+          "tick": 1
+        },
+        {
+          "event": "initial-read",
+          "replica": 1,
+          "tick": 2
+        },
+        {
+          "event": "initial-read",
+          "replica": 2,
+          "tick": 3
+        },
+        {
+          "event": "initial-read",
+          "replica": 3,
+          "tick": 4
+        },
+        {
+          "event": "initial-read",
+          "replica": 4,
+          "tick": 5
+        },
+        {
+          "event": "initial-all-replica-read-complete",
+          "tick": 6
+        },
+        {
+          "event": "write",
+          "replica": 0,
+          "tick": 7
+        },
+        {
+          "event": "write",
+          "replica": 1,
+          "tick": 8
+        },
+        {
+          "event": "write",
+          "replica": 2,
+          "tick": 9
+        },
+        {
+          "event": "write",
+          "replica": 3,
+          "tick": 10
+        },
+        {
+          "event": "slow-submission-held",
+          "replica": 4,
+          "tick": 11
+        },
+        {
+          "event": "mutation-before-slow-sibling",
+          "tick": 12
+        },
+        {
+          "event": "write",
+          "replica": 4,
+          "tick": 13
+        },
+        {
+          "event": "all-submissions-settled",
+          "tick": 14
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 0,
+          "tick": 15
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 1,
+          "tick": 16
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 2,
+          "tick": 17
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 3,
+          "tick": 18
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 4,
+          "tick": 19
+        }
+      ],
+      "originalBudgetMs": 10000,
+      "modelElapsedTicks": 19,
+      "networkConnections": 0,
+      "limit": "Actual cryptographic signed operations/answers and store reconciliation under deterministic controlled ordering; not a runtime transport/protocol implementation or admission-wallet control."
+    },
+    {
+      "mode": "baseline-post-barrier",
+      "fault": "refused",
+      "status": "ready",
+      "currentOperationKind": "leased-discovery-index",
+      "fastReplicaAnswer": "original",
+      "exactOriginalReadbacks": 4,
+      "actions": {
+        "publicationWrite": 5,
+        "search": 10
+      },
+      "submissions": [
+        {
+          "replica": 0,
+          "status": "accepted"
+        },
+        {
+          "replica": 1,
+          "status": "accepted"
+        },
+        {
+          "replica": 2,
+          "status": "accepted"
+        },
+        {
+          "replica": 3,
+          "status": "refused"
+        },
+        {
+          "replica": 4,
+          "status": "accepted"
+        }
+      ],
+      "events": [
+        {
+          "event": "initial-read",
+          "replica": 0,
+          "tick": 1
+        },
+        {
+          "event": "initial-read",
+          "replica": 1,
+          "tick": 2
+        },
+        {
+          "event": "initial-read",
+          "replica": 2,
+          "tick": 3
+        },
+        {
+          "event": "initial-read",
+          "replica": 3,
+          "tick": 4
+        },
+        {
+          "event": "initial-read",
+          "replica": 4,
+          "tick": 5
+        },
+        {
+          "event": "initial-all-replica-read-complete",
+          "tick": 6
+        },
+        {
+          "event": "write",
+          "replica": 0,
+          "tick": 7
+        },
+        {
+          "event": "write",
+          "replica": 1,
+          "tick": 8
+        },
+        {
+          "event": "write",
+          "replica": 2,
+          "tick": 9
+        },
+        {
+          "event": "write",
+          "replica": 3,
+          "tick": 10
+        },
+        {
+          "event": "slow-submission-held",
+          "replica": 4,
+          "tick": 11
+        },
+        {
+          "event": "mutation-before-slow-sibling",
+          "tick": 12
+        },
+        {
+          "event": "write",
+          "replica": 4,
+          "tick": 13
+        },
+        {
+          "event": "all-submissions-settled",
+          "tick": 14
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 0,
+          "tick": 15
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 1,
+          "tick": 16
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 2,
+          "tick": 17
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 3,
+          "tick": 18
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 4,
+          "tick": 19
+        }
+      ],
+      "originalBudgetMs": 10000,
+      "modelElapsedTicks": 19,
+      "networkConnections": 0,
+      "limit": "Actual cryptographic signed operations/answers and store reconciliation under deterministic controlled ordering; not a runtime transport/protocol implementation or admission-wallet control."
+    },
+    {
+      "mode": "eager-inline",
+      "fault": "refused",
+      "status": "ready",
+      "currentOperationKind": "leased-discovery-index",
+      "fastReplicaAnswer": "original",
+      "exactOriginalReadbacks": 4,
+      "actions": {
+        "publicationWrite": 5,
+        "search": 10
+      },
+      "submissions": [
+        {
+          "replica": 0,
+          "status": "accepted"
+        },
+        {
+          "replica": 1,
+          "status": "accepted"
+        },
+        {
+          "replica": 2,
+          "status": "accepted"
+        },
+        {
+          "replica": 3,
+          "status": "refused"
+        },
+        {
+          "replica": 4,
+          "status": "accepted"
+        }
+      ],
+      "events": [
+        {
+          "event": "initial-read",
+          "replica": 0,
+          "tick": 1
+        },
+        {
+          "event": "initial-read",
+          "replica": 1,
+          "tick": 2
+        },
+        {
+          "event": "initial-read",
+          "replica": 2,
+          "tick": 3
+        },
+        {
+          "event": "initial-read",
+          "replica": 3,
+          "tick": 4
+        },
+        {
+          "event": "initial-read",
+          "replica": 4,
+          "tick": 5
+        },
+        {
+          "event": "initial-all-replica-read-complete",
+          "tick": 6
+        },
+        {
+          "event": "write",
+          "replica": 0,
+          "tick": 7
+        },
+        {
+          "event": "inline-read",
+          "replica": 0,
+          "tick": 8
+        },
+        {
+          "event": "write",
+          "replica": 1,
+          "tick": 9
+        },
+        {
+          "event": "inline-read",
+          "replica": 1,
+          "tick": 10
+        },
+        {
+          "event": "write",
+          "replica": 2,
+          "tick": 11
+        },
+        {
+          "event": "inline-read",
+          "replica": 2,
+          "tick": 12
+        },
+        {
+          "event": "write",
+          "replica": 3,
+          "tick": 13
+        },
+        {
+          "event": "inline-read",
+          "replica": 3,
+          "tick": 14
+        },
+        {
+          "event": "slow-submission-held",
+          "replica": 4,
+          "tick": 15
+        },
+        {
+          "event": "mutation-before-slow-sibling",
+          "tick": 16
+        },
+        {
+          "event": "write",
+          "replica": 4,
+          "tick": 17
+        },
+        {
+          "event": "inline-read",
+          "replica": 4,
+          "tick": 18
+        },
+        {
+          "event": "all-submissions-settled",
+          "tick": 19
+        }
+      ],
+      "originalBudgetMs": 10000,
+      "modelElapsedTicks": 19,
+      "networkConnections": 0,
+      "limit": "Actual cryptographic signed operations/answers and store reconciliation under deterministic controlled ordering; not a runtime transport/protocol implementation or admission-wallet control."
+    },
+    {
+      "mode": "fenced-separate-read",
+      "fault": "refused",
+      "status": "ready",
+      "currentOperationKind": "leased-discovery-index",
+      "fastReplicaAnswer": "original",
+      "exactOriginalReadbacks": 4,
+      "actions": {
+        "publicationWrite": 5,
+        "search": 10
+      },
+      "submissions": [
+        {
+          "replica": 0,
+          "status": "accepted"
+        },
+        {
+          "replica": 1,
+          "status": "accepted"
+        },
+        {
+          "replica": 2,
+          "status": "accepted"
+        },
+        {
+          "replica": 3,
+          "status": "refused"
+        },
+        {
+          "replica": 4,
+          "status": "accepted"
+        }
+      ],
+      "events": [
+        {
+          "event": "initial-read",
+          "replica": 0,
+          "tick": 1
+        },
+        {
+          "event": "initial-read",
+          "replica": 1,
+          "tick": 2
+        },
+        {
+          "event": "initial-read",
+          "replica": 2,
+          "tick": 3
+        },
+        {
+          "event": "initial-read",
+          "replica": 3,
+          "tick": 4
+        },
+        {
+          "event": "initial-read",
+          "replica": 4,
+          "tick": 5
+        },
+        {
+          "event": "initial-all-replica-read-complete",
+          "tick": 6
+        },
+        {
+          "event": "write",
+          "replica": 0,
+          "tick": 7
+        },
+        {
+          "event": "write",
+          "replica": 1,
+          "tick": 8
+        },
+        {
+          "event": "write",
+          "replica": 2,
+          "tick": 9
+        },
+        {
+          "event": "write",
+          "replica": 3,
+          "tick": 10
+        },
+        {
+          "event": "slow-submission-held",
+          "replica": 4,
+          "tick": 11
+        },
+        {
+          "event": "mutation-before-slow-sibling",
+          "tick": 12
+        },
+        {
+          "event": "write",
+          "replica": 4,
+          "tick": 13
+        },
+        {
+          "event": "all-submissions-settled",
+          "tick": 14
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 0,
+          "tick": 15
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 1,
+          "tick": 16
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 2,
+          "tick": 17
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 3,
+          "tick": 18
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 4,
+          "tick": 19
+        }
+      ],
+      "originalBudgetMs": 10000,
+      "modelElapsedTicks": 19,
+      "networkConnections": 0,
+      "limit": "Actual cryptographic signed operations/answers and store reconciliation under deterministic controlled ordering; not a runtime transport/protocol implementation or admission-wallet control."
+    },
+    {
+      "mode": "baseline-post-barrier",
+      "fault": "lost-compound-response",
+      "status": "ready",
+      "currentOperationKind": "leased-discovery-index",
+      "fastReplicaAnswer": "original",
+      "exactOriginalReadbacks": 5,
+      "actions": {
+        "publicationWrite": 5,
+        "search": 10
+      },
+      "submissions": [
+        {
+          "replica": 0,
+          "status": "unknown"
+        },
+        {
+          "replica": 1,
+          "status": "accepted"
+        },
+        {
+          "replica": 2,
+          "status": "accepted"
+        },
+        {
+          "replica": 3,
+          "status": "accepted"
+        },
+        {
+          "replica": 4,
+          "status": "accepted"
+        }
+      ],
+      "events": [
+        {
+          "event": "initial-read",
+          "replica": 0,
+          "tick": 1
+        },
+        {
+          "event": "initial-read",
+          "replica": 1,
+          "tick": 2
+        },
+        {
+          "event": "initial-read",
+          "replica": 2,
+          "tick": 3
+        },
+        {
+          "event": "initial-read",
+          "replica": 3,
+          "tick": 4
+        },
+        {
+          "event": "initial-read",
+          "replica": 4,
+          "tick": 5
+        },
+        {
+          "event": "initial-all-replica-read-complete",
+          "tick": 6
+        },
+        {
+          "event": "write",
+          "replica": 0,
+          "tick": 7
+        },
+        {
+          "event": "write",
+          "replica": 1,
+          "tick": 8
+        },
+        {
+          "event": "write",
+          "replica": 2,
+          "tick": 9
+        },
+        {
+          "event": "write",
+          "replica": 3,
+          "tick": 10
+        },
+        {
+          "event": "slow-submission-held",
+          "replica": 4,
+          "tick": 11
+        },
+        {
+          "event": "mutation-before-slow-sibling",
+          "tick": 12
+        },
+        {
+          "event": "write",
+          "replica": 4,
+          "tick": 13
+        },
+        {
+          "event": "all-submissions-settled",
+          "tick": 14
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 0,
+          "tick": 15
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 1,
+          "tick": 16
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 2,
+          "tick": 17
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 3,
+          "tick": 18
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 4,
+          "tick": 19
+        }
+      ],
+      "originalBudgetMs": 10000,
+      "modelElapsedTicks": 19,
+      "networkConnections": 0,
+      "limit": "Actual cryptographic signed operations/answers and store reconciliation under deterministic controlled ordering; not a runtime transport/protocol implementation or admission-wallet control."
+    },
+    {
+      "mode": "eager-inline",
+      "fault": "lost-compound-response",
+      "status": "ready",
+      "currentOperationKind": "leased-discovery-index",
+      "fastReplicaAnswer": "absent",
+      "exactOriginalReadbacks": 4,
+      "actions": {
+        "publicationWrite": 5,
+        "search": 10
+      },
+      "submissions": [
+        {
+          "replica": 0,
+          "status": "unknown"
+        },
+        {
+          "replica": 1,
+          "status": "accepted"
+        },
+        {
+          "replica": 2,
+          "status": "accepted"
+        },
+        {
+          "replica": 3,
+          "status": "accepted"
+        },
+        {
+          "replica": 4,
+          "status": "accepted"
+        }
+      ],
+      "events": [
+        {
+          "event": "initial-read",
+          "replica": 0,
+          "tick": 1
+        },
+        {
+          "event": "initial-read",
+          "replica": 1,
+          "tick": 2
+        },
+        {
+          "event": "initial-read",
+          "replica": 2,
+          "tick": 3
+        },
+        {
+          "event": "initial-read",
+          "replica": 3,
+          "tick": 4
+        },
+        {
+          "event": "initial-read",
+          "replica": 4,
+          "tick": 5
+        },
+        {
+          "event": "initial-all-replica-read-complete",
+          "tick": 6
+        },
+        {
+          "event": "write",
+          "replica": 0,
+          "tick": 7
+        },
+        {
+          "event": "inline-read",
+          "replica": 0,
+          "tick": 8
+        },
+        {
+          "event": "write",
+          "replica": 1,
+          "tick": 9
+        },
+        {
+          "event": "inline-read",
+          "replica": 1,
+          "tick": 10
+        },
+        {
+          "event": "write",
+          "replica": 2,
+          "tick": 11
+        },
+        {
+          "event": "inline-read",
+          "replica": 2,
+          "tick": 12
+        },
+        {
+          "event": "write",
+          "replica": 3,
+          "tick": 13
+        },
+        {
+          "event": "inline-read",
+          "replica": 3,
+          "tick": 14
+        },
+        {
+          "event": "slow-submission-held",
+          "replica": 4,
+          "tick": 15
+        },
+        {
+          "event": "mutation-before-slow-sibling",
+          "tick": 16
+        },
+        {
+          "event": "write",
+          "replica": 4,
+          "tick": 17
+        },
+        {
+          "event": "inline-read",
+          "replica": 4,
+          "tick": 18
+        },
+        {
+          "event": "all-submissions-settled",
+          "tick": 19
+        }
+      ],
+      "originalBudgetMs": 10000,
+      "modelElapsedTicks": 19,
+      "networkConnections": 0,
+      "limit": "Actual cryptographic signed operations/answers and store reconciliation under deterministic controlled ordering; not a runtime transport/protocol implementation or admission-wallet control."
+    },
+    {
+      "mode": "fenced-separate-read",
+      "fault": "lost-compound-response",
+      "status": "ready",
+      "currentOperationKind": "leased-discovery-index",
+      "fastReplicaAnswer": "original",
+      "exactOriginalReadbacks": 5,
+      "actions": {
+        "publicationWrite": 5,
+        "search": 10
+      },
+      "submissions": [
+        {
+          "replica": 0,
+          "status": "unknown"
+        },
+        {
+          "replica": 1,
+          "status": "accepted"
+        },
+        {
+          "replica": 2,
+          "status": "accepted"
+        },
+        {
+          "replica": 3,
+          "status": "accepted"
+        },
+        {
+          "replica": 4,
+          "status": "accepted"
+        }
+      ],
+      "events": [
+        {
+          "event": "initial-read",
+          "replica": 0,
+          "tick": 1
+        },
+        {
+          "event": "initial-read",
+          "replica": 1,
+          "tick": 2
+        },
+        {
+          "event": "initial-read",
+          "replica": 2,
+          "tick": 3
+        },
+        {
+          "event": "initial-read",
+          "replica": 3,
+          "tick": 4
+        },
+        {
+          "event": "initial-read",
+          "replica": 4,
+          "tick": 5
+        },
+        {
+          "event": "initial-all-replica-read-complete",
+          "tick": 6
+        },
+        {
+          "event": "write",
+          "replica": 0,
+          "tick": 7
+        },
+        {
+          "event": "write",
+          "replica": 1,
+          "tick": 8
+        },
+        {
+          "event": "write",
+          "replica": 2,
+          "tick": 9
+        },
+        {
+          "event": "write",
+          "replica": 3,
+          "tick": 10
+        },
+        {
+          "event": "slow-submission-held",
+          "replica": 4,
+          "tick": 11
+        },
+        {
+          "event": "mutation-before-slow-sibling",
+          "tick": 12
+        },
+        {
+          "event": "write",
+          "replica": 4,
+          "tick": 13
+        },
+        {
+          "event": "all-submissions-settled",
+          "tick": 14
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 0,
+          "tick": 15
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 1,
+          "tick": 16
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 2,
+          "tick": 17
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 3,
+          "tick": 18
+        },
+        {
+          "event": "post-barrier-read",
+          "replica": 4,
+          "tick": 19
+        }
+      ],
+      "originalBudgetMs": 10000,
+      "modelElapsedTicks": 19,
+      "networkConnections": 0,
+      "limit": "Actual cryptographic signed operations/answers and store reconciliation under deterministic controlled ordering; not a runtime transport/protocol implementation or admission-wallet control."
+    }
+  ],
+  "qualified": false,
+  "inlineEquivalent": false
+}

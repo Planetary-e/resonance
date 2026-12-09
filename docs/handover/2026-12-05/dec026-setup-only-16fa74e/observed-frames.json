@@ -1,0 +1,48 @@
+{
+  "qualifiedCoverage": false,
+  "reason": "global relay semantic ledger invalid; aggregate labels are observations, not exact socket attribution",
+  "desktopOutboundFrames": [
+    {
+      "phase": "contact-discovery",
+      "operationKind": "discovery",
+      "trafficClass": "background",
+      "frames": 20
+    },
+    {
+      "phase": "contact-discovery",
+      "operationKind": "discovery",
+      "trafficClass": "cold",
+      "frames": 70
+    },
+    {
+      "phase": "indirect-discovery",
+      "operationKind": "discovery",
+      "trafficClass": "background",
+      "frames": 20
+    },
+    {
+      "phase": "indirect-discovery",
+      "operationKind": "discovery",
+      "trafficClass": "cold",
+      "frames": 70
+    },
+    {
+      "phase": "private-entry-request",
+      "operationKind": "mailbox",
+      "trafficClass": "background",
+      "frames": 20
+    },
+    {
+      "phase": "private-entry-request",
+      "operationKind": "publish",
+      "trafficClass": "cold",
+      "frames": 20
+    },
+    {
+      "phase": "private-entry-request",
+      "operationKind": "search",
+      "trafficClass": "cold",
+      "frames": 40
+    }
+  ]
+}

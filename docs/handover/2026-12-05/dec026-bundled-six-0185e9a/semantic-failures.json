@@ -1,0 +1,136 @@
+{
+  "scope": "offline fixed-label semantic failure reduction",
+  "qualificationEligible": false,
+  "historicalSemanticResultUnchanged": true,
+  "privateInputSha256": {
+    "edges": "e3d14e4951ffa193ba2ed2023c931eb69333b78e4b998abaec260c200dd4b9be",
+    "applicationArtifact": "32e64a2ac78e643bb211defefc6f6f1ea7f722b6baf7609e18f240ada1927d6f"
+  },
+  "asymmetricResponses": [
+    {
+      "relayOrdinal": 0,
+      "connectionId": 153,
+      "direction": "relay_to_client",
+      "globalLedgerStillInvalid": true,
+      "roles": [
+        {
+          "role": "relay-inbound",
+          "wireFinalizedValid": true,
+          "wireSentMessages": 1,
+          "wireReceivedMessages": 1,
+          "rawRequestFrames": 1,
+          "rawResponseFrames": 1,
+          "requestFrameBytes": [
+            12127
+          ],
+          "responseFrameBytes": [
+            11213
+          ]
+        },
+        {
+          "role": "relay-outbound",
+          "wireFinalizedValid": true,
+          "wireSentMessages": 1,
+          "wireReceivedMessages": 0,
+          "rawRequestFrames": 1,
+          "rawResponseFrames": 0,
+          "requestFrameBytes": [
+            12127
+          ],
+          "responseFrameBytes": []
+        }
+      ],
+      "requestPairMatches": true,
+      "applicationOperationKind": "content"
+    },
+    {
+      "relayOrdinal": 0,
+      "connectionId": 159,
+      "direction": "relay_to_client",
+      "globalLedgerStillInvalid": true,
+      "roles": [
+        {
+          "role": "relay-inbound",
+          "wireFinalizedValid": true,
+          "wireSentMessages": 1,
+          "wireReceivedMessages": 1,
+          "rawRequestFrames": 1,
+          "rawResponseFrames": 1,
+          "requestFrameBytes": [
+            12127
+          ],
+          "responseFrameBytes": [
+            11213
+          ]
+        },
+        {
+          "role": "relay-outbound",
+          "wireFinalizedValid": true,
+          "wireSentMessages": 1,
+          "wireReceivedMessages": 0,
+          "rawRequestFrames": 1,
+          "rawResponseFrames": 0,
+          "requestFrameBytes": [
+            12127
+          ],
+          "responseFrameBytes": []
+        }
+      ],
+      "requestPairMatches": true,
+      "applicationOperationKind": "content"
+    },
+    {
+      "relayOrdinal": 0,
+      "connectionId": 165,
+      "direction": "relay_to_client",
+      "globalLedgerStillInvalid": true,
+      "roles": [
+        {
+          "role": "relay-inbound",
+          "wireFinalizedValid": true,
+          "wireSentMessages": 1,
+          "wireReceivedMessages": 1,
+          "rawRequestFrames": 1,
+          "rawResponseFrames": 1,
+          "requestFrameBytes": [
+            12127
+          ],
+          "responseFrameBytes": [
+            11213
+          ]
+        },
+        {
+          "role": "relay-outbound",
+          "wireFinalizedValid": true,
+          "wireSentMessages": 1,
+          "wireReceivedMessages": 0,
+          "rawRequestFrames": 1,
+          "rawResponseFrames": 0,
+          "requestFrameBytes": [
+            12127
+          ],
+          "responseFrameBytes": []
+        }
+      ],
+      "requestPairMatches": true,
+      "applicationOperationKind": "content"
+    }
+  ],
+  "localTerminalCollisions": [
+    {
+      "ownerOrdinal": 0,
+      "terminalEvents": 4,
+      "outcomes": {
+        "accepted": 2,
+        "rejected": 2
+      },
+      "observerGroups": 3,
+      "socketTuples": 3,
+      "allRequestBodiesEmpty": false,
+      "sameCapturedRequestFrameValue": true,
+      "sameRequestBodyLength": true,
+      "sameCapturedRunScopedExchangeValue": true,
+      "rawValuesExported": false
+    }
+  ]
+}

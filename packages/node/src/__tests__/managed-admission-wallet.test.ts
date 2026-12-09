@@ -31,6 +31,7 @@ it('pins trust and destination scope, encrypts data, and retains exact reservati
   const directory = mkdtempSync(join(tmpdir(), 'managed-wallet-')); const encryptionKey = randomBytes(32);
   let wallet = await openManagedAdmissionWallet({ directory, encryptionKey });
   try {
+    expect(wallet.replyCapacityStatus()).toMatchObject({enabled:false,attempted:0,active:0});
     expect(wallet.capabilityFor(context)).toBeUndefined();
     await wallet.configure(profile); expect(wallet.status()).toMatchObject({ configured: true, available: 0 });
     await wallet.configure({ ...profile, relayUrls: [context.relayUrl.slice(0, -1)] });
@@ -94,4 +95,31 @@ it('reads the prototype encrypted snapshot format without losing a reservation',
   const wallet = openBlindAdmissionWalletV2({ path, encryptionKey, issuerPublicKey: keys.publicKey, scope });
   try { expect(wallet.available()).toBe(0); expect(wallet.capabilityFor(context).token).toBe(tokens[0]); }
   finally { wallet.close(); rmSync(directory, { recursive: true, force: true }); }
+});
+
+it('protects a real fresh response slot from other providers and preserves independent exact retries at zero', async () => {
+ const directory=mkdtempSync(join(tmpdir(),'managed-reply-budget-'));const wallet=await openManagedAdmissionWallet({directory,encryptionKey:randomBytes(32)});
+ try{
+  await wallet.configure(profile);await wallet.importTokens(tokens);
+  const reply={...context,action:'mailbox-deposit' as const,requestBinding:createAdmissionRequestBindingV2('mailbox-deposit',{reply:'exact'})};
+  const hold=wallet.reserveReplyCapacity(Date.now()+10000,1);
+  const a=wallet.provider(),b=wallet.provider();a(context);b({...context,requestBinding:createAdmissionRequestBindingV2('search',{example:'two'})});
+  expect(wallet.status()).toMatchObject({available:1,reserved:2,total:3});
+  expect(()=>b({...context,requestBinding:createAdmissionRequestBindingV2('search',{example:'three'})})).toThrow('budget unavailable');
+  const exact=hold.withAllocation(reply,()=>a(reply));expect(wallet.status()).toMatchObject({available:0,reserved:3,total:3});
+  expect(b(reply)).toEqual(exact);expect(b(context)).toEqual(a(context));
+  expect(()=>b({...reply,relayUrl:'ws://127.0.0.1:45998/'})).toThrow('pinned');
+  expect(()=>b({...reply,requestBinding:createAdmissionRequestBindingV2('mailbox-deposit',{reply:'different'})})).toThrow('budget unavailable');
+ }finally{wallet.close();rmSync(directory,{recursive:true,force:true});}
+});
+
+it('releases unused process-local protection on close and permits conservative reconstruction after reopen', async () => {
+ const directory=mkdtempSync(join(tmpdir(),'managed-reply-restore-'));const key=randomBytes(32);let wallet=await openManagedAdmissionWallet({directory,encryptionKey:key});
+ try{
+  await wallet.configure(profile);await wallet.importTokens(tokens);const stale=wallet.reserveReplyCapacity(Date.now()+10000,1);wallet.close();
+  wallet=await openManagedAdmissionWallet({directory,encryptionKey:key});expect(wallet.status().available).toBe(3);
+  const restored=wallet.reserveReplyCapacity(Date.now()+10000,0);wallet.capabilityFor(context);
+  expect(()=>stale.withAllocation(context,()=>wallet.capabilityFor(context))).toThrow('budget unavailable');
+  restored.release();wallet.capabilityFor({...context,requestBinding:createAdmissionRequestBindingV2('search',{fresh:'after-release'})});expect(wallet.status().available).toBe(1);
+ }finally{wallet.close();rmSync(directory,{recursive:true,force:true});}
 });

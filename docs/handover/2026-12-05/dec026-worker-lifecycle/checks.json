@@ -1,0 +1,19 @@
+{
+  "base": "290ef71",
+  "focusedTestsPassed": 27,
+  "files": 3,
+  "rootBuild": "pass",
+  "desktopServerBuild": "pass",
+  "integratedRun": false,
+  "sourceSha256": {
+    "packages/eval/src/client-held-worker-lifetime.ts": "e639cd4f5c12ea2e8321ad7ed040dd37c217dc52a51e2edb815cdc8a34ce9343",
+    "packages/eval/src/__tests__/client-held-worker-lifetime.test.ts": "c943d021045f2ae4c53ad75f681ddbb286fdb43cd097dcdcb78e3e25cc7d190d",
+    "packages/eval/src/client-held-integrated-resources.ts": "905878cf4f9039a4e8ff65a31a6b9e06b8789762ac723177ed2b181a5a31bc61",
+    "packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts": "1be46c11ace133c6808f8975eb2931840e02dc394c6bd00a6b3d77e9fb6f411b"
+  },
+  "localLogSha256": {
+    "dec026-worker-tests.log": "f2b208e6481d88bd171d8fa9b0d78dae2560067b5371b7d587faf63b8897ef59",
+    "dec026-worker-build.log": "9994044577fca261598abecb0924a7e50591e7c88ca1b26e9c642ad9c9a77301",
+    "dec026-worker-server-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

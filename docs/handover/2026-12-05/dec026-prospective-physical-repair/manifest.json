@@ -1,0 +1,22 @@
+{
+  "base": "9d757e3",
+  "source_sha256": {
+    "packages/eval/src/native-socket-disposition.ts": "b32ba4745b37a2f53a22cd3e15294cc4cddc1b9b67ef7ba9d842b07d40af466c",
+    "packages/eval/native/socket-disposition.c": "c122d8ead12226d2e0547aaf67b7d0ef934da810a92b15ea6458c5f5341e36c4",
+    "packages/eval/src/client-held-integrated-network.ts": "e4d8d9c8ac04f1adaab22d6e892307893d43fa73b03bf416be89139831bb4d82",
+    "packages/eval/src/client-held-integrated-resources.ts": "f869bdbcfbb1974deea6aece8ee4acd3992a994493a4bdab5d4c65659c05007b",
+    "packages/eval/src/client-held-integrated-fixtures.ts": "8044b3e6937655468e74040727e1bdf94143a5145842cfa5efe9150421fd535c",
+    "scripts/run-dec026-native-preflight.sh": "9d7ff38dc609566856d12e0954925970c3652f26507b50395adeed1561dcf7ca",
+    "packages/eval/scripts/run_native_wss_control.py": "e31994c9963c8e8afcc60a648409473039bb88ede5c0ea54626beea46f8c979c",
+    "packages/eval/scripts/native_edge_capture.py": "24a6c7082cf380f6b95bfdb32cb20452d1338017802c5b7570e812105329229a",
+    "packages/eval/scripts/native_edge_reconciliation.py": "146de7f200dc3a13eae12def6f7dfef888f34f4b9a7b812c5966820bf6355feb",
+    "packages/eval/scripts/run_native_preflight.py": "3fd69d164f4f63b320f9b15213bd6ab0ccca166fb90c3625a07354cf80dd05cb",
+    "packages/eval/scripts/run_native_proxy_controls.py": "bcf155a3fe886454a49c10661f3cf071c305ca1520b8b49d9d7dee49661f7d0e",
+    "packages/eval/scripts/test_native_edge_reconciliation.py": "f5512035c67e1a1b233baa0fb9871ab030a7682d2e8e71be047b5db0437d6464"
+  },
+  "evidence_sha256": {
+    "controls.json": "49b7fbdeac01637829b2a9b9b6068701da151931bda6be4bd88ba1f4b05f8afd",
+    "audit.py": "99a791a497bedea19f23385e0d8843b7ba6d48689ebf2954a5dba5bc355972d8",
+    "README.md": "d2ef21521690d763914fab6b2dd5ae1896d3b5fd6df19bfb3cf830a90d8d6412"
+  }
+}

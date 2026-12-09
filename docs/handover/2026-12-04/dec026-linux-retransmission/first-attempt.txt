@@ -1,0 +1,47 @@
+client_to_server=1000 server_to_client=4096
+12 packets captured
+24 packets received by filter
+0 packets dropped by kernel
+{
+  "client_to_server": {
+    "packets": 7,
+    "ip_bytes": 2372,
+    "ip_header_bytes": 140,
+    "tcp_header_bytes": 232,
+    "ack_only_packets": 3,
+    "ack_only_ip_bytes": 156,
+    "payload_bytes": 2000,
+    "data_spans": [
+      [
+        0,
+        1000
+      ],
+      [
+        0,
+        1000
+      ]
+    ],
+    "unique_payload_bytes": 1000,
+    "repeated_sequence_payload_bytes": 1000
+  },
+  "server_to_client": {
+    "packets": 5,
+    "ip_bytes": 4376,
+    "ip_header_bytes": 100,
+    "tcp_header_bytes": 180,
+    "ack_only_packets": 2,
+    "ack_only_ip_bytes": 116,
+    "payload_bytes": 4096,
+    "data_spans": [
+      [
+        0,
+        4096
+      ]
+    ],
+    "unique_payload_bytes": 4096,
+    "repeated_sequence_payload_bytes": 0
+  }
+}
+Chain INPUT (policy ACCEPT 11 packets, 5696 bytes)
+    pkts      bytes target     prot opt in     out     source               destination
+       1     1052 DROP       tcp  --  lo     *       0.0.0.0/0            0.0.0.0/0            tcp dpt:49187 length 1040:1200 statistic mode nth every 2

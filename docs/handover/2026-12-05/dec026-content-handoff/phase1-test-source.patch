@@ -1,0 +1,71 @@
+--- a/packages/node/src/__tests__/private-content-handoff.integration.test.ts
++++ b/packages/node/src/__tests__/private-content-handoff.integration.test.ts
+@@ -59,9 +59,9 @@
+   }
+ });
+ 
+-async function fixture(name: string, { mode = 'immediate', enabled = true, senderCeiling = true, successorTtl = 1000, configured = false }:
+-  { mode?: 'immediate' | 'delay' | 'never' | 'reject' | 'late'; enabled?: boolean; senderCeiling?: boolean; successorTtl?: number; configured?: boolean } = {}) {
+-  const holdP2 = false;
++async function fixture(name: string, { mode = 'immediate', enabled = true, senderCeiling = true, successorTtl = 1000 }:
++  { mode?: 'immediate' | 'delay' | 'never' | 'reject' | 'late'; enabled?: boolean; senderCeiling?: boolean; successorTtl?: number } = {}) {
++  const configured = false, holdP2 = false;
+   const admissionEntered = deferred(), lateGrant = deferred(), handoffEntered = deferred();
+   let handoffPoll: ContentPollRequestV1 | undefined, handoffAck: ContentDeliveryAckV1 | undefined;
+   const handoffStatuses: string[] = [];
+@@ -174,18 +174,16 @@
+     contentHandoffDiagnostic(value: { remainingMs: number; transportMarginMs: number }) { budgets.push({ remainingMs: value.remainingMs, transportMarginMs: value.transportMarginMs }); },
+     contentHandoffPreparationDiagnostic(value: { elapsedMs: number; limitMs: number }) { localPreparation.push(value); } };
+   if (configured) credentials = await createHandoffAdmission(join(root, 'admission'), route.relayUrl);
+-  const receiverBase = credentials?.receiverProvider ?? provider;
+   const receiverProvider: AdmissionCapabilityProviderV2 = Object.assign((context: AdmissionCapabilityRequestContextV2) => {
+     if (handoffPoll && context.requestBinding === createAdmissionRequestBindingV2('mailbox-fetch', handoffPoll)) {
+       if (controls.capabilityDelayMs) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, controls.capabilityDelayMs);
+       if (controls.capabilityFailure) throw new Error('Local successor capability unavailable');
+     }
+-    return receiverBase(context);
++    return provider(context);
+   }, {
+-    assertMaintenanceDestination: (url: string) => receiverBase.assertMaintenanceDestination?.(url),
+-    assertCurrent: (context: AdmissionCapabilityRequestContextV2) => receiverBase.assertCurrent?.(context),
+-    policyObservers: () => ++policyReads >= (controls.policyAtRead ?? Infinity) ? controls.policyContext : receiverBase.policyObservers?.(),
+-    preparePolicyObservation: () => { policyPrepares++; return controls.policyContext ? createAdmissionPolicyQuery(controls.policyContext) : receiverBase.preparePolicyObservation?.(); },
++    assertMaintenanceDestination: () => {},
++    policyObservers: () => ++policyReads >= (controls.policyAtRead ?? Infinity) ? controls.policyContext : undefined,
++    preparePolicyObservation: () => { policyPrepares++; return controls.policyContext ? createAdmissionPolicyQuery(controls.policyContext) : undefined; },
+   });
+   const senderProvider = credentials?.senderProvider ?? provider;
+   owner = await ClientHeldRuntime.start({ directory: ownerRoot, identity, admissionWallet: { provider: () => receiverProvider },
+@@ -311,7 +309,6 @@
+   return { owner, peer, content, channelId, read, send, event, events, registrations, p2Dispatched, p2Release,
+     admissionEntered, lateGrant, handoffEntered, controls, handoffStatuses,
+     handoff: () => ({ ack: handoffAck!, poll: handoffPoll! }),
+-    configuredStats: () => credentials?.stats(),
+     policyStats: () => ({ reads: policyReads, prepares: policyPrepares, queries: policyQueries }),
+     localPreparation,
+     async foreignPayload() {
+@@ -596,24 +593,3 @@
+     expect((await sending).outcome).not.toBe('ok');
+   } finally { identity.secretKey.fill(0); }
+ }, 20000);
+-
+-it('orders an admitted successor with real configured blind tokens and durable wallets', async () => {
+-  const f = await fixture('configured-admitted-order', { configured: true, mode: 'delay' });
+-  const reading = f.read(); await f.registrations[0].promise; expect((await f.send(1)).outcome).toBe('ok');
+-  expect(f.events.findIndex(row => row.event === 'P2-registered')).toBeLessThan(f.events.findIndex(row => row.event === 'M1-sender-ok'));
+-  expect((await f.send(2)).outcome).toBe('ok'); await reading;
+-  expect(f.handoffStatuses).toEqual(['delivered']);
+-  expect(f.localPreparation.every(row => row.elapsedMs <= row.limitMs)).toBe(true);
+-  const receipt = await f.finish({ M1: 'ok', M2: 'ok', configuredBlindAdmission: true, actualRegistrationBeforeM1Release: true }, 2);
+-  expect(receipt.configuredAdmission).toMatchObject({ 'mailbox-deposit:accepted': 2, 'mailbox-fetch:accepted': 2 });
+-}, 30000);
+-
+-it('deduplicates an acknowledged exact M2 replay without another delivery or blind spend', async () => {
+-  const f = await fixture('configured-acknowledged-exact-replay', { configured: true });
+-  const reading = f.read(); await f.registrations[0].promise; expect((await f.send(1)).outcome).toBe('ok');
+-  expect((await f.send(2)).outcome).toBe('ok'); await reading;
+-  const before = f.configuredStats(); expect((await f.send(2)).outcome).toBe('ok');
+-  expect(f.configuredStats()).toEqual(before);
+-  await f.finish({ M1: 'ok', M2: 'ok', acknowledgedExactReplayCalls: 1, sameOriginalSenderDeadline: false,
+-    automaticSenderRetries: 0, additionalBlindSpend: 0 }, 2);
+-}, 30000);

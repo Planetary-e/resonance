@@ -1,9 +1,23 @@
 export { HammingIndex, ComplementaryHammingIndex, type HashMetadata, type HammingMatch } from './hamming-index.js';
-export { MatchingEngine, type MatchNotification, type SearchResult, type MatchingEngineConfig } from './matching-engine.js';
+export { MatchingEngine, type MatchNotification, type LeasedMatchNotification, type SearchResult, type MatchingEngineConfig } from './matching-engine.js';
+export {
+  LeasedIndexStore,
+  type LeasedIndexApplyResult,
+  type LeasedIndexApplyStatus,
+} from './leased-index-store.js';
+export {
+  MailboxGenerationStore,
+  type MailboxGenerationStoreOptions,
+  type GenerationMailboxDepositResult,
+  type GenerationMailboxDepositStatus,
+  type GenerationMailboxAckResult,
+} from './mailbox-generation-store.js';
 export { RateLimiter, type RateLimiterConfig } from './rate-limiter.js';
 export {
   createRelayServer,
   type RelayConfig,
+  type PrivateForwardDiagnosticEvent,
+  type PrivateDestinationDiagnosticEvent,
   type RelayDiscoveryConfig,
   type RelayDiscoveryIngestResult,
   type RelayServer,
