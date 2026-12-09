@@ -115,6 +115,7 @@ export {
 
 export {
   ClientHeldRuntime,
+  WithdrawalPreflightError,
   openClientHeldRuntime,
   CLIENT_HELD_MIN_REFRESH_INTERVAL_MS,
   CLIENT_HELD_MAX_SELECTED_RELAYS,

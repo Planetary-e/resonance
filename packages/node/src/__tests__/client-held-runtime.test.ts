@@ -1134,7 +1134,8 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     const repairs = mode === 'withdrawn' ? network.destinations.slice(1)
       : mode === 'missing' ? network.destinations.slice(2) : [];
     expect(network.submits.slice(before)).toEqual(repairs.map(d => ({ relayId: d.relayId, bytes: expected })));
-    expect(network.lookupCalls - lookups).toBe(mode === 'complete' ? 3 : 6);
+    // Fresh terminal observations remain valid within this repair pass.
+    expect(network.lookupCalls - lookups).toBe(mode === 'complete' ? 3 : mode === 'withdrawn' ? 5 : 6);
     for (const relay of network.leased) expect(relay.getExactBytes(publication.publicationId)).toBe(expected);
   });
 
@@ -1170,6 +1171,119 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     const lookups = network.lookupCalls;
     now += 60_000;
     await repaired.runOnce({ scheduled: true });
+    expect(network.lookupCalls).toBe(lookups);
+  });
+
+  it('reads fresh conflict evidence before withdrawing a previously ready writer', async () => {
+    const network = new MemoryClientHeldNetwork(directory('withdraw-conflict-network'), () => NOW, 3);
+    const root = directory('withdraw-conflict'), identity = generateIdentity();
+    let hidden = false;
+    const owner = await start(root, identity, network, { transportFactory(destination, provider) {
+      const client = network.transportFactory(destination, provider);
+      if (destination.relayId !== network.destinations[2].relayId) return client;
+      return { ...client, async lookupLeasedIndex(...args) { if (hidden) throw new Error('third front unavailable'); return client.lookupLeasedIndex(...args); } };
+    } });
+    const publication = await owner.publish(publicationInput(network));
+    const current = currentIndex(network, publication.publicationId);
+    const state = (owner as any).publication(publication.publicationId).store.read();
+    const keys: LeasedIndexKeyMaterialV1 = { publicationId: state.publicationId, clientLeaseId: state.clientLeaseId,
+      signingKeyPair: { publicKey: decode(state.signingPublicKey), secretKey: decode(state.signingSecretKey) },
+      mailboxKeyPair: { publicKey: decode(state.mailboxPublicKey), secretKey: decode(state.mailboxSecretKey) }, mailboxId: state.mailboxId };
+    const competing = createLeasedIndexV1({ groupId: current.groupId, itemType: current.itemType,
+      derivationId: current.derivationId, fingerprintEpoch: current.fingerprint.epoch,
+      fingerprint: decode(current.fingerprint.value), originalCommitment: current.original.commitment,
+      leaseSequence: current.leaseSequence, semanticRevision: current.semanticRevision,
+      createdAt: current.createdAt - 1, expiresAt: current.expiresAt - 1 }, keys);
+    network.leased[2] = new LeasedIndexStore();
+    expect(network.leased[2].apply(JSON.stringify(competing), NOW).status).toBe('accepted');
+    const writes = network.submitCalls;
+    hidden = true;
+    await expect(owner.withdraw(publication.publicationId)).rejects.toThrow('Publication must reconcile ready');
+    expect((owner as any).publication(publication.publicationId).store.currentOperation().kind).toBe('leased-discovery-index');
+    expect(owner.listPublications()[0]).toMatchObject({ locallyWithdrawn: true, propagationPending: true });
+    expect(network.submitCalls).toBe(writes);
+    hidden = false;
+    await expect(owner.withdraw(publication.publicationId)).rejects.toThrow('Publication must reconcile ready');
+    expect(owner.listPublications()[0]).toMatchObject({ state: 'conflict', locallyWithdrawn: true });
+    expect(network.submitCalls).toBe(writes);
+  });
+
+  it.each([false, true])('converges a locally denied withdrawal after an identical front returns (restart=%s)', async restart => {
+    const network = new MemoryClientHeldNetwork(directory('withdraw-return-network'), () => NOW, 3);
+    const root = directory('withdraw-return'), identity = generateIdentity();
+    let unavailable = false;
+    const options: Partial<ClientHeldRuntimeOptions> = { transportFactory(destination, provider) {
+      const client = network.transportFactory(destination, provider);
+      return { ...client, async lookupLeasedIndex(...args) {
+        if (unavailable && destination.relayId === network.destinations[2].relayId) throw new Error('temporarily unavailable');
+        return client.lookupLeasedIndex(...args);
+      } };
+    } };
+    let owner = await start(root, identity, network, options);
+    const publication = await owner.publish(publicationInput(network));
+    unavailable = true;
+    await expect(owner.withdraw(publication.publicationId)).rejects.toThrow('Publication must reconcile ready');
+    expect(owner.isLocallyWithdrawn(publication.publicationId)).toBe(true);
+    if (restart) { await owner.stop(); unavailable = false; owner = await start(root, identity, network, options); }
+    else { unavailable = false; await owner.runOnce(); }
+    expect(owner.listPublications()[0]).toMatchObject({ state: 'withdrawn', propagationPending: false, pending: false });
+    expect(network.leased.every(relay => JSON.parse(relay.getExactBytes(publication.publicationId)!).kind === 'leased-discovery-withdrawal')).toBe(true);
+  });
+
+  it('sends only terminal bytes for a never-dispatched locally cancelled publication', async () => {
+    const network = new MemoryClientHeldNetwork(directory('withdraw-local-network'), () => NOW, 3);
+    let enabled = false;
+    const owner = await start(directory('withdraw-local'), generateIdentity(), network, { networkEnabled: () => enabled });
+    const publication = await owner.publish(publicationInput(network));
+    await expect(owner.withdraw(publication.publicationId)).rejects.toThrow('Publication must reconcile ready');
+    expect(network.submits).toEqual([]);
+    enabled = true; owner.networkConfigurationChanged(); await owner.runOnce();
+    expect(owner.listPublications()[0]).toMatchObject({ state: 'withdrawn', propagationPending: false });
+    expect(network.submits).toHaveLength(3);
+    expect(network.submits.every(submission => JSON.parse(submission.bytes).kind === 'leased-discovery-withdrawal')).toBe(true);
+  });
+
+  it.each(['missing', 'older'] as const)('converges a pending local withdrawal when every front answers with a %s placement', async mode => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('withdraw-stale-network'), () => now, 3);
+    const owner = await start(directory('withdraw-stale'), generateIdentity(), network);
+    const publication = await owner.publish(publicationInput(network));
+    const predecessor = network.leased[2].getExactBytes(publication.publicationId)!;
+    now += DAY; await owner.runOnce();
+    const successor = network.leased[0].getExactBytes(publication.publicationId)!;
+    network.leased[2] = new LeasedIndexStore();
+    if (mode === 'older') expect(network.leased[2].apply(predecessor, now).status).toBe('accepted');
+    const before = network.submits.length;
+    const result = await owner.withdraw(publication.publicationId);
+    expect(result).toMatchObject({ state: 'withdrawn', locallyWithdrawn: true, propagationPending: false });
+    expect(network.submits.slice(before)).toHaveLength(3);
+    expect(network.submits.slice(before).every(submission => JSON.parse(submission.bytes).kind === 'leased-discovery-withdrawal')).toBe(true);
+    expect(network.leased.every(relay => JSON.parse(relay.getExactBytes(publication.publicationId)!).kind === 'leased-discovery-withdrawal')).toBe(true);
+  });
+
+  it('does not reuse terminal placement after a same-identity endpoint change and offline restart', async () => {
+    const network = new MemoryClientHeldNetwork(directory('withdraw-roster-network'), () => NOW, 3);
+    const root = directory('withdraw-roster'), identity = generateIdentity();
+    const owner = await start(root, identity, network);
+    const publication = await owner.publish(publicationInput(network));
+    expect((await owner.withdraw(publication.publicationId)).propagationPending).toBe(false);
+    await owner.rebind(network.destinations.map(front => ({ ...front, relayUrl: front.relayUrl.replace('2000', '2100') })));
+    await owner.stop();
+    const reopened = await start(root, identity, network, { networkEnabled: false });
+    expect(reopened.listPublications()[0]).toMatchObject({ locallyWithdrawn: true, propagationPending: true, pending: true });
+  });
+
+  it('treats a legacy cleared withdrawal as unverified when reopening offline', async () => {
+    const network = new MemoryClientHeldNetwork(directory('legacy-withdraw-network'), () => NOW, 3);
+    const root = directory('legacy-withdraw'), identity = generateIdentity(), owner = await start(root, identity, network);
+    const publication = await owner.publish(publicationInput(network));
+    await owner.withdraw(publication.publicationId); await owner.stop();
+    const local = localKeys(identity, root, publication.publicationId);
+    const { withdrawalPlacement, ...legacy } = local.store.read();
+    (local.store as any).snapshot.write({ ...legacy, pendingBytes: null }); local.store.close();
+    const lookups = network.lookupCalls;
+    const reopened = await start(root, identity, network, { networkEnabled: false });
+    expect(reopened.listPublications()[0]).toMatchObject({ locallyWithdrawn: true, propagationPending: true, pending: true });
     expect(network.lookupCalls).toBe(lookups);
   });
 
@@ -2133,6 +2247,27 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     expect(events).toEqual(['content-ack', 'publication-read', 'inbox-read']);
     expect(reopened.listPublications()[0].state).toBe('ready');
     expect(new TextDecoder().decode(reopened.receivedContent(f.requestId))).toBe('runtime exact original');
+  });
+
+  it('durably revokes granted pending content when an outage refuses terminal signing', async () => {
+    const f = await startupContentPair('refused-withdraw-consent');
+    f.network.failNextContentSend = true;
+    await expect(f.owner.grantContent({ requestId: f.requestId, createdAt: NOW, expiresAt: NOW + 60_000 })).rejects.toThrow('injected content send failure');
+    expect(f.owner.listContentPendingOperations()).toHaveLength(1);
+    f.network.failLookups = true;
+    await expect(f.owner.withdraw(f.own.publicationId)).rejects.toThrow('Publication must reconcile ready');
+    const lookups = f.network.lookupCalls, writes = f.network.submitCalls;
+    await f.owner.revise(f.own.publicationId, { originalBytes: new TextEncoder().encode('must not republish') });
+    expect(f.network.lookupCalls).toBe(lookups); expect(f.network.submitCalls).toBe(writes);
+    expect(f.owner.listContentPendingOperations()).toEqual([]);
+    expect(f.owner.listContentGrants()[0].state).toBe('denied');
+    await f.owner.stop();
+    const sends = f.network.contentSendWhilePollWaiting.length;
+    const reopened = await start(f.ownerRoot, f.ownerIdentity, f.network);
+    expect(reopened.listContentPendingOperations()).toEqual([]);
+    expect(reopened.listContentGrants()[0].state).toBe('denied');
+    expect(reopened.isLocallyWithdrawn(f.own.publicationId)).toBe(true);
+    expect(f.network.contentSendWhilePollWaiting.length).toBe(sends);
   });
 
   it('still reconciles a remote withdrawal before retrying any restored content response', async () => {

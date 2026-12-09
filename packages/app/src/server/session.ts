@@ -46,6 +46,7 @@ import {
   deriveAdmissionWalletKey,
   openManagedAdmissionWallet,
   ClientHeldRuntime,
+  WithdrawalPreflightError,
   ExperimentalPublicationDispatchPlan,
   type ClientHeldChannelRegistration,
   type ClientHeldRejectedRoute,
@@ -1561,13 +1562,15 @@ export function listSessionItems() {
       privacyLevel: original.privacyLevel,
       epsilon: original.epsilon,
       createdAt: new Date(publication.createdAt).toISOString(),
-      status: publication.state === 'ready' ? 'published' : publication.state === 'waiting' ? 'pending' : publication.state,
+      status: publication.locallyWithdrawn ? 'withdrawn' : publication.state === 'ready' ? 'published' : publication.state === 'waiting' ? 'pending' : publication.state,
+      propagationPending: publication.propagationPending,
       delivery: undefined,
     };
   });
   return [...clientHeld, ...held, ...s.store.listItems()].map(item => ({
     id: item.id, type: item.type, rawText: item.rawText, privacyLevel: item.privacyLevel,
     epsilon: item.epsilon, createdAt: item.createdAt, status: item.status, delivery: deliveries.get(item.id),
+    propagationPending: 'propagationPending' in item ? item.propagationPending : undefined,
   }));
 }
 
@@ -1586,13 +1589,23 @@ export function removeHeldPublication(id: string): void {
   session!.publicationOutbox.remove(id);
 }
 
-export async function withdrawItem(itemId: string): Promise<void> {
+export async function withdrawItem(itemId: string): Promise<{ propagationPending: boolean; conflict?: boolean }> {
   const s = session!;
   if (s.clientHeldRuntime.listPublications().some(publication => publication.publicationId === itemId)) {
-    const withdrawn = await s.clientHeldRuntime.withdraw(itemId);
-    if (session !== s) throw new Error('Session locked during client-held withdrawal');
-    relayActivity = withdrawn.state === 'withdrawn' ? 'succeeded' : 'failed';
-    return;
+    try {
+      const withdrawn = await s.clientHeldRuntime.withdraw(itemId);
+      if (session !== s) throw new Error('Session locked during client-held withdrawal');
+      relayActivity = withdrawn.propagationPending ? 'failed' : 'succeeded';
+      return { propagationPending: withdrawn.propagationPending };
+    } catch (error) {
+      if (error instanceof WithdrawalPreflightError && session === s && s.clientHeldRuntime.isLocallyWithdrawn(itemId)) {
+        relayActivity = 'failed';
+        return { propagationPending: true, ...(error.conflict ? { conflict: true } : {}) };
+      }
+      throw error;
+    } finally {
+      if (session === s && s.clientHeldRuntime.isLocallyWithdrawn(itemId)) s.clientHeldSearchIndexes.delete(itemId);
+    }
   }
   const publication = s.store.getPublicationForItem(itemId);
   if (!publication) throw new Error(`No protocol v2 publication found for item ${itemId}`);
@@ -1612,6 +1625,7 @@ export async function withdrawItem(itemId: string): Promise<void> {
     relayActivity = 'failed';
     throw error;
   }
+  return { propagationPending: false };
 }
 
 function stopAutomaticMailboxSync(s: Session): void {
@@ -1836,9 +1850,13 @@ export async function searchRelay(text: string, type: ItemType, signal?: AbortSi
       });
       signal?.throwIfAborted();
       if (session !== s) throw new Error('Session locked during client-held search');
-      const activeOperations = operations.filter(operation => isLeasedIndexActiveV1(operation, Date.now())
+      const activeOperations = operations.filter(operation => !s.clientHeldRuntime.isLocallyWithdrawn(operation.publicationId)
+        && isLeasedIndexActiveV1(operation, Date.now())
         && operation.groupId === 'public' && operation.fingerprint.epoch === 'pilot-static-v1'
         && operation.itemType === (type === 'need' ? 'offer' : 'need'));
+      for (const id of s.clientHeldSearchIndexes.keys()) {
+        if (s.clientHeldRuntime.isLocallyWithdrawn(id)) s.clientHeldSearchIndexes.delete(id);
+      }
       for (const operation of activeOperations.slice(0, 10)) s.clientHeldSearchIndexes.set(operation.publicationId, operation);
       if (s.clientHeldSearchIndexes.size > 10) {
         for (const publicationId of s.clientHeldSearchIndexes.keys()) {
@@ -1895,6 +1913,10 @@ async function currentClientHeldIndex(s: Session, publicationId: string): Promis
 
 async function findClientHeldIndex(s: Session, fingerprint: string, itemType: ItemType,
   publicationId: string, signal?: AbortSignal): Promise<LeasedIndexV1> {
+  if (s.clientHeldRuntime.isLocallyWithdrawn(publicationId)) {
+    s.clientHeldSearchIndexes.delete(publicationId);
+    throw new Error(`Active client-held publication generation is unavailable for ${publicationId}`);
+  }
   const retained = s.clientHeldSearchIndexes.get(publicationId);
   if (retained && retained.fingerprint.value === fingerprint
     && retained.itemType === (itemType === 'need' ? 'offer' : 'need')
@@ -1909,7 +1931,7 @@ async function findClientHeldIndex(s: Session, fingerprint: string, itemType: It
     throw error;
   });
   const operation = operations.find(candidate => candidate.publicationId === publicationId
-    && isLeasedIndexActiveV1(candidate, Date.now()));
+    && !s.clientHeldRuntime.isLocallyWithdrawn(publicationId) && isLeasedIndexActiveV1(candidate, Date.now()));
   if (!operation) {
     throw new Error(`Active client-held publication generation is unavailable for ${publicationId}: ${JSON.stringify({ operation, operations, itemType })}`);
   }
