@@ -211,13 +211,22 @@ interface OwnerInboxPage {
 
 type MailboxPublicationPreparation = (sweep: OwnerInboxSweep, errors: string[]) => Promise<void>;
 
+interface MailboxInboxObservation {
+  bytes: string;
+  observedAt: number;
+  coverage: Map<string, Set<string>>;
+}
+
 interface MailboxPass {
   maintenance: boolean;
   inboxTargets?: Set<string>;
+  startedInboxes: Set<string>;
   completedInboxes: Set<string>;
   ownerSweep?: OwnerInboxSweep;
   ignorePrefetchCoverage?: boolean;
-  usedPrefetchCoverage?: boolean;
+  usedPriorInboxes: Set<string>;
+  inboxObservations: Map<string, MailboxInboxObservation>;
+  inheritedInboxes?: ReadonlyMap<string, MailboxInboxObservation>;
   preparePublications?: MailboxPublicationPreparation;
   forceInbox: boolean;
   manual: boolean;
@@ -225,6 +234,7 @@ interface MailboxPass {
   next?: Promise<Pick<ClientHeldRunReport, 'errors'>>;
   nextMaintenance?: boolean;
   nextPreparation?: MailboxPublicationPreparation;
+  nextExcludedInboxes?: Set<string>;
 }
 
 interface ClientHeldRunFlight {
@@ -1069,7 +1079,8 @@ export class ClientHeldRuntime {
     return this.startMailboxPass(this.epoch, forceInbox, forceInbox, 'status');
   }
 
-  private startMailboxPass(epoch: number, forceInbox: boolean, manual: boolean, purpose: 'status' | 'maintenance' = 'maintenance', preparePublications?: MailboxPublicationPreparation): Promise<Pick<ClientHeldRunReport, 'errors'>> {
+  private startMailboxPass(epoch: number, forceInbox: boolean, manual: boolean, purpose: 'status' | 'maintenance' = 'maintenance', preparePublications?: MailboxPublicationPreparation,
+    inheritedInboxes?: ReadonlyMap<string, MailboxInboxObservation>): Promise<Pick<ClientHeldRunReport, 'errors'>> {
     this.assertActive(epoch);
     const current = this.mailboxPass;
     if (current) {
@@ -1078,10 +1089,22 @@ export class ClientHeldRuntime {
       const followup = () => {
         current.nextMaintenance ||= purpose === 'maintenance';
         current.nextPreparation ??= preparePublications;
+        // Only this shared flight may transfer observations to its continuation.
+        // A dispatched multi-front read may already have sampled some fronts.
+        // A later foreground caller cannot inherit it, even while others wait.
+        const excluded = current.nextExcludedInboxes ??= new Set();
+        if (forceInbox) {
+          for (const id of current.startedInboxes) excluded.add(id);
+          for (const id of current.completedInboxes) excluded.add(id);
+          for (const id of current.usedPriorInboxes) excluded.add(id);
+        }
         return current.next ??= current.completion.then(() => this.startMailboxPass(
           epoch, true, true, current.nextMaintenance ? 'maintenance' : 'status', current.nextPreparation,
+          new Map([...current.inboxObservations].filter(([id, observation]) => !excluded.has(id)
+            && [...observation.coverage.values()].some(fronts => fronts.size > 0))),
         ));
       };
+      if (forceInbox && (current.ownerSweep?.started || current.inheritedInboxes?.size)) current.ignorePrefetchCoverage = true;
       // A full pass cannot inherit the status-only exemption for already ACKed
       // generations. Its single shared follow-up retains generation maintenance,
       // even if the foreground pass has already finished scanning its outbox.
@@ -1092,8 +1115,7 @@ export class ClientHeldRuntime {
       // Share a single follow-up after the current ACK writes have settled.
       // A caller after the prefetch started needs a later observation. The
       // ordinary inbox scan can supply it without repeating the entire pass.
-      if (forceInbox && current.ownerSweep?.started) current.ignorePrefetchCoverage = true;
-      if ((forceInbox && (current.usedPrefetchCoverage || current.completedInboxes.size > 0)) || (current.inboxTargets
+      if ((forceInbox && (current.usedPriorInboxes.size > 0 || current.startedInboxes.size > 0)) || (current.inboxTargets
         && this.dueInboxes(forceInbox, manual).some(id => !current.inboxTargets!.has(id)))) {
         return followup();
       }
@@ -1101,6 +1123,7 @@ export class ClientHeldRuntime {
     }
     const pass: MailboxPass = {
       forceInbox, manual, maintenance: purpose === 'maintenance', preparePublications, completedInboxes: new Set(),
+      startedInboxes: new Set(), usedPriorInboxes: new Set(), inboxObservations: new Map(), inheritedInboxes,
       completion: this.track(activeEpoch => this.processMailboxes(activeEpoch, pass)),
     };
     this.mailboxPass = pass;
@@ -1121,10 +1144,23 @@ export class ClientHeldRuntime {
     return { started: false, due: new Set(this.dueInboxes(force, manual)), covered: new Map(), ackSources: new Map() };
   }
 
+  private currentInboxObservation(publicationId: string, observation?: MailboxInboxObservation): MailboxInboxObservation | undefined {
+    if (!observation) return;
+    const age = this.now() - observation.observedAt;
+    if (age >= 0 && age < OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS
+      && this.publication(publicationId).store.read().currentBytes === observation.bytes) return observation;
+  }
+
   private async processMailboxes(epoch: number, pass: MailboxPass): Promise<Pick<ClientHeldRunReport, 'errors'>> {
     const errors: string[] = [];
     if (pass.preparePublications || !pass.maintenance) {
       pass.ownerSweep = this.ownerInboxSweep(pass.forceInbox, pass.manual);
+      // Inherited mail was already durably received in the preceding portion of
+      // this flight. It supplies no publication evidence: reconciliation still
+      // executes normally, and a changed generation invalidates inbox coverage.
+      if (!pass.ignorePrefetchCoverage) for (const [id, observation] of pass.inheritedInboxes ?? []) {
+        if (this.currentInboxObservation(id, observation)) pass.ownerSweep.due.delete(id);
+      }
       if (pass.preparePublications) await pass.preparePublications(pass.ownerSweep, errors);
       else {
         const publications = await this.processPublications(epoch, true, errors, pass.ownerSweep);
@@ -1151,15 +1187,23 @@ export class ClientHeldRuntime {
         let failed = false;
         let observedAt = this.now();
         try {
+          const bytes = this.publication(publicationId).store.read().currentBytes;
+          const inherited = pass.ignorePrefetchCoverage ? undefined
+            : this.currentInboxObservation(publicationId, pass.inheritedInboxes?.get(publicationId));
           const covered = pass.ignorePrefetchCoverage ? undefined : pass.ownerSweep?.covered.get(publicationId);
-          const coverage = covered && observedAt - covered.observedAt < OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS && this.publication(publicationId).store.read().currentBytes === covered.bytes
+          const coverage = inherited ? new Map([...inherited.coverage].map(([mailbox, fronts]) => [mailbox, new Set(fronts)]))
+            : covered && observedAt - covered.observedAt < OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS && bytes === covered.bytes
             ? new Map([[covered.mailboxId, covered.relays]]) : undefined;
-          if (coverage && covered) observedAt = covered.observedAt;
-          if (coverage) pass.usedPrefetchCoverage = true;
-          if (await this.receiveOffline(publicationId, epoch, observedAckSources, coverage)) {
+          if (inherited) observedAt = inherited.observedAt;
+          else if (coverage && covered) observedAt = covered.observedAt;
+          if (coverage) pass.usedPriorInboxes.add(publicationId);
+          const scanned = coverage ?? new Map<string, Set<string>>();
+          pass.startedInboxes.add(publicationId);
+          if (await this.receiveOffline(publicationId, epoch, observedAckSources, scanned)) {
             this.errors.delete(`inbox:${publicationId}`);
             this.retryCounts.delete(`inbox:${publicationId}`);
           } else failed = true;
+          pass.inboxObservations.set(publicationId, { bytes, observedAt, coverage: scanned });
         } catch (error) {
           this.assertActive(epoch);
           failed = true;
