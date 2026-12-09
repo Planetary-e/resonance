@@ -22,6 +22,7 @@ import {
   parseLeasedIndexOperationV1,
   parseOfflineDiscoveryAckV1,
   parseOfflineDiscoveryDepositV1,
+  type OfflineFetchRequestV1,
   verifyLeasedIndexV1,
   type Identity,
   type LeasedIndexKeyMaterialV1,
@@ -191,9 +192,26 @@ interface ContentRecovery {
   errors: string[];
 }
 
+interface OwnerInboxSweep {
+  started: boolean;
+  due: Set<string>;
+  covered: Map<string, { bytes: string; observedAt: number; mailboxId: string; relays: Set<string> }>;
+  ackSources: Map<string, ClientHeldRelayDestination[]>;
+}
+
+interface OwnerInboxPage {
+  bytes: string;
+  observedAt: number;
+  mailboxId: string;
+  observations: Map<string, string>;
+  deposits: Map<string, ClientHeldRelayDestination[]>;
+  coveredRelays: Set<string>;
+}
+
 interface MailboxPass {
   maintenance: boolean;
   inboxTargets?: Set<string>;
+  ownerSweep?: OwnerInboxSweep;
   forceInbox: boolean;
   manual: boolean;
   completion: Promise<Pick<ClientHeldRunReport, 'errors'>>;
@@ -969,9 +987,10 @@ export class ClientHeldRuntime {
     // to the startup publication and mailbox wave. Reconcile everything once
     // afterwards; outbound retries still wait for withdrawal/conflict recovery.
     if (receiveFirst) await polling;
-    const publicationReports = maintenance ? await this.processPublications(epoch, scheduled, errors) : [];
+    const ownerSweep = maintenance ? this.ownerInboxSweep(!scheduled, manual) : undefined;
+    const publicationReports = maintenance ? await this.processPublications(epoch, scheduled, errors, ownerSweep) : [];
     if (maintenance) {
-      const mailbox = await this.startMailboxPass(epoch, !scheduled, manual);
+      const mailbox = await this.startMailboxPass(epoch, !scheduled, manual, 'maintenance', ownerSweep);
       errors.push(...mailbox.errors);
     }
     for (const operation of this.contentStore().listPendingOperations()) {
@@ -991,11 +1010,11 @@ export class ClientHeldRuntime {
     };
   }
 
-  private async processPublications(epoch: number, scheduled: boolean, errors: string[]): Promise<ClientHeldPublicationSummary[]> {
+  private async processPublications(epoch: number, scheduled: boolean, errors: string[], ownerSweep?: OwnerInboxSweep): Promise<ClientHeldPublicationSummary[]> {
     const publicationReports: ClientHeldPublicationSummary[] = [];
     for (const publicationId of Array.from(this.publications.keys()).sort()) {
       await this.serial(`publication:${publicationId}`, epoch, async () => {
-        try { publicationReports.push(await this.processPublication(publicationId, epoch, scheduled)); }
+        try { publicationReports.push(await this.processPublication(publicationId, epoch, scheduled, undefined, ownerSweep)); }
         catch (error) {
           const message = errorMessage(error);
           errors.push(`${publicationId}: ${message}`);
@@ -1015,7 +1034,7 @@ export class ClientHeldRuntime {
     return this.startMailboxPass(this.epoch, forceInbox, forceInbox, 'status');
   }
 
-  private startMailboxPass(epoch: number, forceInbox: boolean, manual: boolean, purpose: 'status' | 'maintenance' = 'maintenance'): Promise<Pick<ClientHeldRunReport, 'errors'>> {
+  private startMailboxPass(epoch: number, forceInbox: boolean, manual: boolean, purpose: 'status' | 'maintenance' = 'maintenance', ownerSweep?: OwnerInboxSweep): Promise<Pick<ClientHeldRunReport, 'errors'>> {
     this.assertActive(epoch);
     const current = this.mailboxPass;
     if (current) {
@@ -1029,13 +1048,14 @@ export class ClientHeldRuntime {
       }
       // A user read can arrive after a maintenance pass skipped inbox polling.
       // Share a single follow-up after the current ACK writes have settled.
-      if (current.inboxTargets && this.dueInboxes(forceInbox, manual).some(id => !current.inboxTargets!.has(id))) {
+      if ((forceInbox && current.ownerSweep?.started) || (current.inboxTargets
+        && this.dueInboxes(forceInbox, manual).some(id => !current.inboxTargets!.has(id)))) {
         return current.next ??= current.completion.then(() => this.startMailboxPass(epoch, true, true));
       }
       return current.completion;
     }
     const pass: MailboxPass = {
-      forceInbox, manual, maintenance: purpose === 'maintenance',
+      forceInbox, manual, maintenance: purpose === 'maintenance', ownerSweep,
       completion: this.track(activeEpoch => this.processMailboxes(activeEpoch, pass)),
     };
     this.mailboxPass = pass;
@@ -1052,10 +1072,15 @@ export class ClientHeldRuntime {
     }).sort();
   }
 
+  private ownerInboxSweep(force: boolean, manual: boolean): OwnerInboxSweep {
+    return { started: false, due: new Set(this.dueInboxes(force, manual)), covered: new Map(), ackSources: new Map() };
+  }
+
   private async processMailboxes(epoch: number, pass: MailboxPass): Promise<Pick<ClientHeldRunReport, 'errors'>> {
     const errors: string[] = [];
     if (!pass.maintenance) {
-      const publications = await this.processPublications(epoch, true, errors);
+      pass.ownerSweep = this.ownerInboxSweep(pass.forceInbox, pass.manual);
+      const publications = await this.processPublications(epoch, true, errors, pass.ownerSweep);
       errors.push(...publications.flatMap(publication => publication.errors));
     }
     const requestIds = this.offlineStore().listOutbox().map(entry => entry.requestId).sort();
@@ -1072,15 +1097,20 @@ export class ClientHeldRuntime {
     }
     const targets = this.dueInboxes(pass.forceInbox, pass.manual);
     pass.inboxTargets = new Set(targets);
-    const observedAckSources = new Map<string, ClientHeldRelayDestination[]>();
+    const observedAckSources = pass.ownerSweep?.ackSources ?? new Map<string, ClientHeldRelayDestination[]>();
     for (const publicationId of targets) {
       await this.serial(`offline:inbox:${publicationId}`, epoch, async () => {
         let failed = false;
+        let observedAt = this.now();
         try {
-          if (await this.receiveOffline(publicationId, epoch, observedAckSources)) {
+          const covered = pass.ownerSweep?.covered.get(publicationId);
+          const coverage = covered && observedAt - covered.observedAt < OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS && this.publication(publicationId).store.read().currentBytes === covered.bytes
+            ? new Map([[covered.mailboxId, covered.relays]]) : undefined;
+          if (coverage && covered) observedAt = covered.observedAt;
+          if (await this.receiveOffline(publicationId, epoch, observedAckSources, coverage)) {
             this.errors.delete(`inbox:${publicationId}`);
             this.retryCounts.delete(`inbox:${publicationId}`);
-          }
+          } else failed = true;
         } catch (error) {
           this.assertActive(epoch);
           failed = true;
@@ -1090,8 +1120,8 @@ export class ClientHeldRuntime {
         }
         this.assertActive(epoch);
         this.inboxCheckAt.set(publicationId, {
-          scheduled: this.now() + (failed ? DEFAULT_RETRY_DELAY_MS : OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS),
-          manual: this.now() + (failed ? DEFAULT_RETRY_DELAY_MS : this.contentPollIntervalMs),
+          scheduled: observedAt + (failed ? DEFAULT_RETRY_DELAY_MS : OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS),
+          manual: observedAt + (failed ? DEFAULT_RETRY_DELAY_MS : this.contentPollIntervalMs),
         });
       });
     }
@@ -1122,15 +1152,15 @@ export class ClientHeldRuntime {
     return attempt;
   }
 
-  private async processPublication(publicationId: string, epoch: number, scheduled = false, dispatchPlan?: ExperimentalPublicationDispatchPlan): Promise<ClientHeldPublicationSummary> {
+  private async processPublication(publicationId: string, epoch: number, scheduled = false, dispatchPlan?: ExperimentalPublicationDispatchPlan, ownerSweep?: OwnerInboxSweep): Promise<ClientHeldPublicationSummary> {
     const scope = this.options.experimentalPublicationContactReuse
       ? new ExperimentalPublicationContactScope(publicationId, () => this.assertActive(epoch), dispatchPlan) : undefined;
-    try { return await this.processPublicationWithContacts(publicationId, epoch, scheduled, scope); }
+    try { return await this.processPublicationWithContacts(publicationId, epoch, scheduled, scope, ownerSweep); }
     finally { scope?.close(); }
   }
 
   private async processPublicationWithContacts(publicationId: string, epoch: number, scheduled: boolean,
-    scope?: ExperimentalPublicationContactScope): Promise<ClientHeldPublicationSummary> {
+    scope?: ExperimentalPublicationContactScope, ownerSweep?: OwnerInboxSweep): Promise<ClientHeldPublicationSummary> {
     const opened = this.publication(publicationId);
     const state = opened.store.read();
     const current = opened.store.currentOperation();
@@ -1155,7 +1185,10 @@ export class ClientHeldRuntime {
     }
     this.lastPublicationAttempts.set(publicationId, this.now());
     this.retainPublication(opened);
-    let result = await this.reconcilePublication(opened, epoch, scope, true);
+    const page = ownerSweep?.due.has(publicationId) && !scope && !this.options.experimentalOwnerReplyBudget
+      && current.kind === 'leased-discovery-index' && state.pendingBytes === null && current.createdAt <= this.now() && this.now() < current.expiresAt
+      ? await this.readOwnedInbox(opened, current, epoch, ownerSweep) : undefined;
+    let result = await this.reconcilePublication(opened, epoch, scope, true, page?.observations);
     if (result.status === 'withdrawn') {
       this.offlineStore().withdraw(opened.record.clientLeaseId);
       this.contentStore().withdrawPublication(publicationId);
@@ -1175,6 +1208,14 @@ export class ClientHeldRuntime {
         }
       }
     }
+    if (page && ownerSweep && result.status === 'ready' && !this.lookupOutages.has(publicationId) && !this.forceSubmit.has(publicationId)) {
+      this.assertActive(epoch);
+      for (const [bytes, sources] of page.deposits) {
+        const received = this.offlineStore().receive(bytes, this.now(), sources);
+        ownerSweep.ackSources.set(received.ackBytes, sources);
+      }
+      ownerSweep.covered.set(publicationId, { bytes: page.bytes, observedAt: page.observedAt, mailboxId: page.mailboxId, relays: page.coveredRelays });
+    }
     if ((result.status === 'ready' || result.status === 'withdrawn')
       && !this.lookupOutages.has(publicationId) && !this.forceSubmit.has(publicationId)) {
       this.retryCounts.delete(publicationId);
@@ -1188,6 +1229,7 @@ export class ClientHeldRuntime {
     epoch: number,
     scope?: ExperimentalPublicationContactScope,
     initialDispatch = false,
+    observations?: ReadonlyMap<string, string>,
   ): Promise<LeaseWriterReconciliationResultV1> {
     const genesis = this.undispatchedGenesis.get(opened);
     if (opened.record.selectedRelays.length && genesis !== undefined) {
@@ -1198,7 +1240,7 @@ export class ClientHeldRuntime {
       }
     }
     const observed = new Map<string, string>();
-    const before = await this.reconcileFromRelays(opened, epoch, observed, scope);
+    const before = await this.reconcileFromRelays(opened, epoch, observed, scope, observations);
     if (this.lookupOutages.has(opened.record.publicationId)) return before;
     if (before.status !== 'conflict') {
       // Reconciliation can adopt a terminal withdrawal. Never replay a
@@ -1559,7 +1601,41 @@ export class ClientHeldRuntime {
     return { index, complete };
   }
 
-  private async receiveOffline(publicationId: string, epoch: number, observedAckSources: Map<string, ClientHeldRelayDestination[]>): Promise<boolean> {
+  private async readOwnedInbox(opened: OpenedPublication, index: LeasedIndexV1, epoch: number, sweep: OwnerInboxSweep): Promise<OwnerInboxPage | undefined> {
+    const selected = opened.record.selectedRelays;
+    if (!selected.length || selected.some(destination => !this.transport(destination, epoch).fetchOfflineDiscoveryObserved)) return;
+    const now = this.now();
+    const request = createOfflineFetchRequestV1({ index, createdAt: now,
+      expiresAt: Math.min(index.expiresAt, now + PRIVATE_OPERATION_DEADLINE_MS) }, keysFromStore(opened.store));
+    const exact = opened.store.read().currentBytes;
+    const digest = 'sha256:' + createHash('sha256').update(exact).digest('hex');
+    sweep.started = true;
+    const pages = await Promise.allSettled(selected.map(destination => this.request(destination, epoch,
+      client => client.fetchOfflineDiscoveryObserved!(request, destination.relayId), `offline-fetch:${request.mailboxId}`)));
+    this.assertActive(epoch);
+    const page: OwnerInboxPage = { bytes: exact, observedAt: now, mailboxId: request.mailboxId, observations: new Map(), deposits: new Map(), coveredRelays: new Set() };
+    for (const [i, response] of pages.entries()) {
+      if (response.status !== 'fulfilled') continue;
+      const destination = selected[i];
+      const { depositBytes, currentObservation } = response.value;
+      if (!depositBytes.every(bytes => matchesFetchScope(bytes, request))) continue;
+      if (currentObservation?.version === 1 && currentObservation.clientLeaseId === request.clientLeaseId && currentObservation.relayId === destination.relayId && currentObservation.operationDigest === digest
+        && currentObservation.requestId === request.requestId && currentObservation.generationId === request.generationId
+        && currentObservation.mailboxId === request.mailboxId && currentObservation.publicationId === index.publicationId) {
+        page.observations.set(destination.relayId, exact);
+      }
+      if (depositBytes.length < OFFLINE_FETCH_PAGE_LIMIT) page.coveredRelays.add(destination.relayId);
+      for (const bytes of new Set(depositBytes)) {
+        const sources = page.deposits.get(bytes) ?? [];
+        sources.push(destination);
+        page.deposits.set(bytes, sources);
+      }
+    }
+    return page;
+  }
+
+  private async receiveOffline(publicationId: string, epoch: number, observedAckSources: Map<string, ClientHeldRelayDestination[]>,
+    scanned = new Map<string, Set<string>>()): Promise<boolean> {
     const opened = this.publication(publicationId);
     if (opened.store.read().withdrawn) return true;
     const now = this.now();
@@ -1569,7 +1645,6 @@ export class ClientHeldRuntime {
       .sort((a, b) => b.leaseSequence - a.leaseSequence).slice(0, 8);
     const deposits = new Map<string, ClientHeldRelayDestination[]>();
     let replyBudgetRefused = false;
-    const scanned = new Map<string, Set<string>>();
     for (const operation of operations) {
       // The relay authorizes the generation, then reads by mailbox ID across
       // generations. A lagging replica can accept an older signed fetch.
@@ -1590,6 +1665,7 @@ export class ClientHeldRuntime {
       for (const [index, response] of responses.entries()) {
         if (response.status === 'rejected' && errorMessage(response.reason).includes(OWNER_REPLY_BUDGET_ERROR)) replyBudgetRefused = true;
         if (response.status === 'fulfilled') {
+          if (!response.value.every(bytes => matchesFetchScope(bytes, request))) throw new Error('Invalid deposit in owner mailbox response');
           const destination = destinations[index];
           if (response.value.length < OFFLINE_FETCH_PAGE_LIMIT) complete.add(destination.relayId);
           for (const bytes of response.value) {
@@ -2306,4 +2382,14 @@ function isDiscoveryCapacityFailure(error: unknown): boolean {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+function matchesFetchScope(bytes: string, request: OfflineFetchRequestV1): boolean {
+  try {
+    const deposit = parseOfflineDiscoveryDepositV1(bytes);
+    return deposit.mailboxId === request.mailboxId && deposit.clientLeaseId === request.clientLeaseId
+      && deposit.publicationId === request.publicationId;
+  } catch {
+    return false;
+  }
 }

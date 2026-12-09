@@ -198,6 +198,31 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect(runtime.listOfflineInbox()).toHaveLength(1);
   });
 
+  it('rejects a valid deposit from a different owned mailbox before learning an ACK source', async () => {
+    const network = new MemoryClientHeldNetwork(directory('fetch-scope-network'), () => NOW, 1);
+    let misplaced = '', target = '';
+    const owner = await start(directory('fetch-scope-owner'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async fetchOfflineDiscovery(request) {
+          if (!misplaced) return client.fetchOfflineDiscovery(request);
+          return request.publicationId === target ? [misplaced] : [];
+        } };
+      },
+    });
+    const first = await owner.publish(publicationInput(network));
+    target = (await owner.publish(publicationInput(network))).publicationId;
+    const sender = await start(directory('fetch-scope-sender'), generateIdentity(), network);
+    await sender.requestOfflineDiscovery({ index: currentIndex(network, first.publicationId),
+      destinations: network.destinations, payload: 'first only', replyCapability: 'reply', createdAt: NOW, expiresAt: NOW + DAY });
+    misplaced = network.deposits[0].bytes;
+    expect((await owner.refreshMailboxes()).errors.join(' ')).toContain('Invalid deposit');
+    expect(owner.listOfflineInbox()).toHaveLength(0);
+    misplaced = '';
+    await owner.refreshMailboxes();
+    expect(owner.listOfflineInbox()).toHaveLength(1);
+  });
+
   it('retires a recovered content-poll retry without clearing another channel failure', async () => {
     const network = new MemoryClientHeldNetwork(directory('poll-retirement-network'), () => NOW, 1);
     const scheduler = new ManualScheduler();
@@ -612,6 +637,64 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     // Reopen still performs ordinary reconciliation before the first write.
     expect(network.lookupCalls).toBe(6);
     expect(network.submitCalls).toBe(3);
+  });
+
+  it.each([true, false])('uses only fresh verified owner fetches for renewal and retains the returned mail (%s)', async completeEvidence => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('owner-fetch-renewal'), () => now, 3);
+    let observedFetches = 0, ordinaryFetches = 0;
+    let onRenewal: (() => Promise<void>) | undefined;
+    let successorWrites = 0;
+    const owner = await start(directory('owner-fetch-client'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client,
+          async submitLeasedIndexOperation(bytes) {
+            const response = await client.submitLeasedIndexOperation(bytes);
+            if (JSON.parse(bytes).leaseSequence === 1 && ++successorWrites === 3) await onRenewal?.();
+            return response;
+          },
+          async fetchOfflineDiscovery(request) {
+            ordinaryFetches++;
+            return client.fetchOfflineDiscovery(request);
+          },
+          async fetchOfflineDiscoveryObserved(request, expectedRelayId) {
+            observedFetches++;
+            const ordinal = network.destinations.findIndex(row => row.relayId === expectedRelayId);
+            const bytes = network.leased[ordinal].getExactBytes(request.publicationId)!;
+            const depositBytes = await client.fetchOfflineDiscovery(request);
+            const operationDigest = 'sha256:' + createHash('sha256').update(bytes).digest('hex');
+            return { depositBytes, currentObservation: completeEvidence || ordinal !== 0 ? {
+              version: 1, clientLeaseId: request.clientLeaseId, relayId: expectedRelayId, publicationId: request.publicationId, mailboxId: request.mailboxId,
+              requestId: request.requestId, generationId: request.generationId, operationDigest,
+            } : undefined };
+          },
+        };
+      },
+    });
+    const publication = await owner.publish(publicationInput(network));
+    const sender = await start(directory('owner-fetch-sender'), generateIdentity(), network);
+    const sent = await sender.requestOfflineDiscovery({ index: currentIndex(network, publication.publicationId),
+      destinations: network.destinations, payload: 'before renewal', replyCapability: 'reply', createdAt: now, expiresAt: now + 5 * DAY });
+    let duringRenewal = '';
+    onRenewal = async () => {
+      const next = await sender.requestOfflineDiscovery({ index: currentIndex(network, publication.publicationId),
+        destinations: network.destinations, payload: 'after successor commit', replyCapability: 'reply',
+        createdAt: now, expiresAt: now + DAY });
+      duringRenewal = next.requestId;
+    };
+    const before = network.lookupCalls;
+    now += DAY;
+    await owner.refreshMailboxes();
+    expect(duringRenewal).toBeTruthy();
+    expect(new Set(owner.listOfflineInbox().map(entry => entry.requestId))).toEqual(new Set([sent.requestId, duringRenewal]));
+    expect(currentIndex(network, publication.publicationId).leaseSequence).toBe(1);
+    expect(observedFetches).toBe(3);
+    // The test transport still requires all three independent post-write readbacks.
+    expect(network.lookupCalls - before).toBe(completeEvidence ? 3 : 4);
+    expect(ordinaryFetches).toBe(3);
+    await owner.refreshMailboxes();
+    expect(ordinaryFetches).toBe(6);
   });
 
   it('joins a pending sparse publication before a fired timer scans its mailbox', async () => {

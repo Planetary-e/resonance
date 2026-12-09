@@ -98,6 +98,7 @@ import {
   type LeasedIndexSearchRequestV1,
   type OfflineAckFetchRequestV1,
   type OfflineFetchRequestV1,
+  type OfflineFetchCurrentObservationV1,
   type OfflineSyncRequestV1,
   type ContentDeliveryAckV1,
   type ContentHandoffResultV1,
@@ -257,6 +258,10 @@ export interface ClientHeldRelayClient extends RelayClient {
     valid?: () => void,
   ): Promise<OfflineDepositNetworkResult>;
   fetchOfflineDiscovery(request: OfflineFetchRequestV1): Promise<string[]>;
+  /** One fresh owner fetch; optional observation belongs only to this response. */
+  fetchOfflineDiscoveryObserved?(request: OfflineFetchRequestV1, expectedRelayId: string): Promise<{
+    depositBytes: string[]; currentObservation?: OfflineFetchCurrentObservationV1;
+  }>;
   fetchOfflineDiscoveryAck(request: OfflineAckFetchRequestV1): Promise<OfflineAckFetchNetworkResult>;
   acknowledgeOfflineDiscovery(ackBytes: string): Promise<AckPayload>;
   repairClientHeld(request: ClientHeldRepairRequestV1): Promise<AckPayload>;
