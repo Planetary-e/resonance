@@ -642,7 +642,12 @@ export class ClientHeldRuntime {
 
   retryOfflineDiscovery(requestId: string): Promise<ClientHeldOfflineRequestSummary> {
     return this.track(epoch => this.serial(`offline:${requestId}`, epoch, async () => {
-      await this.processOfflineRequest(requestId, epoch);
+      try { await this.processOfflineRequest(requestId, epoch); }
+      catch (error) {
+        this.assertActive(epoch);
+        this.offlineStore().markMaintenanceUncertain(requestId, true);
+        throw error;
+      }
       this.assertActive(epoch);
       return this.offlineSummary(requestId);
     })).finally(() => this.schedule());

@@ -2710,6 +2710,11 @@ it('retires only application-bound completed introductions after every generatio
   await owner.refreshMailboxes(); await sender.refreshMailboxes();
   targetLookups = 0; await sender.runOnce();
   expect(targetLookups).toBe(5); // Registered channel plus ACK is insufficient.
+  const failedTarget = vi.spyOn(sender as any, 'currentTargetIndex').mockRejectedValueOnce(new Error('conflicting current targets'));
+  await expect(sender.retryOfflineDiscovery(request.requestId)).rejects.toThrow('conflicting');
+  failedTarget.mockRestore();
+  expect((sender as any).offline.listOutbox()[0].maintenanceUncertain).toBe(true);
+  await sender.runOnce();
   now += DAY; await owner.runOnce(); await sender.runOnce();
   expect(sender.listOfflineRequests()[0].generations).toHaveLength(2);
   completed = true; targetLookups = 0; await sender.runOnce();
