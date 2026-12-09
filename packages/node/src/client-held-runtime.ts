@@ -491,7 +491,7 @@ export class ClientHeldRuntime {
         path: storePath,
         encryptionKey: publicationEncryptionKey(this.options.identity, keys.publicationId),
         keys,
-        localOnlyGenesis: selectedRelays.length === 0,
+        localOnlyGenesis: selectedRelays.length === 0 && !this.networkAvailable(),
         originalBytes: input.originalBytes,
         input: {
           groupId: input.groupId,
@@ -1033,7 +1033,13 @@ export class ClientHeldRuntime {
       // Own mailbox work before renewal begins, so foreground readers can join
       // the upcoming post-renewal scan rather than launch an independent pass.
       const mailbox = await this.startMailboxPass(epoch, !scheduled, manual, 'maintenance', async (sweep, preparationErrors) => {
-        const reports = await this.processPublications(epoch, scheduled, preparationErrors, sweep);
+        const ids = Array.from(this.publications.keys()).sort();
+        // After every eligible channel has received its startup poll/ACK
+        // opportunity, give one durably local-only item priority over unrelated
+        // publication maintenance. The owned pass still prepares each item once.
+        const localOnly = receiveFirst ? ids.find(id => this.publication(id).store.undispatchedGenesis() !== null) : undefined;
+        const ordered = localOnly ? [localOnly, ...ids.filter(id => id !== localOnly)] : ids;
+        const reports = await this.processPublications(epoch, scheduled, preparationErrors, sweep, ordered);
         preparationErrors.push(...reports.flatMap(report => report.errors));
       });
       errors.push(...mailbox.errors);
@@ -1055,9 +1061,10 @@ export class ClientHeldRuntime {
     };
   }
 
-  private async processPublications(epoch: number, scheduled: boolean, errors: string[], ownerSweep?: OwnerInboxSweep): Promise<ClientHeldPublicationSummary[]> {
+  private async processPublications(epoch: number, scheduled: boolean, errors: string[], ownerSweep?: OwnerInboxSweep,
+    publicationIds = Array.from(this.publications.keys()).sort()): Promise<ClientHeldPublicationSummary[]> {
     const publicationReports: ClientHeldPublicationSummary[] = [];
-    for (const publicationId of Array.from(this.publications.keys()).sort()) {
+    for (const publicationId of publicationIds) {
       await this.serial(`publication:${publicationId}`, epoch, async () => {
         try { publicationReports.push(await this.processPublication(publicationId, epoch, scheduled, undefined, ownerSweep)); }
         catch (error) {
@@ -1328,7 +1335,7 @@ export class ClientHeldRuntime {
   ): Promise<LeaseWriterReconciliationResultV1> {
     const genesis = this.undispatchedGenesis.get(opened);
     if (opened.record.selectedRelays.length && genesis !== undefined) {
-      opened.store.beginInitialDispatch(genesis);
+      if (opened.store.undispatchedGenesis() === genesis) opened.store.beginInitialDispatch(genesis);
       this.undispatchedGenesis.delete(opened);
       const state = opened.store.read();
       if (initialDispatch && !scope && state.pendingBytes === genesis && state.currentBytes === genesis) {
