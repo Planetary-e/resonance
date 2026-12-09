@@ -852,7 +852,10 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect(network.submits).toHaveLength(previous);
   });
 
-  it('returns partial search operations with exact rejected-route diagnostics', async () => {
+  it.each([
+    { refusal: 'rate_limited', elapsed: 60_000 },
+    { refusal: 'private_destination_unavailable', elapsed: 0 },
+  ])('recovers partial searches after $refusal', async ({ refusal, elapsed }) => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-search-diagnostics'), () => now);
     let reject = true;
@@ -861,7 +864,7 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
       return {
         ...client,
         async searchLeasedIndexes(request: Parameters<typeof client.searchLeasedIndexes>[0]) {
-          if (reject && destination.relayId === network.destinations[0].relayId) throw new Error('rate_limited');
+          if (reject && destination.relayId === network.destinations[0].relayId) throw new Error(refusal);
           return client.searchLeasedIndexes(request);
         },
       };
@@ -873,9 +876,9 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
       fingerprint: new Uint8Array(64).fill(7), destinations: network.destinations,
     });
     expect(result.operations.map(operation => operation.publicationId)).toEqual([published.publicationId]);
-    expect(result.rejectedRoutes).toEqual([{ relayId: network.destinations[0].relayId, error: 'rate_limited' }]);
+    expect(result.rejectedRoutes).toEqual([{ relayId: network.destinations[0].relayId, error: refusal }]);
     reject = false;
-    now += 60_000;
+    now += elapsed;
     expect(await runtime.search({
       groupId: 'public', itemType: 'offer', fingerprintEpoch: 'epoch-1',
       fingerprint: new Uint8Array(64).fill(7), destinations: network.destinations,
