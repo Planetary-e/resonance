@@ -209,16 +209,22 @@ interface OwnerInboxPage {
   coveredRelays: Set<string>;
 }
 
+type MailboxPublicationPreparation = (sweep: OwnerInboxSweep, errors: string[]) => Promise<void>;
+
 interface MailboxPass {
   maintenance: boolean;
   inboxTargets?: Set<string>;
   completedInboxes: Set<string>;
   ownerSweep?: OwnerInboxSweep;
+  ignorePrefetchCoverage?: boolean;
+  usedPrefetchCoverage?: boolean;
+  preparePublications?: MailboxPublicationPreparation;
   forceInbox: boolean;
   manual: boolean;
   completion: Promise<Pick<ClientHeldRunReport, 'errors'>>;
   next?: Promise<Pick<ClientHeldRunReport, 'errors'>>;
   nextMaintenance?: boolean;
+  nextPreparation?: MailboxPublicationPreparation;
 }
 
 interface ClientHeldRunFlight {
@@ -1013,10 +1019,13 @@ export class ClientHeldRuntime {
     // to the startup publication and mailbox wave. Reconcile everything once
     // afterwards; outbound retries still wait for withdrawal/conflict recovery.
     if (receiveFirst) await polling;
-    const ownerSweep = maintenance ? this.ownerInboxSweep(!scheduled, manual) : undefined;
-    const publicationReports = maintenance ? await this.processPublications(epoch, scheduled, errors, ownerSweep) : [];
     if (maintenance) {
-      const mailbox = await this.startMailboxPass(epoch, !scheduled, manual, 'maintenance', ownerSweep);
+      // Own mailbox work before renewal begins, so foreground readers can join
+      // the upcoming post-renewal scan rather than launch an independent pass.
+      const mailbox = await this.startMailboxPass(epoch, !scheduled, manual, 'maintenance', async (sweep, preparationErrors) => {
+        const reports = await this.processPublications(epoch, scheduled, preparationErrors, sweep);
+        preparationErrors.push(...reports.flatMap(report => report.errors));
+      });
       errors.push(...mailbox.errors);
     }
     for (const operation of this.contentStore().listPendingOperations()) {
@@ -1032,7 +1041,7 @@ export class ClientHeldRuntime {
       offlineRequests: this.listOfflineRequests(),
       contentRequests: this.contentStore().listRequests(),
       contentGrants: this.contentStore().listGrants(),
-      errors: [...errors, ...recovery.errors, ...publicationReports.flatMap(report => report.errors)],
+      errors: [...errors, ...recovery.errors],
     };
   }
 
@@ -1060,7 +1069,7 @@ export class ClientHeldRuntime {
     return this.startMailboxPass(this.epoch, forceInbox, forceInbox, 'status');
   }
 
-  private startMailboxPass(epoch: number, forceInbox: boolean, manual: boolean, purpose: 'status' | 'maintenance' = 'maintenance', ownerSweep?: OwnerInboxSweep): Promise<Pick<ClientHeldRunReport, 'errors'>> {
+  private startMailboxPass(epoch: number, forceInbox: boolean, manual: boolean, purpose: 'status' | 'maintenance' = 'maintenance', preparePublications?: MailboxPublicationPreparation): Promise<Pick<ClientHeldRunReport, 'errors'>> {
     this.assertActive(epoch);
     const current = this.mailboxPass;
     if (current) {
@@ -1068,8 +1077,9 @@ export class ClientHeldRuntime {
       current.manual ||= manual;
       const followup = () => {
         current.nextMaintenance ||= purpose === 'maintenance';
+        current.nextPreparation ??= preparePublications;
         return current.next ??= current.completion.then(() => this.startMailboxPass(
-          epoch, true, true, current.nextMaintenance ? 'maintenance' : 'status',
+          epoch, true, true, current.nextMaintenance ? 'maintenance' : 'status', current.nextPreparation,
         ));
       };
       // A full pass cannot inherit the status-only exemption for already ACKed
@@ -1080,14 +1090,17 @@ export class ClientHeldRuntime {
       }
       // A user read can arrive after a maintenance pass skipped inbox polling.
       // Share a single follow-up after the current ACK writes have settled.
-      if ((forceInbox && (current.ownerSweep?.started || current.completedInboxes.size > 0)) || (current.inboxTargets
+      // A caller after the prefetch started needs a later observation. The
+      // ordinary inbox scan can supply it without repeating the entire pass.
+      if (forceInbox && current.ownerSweep?.started) current.ignorePrefetchCoverage = true;
+      if ((forceInbox && (current.usedPrefetchCoverage || current.completedInboxes.size > 0)) || (current.inboxTargets
         && this.dueInboxes(forceInbox, manual).some(id => !current.inboxTargets!.has(id)))) {
         return followup();
       }
       return current.completion;
     }
     const pass: MailboxPass = {
-      forceInbox, manual, maintenance: purpose === 'maintenance', ownerSweep, completedInboxes: new Set(),
+      forceInbox, manual, maintenance: purpose === 'maintenance', preparePublications, completedInboxes: new Set(),
       completion: this.track(activeEpoch => this.processMailboxes(activeEpoch, pass)),
     };
     this.mailboxPass = pass;
@@ -1110,10 +1123,13 @@ export class ClientHeldRuntime {
 
   private async processMailboxes(epoch: number, pass: MailboxPass): Promise<Pick<ClientHeldRunReport, 'errors'>> {
     const errors: string[] = [];
-    if (!pass.maintenance) {
+    if (pass.preparePublications || !pass.maintenance) {
       pass.ownerSweep = this.ownerInboxSweep(pass.forceInbox, pass.manual);
-      const publications = await this.processPublications(epoch, true, errors, pass.ownerSweep);
-      errors.push(...publications.flatMap(publication => publication.errors));
+      if (pass.preparePublications) await pass.preparePublications(pass.ownerSweep, errors);
+      else {
+        const publications = await this.processPublications(epoch, true, errors, pass.ownerSweep);
+        errors.push(...publications.flatMap(publication => publication.errors));
+      }
     }
     const requestIds = this.offlineStore().listOutbox().map(entry => entry.requestId).sort();
     for (const requestId of requestIds) {
@@ -1135,10 +1151,11 @@ export class ClientHeldRuntime {
         let failed = false;
         let observedAt = this.now();
         try {
-          const covered = pass.ownerSweep?.covered.get(publicationId);
+          const covered = pass.ignorePrefetchCoverage ? undefined : pass.ownerSweep?.covered.get(publicationId);
           const coverage = covered && observedAt - covered.observedAt < OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS && this.publication(publicationId).store.read().currentBytes === covered.bytes
             ? new Map([[covered.mailboxId, covered.relays]]) : undefined;
           if (coverage && covered) observedAt = covered.observedAt;
+          if (coverage) pass.usedPrefetchCoverage = true;
           if (await this.receiveOffline(publicationId, epoch, observedAckSources, coverage)) {
             this.errors.delete(`inbox:${publicationId}`);
             this.retryCounts.delete(`inbox:${publicationId}`);
