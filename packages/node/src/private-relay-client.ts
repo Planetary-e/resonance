@@ -245,7 +245,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     }
   }
 
-  function ownerFetchLifetime(request: OfflineFetchRequestV1, fanout?: PublicationEntryFanout) {
+  function ownerFetchLifetime(request: Pick<OfflineFetchRequestV1, 'createdAt' | 'expiresAt'>, fanout?: PublicationEntryFanout) {
     const lifetime = { createdAt: request.createdAt, expiresAt: request.expiresAt };
     const checkRequestLifetime = () => checkContentLifetime(lifetime);
     // Without a cohort the ordinary operation owns expiry classification and cleanup.
@@ -712,10 +712,13 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     depositBytes: string,
     reservation?: OfflineRequestAdmissionReservationV1,
     valid = () => {},
+    fanout?: PublicationEntryFanout,
   ): Promise<OfflineDepositNetworkResult> {
+    const lifetime = fanout ? ownerFetchLifetime(parseOfflineDiscoveryDepositV1(depositBytes), fanout) : {};
     return runOperation(async operation => {
       const deposit = parseOfflineDiscoveryDepositV1(depositBytes);
       if (reservation) validateOfflineReservation(depositBytes, deposit, reservation, config.relayUrl);
+      prepareFanout(operation, fanout, depositBytes);
       let payload;
       if (reservation) {
         const reply = await singleReply(operation, config.relayUrl, (url, signal) => admittedRequest(
@@ -742,7 +745,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         status: payload.status,
         ...(payload.receipt ? { receipt: payload.receipt as OfflineDiscoveryReplicaReceiptV1 } : {}),
       };
-    });
+    }, lifetime);
   }
 
   async function submitLeased(operationBytes: string, contactScope?: ExperimentalPublicationContactScope, expectedRelayId?: string, fanout?: PublicationEntryFanout) {
@@ -917,8 +920,9 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         return payload.kind === 'lookup' ? payload.operationBytes : null;
       }, { contactScope, dispatchStep });
     },
-    async searchLeasedIndexes(request: LeasedIndexSearchRequestV1): Promise<string[]> {
+    async searchLeasedIndexes(request: LeasedIndexSearchRequestV1, fanout?: PublicationEntryFanout): Promise<string[]> {
       return runOperation(async operation => {
+        prepareFanout(operation, fanout, request.requestId);
         const payload = await clientHeldResponse(operation, request.requestId, 'search',
           (url, signal) => admittedRequest(url, 'search', request, admission => JSON.stringify({
             type: LEASED_INDEX_SEARCH_FRAME_TYPE, request, admission,
@@ -926,7 +930,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         if (payload.kind !== 'search') throw new Error('Invalid private leased search response');
         operation.check();
         return payload.operationBytes;
-      });
+      }, fanout ? ownerFetchLifetime(request, fanout) : {});
     },
     depositOfflineDiscovery(depositBytes: string): Promise<OfflineDepositNetworkResult> {
       return depositOffline(depositBytes);
@@ -935,9 +939,10 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       depositBytes: string,
       reservation: OfflineRequestAdmissionReservationV1,
       valid?: () => void,
+      fanout?: PublicationEntryFanout,
     ): Promise<OfflineDepositNetworkResult> {
       if (!reservation) return Promise.reject(new Error('Exact destination admission reservation required'));
-      return depositOffline(depositBytes, reservation, valid);
+      return depositOffline(depositBytes, reservation, valid, fanout);
     },
     async fetchOfflineDiscovery(request: OfflineFetchRequestV1, fanout?: PublicationEntryFanout): Promise<string[]> {
       return runOperation(async operation => {

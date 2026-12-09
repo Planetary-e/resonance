@@ -630,8 +630,9 @@ export class ClientHeldRuntime {
         createdAt: now,
         expiresAt: now + PRIVATE_OPERATION_DEADLINE_MS,
       }, generateSigningKeyPair());
+      const fanout = this.sameRequestEntryFanout(request.requestId, selected);
       const responses = await Promise.allSettled(selected.map(destination => (
-        this.request(destination, epoch, client => client.searchLeasedIndexes(request), `search:${request.requestId}`)
+        this.request(destination, epoch, client => client.searchLeasedIndexes(request, fanout), `search:${request.requestId}`)
       )));
       this.assertActive(epoch);
       const rejectedRoutes = responses.flatMap((response, index) => response.status === 'rejected'
@@ -1629,13 +1630,14 @@ export class ClientHeldRuntime {
     const prepared = this.offlineStore().beginSend(requestId, generationId);
     if (prepared.reservations.length === 0) throw new Error('Exact destination reservations are required');
     const outstanding = prepared.reservations.filter(reservation => !receipted?.has(reservation.relayId));
+    const fanout = this.sameRequestEntryFanout(prepared.depositBytes, outstanding);
     const results = await Promise.allSettled(outstanding.map(async reservation => {
       const valid = () => { this.assertActive(epoch); if (this.options.offlineReplayGuard) this.assertOfflineReplay(this.offlineRequestIdentity(requestId)); };
       const result = await this.request(reservation, epoch, client => {
         valid();
         return client.depositOfflineDiscoveryReserved(
           prepared.depositBytes,
-          this.offlineStore().reservationFor(requestId, generationId, reservation.relayId, reservation.relayUrl), valid,
+          this.offlineStore().reservationFor(requestId, generationId, reservation.relayId, reservation.relayUrl), valid, fanout,
         );
       }, `offline-deposit:${requestId}:${generationId}`);
       this.assertActive(epoch);
@@ -1724,8 +1726,9 @@ export class ClientHeldRuntime {
       createdAt: now,
       expiresAt: Math.min(original.expiresAt, now + PRIVATE_OPERATION_DEADLINE_MS),
     }, generateSigningKeyPair());
+    const fanout = this.sameRequestEntryFanout(request.requestId, selected);
     const responses = await Promise.allSettled(selected.map(destination => (
-      this.request(destination, epoch, client => client.lookupLeasedIndex(request), `offline-target:${original.requestId}`)
+      this.request(destination, epoch, client => client.lookupLeasedIndex(request, undefined, fanout), `offline-target:${original.requestId}`)
     )));
     this.assertActive(epoch);
     const operations = new Map<string, LeasedIndexV1>();
@@ -1753,6 +1756,11 @@ export class ClientHeldRuntime {
       && responses.every(response => response.status === 'fulfilled'
         && Boolean(response.value && operations.has(response.value)));
     return { index, complete };
+  }
+
+  private sameRequestEntryFanout(binding: string, selected: readonly ClientHeldRelayDestination[]): PublicationEntryFanout | undefined {
+    if (selected.length < 2 || this.options.experimentalOwnerReplyBudget || this.options.experimentalPublicationContactReuse) return;
+    return new PublicationEntryFanout(this.options.identity.did, binding, selected);
   }
 
   private ownerFetchFanout(request: OfflineFetchRequestV1, selected: readonly ClientHeldRelayDestination[]): PublicationEntryFanout | undefined {
