@@ -806,7 +806,7 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
       release.resolve();
       await Promise.all([status, maintenance]);
       expect(network.lookupCalls - lookups).toBeGreaterThanOrEqual(3);
-      expect(fetched).toBe(change === 'successor' ? 6 : 3);
+      expect(fetched).toBe(change === 'withdrawal' ? 3 : 6);
       for (const relay of network.leased) expect(relay.getExactBytes(publication.publicationId)).toBe(expected);
       expect(owner.listPublications()[0].state).toBe(change === 'withdrawal' ? 'withdrawn' : 'ready');
       if (change === 'successor') expect(fetchedGenerations.slice(-3))
