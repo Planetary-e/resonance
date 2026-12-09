@@ -1,3 +1,4 @@
+import { PublicationEntryFanout } from './publication-entry-fanout.js';
 import { OWNER_REPLY_BUDGET_ERROR, type AdmissionCapacityLease } from './admission-capacity-holds.js';
 import type { ExperimentalPublicationDispatchPlan } from './experimental-publication-dispatch-plan.js';
 import { ExperimentalPublicationContactScope } from './experimental-publication-contact-scope.js';
@@ -1259,9 +1260,10 @@ export class ClientHeldRuntime {
     firstDispatch = false,
   ): Promise<LeaseWriterReconciliationResultV1> {
     const writeObservations = new Map<string, string>();
+    const fanout = !scope && !this.options.experimentalOwnerReplyBudget && destinations.length > 1 ? new PublicationEntryFanout(this.options.identity.did, exactBytes, destinations) : undefined;
     const submissions = await Promise.allSettled(destinations.map(async destination => {
       const submitted = await this.request(destination, epoch, async client => {
-        if (!scope && client.submitLeasedIndexOperationObserved) return client.submitLeasedIndexOperationObserved(exactBytes, destination.relayId);
+        if (!scope && client.submitLeasedIndexOperationObserved) return client.submitLeasedIndexOperationObserved(exactBytes, destination.relayId, fanout);
         return { ack: await client.submitLeasedIndexOperation(exactBytes, scope), currentOperationBytes: null, relayId: destination.relayId };
       }, `publication-submit:${opened.record.publicationId}`);
       const { ack, currentOperationBytes } = submitted;
@@ -1324,9 +1326,11 @@ export class ClientHeldRuntime {
       createdAt: now,
       expiresAt: now + PRIVATE_OPERATION_DEADLINE_MS,
     }, generateSigningKeyPair());
+    const missing = opened.record.selectedRelays.filter(destination => !writeObservations?.has(destination.relayId));
+    const fanout = !scope && !this.options.experimentalOwnerReplyBudget && missing.length > 1 ? new PublicationEntryFanout(this.options.identity.did, request.requestId, missing) : undefined;
     const lookups = await Promise.allSettled(opened.record.selectedRelays.map(destination => (
       writeObservations?.has(destination.relayId) ? Promise.resolve(writeObservations.get(destination.relayId)!)
-        : this.request(destination, epoch, client => client.lookupLeasedIndex(request, scope), `publication-lookup:${opened.record.publicationId}`)
+        : this.request(destination, epoch, client => client.lookupLeasedIndex(request, scope, fanout), `publication-lookup:${opened.record.publicationId}`)
     )));
     this.assertActive(epoch);
     const evidence: string[][] = [];
