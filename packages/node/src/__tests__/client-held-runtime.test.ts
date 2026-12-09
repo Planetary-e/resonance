@@ -873,6 +873,15 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     await runtime.runOnce({ scheduled: true });
     expect(runtime.listPublications()[0]).toMatchObject({ state: 'withdrawn', errors: [] });
     expect(network.submits).toHaveLength(previous);
+    const settledLookups = network.lookupCalls;
+    now += 5_000;
+    await runtime.runOnce({ scheduled: true });
+    expect(network.lookupCalls).toBe(settledLookups);
+    now += 55_000;
+    await runtime.runOnce({ scheduled: true });
+    expect(network.lookupCalls).toBe(settledLookups + 5);
+    await runtime.runOnce();
+    expect(network.lookupCalls).toBe(settledLookups + 10);
   });
 
   it.each([
