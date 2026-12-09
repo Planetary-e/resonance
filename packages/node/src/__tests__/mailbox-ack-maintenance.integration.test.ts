@@ -154,7 +154,9 @@ for (const fault of ['disconnect', 'reply-loss'] as const) it.each(variants)(`%s
   await expect(n.ack(owner, ids)).rejects.toThrow(); spy.mockRestore();
   expect(replies).toBe(2); expect(n.records()).toHaveLength(2);
   expect((await n.fetch()).envelopes.map(envelope => envelope.envelopeId)).toEqual([present[2]]);
-  expect((await n.ack(owner, ids)).status).toBe('ok'); expect((await n.fetch()).envelopes).toEqual([]);
+  // disconnect() permanently closes the client; retry persisted work through a fresh one.
+  const retryOwner = fault === 'disconnect' ? n.client() : owner;
+  expect((await n.ack(retryOwner, ids)).status).toBe('ok'); expect((await n.fetch()).envelopes).toEqual([]);
 }, 15000);
 
 it.each(variants)('%s %s charges later batches against the original monotonic deadline', async (mode, kind) => {

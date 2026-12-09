@@ -7,7 +7,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createContentPollRequestV1, createAdmissionRequestBindingV2,
   type ContentPollRequestV1, type ContentDeliveryAckV1,
@@ -662,46 +662,54 @@ it('deduplicates an acknowledged exact M2 replay without another delivery or bli
 }, 30000);
 
 
-it('separates configured 64-token content scope/denial, offline, cooldown and local inventory exhaustion', async () => {
-  const f = await fixture('configured-64-scope-denial-inventory', { configured: true, configuredAllowance: 64 });
-  const control = f.configuredControl!;
-  // Original role allocation: independent 64-token owner/requester wallets, no refill.
-  expect(control.inventory().map(row => row.total)).toEqual([64, 64]);
-  const reading = f.read(); await f.registrations[0].promise;
-  expect((await f.send(1)).outcome).toBe('ok'); expect((await f.send(2)).outcome).toBe('ok'); await reading;
-  const requests = f.owner!.listContentRequests(); expect(requests).toHaveLength(2);
-  expect(requests.every(row => row.channelId === f.channelId && row.direction === 'inbound')).toBe(true);
-  await f.owner!.denyContent(requests[0].requestId);
-  await expect(f.owner!.grantContent({ requestId: requests[0].requestId, expiresAt: Date.now() + 1000 })).rejects.toThrow('denied');
-  expect(f.peer!.receivedContent(requests[0].requestId)).toBeUndefined();
-  const received = await control.receiveGrantedResponse(requests[1].requestId);
-  expect(received.requestId).toBe(requests[1].requestId);
-  expect(Buffer.from(received.originalBytes!).toString()).toBe('synthetic authorized original');
-  expect(f.peer!.receivedContent(requests[0].requestId)).toBeUndefined();
-  // A fresh send with no pending recipient poll is a verified offline response,
-  // while both wallets still contain available tokens and no rate gate refused.
-  const third = control.appendRequest();
-  expect((await f.send(third)).outcome).toBe('counterparty_offline');
-  expect(control.inventory().every(row => row.available > 0)).toBe(true);
-  expect(Object.values(control.gates()).every(row => row.refused === 0)).toBe(true);
-  // Exhaust only the local wallet with bounded, never-transmitted reservations.
-  // This is a distinct negative, not evidence that historical failures exhausted it.
-  const reservedOffline = control.exhaustOwnerLocally(); expect(reservedOffline).toBeGreaterThan(0);
-  expect(control.inventory()[0]).toEqual({ available: 0, reserved: 64, total: 64 });
-  const beforeEmpty = { admission: f.configuredStats(), gates: control.gates() };
-  await expect(f.read()).rejects.toThrow('no unreserved tokens');
-  expect(f.configuredStats()).toEqual(beforeEmpty.admission);
-  expect(Object.values(control.gates()).every(row => row.refused === 0)).toBe(true);
-  // Contact discovery may precede wallet preparation and remains charged.
-  const emptyDiscoveryUnits = (control.gates().discovery?.chargedUnits ?? 0) - (beforeEmpty.gates.discovery?.chargedUnits ?? 0);
-  expect(control.inventory()[1].available).toBeGreaterThan(0);
-  const beforeCooldown = f.configuredStats();
-  expect(control.saturateObservedGatesLocally()).toBeGreaterThan(0);
-  const fourth = control.appendRequest();
-  expect((await f.send(fourth)).outcome).not.toBe('ok');
-  expect(Object.values(control.gates()).some(row => row.refused > 0)).toBe(true);
-  expect(f.configuredStats()).toEqual(beforeCooldown);
-  await f.finish({ configuredBlindAdmission: true, allowancePerRole: 64, deniedOriginalDisclosed: false,
-    grantExactOriginal: true, offlineWithInventory: true, injectedCooldown: true, localOnlyReservations: reservedOffline,
-    exhaustedBeforeApplicationForwarding: true, emptyDiscoveryUnits, historicalCausation: false }, 2);
-}, 45000);
+describe('configured 64-token content control', () => {
+  let f: Awaited<ReturnType<typeof fixture>>;
+  beforeEach(async () => {
+    // Issuing 128 genuine RSA blind tokens is setup work, separate from the
+    // unchanged content-operation deadline and the test's 45-second bound.
+    f = await fixture('configured-64-scope-denial-inventory', { configured: true, configuredAllowance: 64 });
+  }, 120_000);
+
+  it('separates configured 64-token content scope/denial, offline, cooldown and local inventory exhaustion', async () => {
+    const control = f.configuredControl!;
+    // Original role allocation: independent 64-token owner/requester wallets, no refill.
+    expect(control.inventory().map(row => row.total)).toEqual([64, 64]);
+    const reading = f.read(); await f.registrations[0].promise;
+    expect((await f.send(1)).outcome).toBe('ok'); expect((await f.send(2)).outcome).toBe('ok'); await reading;
+    const requests = f.owner!.listContentRequests(); expect(requests).toHaveLength(2);
+    expect(requests.every(row => row.channelId === f.channelId && row.direction === 'inbound')).toBe(true);
+    await f.owner!.denyContent(requests[0].requestId);
+    await expect(f.owner!.grantContent({ requestId: requests[0].requestId, expiresAt: Date.now() + 1000 })).rejects.toThrow('denied');
+    expect(f.peer!.receivedContent(requests[0].requestId)).toBeUndefined();
+    const received = await control.receiveGrantedResponse(requests[1].requestId);
+    expect(received.requestId).toBe(requests[1].requestId);
+    expect(Buffer.from(received.originalBytes!).toString()).toBe('synthetic authorized original');
+    expect(f.peer!.receivedContent(requests[0].requestId)).toBeUndefined();
+    // A fresh send with no pending recipient poll is a verified offline response,
+    // while both wallets still contain available tokens and no rate gate refused.
+    const third = control.appendRequest();
+    expect((await f.send(third)).outcome).toBe('counterparty_offline');
+    expect(control.inventory().every(row => row.available > 0)).toBe(true);
+    expect(Object.values(control.gates()).every(row => row.refused === 0)).toBe(true);
+    // Exhaust only the local wallet with bounded, never-transmitted reservations.
+    // This is a distinct negative, not evidence that historical failures exhausted it.
+    const reservedOffline = control.exhaustOwnerLocally(); expect(reservedOffline).toBeGreaterThan(0);
+    expect(control.inventory()[0]).toEqual({ available: 0, reserved: 64, total: 64 });
+    const beforeEmpty = { admission: f.configuredStats(), gates: control.gates() };
+    await expect(f.read()).rejects.toThrow('no unreserved tokens');
+    expect(f.configuredStats()).toEqual(beforeEmpty.admission);
+    expect(Object.values(control.gates()).every(row => row.refused === 0)).toBe(true);
+    // Contact discovery may precede wallet preparation and remains charged.
+    const emptyDiscoveryUnits = (control.gates().discovery?.chargedUnits ?? 0) - (beforeEmpty.gates.discovery?.chargedUnits ?? 0);
+    expect(control.inventory()[1].available).toBeGreaterThan(0);
+    const beforeCooldown = f.configuredStats();
+    expect(control.saturateObservedGatesLocally()).toBeGreaterThan(0);
+    const fourth = control.appendRequest();
+    expect((await f.send(fourth)).outcome).not.toBe('ok');
+    expect(Object.values(control.gates()).some(row => row.refused > 0)).toBe(true);
+    expect(f.configuredStats()).toEqual(beforeCooldown);
+    await f.finish({ configuredBlindAdmission: true, allowancePerRole: 64, deniedOriginalDisclosed: false,
+      grantExactOriginal: true, offlineWithInventory: true, injectedCooldown: true, localOnlyReservations: reservedOffline,
+      exhaustedBeforeApplicationForwarding: true, emptyDiscoveryUnits, historicalCausation: false }, 2);
+  }, 45000);
+});
