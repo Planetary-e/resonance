@@ -1002,6 +1002,8 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         if (requested) extension.state = observation ? 'enabled' : 'legacy';
         operation.check();
         return { depositBytes: payload.depositBytes, ...(observation ? { currentObservation: observation } : {}) };
+      }).finally(() => {
+        if (!previous && ownerFetchExtension === extension && extension.state === 'probing') ownerFetchExtension = undefined;
       });
     },
     async fetchOfflineDiscoveryAck(request: OfflineAckFetchRequestV1): Promise<OfflineAckFetchNetworkResult> {

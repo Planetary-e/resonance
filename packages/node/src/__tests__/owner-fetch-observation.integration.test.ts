@@ -143,6 +143,12 @@ it.each(['current', 'ordinary', 'legacy', 'open', 'wrong-did', 'wrong-mailbox', 
         expect(frames.filter(frame => frame.observeCurrent)).toHaveLength(mode === 'wrong-did' ? 0 : 1);
         if (mode === 'wrong-mailbox') expect(admissions).toBe(0);
         if (mode !== 'tampered') expect(mailboxReads).toBe(0);
+        if (mode === 'wrong-mailbox') {
+          const retry = makeRequest();
+          const result = await client.fetchOfflineDiscoveryObserved!(retry, expected);
+          expect(result.currentObservation?.requestId).toBe(retry.requestId);
+          expect(frames.map(frame => frame.observeCurrent)).toEqual([true, true]);
+        }
         return;
       }
       if (mode === 'ordinary') {
