@@ -2626,6 +2626,7 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     const network = new MemoryClientHeldNetwork(directory('network-discovery-cooldown'), () => now);
     const scheduler = new ManualScheduler();
     let routeCalls = 0;
+    const lookedUp: string[] = [];
     let failDiscovery = true;
     const factory: NonNullable<ClientHeldRuntimeOptions['transportFactory']> = (destination, provider) => {
       const client = network.transportFactory(destination, provider);
@@ -2638,6 +2639,7 @@ describe('ClientHeldRuntime content and lifecycle', () => {
         },
         async lookupLeasedIndex(request: Parameters<typeof client.lookupLeasedIndex>[0]) {
           routeCalls++;
+          lookedUp.push(request.publicationId);
           return client.lookupLeasedIndex(request);
         },
         async submitLeasedIndexOperation(bytes: string) {
@@ -2688,6 +2690,7 @@ describe('ClientHeldRuntime content and lifecycle', () => {
       ...publicationInput(network), derivationId: 'cooldown-pending-publication', selectedRelays: [],
     });
     await runtime.rebind(network.destinations);
+    expect((await runtime.resumePublication(pending.publicationId)).state).toBe('waiting');
     schedules = scheduler.delays.length;
     scheduler.fire();
     await vi.waitFor(() => expect(scheduler.delays.length).toBeGreaterThan(schedules));
@@ -2706,6 +2709,8 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     scheduler.fire();
     await vi.waitFor(() => expect(runtime.listPublications().find(publication => publication.publicationId === pending.publicationId)?.state).toBe('ready'));
     expect(routeCalls).toBeGreaterThan(failedCalls);
+    // Only the post-write readback ran after the capacity fence lifted.
+    expect(lookedUp.filter(id => id === pending.publicationId)).toHaveLength(network.destinations.length);
   });
 
   it.each([

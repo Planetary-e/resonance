@@ -1375,6 +1375,11 @@ export class ClientHeldRuntime {
     if (opened.store.read().withdrawalRequested && !opened.store.read().withdrawn) await this.prepareWithdrawal(opened, epoch);
     const genesis = this.undispatchedGenesis.get(opened);
     if (opened.record.selectedRelays.length && genesis !== undefined) {
+      // A local capacity fence prevented even a transport attempt. Preserve
+      // the first-dispatch barrier until a write can actually be scheduled.
+      if (this.now() < this.discoveryCooldownUntil) {
+        return { status: 'waiting', observedGenerationIds: opened.store.read().observedGenerationIds };
+      }
       if (opened.store.undispatchedGenesis() === genesis) opened.store.beginInitialDispatch(genesis);
       this.undispatchedGenesis.delete(opened);
       const state = opened.store.read();
