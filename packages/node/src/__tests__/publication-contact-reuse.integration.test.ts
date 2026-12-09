@@ -20,7 +20,7 @@ const digest = (s: string) => createHash('sha256').update(s).digest('base64url')
 const receipts: unknown[] = [];
 afterEach(() => { vi.restoreAllMocks(); setClientHeldDiagnosticObserver(undefined); });
 
-async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-invalid' | 'binding' | 'ambiguous' | 'redraw' | 'contact-expired' | 'restart' | 'entry-changed' | 'provisional' | 'sibling' | 'owner-reuse' | 'per-publication' | 'owner-permission' | 'remote-after-discovery' | 'local-at-send') {
+async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-invalid' | 'binding' | 'ambiguous' | 'redraw' | 'contact-expired' | 'restart' | 'entry-changed' | 'provisional' | 'sibling' | 'owner-reuse' | 'per-publication' | 'owner-permission' | 'remote-after-discovery' | 'local-at-send' | 'replaced-destination') {
   expect(process.env.NODE_TLS_REJECT_UNAUTHORIZED).not.toBe('0');
   const root = mkdtempSync(join(tmpdir(), 'dec026-contact-'));
   const relays: ReturnType<typeof createRelayServer>[] = [];
@@ -100,6 +100,21 @@ async function control(mode: 'baseline' | 'reuse' | 'stop' | 'expired' | 'dns-in
       createdAt: now, expiresAt: now + 86400000 }, keys);
     const exact = serializeLeasedIndexOperationV1(index);
     const lookup = () => createLeasedIndexLookupRequestV1({ publicationId: index.publicationId, createdAt: Date.now(), expiresAt: Date.now() + 10000 }, generateSigningKeyPair());
+    if (mode === 'replaced-destination') {
+      // The new endpoint operator holds the identical, public, signed index.
+      await client.submitLeasedIndexOperation(exact);
+      const before = { capabilities, data: data.entry.phases['private-entry-request'] };
+      const pinned = createRelayClient({ relayUrl: `wss://[::1]:${relays[1].getListeningPort()}/`,
+        privateEntryUrls: [`wss://127.0.0.1:${relays[0].getListeningPort()}/`],
+        privateDestinationRelayId: relays[0].getRelayDescriptor()!.relayId, admissionCapabilityProvider: provider });
+      try {
+        await expect(pinned.submitLeasedIndexOperation(exact)).rejects.toThrow('Selected relay identity changed');
+        await expect(pinned.lookupLeasedIndex(lookup())).rejects.toThrow('Selected relay identity changed');
+        expect(capabilities).toBe(before.capabilities);
+        expect(data.entry.phases['private-entry-request']).toBe(before.data);
+      } finally { pinned.disconnect(); }
+      return { mode, data, charges, discoveryByHop, capabilities, observerErrors: errors.length };
+    }
     if (!['baseline','remote-after-discovery','local-at-send'].includes(mode)) scope = new ExperimentalPublicationContactScope(index.publicationId, () => { if (!active) throw new Error('Stopped'); });
     if (mode === 'remote-after-discovery' || mode === 'local-at-send') {
       let opened = 0;
@@ -284,3 +299,5 @@ it('bounds a test-only owner metadata counterfactual across two authorized publi
 it('removes widened metadata authority before any new socket or capability on later publication consent withdrawal', async () => { await control('owner-permission'); });
 
 it.each(['remote-after-discovery','local-at-send'] as const)('compares original fresh route actual-send/admission boundary on %s', async mode => { await control(mode); });
+
+it('rejects a replacement replica before sending write or fallback read data', async () => { await control('replaced-destination'); });

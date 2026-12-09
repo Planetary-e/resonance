@@ -11,6 +11,7 @@ import { isRelayResponseLive, relayResponseDeadline, type RelayResponseDeadline 
 import { Buffer } from 'node:buffer';
 import type { AdmissionWitness } from './admission-witness.js';
 import { createHash, X509Certificate } from 'node:crypto';
+import { createLeasedWriteObservationV1 } from '@resonance/core';
 import { createServer as createHttpServer, type Server as HttpServer } from 'node:http';
 import { createServer as createHttpsServer, type Server as HttpsServer } from 'node:https';
 import { isIP, type Socket } from 'node:net';
@@ -3656,8 +3657,18 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           && (result.status === 'accepted' || result.status === 'duplicate')) {
           generationMailbox.withdraw(operation);
         }
+        // The private request's one-use response key binds this observation to
+        // this invocation. Read CURRENT state after saving: a historical exact
+        // duplicate is not evidence that these bytes remain current. Never
+        // disclose a different operation under publication-write admission.
+        const successful = result.status === 'accepted' || result.status === 'duplicate';
+        // Existing exact replay is admission-free. Do not turn that path into
+        // a free current-state oracle; duplicates retain paid ordinary readback.
+        const observation = privateReply && cfg.admissionVerifier && !exactReplay && result.status === 'accepted'
+          && leasedIndexes.getExactBytes(operation.publicationId) === frame.operationBytes
+          ? createLeasedWriteObservationV1(frame.operationBytes) : undefined;
         sendOperationAck(ws, operation.publicationId,
-          result.status === 'accepted' || result.status === 'duplicate' ? 'ok' : 'error', result.status);
+          successful ? 'ok' : 'error', observation ?? result.status);
         return;
       }
       if (frame.type === LEASED_INDEX_LOOKUP_FRAME_TYPE) {

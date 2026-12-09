@@ -75,6 +75,7 @@ import {
 } from '@resonance/node';
 import {
   CLIENT_HELD_DESKTOP_REPLY_KIND,
+  completedDesktopIntroduction,
   CLIENT_HELD_DESKTOP_REQUEST_KIND,
   decodeDesktopOriginal,
   desktopChannelMatchSimilarity,
@@ -173,11 +174,11 @@ function configuredPrivateRoute(): PrivatePublicationRoute | undefined {
 }
 
 function createSessionRelayClient(urls: string[], identity: Identity,
-  route = session?.privatePublicationRoute ?? configuredPrivateRoute(), wallet = session?.admissionWallet): ClientHeldRelayClient {
+  route = session?.privatePublicationRoute ?? configuredPrivateRoute(), wallet = session?.admissionWallet, privateDestinationRelayId?: string): ClientHeldRelayClient {
   const provider = wallet?.provider();
   return createRelayClient({
     ...(route ?? { relayUrl: urls[0] ?? '', fallbackUrls: urls.slice(1) }),
-    identity, autoReconnect: true,
+    identity, autoReconnect: true, privateDestinationRelayId,
     experimentalContentHandoff: process.env.RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF === '1',
     admissionCapabilityProvider: provider ? Object.assign((context: Parameters<typeof provider>[0]) => {
       if (!route && wallet!.configured()) throw new Error('Access tokens require a private route; direct delivery is disabled');
@@ -327,7 +328,7 @@ function createClientHeldTransportFactory(identity: Identity, route: PrivatePubl
   wallet: ManagedAdmissionWallet): ClientHeldRuntimeOptions['transportFactory'] {
   return destination => {
     const exactRoute = route ? { ...route, relayUrl: destination.relayUrl, fallbackUrls: [] } : undefined;
-    return createSessionRelayClient([destination.relayUrl], identity, exactRoute, wallet);
+    return createSessionRelayClient([destination.relayUrl], identity, exactRoute, wallet, destination.relayId);
   };
 }
 
@@ -1238,8 +1239,7 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
         experimentalPublicationContactReuse: Boolean(privatePublicationRoute)
           && process.env.RESONANCE_EXPERIMENTAL_PUBLICATION_CONTACT_REUSE === '1',
         offlineReplayGuard: desktopReplyReplayGuard(clientHeldState),
-        contentPollMs: clientHeldContentPollMs(Boolean(privatePublicationRoute),
-          process.env.RESONANCE_EXPERIMENTAL_CONTENT_POLL_HEADROOM === '1'),
+        contentPollMs: clientHeldContentPollMs(Boolean(privatePublicationRoute)),
         contentPollIntervalMs: 5_000,
         experimentalScopedContentStatus: process.env.RESONANCE_EXPERIMENTAL_SCOPED_CONTENT_STATUS === '1',
         experimentalContentHandoff: process.env.RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF === '1',
@@ -2117,6 +2117,17 @@ async function processClientHeldInbox(s: Session): Promise<void> {
       pending.localRelationshipKeys.relationshipId,
       payload.relationship.relationshipId,
     );
+    const previouslySaved = s.clientHeldState.channelByMatch(pending.matchId);
+    if (previouslySaved) {
+      // Older versions saved the accepted channel before clearing the pending
+      // request. Its durable consent and original reply evidence are authoritative.
+      if (previouslySaved.channelId === channelId && previouslySaved.replyPayload === null
+        && previouslySaved.localPublicationId === pending.localPublicationId
+        && previouslySaved.partnerPublicationId === pending.partnerPublicationId) {
+        s.clientHeldState.removePending(pending.matchId);
+      }
+      continue;
+    }
     const registration: ClientHeldChannelRegistration = {
       channelId,
       localPublicationId: pending.localPublicationId,
@@ -2137,6 +2148,8 @@ async function processClientHeldInbox(s: Session): Promise<void> {
       localPublicationId: pending.localPublicationId,
       partnerPublicationId: pending.partnerPublicationId,
       partnerIndex: payload.responderIndex,
+      completedIntroduction: completedDesktopIntroduction(pending, request,
+        s.clientHeldRuntime.listOfflineRequests().map(entry => s.clientHeldRuntime.offlineRequestIdentity(entry.requestId))),
       similarity: pending.similarity,
       replyPayload: null,
       replyIndex: null,
@@ -2144,7 +2157,6 @@ async function processClientHeldInbox(s: Session): Promise<void> {
       active: true,
       createdAt: pending.createdAt,
     });
-    s.clientHeldState.removePending(pending.matchId);
   }
 }
 
@@ -2305,7 +2317,6 @@ export async function initiateChannel(matchId: string): Promise<{ channelId: str
     active: true,
     createdAt: pending?.createdAt ?? Date.now(),
   });
-  s.clientHeldState.removePending(matchId);
   await sendDesktopReplyOnce(s, matchId);
   assertReplyConsent(s, matchId);
   s.clientHeldState.markReplySent(matchId);

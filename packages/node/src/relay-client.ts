@@ -114,6 +114,8 @@ export interface RelayClientConfig {
   fallbackUrls?: string[];
   /** Explicit entry relays for private mode; destination URLs stay separate. */
   privateEntryUrls?: string[];
+  /** A selected private replica must still authenticate as this identity before receiving application data. */
+  privateDestinationRelayId?: string;
   /** Bounded batch release and timing jitter for experimental private mode. */
   privateTraffic?: PrivateTrafficScheduleOptions;
   /** Opt-in non-session handoff sender ceiling; old peers should leave this disabled. */
@@ -242,6 +244,8 @@ export type OfflineAckFetchNetworkResult =
 export interface ClientHeldRelayClient extends RelayClient {
   discoverPrivateDestinationId?(endpoint: string, signal?: AbortSignal): Promise<string>;
   submitLeasedIndexOperation(operationBytes: string, contactScope?: ExperimentalPublicationContactScope): Promise<AckPayload>;
+  /** Fresh private write result only; legacy peers return null and require readback. */
+  submitLeasedIndexOperationObserved?(operationBytes: string, expectedRelayId: string): Promise<{ ack: AckPayload; currentOperationBytes: string | null; relayId: string }>;
   lookupLeasedIndex(request: LeasedIndexLookupRequestV1, contactScope?: ExperimentalPublicationContactScope): Promise<string | null>;
   searchLeasedIndexes(request: LeasedIndexSearchRequestV1): Promise<string[]>;
   depositOfflineDiscovery(depositBytes: string): Promise<OfflineDepositNetworkResult>;

@@ -719,12 +719,13 @@ export function networkEvidence(records: Iterable<LabTrafficRecord>) {
       transport: record.transport, messages: 0, payload_bytes: 0, websocket_frame_bytes: 0 };
     edge.messages++; edge.payload_bytes += record.payloadBytes; edge.websocket_frame_bytes += record.frameBytes; edges.set(key, edge);
   }
-  const missingReceived = [...requests.keys()].filter(id => !responses.has(id) && !refused.has(id));
-  const unexpectedReceived = [...responses.keys()].filter(id => !requests.has(id));
-  const mismatched = [...responses].flatMap(([id, response]) => {
+  const missingReceived: string[] = [], unexpectedReceived: string[] = [], mismatched: string[] = [];
+  for (const id of requests.keys()) if (!responses.has(id) && !refused.has(id)) missingReceived.push(id);
+  for (const [id, response] of responses) {
+    if (!requests.has(id)) unexpectedReceived.push(id);
     const request = requests.get(id);
-    return request && (response.source !== request.destination || response.destination !== request.source || response.purpose !== request.purpose) ? [id] : [];
-  });
+    if (request && (response.source !== request.destination || response.destination !== request.source || response.purpose !== request.purpose)) mismatched.push(id);
+  }
   const edgeRows = [...edges.values()].sort((a, b) => `${a.source}${a.destination}${a.purpose}`.localeCompare(`${b.source}${b.destination}${b.purpose}`));
   const messageCount = requests.size + responses.size;
   const payloadBytes = edgeRows.reduce((sum, edge) => sum + edge.payload_bytes, 0);

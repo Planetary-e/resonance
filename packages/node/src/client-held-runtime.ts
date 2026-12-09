@@ -59,7 +59,7 @@ import {
 import { PRIVATE_OPERATION_DEADLINE_MS } from './private-operation.js';
 import { failDiagnosticObserver } from '@resonance/core';
 import { runWithDiagnosticTrafficClass } from './client-held-diagnostic-socket.js';
-import { relayRetryAfterMs } from './relay-response.js';
+import { PublicationOwnerRefusal, relayRetryAfterMs } from './relay-response.js';
 import {
   createRelayClient,
   type AdmissionCapabilityProviderV2,
@@ -213,7 +213,7 @@ export interface ClientHeldRuntimeOptions {
   /** Diagnostic opt-in: one publication call, public contacts only, ten-second total ceiling. */
   experimentalPublicationContactReuse?: boolean;
   /** Local application replay policy; never changes the signed request or reservations. */
-  offlineReplayGuard?: (request: ClientHeldOfflineRequestIdentity, retained: readonly ClientHeldOfflineRequestIdentity[]) => { consentChannelId: string; freezeOriginalGeneration?: boolean } | void;
+  offlineReplayGuard?: (request: ClientHeldOfflineRequestIdentity, retained: readonly ClientHeldOfflineRequestIdentity[]) => { consentChannelId: string; freezeOriginalGeneration?: boolean; completedIntroduction?: boolean } | void;
   directory: string;
   identity: Identity;
   admissionWallet: Pick<ManagedAdmissionWallet, 'provider'> & Partial<Pick<ManagedAdmissionWallet, 'reserveReplyCapacity'>>;
@@ -319,6 +319,7 @@ export class ClientHeldRuntime {
   private rebindTarget?: string;
   private stopFlight?: Promise<void>;
   private scheduled?: unknown;
+  private scheduledAt?: number;
 
   private constructor(private readonly options: ClientHeldRuntimeOptions) {
     this.directory = resolve(options.directory);
@@ -329,6 +330,7 @@ export class ClientHeldRuntime {
     this.transportFactory = options.transportFactory ?? (destination => createRelayClient({
       ...options.transport,
       relayUrl: destination.relayUrl,
+      privateDestinationRelayId: destination.relayId,
       identity: options.identity,
       admissionCapabilityProvider: this.provider,
     }));
@@ -411,7 +413,7 @@ export class ClientHeldRuntime {
     this.runFlight = flight;
     const settled = () => {
       if (this.runFlight === flight) this.runFlight = undefined;
-      this.schedule();
+      this.schedule(!flight.maintenance);
     };
     void completion.then(settled, settled);
     return flight;
@@ -641,13 +643,18 @@ export class ClientHeldRuntime {
 
   retryOfflineDiscovery(requestId: string): Promise<ClientHeldOfflineRequestSummary> {
     return this.track(epoch => this.serial(`offline:${requestId}`, epoch, async () => {
-      await this.processOfflineRequest(requestId, epoch);
+      try { await this.processOfflineRequest(requestId, epoch); }
+      catch (error) {
+        this.assertActive(epoch);
+        this.offlineStore().markMaintenanceUncertain(requestId, true);
+        throw error;
+      }
       this.assertActive(epoch);
       return this.offlineSummary(requestId);
     })).finally(() => this.schedule());
   }
 
-  private assertOfflineReplay(request: ClientHeldOfflineRequestIdentity): { consentChannelId: string; freezeOriginalGeneration?: boolean } | void {
+  private assertOfflineReplay(request: ClientHeldOfflineRequestIdentity): { consentChannelId: string; freezeOriginalGeneration?: boolean; completedIntroduction?: boolean } | void {
     const guard = this.options.offlineReplayGuard;
     if (!guard) return;
     const retained = this.offlineStore().listOutbox().map(entry => this.offlineIdentity(entry));
@@ -894,6 +901,9 @@ export class ClientHeldRuntime {
         now: this.now,
       });
       this.opened = true;
+      for (const entry of this.offline.listOutbox()) {
+        if (entry.maintenanceUncertain === true && entry.state !== 'expired') this.retryCounts.set(entry.requestId, 1);
+      }
       for (const record of this.registry.read().publications) {
         const store = LeasedIndexLocalStore.open({ path: record.storePath, encryptionKey: publicationEncryptionKey(this.options.identity, record.publicationId) });
         this.publications.set(record.publicationId, { record, store });
@@ -1161,7 +1171,7 @@ export class ClientHeldRuntime {
       this.undispatchedGenesis.delete(opened);
       const state = opened.store.read();
       if (initialDispatch && !scope && state.pendingBytes === genesis && state.currentBytes === genesis) {
-        return this.submitAndVerifyPublication(opened, epoch, genesis);
+        return this.submitAndVerifyPublication(opened, epoch, genesis, opened.record.selectedRelays, undefined, true);
       }
     }
     const observed = new Map<string, string>();
@@ -1181,12 +1191,23 @@ export class ClientHeldRuntime {
 
   private async submitAndVerifyPublication(
     opened: OpenedPublication, epoch: number, exactBytes: string, destinations = opened.record.selectedRelays, scope?: ExperimentalPublicationContactScope,
+    firstDispatch = false,
   ): Promise<LeaseWriterReconciliationResultV1> {
+    const writeObservations = new Map<string, string>();
     const submissions = await Promise.allSettled(destinations.map(async destination => {
-      const ack = await this.request(destination, epoch, client => client.submitLeasedIndexOperation(exactBytes, scope), `publication-submit:${opened.record.publicationId}`);
+      const submitted = await this.request(destination, epoch, async client => {
+        if (!scope && client.submitLeasedIndexOperationObserved) return client.submitLeasedIndexOperationObserved(exactBytes, destination.relayId);
+        return { ack: await client.submitLeasedIndexOperation(exactBytes, scope), currentOperationBytes: null, relayId: destination.relayId };
+      }, `publication-submit:${opened.record.publicationId}`);
+      const { ack, currentOperationBytes } = submitted;
       this.assertActive(epoch);
       if (ack.status !== 'ok' || ack.ref !== opened.record.publicationId) {
         throw new Error(ack.message ?? 'Selected relay rejected the exact leased operation');
+      }
+      if (currentOperationBytes !== null) {
+        if (submitted.relayId !== destination.relayId) throw new Error('Write observation relay identity changed');
+        if (currentOperationBytes !== exactBytes) throw new Error('Write observation does not match submitted publication');
+        writeObservations.set(destination.relayId, currentOperationBytes);
       }
     }));
     const messages = submissions.flatMap((result, index) => result.status === 'rejected'
@@ -1196,8 +1217,17 @@ export class ClientHeldRuntime {
       this.errors.set(opened.record.publicationId, messages);
       this.retryCounts.set(opened.record.publicationId, Math.min(6, (this.retryCounts.get(opened.record.publicationId) ?? 0) + 1));
     }
+    this.assertActive(epoch);
+    if (firstDispatch && submissions.length && submissions.every((result, index) => result.status === 'rejected'
+      && result.reason instanceof PublicationOwnerRefusal && result.reason.publicationId === opened.record.publicationId
+      && result.reason.relayId === destinations[index].relayId)) {
+      // Every destination refused before applying this new operation. Keep its exact bytes
+      // pending. A retry or restart must still reconcile the independently observed state.
+      this.forceSubmit.add(opened.record.publicationId);
+      return { status: 'waiting', observedGenerationIds: opened.store.read().observedGenerationIds };
+    }
     const observed = new Map<string, string>();
-    const result = await this.reconcileFromRelays(opened, epoch, observed, scope);
+    const result = await this.reconcileFromRelays(opened, epoch, observed, scope, writeObservations);
     const publicationId = opened.record.publicationId;
     this.publicationStates.set(publicationId, result.status);
     const currentBytes = opened.store.read().currentBytes;
@@ -1215,7 +1245,8 @@ export class ClientHeldRuntime {
     return result;
   }
 
-  private async reconcileFromRelays(opened: OpenedPublication, epoch: number, observed?: Map<string, string>, scope?: ExperimentalPublicationContactScope): Promise<LeaseWriterReconciliationResultV1> {
+  private async reconcileFromRelays(opened: OpenedPublication, epoch: number, observed?: Map<string, string>, scope?: ExperimentalPublicationContactScope,
+    writeObservations?: ReadonlyMap<string, string>): Promise<LeaseWriterReconciliationResultV1> {
     const now = this.now();
     const request = createLeasedIndexLookupRequestV1({
       publicationId: opened.record.publicationId,
@@ -1223,7 +1254,8 @@ export class ClientHeldRuntime {
       expiresAt: now + PRIVATE_OPERATION_DEADLINE_MS,
     }, generateSigningKeyPair());
     const lookups = await Promise.allSettled(opened.record.selectedRelays.map(destination => (
-      this.request(destination, epoch, client => client.lookupLeasedIndex(request, scope), `publication-lookup:${opened.record.publicationId}`)
+      writeObservations?.has(destination.relayId) ? Promise.resolve(writeObservations.get(destination.relayId)!)
+        : this.request(destination, epoch, client => client.lookupLeasedIndex(request, scope), `publication-lookup:${opened.record.publicationId}`)
     )));
     this.assertActive(epoch);
     const evidence: string[][] = [];
@@ -1289,6 +1321,13 @@ export class ClientHeldRuntime {
       return;
     }
     const replayScope = identity ? this.assertOfflineReplay(identity) : undefined;
+    const retained = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId);
+    // Only application-bound accepted reply evidence can retire an introduction.
+    // Generic channels or ACKs alone still reconcile the current target generation.
+    if (replayScope?.completedIntroduction && retained?.state === 'acknowledged'
+      && retained.maintenanceUncertain === false
+      && retained.generations.length > 0 && retained.generations.every(generation => Boolean(generation.ackBytes))
+      && !this.retryCounts.has(requestId) && !this.retryCounts.has(`sender-ack:${requestId}`)) return;
     await this.fetchSenderAcks(requestId, epoch);
     let entry = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId);
     if (!entry) throw new Error('Offline request not found');
@@ -1304,7 +1343,7 @@ export class ClientHeldRuntime {
     const fullyAcknowledged = entry.state === 'acknowledged' && entry.generations.length > 0
       && entry.generations.every(generation => Boolean(generation.ackBytes));
     if (fullyAcknowledged && (statusOnly || (routine && !this.retryCounts.has(requestId)
-      && this.now() < (this.settledTargetCheckAt.get(requestId) ?? 0)))) return;
+      && entry.maintenanceUncertain === false && this.now() < (this.settledTargetCheckAt.get(requestId) ?? 0)))) return;
     this.settledTargetCheckAt.delete(requestId);
     const latest = entry.generations.at(-1)!;
     if (latest.admission === null && latest.reservations.length < latest.destinations.length) {
@@ -1329,6 +1368,7 @@ export class ClientHeldRuntime {
     if (replayScope?.freezeOriginalGeneration) return;
     const target = await this.currentTargetIndex(original, entry.generations.at(-1)!.reservations, epoch);
     const current = target.index;
+    if (!target.complete) this.offlineStore().markMaintenanceUncertain(requestId, true);
     if (!current || createLeasedIndexGenerationIdV1(current) === entry.generations.at(-1)!.generationId) {
       // A settled ACK does not prove a previous target/replay/drain problem has
       // recovered. Require the full selected front set to agree on this exact
@@ -1593,16 +1633,27 @@ export class ClientHeldRuntime {
     const destination = this.contentDestinationForRequest(requestId);
     this.assertContentConsent(this.contentStore().listRequests().find(request => request.requestId === requestId)!.channelId);
     const prepared = this.contentStore().prepareRequest(requestId);
+    const completed = () => this.contentStore().listRequests().some(request => request.requestId === requestId
+      && request.direction === 'outbound' && request.state === 'completed' && request.responseReceived);
     try {
       const result = await this.request(destination, epoch, client => client.sendContentOperation(prepared.operationBytes, () => this.assertPendingContentDispatch(prepared.operationBytes, epoch)), `content-request:${requestId}`);
       this.assertActive(epoch);
       const operation = parseContentChannelOperationV2(prepared.operationBytes);
       if (result.status !== 'ok' || result.ref !== operation.channelId) throw new Error(result.message ?? 'Content request was not accepted');
-      this.contentStore().markRequestSent(requestId);
+      // The authenticated response may have committed while this sender was
+      // still awaiting its M1 acknowledgement. Never demote that durable fact.
+      if (!completed()) this.contentStore().markRequestSent(requestId);
       this.errors.delete(`content:channel:${operation.channelId}`);
       this.retryCounts.delete(`content:channel:${operation.channelId}`);
     } catch (error) {
-      this.contentStore().markRequestOutcomeUnknown(requestId);
+      this.assertActive(epoch);
+      if (completed()) {
+        this.errors.delete(`content:channel:${parseContentChannelOperationV2(prepared.operationBytes).channelId}`);
+        this.retryCounts.delete(`content:channel:${parseContentChannelOperationV2(prepared.operationBytes).channelId}`);
+        return;
+      }
+      if (this.contentStore().listRequests().some(request => request.requestId === requestId
+        && ['sending', 'outcome-unknown'].includes(request.state))) this.contentStore().markRequestOutcomeUnknown(requestId);
       throw error;
     }
   }
@@ -1910,9 +1961,8 @@ export class ClientHeldRuntime {
     this.clients.clear();
   }
 
-  private schedule(): void {
+  private schedule(preserveDeadline = false): void {
     if (!this.autoSchedule || !this.accepting || this.stopped || this.runFlight) return;
-    this.clearSchedule();
     const now = this.now();
     let delay = Number.POSITIVE_INFINITY;
     const hasRetries = Array.from(this.retryCounts.values()).some(count => count > 0);
@@ -1926,36 +1976,50 @@ export class ClientHeldRuntime {
     }
     if (!hasRetries && (this.offlineStore().listOutbox().some(entry => !['acknowledged', 'expired'].includes(entry.state))
       || this.offlineStore().pendingAcks().length)) delay = Math.min(delay, DEFAULT_RETRY_DELAY_MS);
-    if (this.contentStore().listChannels().some(channel => channel.consentActive)) delay = Math.min(delay, this.contentPollIntervalMs);
+    if (this.contentStore().listChannels().some(channel => channel.consentActive)) {
+      delay = Math.min(delay, Math.max(0, this.nextContentPollAt - now));
+    }
     for (const count of this.retryCounts.values()) {
       if (!count) continue;
       const backoff = Math.min(MAX_RETRY_DELAY_MS, DEFAULT_RETRY_DELAY_MS * 2 ** Math.min(count - 1, 5));
       delay = Math.min(delay, backoff + Math.floor(this.random() * Math.min(backoff, DEFAULT_RETRY_DELAY_MS)));
     }
     if (now < this.discoveryCooldownUntil) delay = this.discoveryCooldownUntil - now;
+    const boundedDelay = Math.max(0, Math.min(delay, MAX_LEASE_DURATION_MS));
+    // Status readers may complete repeatedly between maintenance ticks. Keep
+    // an earlier owned deadline rather than restarting its relative backoff.
+    if (preserveDeadline && this.scheduled !== undefined && this.scheduledAt !== undefined
+      && this.scheduledAt <= now + boundedDelay) return;
+    this.clearSchedule();
     if (!Number.isFinite(delay)) return;
+    this.scheduledAt = now + boundedDelay;
     this.scheduled = this.scheduler.setTimeout(() => {
       this.scheduled = undefined;
+      this.scheduledAt = undefined;
       if (!this.accepting || this.stopped) return;
       if (this.now() < this.discoveryCooldownUntil) {
         this.schedule();
         return;
       }
-      void this.startRun(true).completion.catch(() => undefined);
-    }, Math.max(0, Math.min(delay, MAX_LEASE_DURATION_MS)));
+      void this.runOnce({ scheduled: true }).catch(() => undefined);
+    }, boundedDelay);
   }
 
   private clearSchedule(): void {
     if (this.scheduled !== undefined) this.scheduler.clearTimeout(this.scheduled);
     this.scheduled = undefined;
+    this.scheduledAt = undefined;
   }
 
   private clearRetry(key: string): void {
+    if (key.startsWith('oreq_')) this.offline?.markMaintenanceUncertain(key, false);
     this.retryCounts.delete(key);
     this.errors.delete(key);
   }
 
   private rememberError(key: string, message: string): void {
+    const requestId = key.startsWith('sender-ack:') ? key.slice('sender-ack:'.length) : key;
+    if (requestId.startsWith('oreq_')) this.offline?.markMaintenanceUncertain(requestId, true);
     this.errors.set(key, [message]);
     this.retryCounts.set(key, Math.min(6, (this.retryCounts.get(key) ?? 0) + 1));
   }
