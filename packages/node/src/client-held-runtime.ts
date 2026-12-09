@@ -1246,6 +1246,12 @@ export class ClientHeldRuntime {
       && result.reason.relayId === destinations[index].relayId)) {
       // Every destination refused before applying this new operation. Keep its exact bytes
       // pending. A retry or restart must still reconcile the independently observed state.
+      // No selected relay admitted this new inbox. Keep ordinary polling on
+      // its maintenance cadence; an explicit owner refresh still reads it now.
+      const now = this.now();
+      this.inboxCheckAt.set(opened.record.publicationId, {
+        scheduled: now + OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS, manual: now + this.contentPollIntervalMs,
+      });
       this.forceSubmit.add(opened.record.publicationId);
       return { status: 'waiting', observedGenerationIds: opened.store.read().observedGenerationIds };
     }
