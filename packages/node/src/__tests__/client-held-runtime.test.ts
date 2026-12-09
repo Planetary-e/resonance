@@ -604,12 +604,12 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     const timer = runtime.runOnce({ scheduled: true }); // joins the real timer's single flight
     await new Promise(resolve => setImmediate(resolve));
     expect(fetches).toBe(0);
-    expect(network.lookupCalls).toBe(5);
+    expect(network.lookupCalls).toBe(0);
     expect(network.submitCalls).toBe(5);
     gate.release();
     expect((await foreground).state).toBe('ready');
     await timer;
-    expect(network.lookupCalls).toBe(10); // initial lookup + actual readback, no duplicate timer lookup
+    expect(network.lookupCalls).toBe(5); // exact readback on every selected relay
     expect(network.submitCalls).toBe(5);
     expect(fetches).toBe(5); // ordinary independent maintenance remains chargeable
   });
@@ -744,7 +744,7 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     const lookups = network.lookupCalls;
     expect((await runtime.resumePublication(second.publicationId)).state).toBe('ready');
     expect(runtime.listPublications().find(publication => publication.publicationId === first.publicationId)?.state).toBe('ready');
-    expect(network.lookupCalls - lookups).toBe(network.destinations.length * 2);
+    expect(network.lookupCalls - lookups).toBe(network.destinations.length);
     expect(network.submitCalls - before).toBe(network.destinations.length);
     expect(network.submits.filter(submit => submit.bytes === JSON.stringify(currentIndex(network, first.publicationId)))).toHaveLength(network.destinations.length);
   });
