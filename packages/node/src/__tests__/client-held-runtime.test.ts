@@ -1678,6 +1678,52 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     expect(runtime.listPublications()[0].createdAt).toBe(now);
   });
 
+  it.each([false, true])('preserves a committed response when the original send acknowledgement settles late (lost: %s)', async lost => {
+    const network = new MemoryClientHeldNetwork(directory('network-late-request-ack'), () => NOW, 1);
+    const owner = await start(directory('late-request-ack-owner'), generateIdentity(), network);
+    const entered = testGate<void>(), release = testGate<void>();
+    const requester = await start(directory('late-request-ack-requester'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async sendContentOperation(...args) {
+          const result = await client.sendContentOperation(...args);
+          entered.resolve(); await release.promise;
+          if (lost) throw new Error('injected late sender acknowledgement loss');
+          return result;
+        } };
+      },
+    });
+    const own = await owner.publish(publicationInput(network));
+    const peer = await requester.publish({ ...publicationInput(network), itemType: 'offer' });
+    const a = generateRelationshipKeyMaterial(), b = generateRelationshipKeyMaterial();
+    const channelId = createPairwiseChannelId(`match_${'L'.repeat(43)}`, a.relationshipId, b.relationshipId);
+    await owner.registerContentChannel({ channelId, localPublicationId: own.publicationId,
+      partnerPublicationId: peer.publicationId, localRelationshipKeys: a,
+      partnerRelationshipId: b.relationshipId, partnerRelationshipKey: Buffer.from(b.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(a.channelKeyPair.secretKey, b.channelKeyPair.publicKey) });
+    await requester.registerContentChannel({ channelId, localPublicationId: peer.publicationId,
+      partnerPublicationId: own.publicationId, localRelationshipKeys: b,
+      partnerRelationshipId: a.relationshipId, partnerRelationshipKey: Buffer.from(a.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(b.channelKeyPair.secretKey, a.channelKeyPair.publicKey) });
+    const creating = requester.requestContent({ channelId, index: currentIndex(network, own.publicationId), createdAt: NOW, expiresAt: NOW + 60_000 });
+    void creating.catch(() => undefined);
+    let read: ReturnType<typeof requester.runThroughContentPolls> | undefined;
+    try {
+      await entered.promise;
+      const requestId = requester.listContentRequests()[0].requestId;
+      await owner.runOnce();
+      await owner.grantContent({ requestId, createdAt: NOW, expiresAt: NOW + 60_000 });
+      read = requester.runThroughContentPolls();
+      await read.contentPolled;
+      expect(requester.listContentRequests()[0].state).toBe('completed');
+      release.resolve();
+      await expect(creating).resolves.toBe(requestId);
+      await read.completion;
+      expect(requester.listContentPendingOperations()).toEqual([]);
+      expect(new TextDecoder().decode(requester.receivedContent(requestId))).toBe('runtime exact original');
+    } finally { release.resolve(); await creating.catch(() => undefined); await read?.completion.catch(() => undefined); }
+  });
+
   it('keeps an existing retry deadline under frequent content status reads', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-status-timer'), () => now, 1);
