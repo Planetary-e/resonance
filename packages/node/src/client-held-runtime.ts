@@ -1946,7 +1946,9 @@ export class ClientHeldRuntime {
     }
     if (!hasRetries && (this.offlineStore().listOutbox().some(entry => !['acknowledged', 'expired'].includes(entry.state))
       || this.offlineStore().pendingAcks().length)) delay = Math.min(delay, DEFAULT_RETRY_DELAY_MS);
-    if (this.contentStore().listChannels().some(channel => channel.consentActive)) delay = Math.min(delay, this.contentPollIntervalMs);
+    if (this.contentStore().listChannels().some(channel => channel.consentActive)) {
+      delay = Math.min(delay, Math.max(0, this.nextContentPollAt - now));
+    }
     for (const count of this.retryCounts.values()) {
       if (!count) continue;
       const backoff = Math.min(MAX_RETRY_DELAY_MS, DEFAULT_RETRY_DELAY_MS * 2 ** Math.min(count - 1, 5));
