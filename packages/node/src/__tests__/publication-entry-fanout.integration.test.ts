@@ -93,6 +93,11 @@ it.each(['ordinary', 'shared', 'lookup', 'attributed', 'late', 'expired', 'chang
           const stale = core.createOfflineFetchRequestV1({ index, createdAt: started - 100, expiresAt: started - 1 }, keys);
           const staleFanout = new PublicationEntryFanout(identity.did, stale.signature, fronts);
           await Promise.all(clients.map((client, i) => expect(client.fetchOfflineDiscoveryObserved!(stale, fronts[i].relayId, staleFanout)).rejects.toThrow('expired')));
+          for (const [i, client] of clients.entries()) {
+            await expect(client.fetchOfflineDiscoveryObserved!(stale, fronts[i].relayId)).rejects.toMatchObject({
+              code: 'PRIVATE_OPERATION_FAILED', outcome: 'not-sent',
+            });
+          }
           expect(connects).toHaveLength(0);
           expect(discoveryCharges).toBe(0);
         }
