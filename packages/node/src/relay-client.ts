@@ -258,9 +258,9 @@ export interface ClientHeldRelayClient extends RelayClient {
     reservation: OfflineRequestAdmissionReservationV1,
     valid?: () => void,
   ): Promise<OfflineDepositNetworkResult>;
-  fetchOfflineDiscovery(request: OfflineFetchRequestV1): Promise<string[]>;
+  fetchOfflineDiscovery(request: OfflineFetchRequestV1, fanout?: PublicationEntryFanout): Promise<string[]>;
   /** One fresh owner fetch; optional observation belongs only to this response. */
-  fetchOfflineDiscoveryObserved?(request: OfflineFetchRequestV1, expectedRelayId: string): Promise<{
+  fetchOfflineDiscoveryObserved?(request: OfflineFetchRequestV1, expectedRelayId: string, fanout?: PublicationEntryFanout): Promise<{
     depositBytes: string[]; currentObservation?: OfflineFetchCurrentObservationV1;
   }>;
   fetchOfflineDiscoveryAck(request: OfflineAckFetchRequestV1): Promise<OfflineAckFetchNetworkResult>;

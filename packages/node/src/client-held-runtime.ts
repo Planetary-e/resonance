@@ -1707,6 +1707,11 @@ export class ClientHeldRuntime {
     return { index, complete };
   }
 
+  private ownerFetchFanout(request: OfflineFetchRequestV1, selected: readonly ClientHeldRelayDestination[]): PublicationEntryFanout | undefined {
+    if (selected.length < 2 || this.options.experimentalOwnerReplyBudget || this.options.experimentalPublicationContactReuse) return;
+    return new PublicationEntryFanout(this.options.identity.did, request.signature, selected);
+  }
+
   private async readOwnedInbox(opened: OpenedPublication, index: LeasedIndexV1, epoch: number, sweep: OwnerInboxSweep): Promise<OwnerInboxPage | undefined> {
     const selected = opened.record.selectedRelays;
     if (!selected.length || selected.some(destination => !this.transport(destination, epoch).fetchOfflineDiscoveryObserved)) return;
@@ -1715,9 +1720,10 @@ export class ClientHeldRuntime {
       expiresAt: Math.min(index.expiresAt, now + PRIVATE_OPERATION_DEADLINE_MS) }, keysFromStore(opened.store));
     const exact = opened.store.read().currentBytes;
     const digest = 'sha256:' + createHash('sha256').update(exact).digest('hex');
+    const fanout = this.ownerFetchFanout(request, selected);
     sweep.started = true;
     const pages = await Promise.allSettled(selected.map(destination => this.request(destination, epoch,
-      client => client.fetchOfflineDiscoveryObserved!(request, destination.relayId), `offline-fetch:${request.mailboxId}`)));
+      client => client.fetchOfflineDiscoveryObserved!(request, destination.relayId, fanout), `offline-fetch:${request.mailboxId}`)));
     this.assertActive(epoch);
     const page: OwnerInboxPage = { bytes: exact, observedAt: now, mailboxId: request.mailboxId, observations: new Map(), deposits: new Map(), coveredRelays: new Set() };
     for (const [i, response] of pages.entries()) {
@@ -1764,8 +1770,9 @@ export class ClientHeldRuntime {
         createdAt: now,
         expiresAt: Math.min(operation.expiresAt, now + PRIVATE_OPERATION_DEADLINE_MS),
       }, keysFromStore(opened.store));
+      const fanout = this.ownerFetchFanout(request, destinations);
       const responses = await Promise.allSettled(destinations.map(destination => (
-        this.request(destination, epoch, client => client.fetchOfflineDiscovery(request), `offline-fetch:${request.mailboxId}`)
+        this.request(destination, epoch, client => client.fetchOfflineDiscovery(request, fanout), `offline-fetch:${request.mailboxId}`)
       )));
       this.assertActive(epoch);
       for (const [index, response] of responses.entries()) {

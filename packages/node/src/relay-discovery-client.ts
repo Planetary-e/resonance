@@ -27,6 +27,8 @@ export interface RelayContactDiscoveryOptions {
   now?: () => number;
   onTransportSocket?: (socket: Socket) => void;
   signal?: AbortSignal;
+  /** Optional original signed request guard, checked before connect and before sending DATA. */
+  checkRequestLifetime?: () => void;
 }
 
 export interface RelayContactDiscoveryResult {
@@ -95,6 +97,7 @@ export function discoverRelayContactV1(
     }, timeoutMs);
 
     try {
+      options.checkRequestLifetime?.();
       socket = new WebSocket(hint.endpoint, { ...relayTlsClientOptions,
         handshakeTimeout: timeoutMs,
         maxPayload: MAX_RELAY_DISCOVERY_FRAME_BYTES,
@@ -131,6 +134,7 @@ export function discoverRelayContactV1(
       if (settled) return;
       if (performance.now() >= deadline) { finish(new Error('Relay discovery timed out')); return; }
       try {
+        options.checkRequestLifetime?.();
         diagnostics!.sent(serializedRequest);
         sent = true;
         socket.send(serializedRequest);
