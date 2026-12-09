@@ -61,9 +61,11 @@ const originalTransport = (ClientHeldRuntime.prototype as any).transport;
   // parent can arm the durable relay hook without racing startup backoff.
   for (const [method, barrier] of [
     ['submitLeasedIndexOperation', 'publication-submit'],
+    ['submitLeasedIndexOperationObserved', 'publication-submit'],
     ['depositOfflineDiscoveryReserved', 'offline-deposit-submit'],
   ] as const) {
     const send = client[method];
+    if (!send) continue;
     (client as any)[method] = async function (raw: string, ...args: any[]) {
       if (armed?.barrier === barrier) {
         const binding = digest(raw);
