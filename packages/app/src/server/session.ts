@@ -2083,10 +2083,14 @@ export async function runClientHeldOnce(): Promise<void> {
   await finishClientHeldRun(s, s.clientHeldRuntime.runOnce());
 }
 
-export async function refreshClientHeldMailboxes(): Promise<void> {
+export async function refreshClientHeldMailboxes(purpose: 'matches' | 'channels' = 'matches'): Promise<void> {
   const s = session!;
   await refreshClientHeldPublicationBindings(s, s.remoteRelayUrls);
-  await finishClientHeldRun(s, s.clientHeldRuntime.refreshMailboxes());
+  // An inbound offer never creates a channel without explicit acceptance. Only
+  // unresolved outbound introductions need fresh inbox coverage to add one.
+  // Pending state is durable even when the introduction outcome is uncertain.
+  const forceInbox = purpose === 'matches' || s.clientHeldState.listPending().length > 0;
+  await finishClientHeldRun(s, s.clientHeldRuntime.refreshMailboxes({ forceInbox }));
 }
 
 export async function waitForClientHeldContentPolls(): Promise<void> {

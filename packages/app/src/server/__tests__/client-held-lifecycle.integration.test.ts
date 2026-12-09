@@ -508,7 +508,9 @@ it('shuts down exactly once when the parent closes stdin', async () => {
 }, 30_000);
 
 it('preserves the original without double-spending after admission exhaustion', async () => {
-  await setup();
+  // One admitted current-write response now completes a single replica.
+  // Use the ordinary three-replica roster to exhaust one token during placement.
+  await setup(3);
   const desktop = new Desktop('exhausted', 'requester');
   await desktop.start();
   await desktop.initialize(1);

@@ -994,11 +994,12 @@ export class ClientHeldRuntime {
     return publicationReports;
   }
 
-  // Match and channel reads need fresh mailbox receipts and any lease renewal
-  // due now. They do not force healthy lease lookups or start content polls.
-  refreshMailboxes(): Promise<Pick<ClientHeldRunReport, 'errors'>> {
+  // Match reads and unresolved channel introductions require fresh inbox
+  // coverage. A settled channel list still runs due renewal/inbox/ACK work.
+  refreshMailboxes(options: { forceInbox?: boolean } = {}): Promise<Pick<ClientHeldRunReport, 'errors'>> {
     this.assertUsable();
-    return this.startMailboxPass(this.epoch, true, true, 'status');
+    const forceInbox = options.forceInbox ?? true;
+    return this.startMailboxPass(this.epoch, forceInbox, forceInbox, 'status');
   }
 
   private startMailboxPass(epoch: number, forceInbox: boolean, manual: boolean, purpose: 'status' | 'maintenance' = 'maintenance'): Promise<Pick<ClientHeldRunReport, 'errors'>> {
