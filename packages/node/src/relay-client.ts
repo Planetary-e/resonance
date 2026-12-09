@@ -1,3 +1,4 @@
+import type { PublicationEntryFanout } from './publication-entry-fanout.js';
 import type { ExperimentalPublicationContactScope } from './experimental-publication-contact-scope.js';
 import type { AdmissionPolicyQuery } from '@resonance/core/admission-policy-query';
 /**
@@ -248,8 +249,8 @@ export interface ClientHeldRelayClient extends RelayClient {
   discoverPrivateDestinationId?(endpoint: string, signal?: AbortSignal): Promise<string>;
   submitLeasedIndexOperation(operationBytes: string, contactScope?: ExperimentalPublicationContactScope): Promise<AckPayload>;
   /** Fresh private write result only; legacy peers return null and require readback. */
-  submitLeasedIndexOperationObserved?(operationBytes: string, expectedRelayId: string): Promise<{ ack: AckPayload; currentOperationBytes: string | null; relayId: string }>;
-  lookupLeasedIndex(request: LeasedIndexLookupRequestV1, contactScope?: ExperimentalPublicationContactScope): Promise<string | null>;
+  submitLeasedIndexOperationObserved?(operationBytes: string, expectedRelayId: string, fanout?: PublicationEntryFanout): Promise<{ ack: AckPayload; currentOperationBytes: string | null; relayId: string }>;
+  lookupLeasedIndex(request: LeasedIndexLookupRequestV1, contactScope?: ExperimentalPublicationContactScope, fanout?: PublicationEntryFanout): Promise<string | null>;
   searchLeasedIndexes(request: LeasedIndexSearchRequestV1): Promise<string[]>;
   depositOfflineDiscovery(depositBytes: string): Promise<OfflineDepositNetworkResult>;
   depositOfflineDiscoveryReserved(
