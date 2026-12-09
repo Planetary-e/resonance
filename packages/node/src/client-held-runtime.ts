@@ -222,6 +222,8 @@ export interface ClientHeldRuntimeOptions {
   now?: () => number;
   random?: () => number;
   transportFactory?: ClientHeldTransportFactory;
+  /** Previously authenticated, still-configured private replica identities for unbound send intents. */
+  restoredPrivateDestinations?: readonly ClientHeldRelayDestination[];
   transport?: Omit<RelayClientConfig, 'relayUrl' | 'identity' | 'admissionCapabilityProvider'>;
   autoSchedule?: boolean;
   contentPollMs?: number;
@@ -904,7 +906,18 @@ export class ClientHeldRuntime {
       for (const entry of this.offline.listOutbox()) {
         if (entry.maintenanceUncertain === true && entry.state !== 'expired') this.retryCounts.set(entry.requestId, 1);
       }
-      for (const record of this.registry.read().publications) {
+      const registryState = this.registry.read();
+      let records = registryState.publications;
+      const saved = this.options.restoredPrivateDestinations;
+      if (saved?.length && records.some(record => !record.selectedRelays.length)) {
+        const selected = destinations(saved);
+        const binding = JSON.stringify(selected);
+        if (records.every(record => !record.selectedRelays.length || JSON.stringify(record.selectedRelays) === binding)) {
+          records = records.map(record => record.selectedRelays.length ? record : { ...record, selectedRelays: selected });
+          this.registry.write({ ...registryState, publications: records });
+        }
+      }
+      for (const record of records) {
         const store = LeasedIndexLocalStore.open({ path: record.storePath, encryptionKey: publicationEncryptionKey(this.options.identity, record.publicationId) });
         this.publications.set(record.publicationId, { record, store });
         this.retainPublication({ record, store });

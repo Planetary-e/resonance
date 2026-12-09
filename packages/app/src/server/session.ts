@@ -1234,11 +1234,16 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
         path: join(getDataDir(), 'client-held-session.json'),
         encryptionKey: deriveStoreKey(identity),
       });
+      const restored = clientHeldState.destinations();
+      const configured = privatePublicationRoute ? [privatePublicationRoute.relayUrl, ...privatePublicationRoute.fallbackUrls] : [];
+      const restoreBindings = configured.length === restored.length && configured.length > 0
+        && configured.every((url, index) => url === restored[index].relayUrl);
       clientHeldRuntime = await ClientHeldRuntime.start({
         directory: join(getDataDir(), 'client-held'),
         identity,
         admissionWallet,
         transportFactory: createClientHeldTransportFactory(identity, privatePublicationRoute, admissionWallet),
+        restoredPrivateDestinations: restoreBindings ? restored : undefined,
         experimentalPublicationContactReuse: Boolean(privatePublicationRoute)
           && process.env.RESONANCE_EXPERIMENTAL_PUBLICATION_CONTACT_REUSE === '1',
         offlineReplayGuard: desktopReplyReplayGuard(clientHeldState),
