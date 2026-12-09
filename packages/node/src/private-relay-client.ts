@@ -82,6 +82,7 @@ import {
   type SearchResponsePayloadV2,
 } from '@resonance/core';
 import {
+  CLIENT_HELD_RESPONSE_MESSAGE_TYPE,
   CONTENT_ACK_FRAME_TYPE,
   CONTENT_HANDOFF_FRAME_TYPE, createContentHandoffRequestV1, CONTENT_HANDOFF_TRANSPORT_MARGIN_MS, CONTENT_HANDOFF_LOCAL_PREPARATION_MS,
   CONTENT_POLL_FRAME_TYPE,
@@ -158,6 +159,9 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
   const proofReservations = new WeakMap<PrivateOperation, (maximumBytes: number) => void>();
   const operations = new Set<PrivateOperation>();
   const contactOwner = {};
+  // Capability status only, scoped to this exact destination client and DID.
+  // Never contains a contact, response, digest or authorization.
+  let ownerFetchExtension: { relayId: string; state: 'probing' | 'enabled' | 'legacy' } | undefined;
   const dispatchSteps = new WeakMap<PrivateOperation, PublicationDispatchStep>();
   const contactScopes = new WeakMap<PrivateOperation, ExperimentalPublicationContactScope>();
   const operationRoutes = new WeakMap<PrivateOperation, Map<string, DiscoveredPrivateRoute>>();
@@ -899,6 +903,74 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         if (payload.kind !== 'offline-fetch') throw new Error('Invalid private offline fetch response');
         operation.check();
         return payload.depositBytes;
+      });
+    },
+    async fetchOfflineDiscoveryObserved(request: OfflineFetchRequestV1, expectedRelayId: string) {
+      if (destinations.length !== 1) throw new Error('Owner fetch observation requires one exact destination');
+      const previous = ownerFetchExtension?.relayId === expectedRelayId ? ownerFetchExtension : undefined;
+      const extension = previous ?? { relayId: expectedRelayId, state: 'probing' as const };
+      if (!previous) ownerFetchExtension = extension;
+      // Concurrent first callers use their own ordinary fetch, not the probe's proof.
+      let requested = !previous || previous.state === 'enabled';
+      return runOperation(async operation => {
+        let prepared: PreparedPrivateRequest | undefined;
+        let legacyRaw: string | undefined;
+        const make = async (url: string, signal: AbortSignal) => {
+          const validDestination = () => {
+            const route = operationRoutes.get(operation)?.get(url);
+            if (!route || route.destination.candidate.descriptor.relayId !== expectedRelayId) {
+              throw new Error('Owner fetch observation relay identity changed');
+            }
+          };
+          if (prepared) {
+            validDestination(); prepared.valid();
+            return { raw: legacyRaw!, valid: () => { validDestination(); prepared!.valid(); } };
+          }
+          prepared = await admittedRequest(url, 'mailbox-fetch', request, admission => {
+            legacyRaw = JSON.stringify({ type: OFFLINE_FETCH_FRAME_TYPE, request, admission });
+            return requested ? JSON.stringify({ type: OFFLINE_FETCH_FRAME_TYPE, request, admission, observeCurrent: true }) : legacyRaw;
+          }, operation, signal, validDestination);
+          return prepared;
+        };
+        const reply = await scheduler.schedule(async signal => {
+          try { return await sendTo(config.relayUrl, () => make(config.relayUrl, signal), operation, signal); }
+          catch (error) {
+            // Legacy strict parsers close the destination without an application
+            // response; the entry exposes only this generic forwarding failure.
+            // This is a conservative performance downgrade, not authenticated
+            // evidence about peer capability or the failed operation's outcome.
+            if (!requested || !prepared || !(error instanceof Error)
+              || !/\b1011 private_forward_failed\b/.test(error.message)) throw error;
+            extension.state = 'legacy'; requested = false;
+            operation.check();
+            // Keep the original scheduler signal, admission and deadline.
+            return sendTo(config.relayUrl, () => make(config.relayUrl, signal), operation, signal);
+          }
+        }, operation.signal);
+        operation.check();
+        if (reply.from !== expectedRelayId) throw new Error('Owner fetch observation relay identity changed');
+        if (reply.type === MessageTypes.ACK) {
+          const ack = parseRelayAcknowledgement(reply.payload);
+          if (ack.ref !== request.requestId || ack.status !== 'error') throw new Error('Unexpected owner fetch acknowledgement');
+          responseDiagnostics.get(reply)?.terminal('rejected');
+          throw relayAcknowledgementError(ack, 'Owner fetch rejected');
+        }
+        if (reply.type !== CLIENT_HELD_RESPONSE_MESSAGE_TYPE) throw new Error('Invalid owner fetch response');
+        const payload = validated(reply, () => {
+          const parsed = parseClientHeldResponsePayloadV1(reply.payload, request.requestId, 'offline-fetch');
+          if (parsed.kind !== 'offline-fetch') throw new Error('Invalid owner fetch response');
+          const observation = requested ? parsed.currentObservation : undefined;
+          if (observation && (observation.relayId !== expectedRelayId || observation.requestId !== request.requestId
+            || observation.publicationId !== request.publicationId || observation.clientLeaseId !== request.clientLeaseId
+            || observation.generationId !== request.generationId || observation.mailboxId !== request.mailboxId)) {
+            throw new Error('Current owner fetch observation does not match request');
+          }
+          return parsed;
+        }, clientHeldOutcome);
+        const observation = requested ? payload.currentObservation : undefined;
+        if (requested) extension.state = observation ? 'enabled' : 'legacy';
+        operation.check();
+        return { depositBytes: payload.depositBytes, ...(observation ? { currentObservation: observation } : {}) };
       });
     },
     async fetchOfflineDiscoveryAck(request: OfflineAckFetchRequestV1): Promise<OfflineAckFetchNetworkResult> {

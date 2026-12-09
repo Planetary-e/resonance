@@ -757,6 +757,7 @@ export {
   type LeasedIndexLookupRequestV1,
   type LeasedIndexSearchRequestV1,
   type OfflineFetchRequestV1,
+  type OfflineFetchCurrentObservationV1,
   type OfflineAckFetchRequestV1,
   type ContentPollRequestV1,
   type ContentDeliveryAckV1,
