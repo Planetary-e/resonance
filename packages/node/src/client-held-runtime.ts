@@ -193,7 +193,7 @@ interface ContentRecovery {
 
 interface MailboxPass {
   maintenance: boolean;
-  inbox: 'undecided' | 'fetching' | 'skipped';
+  inboxTargets?: Set<string>;
   forceInbox: boolean;
   manual: boolean;
   completion: Promise<Pick<ClientHeldRunReport, 'errors'>>;
@@ -308,8 +308,7 @@ export class ClientHeldRuntime {
   private readonly ownerReplyBudgets = new Map<string, AdmissionCapacityLease>();
   private readonly ownerReplyLeases = new Set<AdmissionCapacityLease>();
   private readonly settledTargetCheckAt = new Map<string, number>();
-  private nextManualOfflineInboxAt = 0;
-  private nextOfflineInboxMaintenanceAt = 0;
+  private readonly inboxCheckAt = new Map<string, { manual: number; scheduled: number }>();
   private discoveryCooldownUntil = 0;
   private epoch = 0;
   private accepting = false;
@@ -469,8 +468,6 @@ export class ClientHeldRuntime {
       if (!selectedRelays.length) this.undispatchedGenesis.set(opened, store.read().currentBytes);
       this.publicationStates.set(record.publicationId, 'waiting');
       this.retainPublication({ record, store });
-      this.nextManualOfflineInboxAt = 0;
-      this.nextOfflineInboxMaintenanceAt = 0;
       if (selectedRelays.length === 0) return this.publicationSummary(record.publicationId);
       return await this.processPublication(record.publicationId, epoch);
     })).finally(() => this.schedule());
@@ -843,8 +840,7 @@ export class ClientHeldRuntime {
       try {
         await this.awaitTasks();
         if (this.stopped) return;
-        this.nextManualOfflineInboxAt = 0;
-        this.nextOfflineInboxMaintenanceAt = 0;
+        this.inboxCheckAt.clear();
         const registry = this.registryStore();
         const state = registry.read();
         const records = state.publications.map(record => ({ ...record, selectedRelays: selected }));
@@ -1033,19 +1029,27 @@ export class ClientHeldRuntime {
       }
       // A user read can arrive after a maintenance pass skipped inbox polling.
       // Share a single follow-up after the current ACK writes have settled.
-      if (current.inbox === 'skipped' && (forceInbox || (manual && this.now() >= this.nextManualOfflineInboxAt))) {
+      if (current.inboxTargets && this.dueInboxes(forceInbox, manual).some(id => !current.inboxTargets!.has(id))) {
         return current.next ??= current.completion.then(() => this.startMailboxPass(epoch, true, true));
       }
       return current.completion;
     }
     const pass: MailboxPass = {
-      inbox: 'undecided', forceInbox, manual, maintenance: purpose === 'maintenance',
+      forceInbox, manual, maintenance: purpose === 'maintenance',
       completion: this.track(activeEpoch => this.processMailboxes(activeEpoch, pass)),
     };
     this.mailboxPass = pass;
     const finished = () => { if (this.mailboxPass === pass) this.mailboxPass = undefined; };
     void pass.completion.then(finished, finished);
     return pass.completion;
+  }
+
+  private dueInboxes(force: boolean, manual: boolean): string[] {
+    const now = this.now();
+    return [...this.publications.keys()].filter(id => {
+      const due = this.inboxCheckAt.get(id);
+      return force || !due || now >= due.scheduled || (manual && now >= due.manual);
+    }).sort();
   }
 
   private async processMailboxes(epoch: number, pass: MailboxPass): Promise<Pick<ClientHeldRunReport, 'errors'>> {
@@ -1066,35 +1070,30 @@ export class ClientHeldRuntime {
         }
       });
     }
-    const now = this.now();
-    const offlineInboxDue = pass.forceInbox || now >= this.nextOfflineInboxMaintenanceAt
-      || (pass.manual && now >= this.nextManualOfflineInboxAt);
-    pass.inbox = offlineInboxDue ? 'fetching' : 'skipped';
+    const targets = this.dueInboxes(pass.forceInbox, pass.manual);
+    pass.inboxTargets = new Set(targets);
     const observedAckSources = new Map<string, ClientHeldRelayDestination[]>();
-    let offlineInboxFailed = false;
-    if (offlineInboxDue) {
-      for (const publicationId of Array.from(this.publications.keys()).sort()) {
-        await this.serial(`offline:inbox:${publicationId}`, epoch, async () => {
-          try {
-            if (await this.receiveOffline(publicationId, epoch, observedAckSources)) {
-              this.errors.delete(`inbox:${publicationId}`);
-              this.retryCounts.delete(`inbox:${publicationId}`);
-            }
+    for (const publicationId of targets) {
+      await this.serial(`offline:inbox:${publicationId}`, epoch, async () => {
+        let failed = false;
+        try {
+          if (await this.receiveOffline(publicationId, epoch, observedAckSources)) {
+            this.errors.delete(`inbox:${publicationId}`);
+            this.retryCounts.delete(`inbox:${publicationId}`);
           }
-          catch (error) {
-            this.assertActive(epoch);
-            offlineInboxFailed = true;
-            const message = errorMessage(error);
-            errors.push(`${publicationId}: ${message}`);
-            this.rememberError(`inbox:${publicationId}`, message);
-          }
+        } catch (error) {
+          this.assertActive(epoch);
+          failed = true;
+          const message = errorMessage(error);
+          errors.push(`${publicationId}: ${message}`);
+          this.rememberError(`inbox:${publicationId}`, message);
+        }
+        this.assertActive(epoch);
+        this.inboxCheckAt.set(publicationId, {
+          scheduled: this.now() + (failed ? DEFAULT_RETRY_DELAY_MS : OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS),
+          manual: this.now() + (failed ? DEFAULT_RETRY_DELAY_MS : this.contentPollIntervalMs),
         });
-      }
-      this.assertActive(epoch);
-      this.nextOfflineInboxMaintenanceAt = this.now()
-        + (offlineInboxFailed ? DEFAULT_RETRY_DELAY_MS : OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS);
-      this.nextManualOfflineInboxAt = this.now()
-        + (offlineInboxFailed ? DEFAULT_RETRY_DELAY_MS : this.contentPollIntervalMs);
+      });
     }
     this.assertActive(epoch);
     await this.submitPendingOfflineAcks(epoch, errors, observedAckSources);
