@@ -185,7 +185,7 @@ export function openClientHeldSessionState(options: {
       }
       if (existing?.completedIntroduction && JSON.stringify(existing.completedIntroduction) !== JSON.stringify(value.completedIntroduction)) throw new Error('Completed introduction evidence changed');
       if (!existing && state.channels.length >= 64) throw new Error('Client-held channel capacity reached');
-      snapshot.write({ ...state, channels: existing
+      snapshot.write({ ...state, pending: state.pending.filter(candidate => candidate.matchId !== value.matchId), channels: existing
         ? state.channels.map(candidate => candidate.matchId === value.matchId ? { ...structuredClone(value), ...(existing.replyRequestId ? { replyRequestId: existing.replyRequestId } : {}) } : candidate)
         : [...state.channels, structuredClone(value)] });
     },

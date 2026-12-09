@@ -2117,6 +2117,17 @@ async function processClientHeldInbox(s: Session): Promise<void> {
       pending.localRelationshipKeys.relationshipId,
       payload.relationship.relationshipId,
     );
+    const previouslySaved = s.clientHeldState.channelByMatch(pending.matchId);
+    if (previouslySaved) {
+      // Older versions saved the accepted channel before clearing the pending
+      // request. Its durable consent and original reply evidence are authoritative.
+      if (previouslySaved.channelId === channelId && previouslySaved.replyPayload === null
+        && previouslySaved.localPublicationId === pending.localPublicationId
+        && previouslySaved.partnerPublicationId === pending.partnerPublicationId) {
+        s.clientHeldState.removePending(pending.matchId);
+      }
+      continue;
+    }
     const registration: ClientHeldChannelRegistration = {
       channelId,
       localPublicationId: pending.localPublicationId,
@@ -2146,7 +2157,6 @@ async function processClientHeldInbox(s: Session): Promise<void> {
       active: true,
       createdAt: pending.createdAt,
     });
-    s.clientHeldState.removePending(pending.matchId);
   }
 }
 
@@ -2307,7 +2317,6 @@ export async function initiateChannel(matchId: string): Promise<{ channelId: str
     active: true,
     createdAt: pending?.createdAt ?? Date.now(),
   });
-  s.clientHeldState.removePending(matchId);
   await sendDesktopReplyOnce(s, matchId);
   assertReplyConsent(s, matchId);
   s.clientHeldState.markReplySent(matchId);

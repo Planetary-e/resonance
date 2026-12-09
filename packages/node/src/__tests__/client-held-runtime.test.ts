@@ -2682,7 +2682,7 @@ it('bounds explicit publication contacts to one public runtime process call and 
 });
 
 it('retires only application-bound completed introductions after every generation and retry settles', async () => {
-  let now = NOW, completed = false, targetLookups = 0;
+  let now = NOW, completed = false, missingFront = false, targetLookups = 0;
   const network = new MemoryClientHeldNetwork(directory('completed-introduction-network'), () => now, 5);
   const owner = await start(directory('completed-introduction-owner'), generateIdentity(), network);
   const published = await owner.publish(publicationInput(network));
@@ -2694,7 +2694,10 @@ it('retires only application-bound completed introductions after every generatio
     transportFactory(destination, provider) {
       const client = network.transportFactory(destination, provider);
       return { ...client, async lookupLeasedIndex(request) {
-        if (request.publicationId === published.publicationId) targetLookups++;
+        if (request.publicationId === published.publicationId) {
+          targetLookups++;
+          if (missingFront && destination.relayId === network.destinations[0].relayId) return null;
+        }
         return client.lookupLeasedIndex(request);
       } };
     },
@@ -2710,6 +2713,19 @@ it('retires only application-bound completed introductions after every generatio
   await owner.refreshMailboxes(); await sender.refreshMailboxes();
   targetLookups = 0; await sender.runOnce();
   expect(targetLookups).toBe(5); // Registered channel plus ACK is insufficient.
+  missingFront = true;
+  await sender.retryOfflineDiscovery(request.requestId);
+  completed = true;
+  await sender.stop();
+  targetLookups = 0;
+  sender = await start(root, identity, network, options);
+  expect(targetLookups).toBe(5);
+  missingFront = false;
+  await sender.runOnce();
+  targetLookups = 0;
+  await sender.runOnce();
+  expect(targetLookups).toBe(0);
+  completed = false;
   const failedTarget = vi.spyOn(sender as any, 'currentTargetIndex').mockRejectedValueOnce(new Error('conflicting current targets'));
   await expect(sender.retryOfflineDiscovery(request.requestId)).rejects.toThrow('conflicting');
   failedTarget.mockRestore();
