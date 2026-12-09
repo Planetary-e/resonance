@@ -116,6 +116,8 @@ export interface RelayClientConfig {
   privateEntryUrls?: string[];
   /** A selected private replica must still authenticate as this identity before receiving application data. */
   privateDestinationRelayId?: string;
+  /** Recheck local permission before a direct connection and at send time, including prepaid retries. */
+  assertDirectExchangeAllowed?: () => void;
   /** Bounded batch release and timing jitter for experimental private mode. */
   privateTraffic?: PrivateTrafficScheduleOptions;
   /** Opt-in non-session handoff sender ceiling; old peers should leave this disabled. */
@@ -309,6 +311,7 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
       if (closed) throw new DisconnectedOperation('Direct relay client disconnected');
       if (exchanges.size >= 64) throw new Error('Direct relay client operation capacity exhausted');
       if (performance.now() >= deadline) throw new OperationTimeout();
+      config.assertDirectExchangeAllowed?.();
       valid();
       // Serialization and capability errors belong to the returned promise,
       // never an uncaught WebSocket open callback.
@@ -334,6 +337,7 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
         if (settled) return;
         try {
           if (performance.now() >= deadline) throw new OperationTimeout();
+          config.assertDirectExchangeAllowed?.();
           valid(); socket.send(request);
         } catch (error) { finish(error instanceof Error ? error : new Error(String(error))); }
       });
