@@ -248,7 +248,8 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
   function ownerFetchLifetime(request: OfflineFetchRequestV1, fanout?: PublicationEntryFanout) {
     const lifetime = { createdAt: request.createdAt, expiresAt: request.expiresAt };
     const checkRequestLifetime = () => checkContentLifetime(lifetime);
-    checkRequestLifetime();
+    // Without a cohort the ordinary operation owns expiry classification and cleanup.
+    if (fanout) checkRequestLifetime();
     const signal = fanout ? AbortSignal.timeout(Math.max(0, Math.min(PRIVATE_OPERATION_DEADLINE_MS, lifetime.expiresAt - Date.now()))) : undefined;
     return { checkRequestLifetime, signal };
   }
