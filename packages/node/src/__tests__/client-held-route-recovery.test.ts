@@ -7,6 +7,7 @@ import * as core from '@resonance/core';
 import { generateIdentity, generateRelationshipKeyMaterial, createPairwiseChannelId, deriveSharedSecret } from '@resonance/core';
 import { ClientHeldRuntime, type ClientHeldRuntimeOptions } from '../client-held-runtime.js';
 import { deriveClientHeldRegistryKey } from '../config.js';
+import { RelayOperationError } from '../relay-response.js';
 import { openEncryptedLocalState } from '../encrypted-local-state.js';
 import { MemoryClientHeldNetwork, TEST_ADMISSION } from './fixtures/client-held-runtime-transport.js';
 
@@ -110,6 +111,45 @@ it('keeps unavailable private routing local and restores only the durably never-
   const reconciled = f.network.lookupCalls;
   await restored.runOnce();
   expect(f.network.lookupCalls - reconciled).toBe(6); // Fresh observations remain call-local.
+});
+
+it('keeps the offline-saved publication before older maintenance across a failed dispatch and cooldown retry', async () => {
+  const f = fixture();
+  const keys = [core.generateLeasedIndexKeyMaterialV1(), core.generateLeasedIndexKeyMaterialV1()]
+    .sort((a, b) => a.publicationId < b.publicationId ? -1 : 1);
+  vi.spyOn(core, 'generateLeasedIndexKeyMaterialV1').mockReturnValueOnce(keys[0]).mockReturnValueOnce(keys[1]);
+  const first = await f.start(), existing = await first.publish(f.publication()); await first.stop();
+  const local = await f.start({ networkEnabled: false });
+  const saved = await local.publish(f.publication([])); await local.stop();
+  expect(existing.publicationId < saved.publicationId).toBe(true);
+  const prepared: string[] = [];
+  const original = (ClientHeldRuntime.prototype as any).processPublication;
+  vi.spyOn(ClientHeldRuntime.prototype as any, 'processPublication').mockImplementation(function (this: ClientHeldRuntime, ...args: any[]) {
+    prepared.push(args[0]); return original.apply(this, args);
+  });
+  let now = NOW, fail = true;
+  const restored = await f.start({ now: () => now, restoredPrivateDestinations: f.network.destinations,
+    transportFactory(destination, provider) {
+      const client = f.network.transportFactory(destination, provider);
+      const ordinal = f.network.destinations.findIndex(front => front.relayId === destination.relayId);
+      return { ...client, async submitLeasedIndexOperationObserved(bytes) {
+        if (fail && ordinal === 2 && JSON.parse(bytes).publicationId === saved.publicationId) throw new RelayOperationError('rate_limited', 2000);
+        const ack = await client.submitLeasedIndexOperation(bytes);
+        return { ack, relayId: destination.relayId, currentOperationBytes: f.network.leased[ordinal].getExactBytes(JSON.parse(bytes).publicationId) ?? null };
+      } };
+    } });
+  expect(prepared).toEqual([saved.publicationId, existing.publicationId]);
+  expect(restored.listPublications().find(row => row.publicationId === saved.publicationId)?.state).toBe('waiting');
+  expect(f.publicationState(saved.publicationId).initialDispatch).toBe('started');
+  expect(f.publicationState(saved.publicationId).pendingBytes).toBeNull(); // Two fronts restored the writer, but placement is incomplete.
+  prepared.length = 0; fail = false; now += 2001;
+  await restored.runOnce({ scheduled: true });
+  expect(prepared).toEqual([saved.publicationId, existing.publicationId]);
+  expect(restored.listPublications().every(row => row.state === 'ready')).toBe(true);
+  expect(f.network.leased.every(front => front.getExactBytes(saved.publicationId) === f.publicationState(saved.publicationId).currentBytes)).toBe(true);
+  // Readiness retires the priority; the next pass processes the normal order once.
+  prepared.length = 0; await restored.runOnce();
+  expect(prepared).toEqual([existing.publicationId, saved.publicationId]);
 });
 
 it('does not infer never-dispatched authority from an old unbound registry record', async () => {
