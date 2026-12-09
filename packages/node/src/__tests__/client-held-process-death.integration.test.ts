@@ -185,7 +185,8 @@ describe('client-held process-death qualification', () => {
       relays.push(relay);
       let network = client(relay.endpoint);
       const keys = retainKeys(generateLeasedIndexKeyMaterialV1());
-      const initial = fixedIndex(keys, Date.now() - DAY, Date.now() + 6 * DAY);
+      const now = Date.now();
+      const initial = fixedIndex(keys, now - DAY, now + 6 * DAY);
       const initialBytes = JSON.stringify(initial);
       let operationBytes = initialBytes;
       let maintenance: ReturnType<typeof repairRequest> | undefined;

@@ -11,9 +11,9 @@ import {
 
 const topologies: CrashTopology[] = [];
 
-async function topology(): Promise<CrashTopology> {
+async function topology(destinationCount = 1): Promise<CrashTopology> {
   const root = mkdtempSync(join(tmpdir(), 'resonance-desktop-crash-'));
-  const value = await CrashTopology.create(root);
+  const value = await CrashTopology.create(root, destinationCount);
   topologies.push(value);
   return value;
 }
@@ -64,6 +64,9 @@ async function establishChannel(value: CrashTopology) {
     expect(channel.status, JSON.stringify(channel.body)).toBe(200);
     channelId = channel.body.channelId;
   }, { timeout: 45_000, interval: 500 });
+  const replies = (await pair.owner.snapshot()).offline;
+  expect(replies).toHaveLength(1);
+  expect(replies[0].generations.some((generation: any) => generation.receiptCount === 3)).toBe(true);
   await value.restartDestination();
   await vi.waitFor(async () => {
     await pair.requester.request('/api/matches');
@@ -171,27 +174,20 @@ describe.sequential('configured client-held desktop crash barriers', () => {
 
   it('replays the exact publication after durable relay commit and desktop reply loss without another spend', async () => {
     const value = await topology();
-    await value.destination.stop();
     const desktop = await value.desktop('publisher');
     await desktop.initialize();
-    const created = await desktop.request('/api/items', {
+    await desktop.prepare('publication-submit');
+    const boundEvent = desktop.waitEvent('operation-bound', 'publication-submit');
+    const replayRequest = observeCompletion(desktop.request('/api/items', {
       text: 'Durable desktop publication', type: 'offer', privacy: 'medium', delivery: 'send',
-    });
-    expect(created.status).toBe(200);
-    expect(created.body.status).toBe('pending');
+    }));
+    const { binding } = await boundEvent;
     const pending = await desktop.snapshot();
     expect(pending.publications).toHaveLength(1);
-    const binding = pending.indexes[0].binding as string;
-
-    await value.restartDestination();
+    expect(pending.indexes[0].binding).toBe(binding);
+    replayRequest.bind({ binding, publicationId: pending.publications[0].publicationId });
     await value.destination.arm('index-save', binding);
-    await desktop.stop();
-    await desktop.start();
-    await desktop.unlock();
-    const replayRequest = observeCompletion(desktop.request('/api/matches'), {
-      binding,
-      publicationId: pending.publications[0].publicationId,
-    });
+    await desktop.confirm(binding);
     const relayDeathPending = value.destination.kill('index-save');
     expectPending(replayRequest);
     const relayDeath = await relayDeathPending;
@@ -230,25 +226,22 @@ describe.sequential('configured client-held desktop crash barriers', () => {
     const discovered = await requester.request('/api/search', { text: 'Desktop crash barrier', type: 'need', delivery: 'send' });
     expect(discovered.status).toBe(200);
     expect(discovered.body.results.some((result: any) => result.publicationId === ownerPublicationId)).toBe(true);
-    await value.destination.stop();
-    const created = await requester.request('/api/client-held/requests', {
+    await requester.prepare('offline-deposit-submit');
+    const boundEvent = requester.waitEvent('operation-bound', 'offline-deposit-submit');
+    const replayRequest = observeCompletion(requester.request('/api/client-held/requests', {
       sourcePublicationId: requesterPublicationId,
       targetPublicationId: ownerPublicationId,
-    });
-    expect(created.status).toBe(503);
+    }));
+    const { binding } = await boundEvent;
     const pending = await requester.snapshot();
     expect(pending.offline).toHaveLength(1);
     expect(pending.offline[0].generations).toHaveLength(1);
     const operation = pending.offline[0].generations[0];
     const requestId = pending.offline[0].requestId as string;
-
-    await value.restartDestination();
-    await value.destination.arm('deposit-append', operation.binding);
-    const replayRequest = observeCompletion(requester.request('/api/matches'), {
-      binding: operation.binding,
-      generationId: operation.generationId,
-      requestId,
-    });
+    expect(operation.binding).toBe(binding);
+    replayRequest.bind({ binding, generationId: operation.generationId, requestId });
+    await value.destination.arm('deposit-append', binding);
+    await requester.confirm(binding);
     const depositRelayDeathPending = value.destination.kill('deposit-append');
     expectPending(replayRequest);
     const depositRelayDeath = await depositRelayDeathPending;
@@ -343,7 +336,7 @@ describe.sequential('configured client-held desktop crash barriers', () => {
   }, 180_000);
 
   it('kills the owner after content-request network receipt before commit and still requires an explicit grant', async () => {
-    const value = await topology();
+    const value = await topology(3);
     const { owner, requester, channelId, ownerText } = await establishChannel(value);
     await owner.prepare('content-request-receipt');
     const boundEvent = owner.waitEvent('operation-bound', 'content-request-receipt');
@@ -395,7 +388,8 @@ describe.sequential('configured client-held desktop crash barriers', () => {
     }, { timeout: 30_000, interval: 250 });
     expect((await owner.snapshot()).grants).toHaveLength(1);
     expect((await owner.snapshot()).content.filter((request: any) => request.direction === 'inbound')).toHaveLength(1);
-    const acceptedAdmissionDecisions = expectUniqueAcceptedBindings(await value.destination.stats());
+    const replicaDecisions = await Promise.all(value.destinations.map(destination => destination.stats()));
+    const acceptedAdmissionDecisions = replicaDecisions.reduce((total, stats) => total + expectUniqueAcceptedBindings(stats), 0);
     evidence('content-request-receive-before-commit', [death], {
       exactReplay: true,
       senderHttp: requested.evidence('pending'),
@@ -409,7 +403,7 @@ describe.sequential('configured client-held desktop crash barriers', () => {
   }, 150_000);
 
   it('kills the requester after content-response network receipt before commit and replays it exactly once', async () => {
-    const value = await topology();
+    const value = await topology(3);
     const { owner, requester, channelId, ownerText } = await establishChannel(value);
     const requested = await requester.request('/api/content-requests', { channelId });
     expect([200, 503], JSON.stringify(requested.body)).toContain(requested.status);
@@ -468,7 +462,8 @@ describe.sequential('configured client-held desktop crash barriers', () => {
     expect(content.body.filter((request: any) => request.requestId === requestId)).toHaveLength(1);
     expect(content.body[0].receivedText).toBe(ownerText);
     expect((await owner.snapshot()).grants).toHaveLength(1);
-    const acceptedAdmissionDecisions = expectUniqueAcceptedBindings(await value.destination.stats());
+    const replicaDecisions = await Promise.all(value.destinations.map(destination => destination.stats()));
+    const acceptedAdmissionDecisions = replicaDecisions.reduce((total, stats) => total + expectUniqueAcceptedBindings(stats), 0);
     evidence('content-response-receive-before-commit', [death], {
       exactReplay: true,
       senderHttp: granted.evidence(grantedBeforeKill),

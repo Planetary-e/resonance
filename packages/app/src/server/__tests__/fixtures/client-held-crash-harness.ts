@@ -278,7 +278,7 @@ export class CrashDesktop {
       RESONANCE_TEST_DESKTOP_AUTO_SCHEDULE: this.autoSchedule ? '1' : '0',
       NODE_EXTRA_CA_CERTS: 'packages/relay/src/__tests__/fixtures/tls/test-ca.crt',
       RESONANCE_EXPERIMENTAL_PRIVATE_ENTRY_URLS: this.topology.entryUrlFor(this.name),
-      RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS: `${this.topology.entryUrlFor(this.name)},${this.topology.destinationUrl}`,
+      RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS: [this.topology.entryUrlFor(this.name), ...this.topology.destinationUrls].join(','),
       ...(initialArm ? { RESONANCE_TEST_DESKTOP_CRASH_ARM: JSON.stringify(initialArm) } : {}),
     }, true);
     this.process = process;
@@ -332,7 +332,7 @@ export class CrashDesktop {
     return this.process!.request('snapshot');
   }
 
-  prepare(barrier: 'content-request-receipt' | 'content-response-receipt'): Promise<void> {
+  prepare(barrier: 'publication-submit' | 'offline-deposit-submit' | 'content-request-receipt' | 'content-response-receipt'): Promise<void> {
     return this.process!.request('prepare', { barrier });
   }
 
@@ -375,6 +375,7 @@ export class CrashTopology {
   readonly entryUrl: string;
   readonly requesterEntryUrl: string;
   readonly destinationUrl: string;
+  readonly destinationUrls: string[];
   readonly policy: unknown;
   readonly authority: string;
   readonly rsa: CryptoKeyPair;
@@ -384,14 +385,15 @@ export class CrashTopology {
   entry!: CrashRelay;
   requesterEntry!: CrashRelay;
   destination!: CrashRelay;
+  destinations: CrashRelay[] = [];
   private readonly relayEncryptionKey = randomBytes(32).toString('base64url');
   private readonly entryPort: number;
   private readonly requesterEntryPort: number;
-  private readonly destinationPort: number;
+  private readonly destinationPorts: number[];
 
   private constructor(
     readonly root: string,
-    ports: [number, number, number],
+    ports: number[],
     material: {
       policy: unknown;
       authority: string;
@@ -399,23 +401,25 @@ export class CrashTopology {
       scope: { issuer: string; community: string; epoch: string };
     },
   ) {
-    [this.entryPort, this.requesterEntryPort, this.destinationPort] = ports;
+    [this.entryPort, this.requesterEntryPort] = ports;
+    this.destinationPorts = ports.slice(2);
     this.entryUrl = `ws://127.0.0.1:${this.entryPort}/`;
     this.requesterEntryUrl = `ws://127.0.0.1:${this.requesterEntryPort}/`;
-    this.destinationUrl = `ws://[::1]:${this.destinationPort}/`;
+    this.destinationUrls = this.destinationPorts.map(port => `ws://[::1]:${port}/`);
+    this.destinationUrl = this.destinationUrls[0];
     this.policy = material.policy;
     this.authority = material.authority;
     this.rsa = material.rsa;
     this.scope = material.scope;
   }
 
-  static async create(root: string): Promise<CrashTopology> {
+  static async create(root: string, destinationCount = 1): Promise<CrashTopology> {
     const entryReservations = await createRelayTestEndpoints(2, '127.0.0.1');
-    const destinationReservations = await createRelayTestEndpoints(1, '::1');
+    const destinationReservations = await createRelayTestEndpoints(destinationCount, '::1');
     const reservations = [...entryReservations, ...destinationReservations];
-    const ports: [number, number, number] = [reservations[0].port, reservations[1].port, reservations[2].port];
+    const ports = reservations.map(reservation => reservation.port);
     await Promise.all(reservations.map(endpoint => endpoint.close()));
-    const destinationUrl = `ws://[::1]:${ports[2]}/`;
+    const destinationUrls = ports.slice(2).map(port => `ws://[::1]:${port}/`);
     const scope = { issuer: 'desktop-crash-configured', community: 'public', epoch: '2026-12' };
     const rsa = await publicVerif.Issuer.generateKey(publicVerif.BlindRSAMode.PSS, {
       modulusLength: 2048,
@@ -434,7 +438,7 @@ export class CrashTopology {
       expiresAt: now + 3 * DAY,
       activeKey: admissionKeyFingerprint(issuerPublicKey),
       keys: [{
-        profile: { version: 1, scope, issuerPublicKey, relayUrls: [destinationUrl] },
+        profile: { version: 1, scope, issuerPublicKey, relayUrls: destinationUrls },
         notBefore: now - 1_000,
         issueUntil: now + 3_600_000,
         spendUntil: now + 2 * DAY,
@@ -445,9 +449,7 @@ export class CrashTopology {
     try {
       topology.entry = await topology.startEntry();
       topology.requesterEntry = await topology.startRequesterEntry();
-      topology.destination = await topology.startDestination(true);
-      await topology.entry.observe(topology.destination.descriptor);
-      await topology.requesterEntry.observe(topology.destination.descriptor);
+      await topology.startDestinations(true);
       return topology;
     } catch (error) {
       await topology.close();
@@ -467,14 +469,12 @@ export class CrashTopology {
   }
 
   async restartDestination(): Promise<void> {
-    await this.destination.stop();
+    for (const destination of this.destinations) await destination.stop();
     await this.entry.stop();
     await this.requesterEntry.stop();
     this.entry = await this.startEntry();
     this.requesterEntry = await this.startRequesterEntry();
-    this.destination = await this.startDestination(false);
-    await this.entry.observe(this.destination.descriptor);
-    await this.requesterEntry.observe(this.destination.descriptor);
+    await this.startDestinations(false);
   }
 
   private startEntry(): Promise<CrashRelay> {
@@ -497,12 +497,23 @@ export class CrashTopology {
     });
   }
 
-  private startDestination(initialize: boolean): Promise<CrashRelay> {
+  private async startDestinations(initialize: boolean): Promise<void> {
+    this.destinations = [];
+    for (const [index, port] of this.destinationPorts.entries()) {
+      const destination = await this.startDestination(index, port, initialize);
+      this.destinations.push(destination);
+      await this.entry.observe(destination.descriptor);
+      await this.requesterEntry.observe(destination.descriptor);
+    }
+    this.destination = this.destinations[0];
+  }
+
+  private startDestination(index: number, port: number, initialize: boolean): Promise<CrashRelay> {
     return this.startRelay({
-      port: this.destinationPort,
+      port,
       host: '::1',
-      persistDir: join(this.root, 'destination-relay'),
-      endpoint: this.destinationUrl,
+      persistDir: join(this.root, `destination-relay-${index}`),
+      endpoint: this.destinationUrls[index],
       initialize,
       admission: {
         authority: this.authority,
