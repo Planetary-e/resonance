@@ -135,3 +135,15 @@ it('uses the original ACK-only path when successor receive/reply capacity is una
  expect(f.network.contentAcks.length).toBe(1);expect(f.counts().handoffs).toBe(0);expect(f.wallet.replyCapacityStatus().active).toBe(1);
  await f.owner.grantContent({requestId,expiresAt:NOW+60000});expect(f.owner.listContentGrants()[0].state).toBe('used');
 });
+
+
+it('releases reply capacity and skips owner reads immediately when a withdrawal cannot sign', async()=>{
+ const f=await fixture(); await f.request(); await f.owner.runOnce();
+ expect(f.wallet.replyCapacityStatus().active).toBe(1);
+ f.network.failLookups=true;
+ await expect(f.owner.withdraw(f.publicationId)).rejects.toThrow('Publication must reconcile ready');
+ expect(f.wallet.replyCapacityStatus().active).toBe(0);
+ const fetches=f.counts().fetches;
+ await f.owner.refreshMailboxes(); expect(f.counts().fetches).toBe(fetches);
+ await f.restart(); expect(f.wallet.replyCapacityStatus().active).toBe(0);
+});

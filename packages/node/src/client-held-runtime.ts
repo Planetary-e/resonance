@@ -48,6 +48,7 @@ import {
 import { openEncryptedLocalState } from './encrypted-local-state.js';
 import {
   LeasedIndexLocalStore,
+  WithdrawalReplicaEvidenceError,
   type LeaseWriterReconciliationResultV1,
   type ReviseLeasedIndexInputV1,
 } from './leased-index-store.js';
@@ -89,6 +90,10 @@ const rejectedDepositStatuses = new Set([
   'admission_rejected', 'admission_required', 'request_limit', 'byte_limit', 'owner_limited',
 ]);
 
+export class WithdrawalPreflightError extends Error {
+  constructor(message: string, readonly conflict = false) { super(message); }
+}
+
 export interface ClientHeldRelayDestination extends OfflineRequestDestinationV1 {}
 
 export interface ClientHeldPublicationInput {
@@ -113,6 +118,8 @@ export interface ClientHeldPublicationSummary {
   expiresAt: number | null;
   selectedRelays: ClientHeldRelayDestination[];
   pending: boolean;
+  locallyWithdrawn: boolean;
+  propagationPending: boolean;
   errors: string[];
 }
 
@@ -558,6 +565,7 @@ export class ClientHeldRuntime {
   ): Promise<ClientHeldPublicationSummary> {
     return this.track(epoch => this.serial(`publication:${publicationId}`, epoch, async () => {
       const opened = this.publication(publicationId);
+      if (this.isLocallyWithdrawn(publicationId)) return this.publicationSummary(publicationId);
       await this.reconcilePublication(opened, epoch);
       const state = opened.store.read();
       if (this.publicationStates.get(publicationId) !== 'ready' || !state.writerLeaseId) {
@@ -574,27 +582,25 @@ export class ClientHeldRuntime {
   withdraw(publicationId: string): Promise<ClientHeldPublicationSummary> {
     return this.track(epoch => this.serial(`publication:${publicationId}`, epoch, async () => {
       const opened = this.publication(publicationId);
-      const previous = opened.store.read();
-      const previousStatus = this.publicationStates.get(publicationId);
-      if (previousStatus !== 'ready' || !previous.writerLeaseId || previous.pendingBytes !== null) {
-        await this.reconcilePublication(opened, epoch);
-      }
+      opened.store.requestWithdrawal();
       this.offlineStore().withdraw(opened.record.clientLeaseId);
       this.contentStore().withdrawPublication(publicationId);
-      const state = opened.store.read();
-      const writerLeaseId = state.writerLeaseId && (this.publicationStates.get(publicationId) === 'ready'
-        || previousStatus === 'ready' && previous.pendingBytes === null && state.currentBytes === previous.currentBytes)
-        ? state.writerLeaseId
-        : null;
-      if (!state.withdrawn && writerLeaseId) opened.store.withdraw(writerLeaseId, this.now());
-      if (!opened.store.read().withdrawn) throw new Error('Publication must reconcile ready before withdrawal');
+      this.reconcileOwnerReplyBudgets();
+      await this.prepareWithdrawal(opened, epoch);
       this.reconcileOwnerReplyBudgets();
       return await this.processPublication(publicationId, epoch);
     })).finally(() => this.schedule());
   }
 
+  isLocallyWithdrawn(publicationId: string): boolean {
+    this.assertOpened();
+    const state = this.publications.get(publicationId)?.store.read();
+    return !!state && (state.withdrawn || state.withdrawalRequested === true);
+  }
+
   currentIndex(publicationId: string): LeasedIndexV1 | null {
     this.assertOpened();
+    if (this.isLocallyWithdrawn(publicationId)) return null;
     const operation = this.publication(publicationId).store.currentOperation();
     return operation.kind === 'leased-discovery-index' ? operation : null;
   }
@@ -632,7 +638,8 @@ export class ClientHeldRuntime {
           if (operation.kind !== 'leased-discovery-index' || !verifyLeasedIndexV1(operation)
             || operation.groupId !== input.groupId
             || operation.itemType !== (input.itemType === 'need' ? 'offer' : 'need')
-            || operation.fingerprint.epoch !== input.fingerprintEpoch) continue;
+            || operation.fingerprint.epoch !== input.fingerprintEpoch
+            || this.isLocallyWithdrawn(operation.publicationId)) continue;
           operations.set(bytes, operation);
         }
       }
@@ -1253,6 +1260,28 @@ export class ClientHeldRuntime {
     return attempt;
   }
 
+  private async prepareWithdrawal(opened: OpenedPublication, epoch: number): Promise<void> {
+    if (opened.store.read().withdrawn) return;
+    const observed = new Map<string, string>(), answered = new Set<string>();
+    try {
+      const result = await this.reconcileFromRelays(opened, epoch, observed, undefined, undefined, answered);
+      if (opened.store.read().withdrawn) return;
+      if (answered.size !== opened.record.selectedRelays.length || !answered.size || result.status === 'conflict') {
+        this.forceSubmit.add(opened.record.publicationId);
+        throw new WithdrawalPreflightError('Publication must reconcile ready on every selected relay before withdrawal', result.status === 'conflict');
+      }
+      // Authenticated absence/known predecessors permit a terminal tombstone;
+      // never publish an active index again after local consent was revoked.
+      opened.store.withdrawAfterReplicaRead(opened.record.selectedRelays.map(relay => {
+        const bytes = observed.get(relay.relayId); return bytes ? [bytes] : [];
+      }), this.now());
+      this.forceSubmit.delete(opened.record.publicationId);
+    } catch (error) {
+      if (error instanceof WithdrawalReplicaEvidenceError) throw new WithdrawalPreflightError(error.message);
+      throw error;
+    }
+  }
+
   private async processPublication(publicationId: string, epoch: number, scheduled = false, dispatchPlan?: ExperimentalPublicationDispatchPlan, ownerSweep?: OwnerInboxSweep): Promise<ClientHeldPublicationSummary> {
     if (!this.networkAvailable()) return this.publicationSummary(publicationId);
     const scope = this.options.experimentalPublicationContactReuse
@@ -1264,6 +1293,7 @@ export class ClientHeldRuntime {
   private async processPublicationWithContacts(publicationId: string, epoch: number, scheduled: boolean,
     scope?: ExperimentalPublicationContactScope, ownerSweep?: OwnerInboxSweep): Promise<ClientHeldPublicationSummary> {
     const opened = this.publication(publicationId);
+    if (opened.store.read().withdrawalRequested && !opened.store.read().withdrawn) await this.prepareWithdrawal(opened, epoch);
     const state = opened.store.read();
     const current = opened.store.currentOperation();
     const failures = this.retryCounts.get(publicationId) ?? 0;
@@ -1333,6 +1363,7 @@ export class ClientHeldRuntime {
     initialDispatch = false,
     observations?: ReadonlyMap<string, string>,
   ): Promise<LeaseWriterReconciliationResultV1> {
+    if (opened.store.read().withdrawalRequested && !opened.store.read().withdrawn) await this.prepareWithdrawal(opened, epoch);
     const genesis = this.undispatchedGenesis.get(opened);
     if (opened.record.selectedRelays.length && genesis !== undefined) {
       if (opened.store.undispatchedGenesis() === genesis) opened.store.beginInitialDispatch(genesis);
@@ -1350,7 +1381,8 @@ export class ClientHeldRuntime {
       // superseded pending index after observing that signed terminal state.
       const bytes = opened.store.read().currentBytes;
       const missing = opened.record.selectedRelays.filter(destination => observed.get(destination.relayId) !== bytes);
-      if (missing.length) return this.submitAndVerifyPublication(opened, epoch, bytes, missing, scope);
+      if (missing.length) return this.submitAndVerifyPublication(opened, epoch, bytes, missing, scope, false,
+        opened.store.read().withdrawn ? observed : undefined);
     }
     if (before.status !== 'waiting') this.forceSubmit.delete(opened.record.publicationId);
     if (before.status === 'ready' || before.status === 'withdrawn') this.errors.delete(opened.record.publicationId);
@@ -1359,9 +1391,13 @@ export class ClientHeldRuntime {
 
   private async submitAndVerifyPublication(
     opened: OpenedPublication, epoch: number, exactBytes: string, destinations = opened.record.selectedRelays, scope?: ExperimentalPublicationContactScope,
-    firstDispatch = false,
+    firstDispatch = false, terminalObservations?: ReadonlyMap<string, string>,
   ): Promise<LeaseWriterReconciliationResultV1> {
-    const writeObservations = new Map<string, string>();
+    // One pass may combine its freshly authenticated unchanged terminal fronts
+    // with the repair's fresh write proof. No active index or contact is reused.
+    const written = new Set(destinations.map(destination => destination.relayId));
+    const writeObservations = new Map([...terminalObservations ?? []].filter(([id, bytes]) =>
+      !written.has(id) && bytes === exactBytes && parseLeasedIndexOperationV1(bytes).kind === 'leased-discovery-withdrawal'));
     const fanout = !scope && !this.options.experimentalOwnerReplyBudget && destinations.length > 1 ? new PublicationEntryFanout(this.options.identity.did, exactBytes, destinations) : undefined;
     const submissions = await Promise.allSettled(destinations.map(async destination => {
       const submitted = await this.request(destination, epoch, async client => {
@@ -1421,7 +1457,7 @@ export class ClientHeldRuntime {
   }
 
   private async reconcileFromRelays(opened: OpenedPublication, epoch: number, observed?: Map<string, string>, scope?: ExperimentalPublicationContactScope,
-    writeObservations?: ReadonlyMap<string, string>): Promise<LeaseWriterReconciliationResultV1> {
+    writeObservations?: ReadonlyMap<string, string>, answered?: Set<string>): Promise<LeaseWriterReconciliationResultV1> {
     const now = this.now();
     const request = createLeasedIndexLookupRequestV1({
       publicationId: opened.record.publicationId,
@@ -1439,6 +1475,7 @@ export class ClientHeldRuntime {
     const messages: string[] = [];
     for (const [index, lookup] of lookups.entries()) {
       if (lookup.status === 'fulfilled') {
+        answered?.add(opened.record.selectedRelays[index].relayId);
         evidence.push(lookup.value ? [lookup.value] : []);
         if (lookup.value) observed?.set(opened.record.selectedRelays[index].relayId, lookup.value);
       } else {
@@ -1464,6 +1501,9 @@ export class ClientHeldRuntime {
     }
     this.lookupOutages.delete(opened.record.publicationId);
     const result = opened.store.reconcile(evidence);
+    const state = opened.store.read();
+    if (state.withdrawn) opened.store.recordWithdrawalPlacement(opened.record.selectedRelays.map(relay => JSON.stringify([relay.relayId, normalizeAdmissionRelay(relay.relayUrl)])),
+      evidence.every(replica => replica.length === 1 && replica[0] === state.currentBytes));
     this.publicationStates.set(opened.record.publicationId, result.status);
     return result;
   }
@@ -1483,7 +1523,7 @@ export class ClientHeldRuntime {
         decodeUrlBytes(original.commitmentKey),
       );
     }
-    if (state.withdrawn) {
+    if (state.withdrawn || state.withdrawalRequested) {
       this.offlineStore().withdraw(state.clientLeaseId);
       this.contentStore().withdrawPublication(state.publicationId);
     }
@@ -1749,7 +1789,7 @@ export class ClientHeldRuntime {
   private async receiveOffline(publicationId: string, epoch: number, observedAckSources: Map<string, ClientHeldRelayDestination[]>,
     scanned = new Map<string, Set<string>>()): Promise<boolean> {
     const opened = this.publication(publicationId);
-    if (opened.store.read().withdrawn) return true;
+    if (this.isLocallyWithdrawn(publicationId)) return true;
     const now = this.now();
     const operations = opened.store.read().operationBytes.map(bytes => parseLeasedIndexOperationV1(bytes))
       .filter((operation): operation is LeasedIndexV1 => operation.kind === 'leased-discovery-index'
@@ -1923,7 +1963,7 @@ export class ClientHeldRuntime {
     const channels = new Set(this.content.listChannels().filter(channel => channel.consentActive).map(channel => channel.channelId));
     const grants = this.content.listGrants(), now = this.now();
     const eligible = this.content.listRequests().filter(request => request.direction === 'inbound' && request.state !== 'denied'
-      && this.publications.get(request.publicationId)?.store.read().withdrawn !== true
+      && !this.isLocallyWithdrawn(request.publicationId)
       && now < request.expiresAt && channels.has(request.channelId) && !grants.some(grant => grant.requestId === request.requestId
         && (['used', 'denied'].includes(grant.state) || now >= grant.expiresAt)));
     const ids = new Set(eligible.map(request => request.requestId));
@@ -2065,16 +2105,22 @@ export class ClientHeldRuntime {
     const state = opened.store.read();
     const operation = opened.store.currentOperation();
     const writerState = this.publicationStates.get(publicationId) ?? 'waiting';
+    const locallyWithdrawn = state.withdrawn || state.withdrawalRequested === true;
+    const propagationPending = locallyWithdrawn && (!opened.store.withdrawalPlaced(opened.record.selectedRelays.map(relay => JSON.stringify([relay.relayId, normalizeAdmissionRelay(relay.relayUrl)])))
+      || this.forceSubmit.has(publicationId) || this.lookupOutages.has(publicationId));
     return {
       publicationId,
       clientLeaseId: opened.record.clientLeaseId,
-      state: writerState === 'ready' && this.forceSubmit.has(publicationId) ? 'waiting' : writerState,
+      state: (writerState === 'ready' && this.forceSubmit.has(publicationId)
+        || locallyWithdrawn && propagationPending && writerState !== 'conflict') ? 'waiting' : writerState,
       generationId: operation.kind === 'leased-discovery-index' ? createLeasedIndexGenerationIdV1(operation) : null,
       semanticRevision: state.semanticRevision,
       createdAt: operation.createdAt,
       expiresAt: operation.kind === 'leased-discovery-index' ? operation.expiresAt : null,
       selectedRelays: opened.record.selectedRelays.map(destination => ({ ...destination })),
-      pending: state.pendingBytes !== null,
+      pending: state.pendingBytes !== null || propagationPending,
+      locallyWithdrawn,
+      propagationPending,
       errors: [...(this.errors.get(publicationId) ?? [])],
     };
   }

@@ -204,6 +204,45 @@ describe('writer reconciliation and stale backup', () => {
 });
 
 describe('local withdrawal', () => {
+  it('rejects unknown semantic originals before mutating a stale withdrawal snapshot', () => {
+    const fixture = createStore(), relay = new LeasedIndexStore();
+    const writer = ready(fixture.store, relay, fixture.store.pendingOperation()!, NOW);
+    copyFileSync(fixture.path, fixture.backupPath);
+    const revised = fixture.store.revise(writer, { originalBytes: new TextEncoder().encode('unretained remote revision'),
+      createdAt: NOW + 1000, expiresAt: NOW + 7 * DAY });
+    fixture.store.close();
+    const restored = LeasedIndexLocalStore.open({ path: fixture.backupPath, encryptionKey: fixture.encryptionKey });
+    restored.requestWithdrawal(); const before = restored.read();
+    expect(() => restored.withdrawAfterReplicaRead([], NOW + 1000)).toThrow('Replica evidence is required');
+    expect(() => restored.reconcile([[revised]])).toThrow('Replica original is unavailable');
+    expect(restored.read()).toEqual(before); restored.close();
+    const reopened = LeasedIndexLocalStore.open({ path: fixture.backupPath, encryptionKey: fixture.encryptionKey });
+    expect(reopened.read()).toEqual(before); reopened.close();
+  });
+
+  it('keeps exact withdrawal repair pending durably until every replica confirms', () => {
+    const fixture = createStore(), relay = new LeasedIndexStore();
+    const active = fixture.store.pendingOperation()!;
+    const writer = ready(fixture.store, relay, active, NOW);
+    fixture.store.requestWithdrawal();
+    expect(() => fixture.store.refresh(writer, NOW + DAY, NOW + 8 * DAY)).toThrow('read-only');
+    expect(() => fixture.store.revise(writer, { originalBytes: new Uint8Array(8), createdAt: NOW + 1, expiresAt: NOW + DAY })).toThrow('read-only');
+    const withdrawal = fixture.store.withdraw(writer, NOW + 1000);
+    fixture.store.reconcile([[active], [], [active]]);
+    expect(fixture.store.read()).toMatchObject({ withdrawn: true, pendingBytes: withdrawal, acknowledgedBytes: active });
+    fixture.store.acknowledge(withdrawal);
+    expect(fixture.store.read().pendingBytes).toBe(withdrawal);
+    relay.apply(withdrawal, NOW + 1000);
+    fixture.store.reconcile([[withdrawal], [withdrawal], [active]]);
+    expect(fixture.store.read().pendingBytes).toBe(withdrawal);
+    fixture.store.close();
+    const reopened = LeasedIndexLocalStore.open({ path: fixture.path, encryptionKey: fixture.encryptionKey });
+    expect(reopened.read()).toMatchObject({ withdrawn: true, pendingBytes: withdrawal });
+    reopened.reconcile([[withdrawal], [withdrawal], [withdrawal]]);
+    expect(reopened.read()).toMatchObject({ withdrawn: true, pendingBytes: null, acknowledgedBytes: withdrawal });
+    reopened.close();
+  });
+
   it('is terminal for writing while retaining originals and exact terminal evidence', () => {
     const fixture = createStore();
     const relay = new LeasedIndexStore();

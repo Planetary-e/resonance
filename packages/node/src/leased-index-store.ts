@@ -21,6 +21,8 @@ const STATE_VERSION = 1 as const;
 const MAX_LOCAL_STATE_BYTES = 16 * 1024 * 1024;
 const MIN_REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
+export class WithdrawalReplicaEvidenceError extends Error {}
+
 export interface LeasedIndexOriginalStateV1 {
   semanticRevision: number;
   bytes: string;
@@ -51,6 +53,8 @@ export interface LeasedIndexLocalStateV1 {
   notificationIds: string[];
   /** Explicit local-only provenance; dispatch consumes it before the first wire attempt. */
   initialDispatch?: 'local-only' | 'started';
+  withdrawalRequested?: boolean;
+  withdrawalPlacement?: { operationBytes: string; destinations: string[] };
 }
 
 export interface CreateLeasedIndexLocalStoreOptionsV1 {
@@ -200,7 +204,7 @@ export class LeasedIndexLocalStore {
     this.snapshot.write({
       ...state,
       acknowledgedBytes: raw,
-      pendingBytes: null,
+      pendingBytes: operation.kind === 'leased-discovery-withdrawal' ? raw : null,
       nextLeaseSequence: operation.leaseSequence + 1,
       semanticRevision: operation.semanticRevision,
       writerLeaseId: null,
@@ -219,6 +223,12 @@ export class LeasedIndexLocalStore {
       for (const bytes of replica) {
         const operation = parseLeasedIndexOperationV1(bytes);
         if (!sameLocalWriter(state, operation)) throw new Error('Replica evidence belongs to another writer');
+        if (state.withdrawalRequested) {
+          const original = state.originals.find(candidate => candidate.semanticRevision === operation.semanticRevision);
+          if (!original || operation.kind === 'leased-discovery-index' && !verifyOriginalCommitmentV1(
+            decodeBytes(original.bytes), decodeBytes(original.commitmentKey), operation.original.commitment,
+          )) throw new WithdrawalReplicaEvidenceError('Replica original is unavailable for withdrawal');
+        }
         replicaBytes.add(bytes);
         operations.set(bytes, operation);
       }
@@ -247,8 +257,11 @@ export class LeasedIndexLocalStore {
         ...state,
         operationBytes: appendedBytes(state.operationBytes, selected[0]),
         currentBytes: selected[0],
-        acknowledgedBytes: selected[0],
-        pendingBytes: null,
+        withdrawalPlacement: undefined,
+        acknowledgedBytes: replicaBytes.has(selected[0]) ? selected[0] : state.acknowledgedBytes,
+        // Terminal local intent is immediate; propagation is complete only when
+        // every selected evidence slot confirms these exact signed bytes.
+        pendingBytes: replicaStates.every(replica => replica.includes(selected[0])) ? null : selected[0],
         nextLeaseSequence: selected[1].leaseSequence + 1,
         semanticRevision: selected[1].semanticRevision,
         writerLeaseId: null,
@@ -376,8 +389,45 @@ export class LeasedIndexLocalStore {
     return bytes;
   }
 
+  requestWithdrawal(): void {
+    const state = this.snapshot.read();
+    if (!state.withdrawalRequested) this.snapshot.write({ ...state, withdrawalRequested: true });
+  }
+
+  recordWithdrawalPlacement(destinations: readonly string[], confirmed: boolean): void {
+    const state = this.snapshot.read();
+    if (!state.withdrawn) throw new Error('No terminal withdrawal to place');
+    const { withdrawalPlacement: previous, ...rest } = state;
+    this.snapshot.write({ ...rest, pendingBytes: confirmed ? null : state.currentBytes,
+      ...(confirmed ? { withdrawalPlacement: { operationBytes: state.currentBytes, destinations: [...destinations].sort() } } : {}) });
+  }
+
+  withdrawalPlaced(destinations: readonly string[]): boolean {
+    const state = this.snapshot.read(), proof = state.withdrawalPlacement;
+    return !!proof && proof.operationBytes === state.currentBytes
+      && JSON.stringify(proof.destinations) === JSON.stringify([...destinations].sort());
+  }
+
+  withdrawAfterReplicaRead(replicaStates: readonly (readonly string[])[], createdAt: number): string {
+    if (!Array.isArray(replicaStates) || !replicaStates.length) throw new Error('Replica evidence is required');
+    const before = this.snapshot.read();
+    if (!before.withdrawalRequested) throw new Error('Local withdrawal intent is required');
+    const result = this.reconcile(replicaStates), state = this.snapshot.read();
+    if (state.withdrawn) return state.currentBytes;
+    const current = this.currentLive(state), known = new Set(before.operationBytes);
+    if (result.status === 'conflict' || !replicaStates.every(replica => replica.length <= 1 && replica.every(bytes => {
+      if (bytes === state.currentBytes) return true;
+      const predecessor = parseLeasedIndexOperationV1(bytes);
+      return known.has(bytes) && predecessor.kind === 'leased-discovery-index' && predecessor.leaseSequence < current.leaseSequence;
+    }))) throw new WithdrawalReplicaEvidenceError('Replica evidence does not authorize terminal withdrawal');
+    return this.signWithdrawal(state, createdAt);
+  }
+
   withdraw(writerLeaseId: string, createdAt: number): string {
-    const state = this.readyState(writerLeaseId);
+    return this.signWithdrawal(this.readyState(writerLeaseId, true), createdAt);
+  }
+
+  private signWithdrawal(state: LeasedIndexLocalStateV1, createdAt: number): string {
     const current = this.currentLive(state);
     const withdrawal = createLeasedIndexWithdrawalV1(current, keysFromState(state), createdAt);
     const bytes = serializeLeasedIndexOperationV1(withdrawal);
@@ -406,11 +456,11 @@ export class LeasedIndexLocalStore {
     this.snapshot.close();
   }
 
-  private readyState(writerLeaseId: string): LeasedIndexLocalStateV1 {
+  private readyState(writerLeaseId: string, allowWithdrawalIntent = false): LeasedIndexLocalStateV1 {
     const state = this.snapshot.read();
     const current = this.currentLive(state);
     const generationId = createLeasedIndexGenerationIdV1(current);
-    if (state.withdrawn || state.pendingBytes !== null || state.acknowledgedBytes !== state.currentBytes
+    if (state.withdrawn || state.withdrawalRequested && !allowWithdrawalIntent || state.pendingBytes !== null || state.acknowledgedBytes !== state.currentBytes
       || state.writerLeaseId === null || state.writerLeaseId !== writerLeaseId
       || state.reconciledGenerationId !== generationId) {
       throw new Error('Writer is stale, read-only, withdrawn, or has unresolved outbox state');
@@ -441,7 +491,7 @@ export class LeasedIndexLocalStore {
 }
 
 function isLocalState(value: unknown): value is LeasedIndexLocalStateV1 {
-  if (!isObject(value) || Object.keys(value).filter(key => key !== 'initialDispatch').sort().join(',') !== [
+  if (!isObject(value) || Object.keys(value).filter(key => !['initialDispatch', 'withdrawalRequested', 'withdrawalPlacement'].includes(key)).sort().join(',') !== [
     'acknowledgedBytes', 'clientLeaseId', 'currentBytes', 'mailboxId', 'mailboxPublicKey',
     'mailboxSecretKey', 'nextLeaseSequence', 'notificationIds', 'observedGenerationIds',
     'operationBytes', 'originals', 'pendingBytes', 'publicationId', 'reconciledGenerationId', 'semanticRevision',
@@ -477,6 +527,12 @@ function isLocalState(value: unknown): value is LeasedIndexLocalStateV1 {
       || !value.observedGenerationIds.every(id => isOpaque(id, 'gen'))
       || new Set(value.observedGenerationIds).size !== value.observedGenerationIds.length) return false;
     const state = value as unknown as LeasedIndexLocalStateV1;
+    if (state.withdrawalRequested !== undefined && typeof state.withdrawalRequested !== 'boolean') return false;
+    const proof = state.withdrawalPlacement;
+    if (proof !== undefined && (!isObject(proof) || Object.keys(proof).sort().join(',') !== 'destinations,operationBytes'
+      || !state.withdrawn || proof.operationBytes !== state.currentBytes || !Array.isArray(proof.destinations)
+      || proof.destinations.length < 1 || proof.destinations.length > 5 || proof.destinations.some(id => typeof id !== 'string' || id.length > 2048)
+      || new Set(proof.destinations).size !== proof.destinations.length)) return false;
     const current = parseLeasedIndexOperationV1(state.currentBytes);
     if (!sameLocalWriter(state, current)
       || state.nextLeaseSequence !== current.leaseSequence + 1

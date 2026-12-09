@@ -39,7 +39,8 @@ export default function ItemCard({ item, onWithdraw, onOutboxAction, onToast }: 
     : state === 'sending' ? 'Sending; delivery not confirmed'
     : state === 'outcome-unknown' ? 'Delivery not confirmed; a relay may have accepted it'
     : state === 'expired' ? (delivery?.mayHaveBeenSent ? 'Expired; earlier delivery not confirmed' : 'Expired; not sent')
-    : state === 'cancelled' ? 'Cancelled; not sent' : item.status;
+    : state === 'cancelled' ? 'Cancelled; not sent'
+    : item.propagationPending ? 'Withdrawn here; relay propagation pending' : item.status;
   async function act(action: 'release' | 'cancel' | 'remove') {
     if (!delivery || !onOutboxAction) return;
     if (action === 'release') setSending(true); else setChanging(true);
