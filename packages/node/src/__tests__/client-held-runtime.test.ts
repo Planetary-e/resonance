@@ -650,6 +650,32 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect(fetches).toBe(5); // ordinary independent maintenance remains chargeable
   });
 
+  it('checks a newly published inbox without prematurely rescanning an older one', async () => {
+    const network = new MemoryClientHeldNetwork(directory('new-inbox-network'), () => NOW, 3);
+    const fetched: string[] = [];
+    const runtime = await start(directory('new-inbox-owner'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async fetchOfflineDiscovery(request) {
+          fetched.push(request.mailboxId);
+          return client.fetchOfflineDiscovery(request);
+        } };
+      },
+    });
+    await runtime.publish(publicationInput(network));
+    await runtime.refreshMailboxes();
+    const older = fetched[0];
+    fetched.length = 0;
+    await runtime.publish({ ...publicationInput(network), derivationId: 'second' });
+    await runtime.runOnce({ scheduled: true });
+    expect(fetched).toHaveLength(3);
+    expect(fetched).not.toContain(older);
+    fetched.length = 0;
+    await runtime.refreshMailboxes();
+    expect(fetched).toHaveLength(6);
+    expect(fetched).toContain(older);
+  });
+
   it('retains independently started mailbox work while a new publication is pending', async () => {
     const network = new MemoryClientHeldNetwork(directory('network-existing-mailbox'), () => NOW, 5);
     let entered!: () => void;
