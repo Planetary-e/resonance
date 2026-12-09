@@ -198,6 +198,31 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect(runtime.listOfflineInbox()).toHaveLength(1);
   });
 
+  it('rejects a valid deposit from a different owned mailbox before learning an ACK source', async () => {
+    const network = new MemoryClientHeldNetwork(directory('fetch-scope-network'), () => NOW, 1);
+    let misplaced = '', target = '';
+    const owner = await start(directory('fetch-scope-owner'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async fetchOfflineDiscovery(request) {
+          if (!misplaced) return client.fetchOfflineDiscovery(request);
+          return request.publicationId === target ? [misplaced] : [];
+        } };
+      },
+    });
+    const first = await owner.publish(publicationInput(network));
+    target = (await owner.publish(publicationInput(network))).publicationId;
+    const sender = await start(directory('fetch-scope-sender'), generateIdentity(), network);
+    await sender.requestOfflineDiscovery({ index: currentIndex(network, first.publicationId),
+      destinations: network.destinations, payload: 'first only', replyCapability: 'reply', createdAt: NOW, expiresAt: NOW + DAY });
+    misplaced = network.deposits[0].bytes;
+    expect((await owner.refreshMailboxes()).errors.join(' ')).toContain('Invalid deposit');
+    expect(owner.listOfflineInbox()).toHaveLength(0);
+    misplaced = '';
+    await owner.refreshMailboxes();
+    expect(owner.listOfflineInbox()).toHaveLength(1);
+  });
+
   it('retires a recovered content-poll retry without clearing another channel failure', async () => {
     const network = new MemoryClientHeldNetwork(directory('poll-retirement-network'), () => NOW, 1);
     const scheduler = new ManualScheduler();
@@ -601,17 +626,80 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect(network.lookupCalls - before).toBe(6);
   });
 
-  it('recovers an unbound send with the unchanged private roster on the first startup pass', async () => {
+  it.each([false, true])('recovers an unbound send on the first startup pass (prior dispatch %s)', async previouslyDispatched => {
     const network = new MemoryClientHeldNetwork(directory('reopen-roster-network'), () => NOW, 3);
     const root = directory('reopen-roster-client'), identity = generateIdentity();
     const runtime = await start(root, identity, network);
     const pending = await runtime.publish({ ...publicationInput(network), selectedRelays: [] });
     await runtime.stop();
+    if (previouslyDispatched) {
+      const { store } = localKeys(identity, root, pending.publicationId);
+      store.beginInitialDispatch(store.read().currentBytes);
+      store.close();
+    }
     const restored = await start(root, identity, network, { restoredPrivateDestinations: network.destinations });
     expect(restored.listPublications()[0]).toMatchObject({ publicationId: pending.publicationId, state: 'ready' });
-    // Reopen still performs ordinary reconciliation before the first write.
-    expect(network.lookupCalls).toBe(6);
+    // All three fronts need readback. A prior transport attempt also requires three fresh pre-write reads.
+    expect(network.lookupCalls).toBe(previouslyDispatched ? 6 : 3);
     expect(network.submitCalls).toBe(3);
+  });
+
+  it.each([true, false])('uses only fresh verified owner fetches for renewal and retains the returned mail (%s)', async completeEvidence => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('owner-fetch-renewal'), () => now, 3);
+    let observedFetches = 0, ordinaryFetches = 0;
+    let onRenewal: (() => Promise<void>) | undefined;
+    let successorWrites = 0;
+    const owner = await start(directory('owner-fetch-client'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client,
+          async submitLeasedIndexOperation(bytes) {
+            const response = await client.submitLeasedIndexOperation(bytes);
+            if (JSON.parse(bytes).leaseSequence === 1 && ++successorWrites === 3) await onRenewal?.();
+            return response;
+          },
+          async fetchOfflineDiscovery(request) {
+            ordinaryFetches++;
+            return client.fetchOfflineDiscovery(request);
+          },
+          async fetchOfflineDiscoveryObserved(request, expectedRelayId) {
+            observedFetches++;
+            const ordinal = network.destinations.findIndex(row => row.relayId === expectedRelayId);
+            const bytes = network.leased[ordinal].getExactBytes(request.publicationId)!;
+            const depositBytes = await client.fetchOfflineDiscovery(request);
+            const operationDigest = 'sha256:' + createHash('sha256').update(bytes).digest('hex');
+            return { depositBytes, currentObservation: completeEvidence || ordinal !== 0 ? {
+              version: 1, clientLeaseId: request.clientLeaseId, relayId: expectedRelayId, publicationId: request.publicationId, mailboxId: request.mailboxId,
+              requestId: request.requestId, generationId: request.generationId, operationDigest,
+            } : undefined };
+          },
+        };
+      },
+    });
+    const publication = await owner.publish(publicationInput(network));
+    const sender = await start(directory('owner-fetch-sender'), generateIdentity(), network);
+    const sent = await sender.requestOfflineDiscovery({ index: currentIndex(network, publication.publicationId),
+      destinations: network.destinations, payload: 'before renewal', replyCapability: 'reply', createdAt: now, expiresAt: now + 5 * DAY });
+    let duringRenewal = '';
+    onRenewal = async () => {
+      const next = await sender.requestOfflineDiscovery({ index: currentIndex(network, publication.publicationId),
+        destinations: network.destinations, payload: 'after successor commit', replyCapability: 'reply',
+        createdAt: now, expiresAt: now + DAY });
+      duringRenewal = next.requestId;
+    };
+    const before = network.lookupCalls;
+    now += DAY;
+    await owner.refreshMailboxes();
+    expect(duringRenewal).toBeTruthy();
+    expect(new Set(owner.listOfflineInbox().map(entry => entry.requestId))).toEqual(new Set([sent.requestId, duringRenewal]));
+    expect(currentIndex(network, publication.publicationId).leaseSequence).toBe(1);
+    expect(observedFetches).toBe(3);
+    // The test transport still requires all three independent post-write readbacks.
+    expect(network.lookupCalls - before).toBe(completeEvidence ? 3 : 4);
+    expect(ordinaryFetches).toBe(3);
+    await owner.refreshMailboxes();
+    expect(ordinaryFetches).toBe(6);
   });
 
   it('joins a pending sparse publication before a fired timer scans its mailbox', async () => {
@@ -2048,6 +2136,60 @@ describe('ClientHeldRuntime content and lifecycle', () => {
       releasePoll.resolve();
       await maintenance;
     } finally { releaseInbox.resolve(); releasePoll.resolve(); }
+  });
+
+  it.each([false, true])('reads new mail after joining an ACK tail without unsolicited maintenance (%s)', async joinMaintenance => {
+    const network = new MemoryClientHeldNetwork(directory('mailbox-ack-tail'), () => NOW, 1);
+    const ackStarted = testGate<void>(), releaseAck = testGate<void>();
+    let holdAck = false, inboxReads = 0, targetLookups = 0, targetPublication = '';
+    const owner = await start(directory('ack-tail-owner'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client,
+          async lookupLeasedIndex(request) {
+            if (request.publicationId === targetPublication) targetLookups++;
+            return client.lookupLeasedIndex(request);
+          },
+          async fetchOfflineDiscovery(request) {
+            inboxReads++;
+            return client.fetchOfflineDiscovery(request);
+          },
+          async acknowledgeOfflineDiscovery(bytes) {
+            if (holdAck) { ackStarted.resolve(); await releaseAck.promise; }
+            return client.acknowledgeOfflineDiscovery(bytes);
+          },
+        };
+      },
+    });
+    const publication = await owner.publish(publicationInput(network));
+    const peer = await start(directory('ack-tail-peer'), generateIdentity(), network);
+    const target = await peer.publish({ ...publicationInput(network), derivationId: 'peer' });
+    targetPublication = target.publicationId;
+    await owner.requestOfflineDiscovery({ index: currentIndex(network, target.publicationId),
+      destinations: network.destinations, payload: 'settled outgoing', replyCapability: 'reply',
+      createdAt: NOW, expiresAt: NOW + DAY });
+    await peer.refreshMailboxes();
+    await owner.refreshMailboxes();
+    expect(owner.listOfflineRequests()[0].generations[0].acknowledged).toBe(true);
+    const send = (payload: string) => peer.requestOfflineDiscovery({ index: currentIndex(network, publication.publicationId),
+      destinations: network.destinations, payload, replyCapability: 'reply', createdAt: NOW, expiresAt: NOW + DAY });
+    const firstMail = await send('first inbox item');
+    inboxReads = 0; targetLookups = 0; holdAck = true;
+    const first = owner.refreshMailboxes();
+    try {
+      await ackStarted.promise;
+      expect(inboxReads).toBe(1);
+      const newMail = await send('arrived during ACK');
+      const second = owner.refreshMailboxes();
+      const third = owner.refreshMailboxes();
+      const maintenance = joinMaintenance ? owner.runOnce() : undefined;
+      releaseAck.resolve();
+      await Promise.all([first, second, third, maintenance]);
+      expect(new Set(owner.listOfflineInbox().map(entry => entry.requestId)))
+        .toEqual(new Set([firstMail.requestId, newMail.requestId]));
+      expect(inboxReads).toBe(2);
+      expect(targetLookups).toBe(joinMaintenance ? 1 : 0);
+    } finally { releaseAck.resolve(); }
   });
 
   it('renews a due publication during a mailbox read with no extra lookup for a healthy lease', async () => {

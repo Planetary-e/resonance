@@ -1,3 +1,4 @@
+import type { EntryContactTicket, PrivateContact, PublicationEntryFanout } from './publication-entry-fanout.js';
 import type { PublicationDispatchStep } from './experimental-publication-dispatch-plan.js';
 import type { ExperimentalPublicationContactScope } from './experimental-publication-contact-scope.js';
 import type { Socket } from 'node:net';
@@ -21,6 +22,7 @@ import WebSocket from 'ws';
 import type { WalletPolicyObservation } from './wallet-policy-freshness.js';
 import { PublicationOwnerRefusal, parseRelayAcknowledgement, parseRelayMailbox, relayAcknowledgementError, relayConnectionClosedError } from './relay-response.js';
 import {
+  isRelayDescriptorActiveV1,
   MAX_PRIVATE_FRAME_BYTES,
   MAX_PRIVATE_DISCOVERY_FRAME_BYTES,
   MessageTypes,
@@ -71,7 +73,6 @@ import {
   type EncryptedMailboxEnvelope,
   type MatchNoticePayload,
   type Message,
-  type PrivateRouteCandidateV1,
   type PublicationKeyMaterial,
   type PublicationMailboxRecipient,
   type PublicationOperation,
@@ -82,6 +83,7 @@ import {
   type SearchResponsePayloadV2,
 } from '@resonance/core';
 import {
+  CLIENT_HELD_RESPONSE_MESSAGE_TYPE,
   CONTENT_ACK_FRAME_TYPE,
   CONTENT_HANDOFF_FRAME_TYPE, createContentHandoffRequestV1, CONTENT_HANDOFF_TRANSPORT_MARGIN_MS, CONTENT_HANDOFF_LOCAL_PREPARATION_MS,
   CONTENT_POLL_FRAME_TYPE,
@@ -123,10 +125,6 @@ import type { OfflineRequestAdmissionReservationV1 } from './offline-request-sto
 interface PreparedPrivateRequest { raw: string; valid: () => void }
 type PrivateRequestBuilder = () => string | PreparedPrivateRequest | Promise<string | PreparedPrivateRequest>;
 
-interface PrivateContact {
-  candidate: PrivateRouteCandidateV1;
-  key: NonNullable<Awaited<ReturnType<typeof discoverRelayContactV1>>['transportKey']>;
-}
 type DiscoveredPrivateRoute = { entry: PrivateContact; destination: PrivateContact };
 
 function validateOfflineReservation(
@@ -158,6 +156,17 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
   const proofReservations = new WeakMap<PrivateOperation, (maximumBytes: number) => void>();
   const operations = new Set<PrivateOperation>();
   const contactOwner = {};
+  // Capability status only, scoped to this exact destination client and DID.
+  // Never contains a contact, response, digest or authorization.
+  let ownerFetchExtension: { relayId: string; state: 'probing' | 'enabled' | 'legacy' } | undefined;
+  const entryTickets = new WeakMap<PrivateOperation, EntryContactTicket>();
+  function prepareFanout(operation: PrivateOperation, fanout: PublicationEntryFanout | undefined, binding: string): void {
+    if (!fanout || destinations.length !== 1 || !config.privateDestinationRelayId || !config.identity
+      || proofReservations.has(operation) || contactScopes.has(operation) || dispatchSteps.has(operation)) return;
+    const entry = entryUrls[randomInt(entryUrls.length)];
+    const ticket = fanout.register(config.identity.did, binding, config.relayUrl, config.privateDestinationRelayId, entry, operation.signal);
+    if (ticket) entryTickets.set(operation, ticket);
+  }
   const dispatchSteps = new WeakMap<PrivateOperation, PublicationDispatchStep>();
   const contactScopes = new WeakMap<PrivateOperation, ExperimentalPublicationContactScope>();
   const operationRoutes = new WeakMap<PrivateOperation, Map<string, DiscoveredPrivateRoute>>();
@@ -226,6 +235,8 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       contactScope?.signal.removeEventListener('abort', cancelScope);
       contactScopes.delete(operation);
       dispatchSteps.delete(operation);
+      entryTickets.get(operation)?.release();
+      entryTickets.delete(operation);
       operation.dispose();
       operations.delete(operation);
       operationRoutes.delete(operation);
@@ -299,10 +310,25 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       throw new Error('Entry relay did not provide an active signed transport key');
     }
     return { candidate: { descriptor: contact.responder, endpoint, remoteAddress },
-      key: contact.transportKey };
+      key: contact.transportKey, entryChallenge: { createdAt: contact.response.createdAt, expiresAt: contact.response.expiresAt } };
   }
 
-  async function discoverDestination(entry: PrivateContact, endpoint: string, signal: AbortSignal): Promise<PrivateContact> {
+  function assertEntrySocketAddress(socket: WebSocket, entry: PrivateContact): string {
+    const actual = (socket as WebSocket & { _socket?: Socket })._socket?.remoteAddress;
+    const normalize = (address: string) => address.replace(/^::ffff:/i, '').toLowerCase();
+    if (!actual || normalize(actual) !== normalize(entry.candidate.remoteAddress)) throw new Error('Connected entry address changed');
+    return actual;
+  }
+
+  function assertEntryChallengeCurrent(entry: PrivateContact): void {
+    const now = Date.now();
+    if (!entry.entryChallenge || now < entry.entryChallenge.createdAt || now >= entry.entryChallenge.expiresAt
+      || !isRelayDescriptorActiveV1(entry.candidate.descriptor, now) || !isRelayTransportKeyActiveV1(entry.key, now)) {
+      throw new Error('Fresh entry contact expired before private discovery');
+    }
+  }
+
+  async function discoverDestination(entry: PrivateContact, endpoint: string, signal: AbortSignal, sharedEntry = false): Promise<PrivateContact> {
     signal.throwIfAborted();
     const request = createPrivateDiscoveryRequestV1(endpoint);
     const requestRaw = serializePrivateDiscoveryRequestV1(request);
@@ -333,6 +359,10 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
       socket.on('open', () => {
         if (settled || signal.aborted) return;
         try {
+          if (sharedEntry) {
+            assertEntryChallengeCurrent(entry);
+            assertEntrySocketAddress(socket, entry);
+          }
           diagnostics.sent(requestRaw);
           sent = true;
           socket.send(requestRaw);
@@ -390,7 +420,8 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     if (cached) { assertRouteCurrent(cached); return cached; }
     let lastError: unknown;
     const step = dispatchSteps.get(operation);
-    const start = step ? entryUrls.indexOf(step.entry) : randomInt(entryUrls.length);
+    const ticket = entryTickets.get(operation);
+    const start = step ? entryUrls.indexOf(step.entry) : ticket ? entryUrls.indexOf(ticket.endpoint) : randomInt(entryUrls.length);
     if (start < 0) throw new Error('Publication entry roster changed');
     for (let offset = 0; offset < entryUrls.length; offset++) {
       operation.check(signal);
@@ -404,11 +435,13 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         }
         proofReservations.get(operation)?.(MAX_PRIVATE_DISCOVERY_FRAME_BYTES);
         step?.contact('entry', entryUrl, destinationUrl);
-        const entry = await discoverEntry(entryUrl, signal);
+        const entry = ticket && offset === 0 ? await ticket.read(discoverEntry, signal) : await discoverEntry(entryUrl, signal);
         operation.check(signal);
+        const sharedEntry = Boolean(ticket && offset === 0);
+        if (sharedEntry) assertEntryChallengeCurrent(entry);
         proofReservations.get(operation)?.(MAX_PRIVATE_DISCOVERY_FRAME_BYTES);
         step?.contact('indirect', entryUrl, destinationUrl);
-        const destination = await discoverDestination(entry, destinationUrl, signal);
+        const destination = await discoverDestination(entry, destinationUrl, signal, sharedEntry);
         operation.check(signal);
         // Independently resolve DNS without opening a destination relay socket.
         // DNS integrity and operator diversity remain separate trust questions.
@@ -485,12 +518,12 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         try {
           operation.check(signal);
           check();
-          if (contactScopes.has(operation)) {
-            const actual = (socket as WebSocket & { _socket?: Socket })._socket?.remoteAddress;
-            const normalize = (address: string) => address.replace(/^::ffff:/, '');
-            if (!actual || normalize(actual) !== normalize(entry.candidate.remoteAddress)) throw new Error('Connected entry address changed');
+          if (contactScopes.has(operation) || entryTickets.has(operation)) {
+            if (entryTickets.has(operation)) assertEntryChallengeCurrent(entry);
+            const actual = assertEntrySocketAddress(socket, entry);
             await verifyPrivateDestinationAddressV1(destinationUrl, destination.candidate.remoteAddress, actual, undefined, signal);
             operation.check(signal); check();
+            if (entryTickets.has(operation)) assertEntryChallengeCurrent(entry);
             if (settled) return;
           }
           diagnostics.sent(requestRaw, plaintext.byteLength, encryption, innerCosts);
@@ -698,12 +731,13 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     });
   }
 
-  async function submitLeased(operationBytes: string, contactScope?: ExperimentalPublicationContactScope, expectedRelayId?: string) {
+  async function submitLeased(operationBytes: string, contactScope?: ExperimentalPublicationContactScope, expectedRelayId?: string, fanout?: PublicationEntryFanout) {
     const dispatchStep = contactScope?.dispatchPlan?.begin('submit', config.relayUrl, entryUrls, parseLeasedIndexOperationV1(operationBytes).publicationId);
     let relayId = '';
     const ack = await runOperation(async operation => {
       const leased = parseLeasedIndexOperationV1(operationBytes);
       contactScope?.check(leased.publicationId);
+      prepareFanout(operation, fanout, operationBytes);
       const reply = await firstReply(operation, (url, signal) => admittedRequest(
         url, 'publication-write', leased,
         admission => JSON.stringify({
@@ -852,14 +886,15 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     async submitLeasedIndexOperation(operationBytes: string, contactScope?: ExperimentalPublicationContactScope): Promise<AckPayload> {
       return (await submitLeased(operationBytes, contactScope)).ack;
     },
-    async submitLeasedIndexOperationObserved(operationBytes, expectedRelayId) {
-      const { ack, relayId } = await submitLeased(operationBytes, undefined, expectedRelayId);
+    async submitLeasedIndexOperationObserved(operationBytes, expectedRelayId, fanout) {
+      const { ack, relayId } = await submitLeased(operationBytes, undefined, expectedRelayId, fanout);
       return { ack, relayId, currentOperationBytes: verifyLeasedWriteObservationV1(ack.message, operationBytes) ? operationBytes : null };
     },
-    async lookupLeasedIndex(request: LeasedIndexLookupRequestV1, contactScope?: ExperimentalPublicationContactScope): Promise<string | null> {
+    async lookupLeasedIndex(request: LeasedIndexLookupRequestV1, contactScope?: ExperimentalPublicationContactScope, fanout?: PublicationEntryFanout): Promise<string | null> {
       const dispatchStep = contactScope?.dispatchPlan?.begin('lookup', config.relayUrl, entryUrls, request.publicationId);
       return runOperation(async operation => {
         contactScope?.check(request.publicationId);
+        prepareFanout(operation, fanout, request.requestId);
         const payload = await clientHeldResponse(operation, request.requestId, 'lookup',
           (url, signal) => admittedRequest(url, 'search', request, admission => JSON.stringify({
             type: LEASED_INDEX_LOOKUP_FRAME_TYPE, request, admission,
@@ -899,6 +934,76 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         if (payload.kind !== 'offline-fetch') throw new Error('Invalid private offline fetch response');
         operation.check();
         return payload.depositBytes;
+      });
+    },
+    async fetchOfflineDiscoveryObserved(request: OfflineFetchRequestV1, expectedRelayId: string) {
+      if (destinations.length !== 1) throw new Error('Owner fetch observation requires one exact destination');
+      const previous = ownerFetchExtension?.relayId === expectedRelayId ? ownerFetchExtension : undefined;
+      const extension = previous ?? { relayId: expectedRelayId, state: 'probing' as const };
+      if (!previous) ownerFetchExtension = extension;
+      // Concurrent first callers use their own ordinary fetch, not the probe's proof.
+      let requested = !previous || previous.state === 'enabled';
+      return runOperation(async operation => {
+        let prepared: PreparedPrivateRequest | undefined;
+        let legacyRaw: string | undefined;
+        const make = async (url: string, signal: AbortSignal) => {
+          const validDestination = () => {
+            const route = operationRoutes.get(operation)?.get(url);
+            if (!route || route.destination.candidate.descriptor.relayId !== expectedRelayId) {
+              throw new Error('Owner fetch observation relay identity changed');
+            }
+          };
+          if (prepared) {
+            validDestination(); prepared.valid();
+            return { raw: legacyRaw!, valid: () => { validDestination(); prepared!.valid(); } };
+          }
+          prepared = await admittedRequest(url, 'mailbox-fetch', request, admission => {
+            legacyRaw = JSON.stringify({ type: OFFLINE_FETCH_FRAME_TYPE, request, admission });
+            return requested ? JSON.stringify({ type: OFFLINE_FETCH_FRAME_TYPE, request, admission, observeCurrent: true }) : legacyRaw;
+          }, operation, signal, validDestination);
+          return prepared;
+        };
+        const reply = await scheduler.schedule(async signal => {
+          try { return await sendTo(config.relayUrl, () => make(config.relayUrl, signal), operation, signal); }
+          catch (error) {
+            // Legacy strict parsers close the destination without an application
+            // response; the entry exposes only this generic forwarding failure.
+            // This is a conservative performance downgrade, not authenticated
+            // evidence about peer capability or the failed operation's outcome.
+            if (!requested || !prepared || !(error instanceof Error)
+              || !/\b1011 private_forward_failed\b/.test(error.message)) throw error;
+            extension.state = 'legacy'; requested = false;
+            operation.check();
+            // Keep the original scheduler signal, admission and deadline.
+            return sendTo(config.relayUrl, () => make(config.relayUrl, signal), operation, signal);
+          }
+        }, operation.signal);
+        operation.check();
+        if (reply.from !== expectedRelayId) throw new Error('Owner fetch observation relay identity changed');
+        if (reply.type === MessageTypes.ACK) {
+          const ack = parseRelayAcknowledgement(reply.payload);
+          if (ack.ref !== request.requestId || ack.status !== 'error') throw new Error('Unexpected owner fetch acknowledgement');
+          responseDiagnostics.get(reply)?.terminal('rejected');
+          throw relayAcknowledgementError(ack, 'Owner fetch rejected');
+        }
+        if (reply.type !== CLIENT_HELD_RESPONSE_MESSAGE_TYPE) throw new Error('Invalid owner fetch response');
+        const payload = validated(reply, () => {
+          const parsed = parseClientHeldResponsePayloadV1(reply.payload, request.requestId, 'offline-fetch');
+          if (parsed.kind !== 'offline-fetch') throw new Error('Invalid owner fetch response');
+          const observation = requested ? parsed.currentObservation : undefined;
+          if (observation && (observation.relayId !== expectedRelayId || observation.requestId !== request.requestId
+            || observation.publicationId !== request.publicationId || observation.clientLeaseId !== request.clientLeaseId
+            || observation.generationId !== request.generationId || observation.mailboxId !== request.mailboxId)) {
+            throw new Error('Current owner fetch observation does not match request');
+          }
+          return parsed;
+        }, clientHeldOutcome);
+        const observation = requested ? payload.currentObservation : undefined;
+        if (requested) extension.state = observation ? 'enabled' : 'legacy';
+        operation.check();
+        return { depositBytes: payload.depositBytes, ...(observation ? { currentObservation: observation } : {}) };
+      }).finally(() => {
+        if (!previous && ownerFetchExtension === extension && extension.state === 'probing') ownerFetchExtension = undefined;
       });
     },
     async fetchOfflineDiscoveryAck(request: OfflineAckFetchRequestV1): Promise<OfflineAckFetchNetworkResult> {

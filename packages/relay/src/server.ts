@@ -3732,15 +3732,43 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           sendOperationAck(ws, request.requestId, 'error', 'expired'); return;
         }
         const current = leasedIndexes.currentByPublication(request.publicationId);
-        if (!current || createLeasedIndexGenerationIdV1(current) !== request.generationId) {
+        if (!current || createLeasedIndexGenerationIdV1(current) !== request.generationId
+          || current.publicationId !== request.publicationId || current.clientLeaseId !== request.clientLeaseId
+          || current.publicationKey !== request.publicationKey || current.mailbox.id !== request.mailboxId
+          || !isLeasedIndexActiveV1(current, now)) {
           sendOperationAck(ws, request.requestId, 'error', 'stale_or_quarantined'); return;
         }
         if (generationMailbox.isGenerationQuarantined(request.clientLeaseId, request.generationId)) {
           sendOperationAck(ws, request.requestId, 'error', 'conflicting_request'); return;
         }
         if (!await authorizeAdmission(ws, request.requestId, frame.admission, 'mailbox-fetch', request, now)) return;
+        let currentObservation: import('@resonance/core').OfflineFetchCurrentObservationV1 | undefined;
+        const fetchNow = Date.now();
+        // Admission is asynchronous. Every owner fetch, including ordinary
+        // legacy frames, must still name the exact active, unquarantined owner
+        // and mailbox immediately before any mailbox bytes are accessed.
+        const currentAfterAdmission = leasedIndexes.currentByPublication(request.publicationId);
+        const exactBytes = leasedIndexes.getExactBytes(request.publicationId);
+        if (fetchNow < request.createdAt || fetchNow >= request.expiresAt || !currentAfterAdmission || !exactBytes
+          || !isLeasedIndexActiveV1(currentAfterAdmission, fetchNow)
+          || createLeasedIndexGenerationIdV1(currentAfterAdmission) !== request.generationId
+          || currentAfterAdmission.publicationId !== request.publicationId
+          || currentAfterAdmission.clientLeaseId !== request.clientLeaseId
+          || currentAfterAdmission.publicationKey !== request.publicationKey
+          || currentAfterAdmission.mailbox.id !== request.mailboxId
+          || generationMailbox.isGenerationQuarantined(request.clientLeaseId, request.generationId)) {
+          sendOperationAck(ws, request.requestId, 'error', 'stale_or_quarantined'); return;
+        }
+        // Open relays and direct calls cannot manufacture admitted private evidence.
+        if (frame.observeCurrent && privateReply && cfg.admissionVerifier) currentObservation = {
+          version: 1, relayId: relayIdentity.did, requestId: request.requestId,
+          publicationId: request.publicationId, clientLeaseId: request.clientLeaseId,
+          generationId: request.generationId, mailboxId: request.mailboxId,
+          operationDigest: `sha256:${createHash('sha256').update(exactBytes).digest('hex')}`,
+        };
         respondClientHeld(request.requestId, {
-          kind: 'offline-fetch', depositBytes: generationMailbox.fetch(request.mailboxId, now),
+          kind: 'offline-fetch', depositBytes: generationMailbox.fetch(request.mailboxId, fetchNow),
+          ...(currentObservation ? { currentObservation } : {}),
         });
         return;
       }
