@@ -2402,6 +2402,15 @@ describe('settled-generation mailbox status routes', () => {
     expect(rows.at(-1)!.methods.lookupLeasedIndex??0).toBe(baseline?5:0);
     await phase('full-maintenance',()=>sender.runOnce());
     expect(rows.at(-1)!.methods.lookupLeasedIndex).toBe(5);
+    for (let tick = 0; tick < 11; tick++) {
+      now += 5_000;
+      await sender.refreshMailboxes();
+      await phase('scheduled-before-due', () => sender.runOnce({ scheduled: true }));
+      expect(rows.at(-1)!.methods.lookupLeasedIndex ?? 0).toBe(0);
+    }
+    now += 5_000;
+    await phase('scheduled-due', () => sender.runOnce({ scheduled: true }));
+    expect(rows.at(-1)!.methods.lookupLeasedIndex).toBe(5);
     await sender.stop();
     let restarted!:ClientHeldRuntime;
     await phase('restart-full-open',async()=>{restarted=await start(root,identity,network,{transportFactory:factory});});

@@ -303,6 +303,7 @@ export class ClientHeldRuntime {
   private readonly contentHandoffs = new Map<string, AbortController>();
   private readonly ownerReplyBudgets = new Map<string, AdmissionCapacityLease>();
   private readonly ownerReplyLeases = new Set<AdmissionCapacityLease>();
+  private readonly settledTargetCheckAt = new Map<string, number>();
   private nextManualOfflineInboxAt = 0;
   private nextOfflineInboxMaintenanceAt = 0;
   private discoveryCooldownUntil = 0;
@@ -805,6 +806,7 @@ export class ClientHeldRuntime {
     this.epoch++;
     this.clearSchedule();
     this.disconnectClients();
+    this.settledTargetCheckAt.clear();
     return (async () => {
       try {
         await this.awaitTasks();
@@ -1002,7 +1004,7 @@ export class ClientHeldRuntime {
     const requestIds = this.offlineStore().listOutbox().map(entry => entry.requestId).sort();
     for (const requestId of requestIds) {
       await this.serial(`offline:${requestId}`, epoch, async () => {
-        try { await this.processOfflineRequest(requestId, epoch, !pass.maintenance); }
+        try { await this.processOfflineRequest(requestId, epoch, !pass.maintenance, pass.maintenance && !pass.forceInbox); }
         catch (error) {
           this.assertActive(epoch);
           const message = errorMessage(error);
@@ -1253,7 +1255,7 @@ export class ClientHeldRuntime {
     }
   }
 
-  private async processOfflineRequest(requestId: string, epoch: number, statusOnly = false): Promise<void> {
+  private async processOfflineRequest(requestId: string, epoch: number, statusOnly = false, routine = false): Promise<void> {
     const identity = this.options.offlineReplayGuard ? this.offlineRequestIdentity(requestId) : undefined;
     // Expired requests start no transport, including local policy-error retry work.
     if (identity && identity.expiresAt <= this.now()) {
@@ -1274,8 +1276,11 @@ export class ClientHeldRuntime {
     // Status displays an authenticated durable receipt, not current placement.
     // Never use an older generation's ACK to skip unresolved newer/older work.
     // Full maintenance still checks target refresh/withdrawal and redeposit/drain.
-    if (statusOnly && entry.state === 'acknowledged'
-      && entry.generations.length > 0 && entry.generations.every(generation => Boolean(generation.ackBytes))) return;
+    const fullyAcknowledged = entry.state === 'acknowledged' && entry.generations.length > 0
+      && entry.generations.every(generation => Boolean(generation.ackBytes));
+    if (fullyAcknowledged && (statusOnly || (routine && !this.retryCounts.has(requestId)
+      && this.now() < (this.settledTargetCheckAt.get(requestId) ?? 0)))) return;
+    this.settledTargetCheckAt.delete(requestId);
     const latest = entry.generations.at(-1)!;
     if (latest.admission === null && latest.reservations.length < latest.destinations.length) {
       this.offlineStore().resumeReservations(requestId, latest.generationId, reservation => this.provider({
@@ -1304,7 +1309,10 @@ export class ClientHeldRuntime {
       // recovered. Require the full selected front set to agree on this exact
       // current generation, with every older/newer retained generation ACKed.
       if (current && target.complete && entry.generations.length > 0
-        && entry.generations.every(generation => Boolean(generation.ackBytes))) this.clearRetry(requestId);
+        && entry.generations.every(generation => Boolean(generation.ackBytes))) {
+        this.clearRetry(requestId);
+        this.settledTargetCheckAt.set(requestId, Math.min(current.expiresAt, this.now() + OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS));
+      }
       return;
     }
     const active = entry.generations.filter(generation => !generation.ackBytes
@@ -1447,9 +1455,9 @@ export class ClientHeldRuntime {
       throw new Error('Conflicting current generations for offline request');
     }
     const index = highest[0];
-    // Preserve target selection above. This stronger evidence is only for retry
-    // retirement, never a shortcut for maintenance or generation reconciliation.
-    const complete = this.retryCounts.has(original.requestId) && selected.length > 0 && operations.size === 1 && Boolean(index
+    // Only unanimous fresh evidence can retire a retry and schedule the next
+    // routine target check for a fully acknowledged generation.
+    const complete = selected.length > 0 && operations.size === 1 && Boolean(index
       && index.publicationId === original.publicationId
       && index.createdAt <= this.now() && index.expiresAt > this.now())
       && responses.every(response => response.status === 'fulfilled'
