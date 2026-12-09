@@ -2680,3 +2680,66 @@ it('bounds explicit publication contacts to one public runtime process call and 
   expect(new Set(scopes).size).toBe(1);
   expect(scopes[0]).not.toBe(first); expect(scopes[0].signal.aborted).toBe(true);
 });
+
+it('retires only application-bound completed introductions after every generation and retry settles', async () => {
+  let now = NOW, completed = false, targetLookups = 0;
+  const network = new MemoryClientHeldNetwork(directory('completed-introduction-network'), () => now, 5);
+  const owner = await start(directory('completed-introduction-owner'), generateIdentity(), network);
+  const published = await owner.publish(publicationInput(network));
+  const root = directory('completed-introduction-sender'), identity = generateIdentity();
+  const localKeys = generateRelationshipKeyMaterial(), peerKeys = generateRelationshipKeyMaterial();
+  const channelId = createPairwiseChannelId(`match_${'I'.repeat(43)}`, localKeys.relationshipId, peerKeys.relationshipId);
+  const options: Partial<ClientHeldRuntimeOptions> = {
+    offlineReplayGuard: () => completed ? { consentChannelId: channelId, completedIntroduction: true } : undefined,
+    transportFactory(destination, provider) {
+      const client = network.transportFactory(destination, provider);
+      return { ...client, async lookupLeasedIndex(request) {
+        if (request.publicationId === published.publicationId) targetLookups++;
+        return client.lookupLeasedIndex(request);
+      } };
+    },
+  };
+  let sender = await start(root, identity, network, options);
+  const ownPublication = await sender.publish(publicationInput(network));
+  await sender.registerContentChannel({ channelId, localPublicationId: ownPublication.publicationId,
+    partnerPublicationId: published.publicationId, localRelationshipKeys: localKeys,
+    partnerRelationshipId: peerKeys.relationshipId, partnerRelationshipKey: Buffer.from(peerKeys.signingKeyPair.publicKey).toString('base64'),
+    sharedKey: deriveSharedSecret(localKeys.channelKeyPair.secretKey, peerKeys.channelKeyPair.publicKey) });
+  const request = await sender.requestOfflineDiscovery({ index: currentIndex(network, published.publicationId), destinations: network.destinations,
+    payload: 'application introduction', replyCapability: 'reply', createdAt: now, expiresAt: now + 6 * DAY });
+  await owner.refreshMailboxes(); await sender.refreshMailboxes();
+  targetLookups = 0; await sender.runOnce();
+  expect(targetLookups).toBe(5); // Registered channel plus ACK is insufficient.
+  now += DAY; await owner.runOnce(); await sender.runOnce();
+  expect(sender.listOfflineRequests()[0].generations).toHaveLength(2);
+  completed = true; targetLookups = 0; await sender.runOnce();
+  expect(targetLookups).toBe(5); // A later retained generation remains unresolved.
+  await owner.refreshMailboxes(); await sender.runOnce();
+  expect(sender.listOfflineRequests()[0].generations.every(generation => generation.acknowledged)).toBe(true);
+  targetLookups = 0; await sender.runOnce(); expect(targetLookups).toBe(0);
+  for (const key of [request.requestId, `sender-ack:${request.requestId}`]) {
+    (sender as any).rememberError(key, 'unresolved conflict/replay/drain');
+    targetLookups = 0; await sender.runOnce(); expect(targetLookups).toBe(5);
+    targetLookups = 0; await sender.runOnce(); expect(targetLookups).toBe(0);
+  }
+  // Recorded uncertainty survives restart, even though retryCounts itself is volatile.
+  (sender as any).rememberError(`sender-ack:${request.requestId}`, 'lost reply before restart');
+  await sender.stop(); targetLookups = 0;
+  sender = await start(root, identity, network, options);
+  expect(targetLookups).toBe(5);
+  targetLookups = 0; await sender.runOnce(); expect(targetLookups).toBe(0);
+  // Historical rows without an uncertainty record take one normal recovery pass.
+  const snapshot = (sender as any).offline.snapshot;
+  const legacy = snapshot.read();
+  delete legacy.outbox[0].maintenanceUncertain; snapshot.write(legacy);
+  await sender.stop(); targetLookups = 0;
+  sender = await start(root, identity, network, options);
+  expect(targetLookups).toBe(5);
+  // A genuinely settled accepted introduction stays retired after a target refresh/restart.
+  await sender.stop(); now += DAY; await owner.runOnce();
+  targetLookups = 0; sender = await start(root, identity, network, options);
+  await sender.runOnce(); expect(targetLookups).toBe(0);
+  expect(sender.listOfflineRequests()[0].generations).toHaveLength(2);
+  await sender.setContentConsent(channelId, false);
+  await expect(sender.retryOfflineDiscovery(request.requestId)).rejects.toThrow('consent');
+});

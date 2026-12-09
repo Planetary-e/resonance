@@ -90,6 +90,8 @@ export interface OfflineRequestOutboxStateV1 {
   selectedRelayIds: string[];
   state: OfflineRequestDeliveryState;
   activeGenerationId: string | null;
+  /** Missing on legacy rows; true survives restart until full maintenance recovers. */
+  maintenanceUncertain?: boolean;
 }
 
 export interface OfflineInboxStateV1 {
@@ -295,6 +297,7 @@ export class OfflineRequestStore {
       selectedRelayIds,
       state: 'held',
       activeGenerationId: null,
+      maintenanceUncertain: false,
     };
     this.snapshot.write({ ...state, outbox: [...state.outbox, entry] });
     return options.reserveAdmission
@@ -628,6 +631,15 @@ export class OfflineRequestStore {
     });
   }
 
+  markMaintenanceUncertain(requestId: string, uncertain: boolean): void {
+    this.ensureOpen();
+    const state = this.snapshot.read();
+    const entry = state.outbox.find(candidate => candidate.requestId === requestId);
+    if (!entry || entry.maintenanceUncertain === uncertain) return;
+    this.snapshot.write({ ...state, outbox: state.outbox.map(candidate => candidate === entry
+      ? { ...candidate, maintenanceUncertain: uncertain } : candidate) });
+  }
+
   listOutbox(): OfflineRequestOutboxStateV1[] {
     this.ensureOpen();
     return structuredClone(this.snapshot.read().outbox);
@@ -855,6 +867,7 @@ function isLocalState(value: unknown): value is OfflineRequestLocalStateV1 {
         || !Array.isArray(entry.selectedRelayIds) || entry.selectedRelayIds.length < 1
         || entry.selectedRelayIds.length > 5
         || !['held', 'sending', 'stored', 'queued', 'outcome-unknown', 'acknowledged', 'expired'].includes(entry.state)
+        || entry.maintenanceUncertain !== undefined && typeof entry.maintenanceUncertain !== 'boolean'
         || typeof entry.senderSecretKey !== 'string' || decodeBytes(entry.senderSecretKey).length !== 64
         || parseOriginalRequest(entry.originalRequestBytes).requestId !== entry.requestId) return false;
       requestIds.add(entry.requestId);

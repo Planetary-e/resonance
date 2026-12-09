@@ -6,7 +6,7 @@ import { EmbeddingEngine,generateIdentity,generateRelationshipKeyMaterial,parseO
 import { ClientHeldRuntime,deriveStoreKey } from '@resonance/node';
 import { MemoryClientHeldNetwork,TEST_ADMISSION } from '../../../../node/src/__tests__/fixtures/client-held-runtime-transport.js';
 import { closeSession,getSession,initSession,unlockSession,initiateChannel,refreshClientHeldMailboxes,closeClientHeldChannel,requestClientHeldOffline,listClientHeldMatches,listClientHeldChannels } from '../session.js';
-import { CLIENT_HELD_DESKTOP_REQUEST_KIND,encodeDesktopOriginal,encodeDesktopRequest,publicRelationship,newDesktopMatchId,openClientHeldSessionState,desktopReplyReplayGuard,desktopReplyIntent,desktopReplyCapability } from '../client-held-session.js';
+import { CLIENT_HELD_DESKTOP_REPLY_KIND,encodeDesktopReply,CLIENT_HELD_DESKTOP_REQUEST_KIND,encodeDesktopOriginal,encodeDesktopRequest,publicRelationship,newDesktopMatchId,openClientHeldSessionState,desktopReplyReplayGuard,desktopReplyIntent,desktopReplyCapability } from '../client-held-session.js';
 const NOW=1_800_000_000_000;
 let root:string|undefined,requester:ClientHeldRuntime|undefined;
 afterEach(async()=>{await closeSession();await requester?.stop();requester=undefined;vi.restoreAllMocks();vi.unstubAllEnvs();if(root)rmSync(root,{recursive:true,force:true});});
@@ -206,4 +206,26 @@ it('surfaces an opt-in protected-budget inbox failure instead of claiming a comp
  f.s.experimentalOwnerReplyBudget=false;
  refresh.mockResolvedValueOnce({errors:['Owner receive/reply budget unavailable; inbox coverage incomplete']});
  await expect(refreshClientHeldMailboxes()).resolves.toBeUndefined();
+});
+
+
+it('public requester maintenance binds the exact accepted reply and retires only that introduction', async () => {
+ const f = await setup();
+ const introduction = await requestClientHeldOffline(f.ours.publicationId, f.theirs.publicationId);
+ await requester!.refreshMailboxes();
+ const peerKeys = generateRelationshipKeyMaterial();
+ const reply = await requester!.requestOfflineDiscovery({ index: f.ours, destinations: f.network.destinations,
+  payload: encodeDesktopReply({ version: 1, kind: CLIENT_HELD_DESKTOP_REPLY_KIND,
+   matchId: introduction.matchId, responderIndex: f.theirs, relationship: publicRelationship(peerKeys) }),
+  replyCapability: desktopReplyCapability(introduction.matchId), createdAt: NOW, expiresAt: NOW + 60000 });
+ await refreshClientHeldMailboxes();
+ const channel = f.s.clientHeldState.channelByMatch(introduction.matchId)!;
+ expect(channel.completedIntroduction?.request.requestId).toBe(introduction.requestId);
+ expect(channel.completedIntroduction?.reply.requestId).toBe(reply.requestId);
+ expect(f.s.clientHeldState.pending(introduction.matchId)).toBeUndefined();
+ expect(f.s.clientHeldRuntime.listContentChannels().some(row => row.channelId === channel.channelId && row.consentActive)).toBe(true);
+ expect(f.s.clientHeldRuntime.listOfflineRequests().find(row => row.requestId === introduction.requestId)!.generations.every(row => row.acknowledged)).toBe(true);
+ const lookups = vi.spyOn(f.s.clientHeldRuntime as any, 'currentTargetIndex');
+ await f.s.clientHeldRuntime.runOnce();
+ expect(lookups).not.toHaveBeenCalled();
 });

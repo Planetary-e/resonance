@@ -75,6 +75,7 @@ import {
 } from '@resonance/node';
 import {
   CLIENT_HELD_DESKTOP_REPLY_KIND,
+  completedDesktopIntroduction,
   CLIENT_HELD_DESKTOP_REQUEST_KIND,
   decodeDesktopOriginal,
   desktopChannelMatchSimilarity,
@@ -2136,6 +2137,8 @@ async function processClientHeldInbox(s: Session): Promise<void> {
       localPublicationId: pending.localPublicationId,
       partnerPublicationId: pending.partnerPublicationId,
       partnerIndex: payload.responderIndex,
+      completedIntroduction: completedDesktopIntroduction(pending, request,
+        s.clientHeldRuntime.listOfflineRequests().map(entry => s.clientHeldRuntime.offlineRequestIdentity(entry.requestId))),
       similarity: pending.similarity,
       replyPayload: null,
       replyIndex: null,
