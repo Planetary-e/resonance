@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { rmSync } from 'node:fs';
+import { once } from 'node:events';
+import { WebSocketServer } from 'ws';
 import {
   createRelayContactHintV1,
   createRelayDescriptorV1,
@@ -75,6 +77,25 @@ afterAll(async () => {
 });
 
 describe('outbound relay discovery', () => {
+  it.each([
+    [4008, 'rate_limited:1200', true, 1200],
+    [4008, 'rate_limited', true, undefined],
+    [4008, 'rate_limited:0', true, undefined],
+    [4004, 'private_destination_unavailable', false, undefined],
+  ] as const)('classifies downstream close %i %s independently of its retry hint', async (code, reason, rateLimited, retryAfterMs) => {
+    const peer = new WebSocketServer({ host: '127.0.0.1', port: 0 });
+    try {
+      await once(peer, 'listening');
+      const address = peer.address();
+      if (!address || typeof address === 'string') throw new Error('Expected a TCP port');
+      peer.on('connection', socket => socket.once('message', () => socket.close(code, reason)));
+      const hint = createRelayContactHintV1('configured', `ws://127.0.0.1:${address.port}/`);
+      await expect(discoverRelayContactV1(hint)).rejects.toMatchObject({ rateLimited, retryAfterMs });
+    } finally {
+      await new Promise<void>(resolve => peer.close(() => resolve()));
+    }
+  });
+
   it('rejects a public cleartext endpoint in its own advertisement', () => {
     expect(() => createRelayServer({
       relayDiscovery: {

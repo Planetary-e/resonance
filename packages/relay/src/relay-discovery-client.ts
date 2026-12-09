@@ -23,7 +23,7 @@ import { clientHeldDiagnosticObserver } from '@resonance/core';
 import { observeRelaySocket } from './client-held-diagnostic-socket.js';
 
 export class RelayContactDiscoveryError extends Error {
-  constructor(message: string, readonly retryAfterMs?: number) {
+  constructor(message: string, readonly retryAfterMs?: number, readonly rateLimited = false) {
     super(message);
     this.name = 'RelayContactDiscoveryError';
   }
@@ -186,6 +186,7 @@ export function discoverRelayContactV1(
       finish(new RelayContactDiscoveryError(
         `Relay discovery connection closed without a response: ${code} ${text}`,
         retryAfterMs !== undefined && retryAfterMs <= 60_001 ? retryAfterMs : undefined,
+        code === 4008 && (text === 'rate_limited' || text.startsWith('rate_limited:')),
       ));
     });
   });

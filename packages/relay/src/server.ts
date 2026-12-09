@@ -4384,8 +4384,8 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           });
         }).catch((error: unknown) => {
           if (controller.signal.aborted || stopping || ws.readyState !== WebSocket.OPEN) return;
-          if (error instanceof RelayContactDiscoveryError && error.retryAfterMs !== undefined) {
-            ws.close(4008, `rate_limited:${error.retryAfterMs}`);
+          if (error instanceof RelayContactDiscoveryError && error.rateLimited) {
+            ws.close(4008, error.retryAfterMs === undefined ? 'rate_limited' : `rate_limited:${error.retryAfterMs}`);
           } else ws.close(4004, 'private_destination_unavailable');
         }).finally(() => {
           ws.off('close', cancel);
