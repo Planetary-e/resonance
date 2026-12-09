@@ -120,8 +120,10 @@ it('consumes the durable first-dispatch fact before an uncertain write and recon
 });
 
 it('starts no transport if the durable first-dispatch barrier cannot commit', async () => {
-  const f = fixture(), runtime = await f.start();
+  const f = fixture(); let enabled = false;
+  const runtime = await f.start({ networkEnabled: () => enabled });
   const publication = await runtime.publish(f.publication([]));
+  enabled = true; runtime.networkConfigurationChanged();
   await runtime.bindInitialPublication(publication.publicationId, f.network.destinations);
   const snapshot = (runtime as any).publication(publication.publicationId).store.snapshot;
   const write = vi.spyOn(snapshot, 'write').mockImplementationOnce(() => { throw new Error('disk unavailable before send'); });
