@@ -918,7 +918,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
           }), operation, signal));
         operation.check();
         return payload.kind === 'lookup' ? payload.operationBytes : null;
-      }, { contactScope, dispatchStep });
+      }, { contactScope, dispatchStep, ...(fanout ? ownerFetchLifetime(request, fanout) : {}) });
     },
     async searchLeasedIndexes(request: LeasedIndexSearchRequestV1, fanout?: PublicationEntryFanout): Promise<string[]> {
       return runOperation(async operation => {
