@@ -1594,16 +1594,27 @@ export class ClientHeldRuntime {
     const destination = this.contentDestinationForRequest(requestId);
     this.assertContentConsent(this.contentStore().listRequests().find(request => request.requestId === requestId)!.channelId);
     const prepared = this.contentStore().prepareRequest(requestId);
+    const completed = () => this.contentStore().listRequests().some(request => request.requestId === requestId
+      && request.direction === 'outbound' && request.state === 'completed' && request.responseReceived);
     try {
       const result = await this.request(destination, epoch, client => client.sendContentOperation(prepared.operationBytes, () => this.assertPendingContentDispatch(prepared.operationBytes, epoch)), `content-request:${requestId}`);
       this.assertActive(epoch);
       const operation = parseContentChannelOperationV2(prepared.operationBytes);
       if (result.status !== 'ok' || result.ref !== operation.channelId) throw new Error(result.message ?? 'Content request was not accepted');
-      this.contentStore().markRequestSent(requestId);
+      // The authenticated response may have committed while this sender was
+      // still awaiting its M1 acknowledgement. Never demote that durable fact.
+      if (!completed()) this.contentStore().markRequestSent(requestId);
       this.errors.delete(`content:channel:${operation.channelId}`);
       this.retryCounts.delete(`content:channel:${operation.channelId}`);
     } catch (error) {
-      this.contentStore().markRequestOutcomeUnknown(requestId);
+      this.assertActive(epoch);
+      if (completed()) {
+        this.errors.delete(`content:channel:${parseContentChannelOperationV2(prepared.operationBytes).channelId}`);
+        this.retryCounts.delete(`content:channel:${parseContentChannelOperationV2(prepared.operationBytes).channelId}`);
+        return;
+      }
+      if (this.contentStore().listRequests().some(request => request.requestId === requestId
+        && ['sending', 'outcome-unknown'].includes(request.state))) this.contentStore().markRequestOutcomeUnknown(requestId);
       throw error;
     }
   }
