@@ -201,6 +201,8 @@ interface MailboxPass {
 }
 
 interface ClientHeldRunFlight {
+  maintenance: boolean;
+  maintenanceNext?: { scheduled: boolean; manual: boolean; completion: Promise<ClientHeldRunReport> };
   recovery: ContentRecovery;
   epoch: number;
   contentPolled: Promise<void>;
@@ -225,7 +227,7 @@ export interface ClientHeldRuntimeOptions {
   contentPollMs?: number;
   contentPollIntervalMs?: number;
   contentPollLimit?: number;
-  /** A content status read still runs due mailbox maintenance; only mailbox reads expedite it. */
+  /** Retained for compatibility; content status reads always exclude mailbox maintenance. */
   experimentalScopedContentStatus?: boolean;
   /** Opt-in one-shot ACK/successor-poll experiment; no persistent session. */
   experimentalContentHandoff?: boolean;
@@ -351,12 +353,32 @@ export class ClientHeldRuntime {
   }
 
   runOnce(options: { scheduled?: boolean; manual?: boolean } = {}): Promise<ClientHeldRunReport> {
-    return this.startRun(options.scheduled ?? false, options.manual ?? false).completion;
+    this.assertUsable();
+    const scheduled = options.scheduled ?? false, manual = options.manual ?? false;
+    const active = this.runFlight;
+    if (active && !active.recovery.closed && !active.maintenance) {
+      if (active.maintenanceNext) {
+        active.maintenanceNext.scheduled &&= scheduled;
+        active.maintenanceNext.manual ||= manual;
+        return active.maintenanceNext.completion;
+      }
+      // A foreground content read cannot satisfy a full maintenance request.
+      // Preserve one owned follow-up, including explicit mailbox-read intent.
+      const next = { scheduled, manual, completion: undefined as unknown as Promise<ClientHeldRunReport> };
+      next.completion = this.track(async epoch => {
+        await active.completion;
+        this.assertActive(epoch);
+        return this.runOnce({ scheduled: next.scheduled, manual: next.manual });
+      });
+      active.maintenanceNext = next;
+      return next.completion;
+    }
+    return this.startRun(scheduled, manual).completion;
   }
 
   runThroughContentPolls(): { contentPolled: Promise<void>; completion: Promise<ClientHeldRunReport> } {
     const joined = this.runFlight;
-    const run = this.startRun(true, !this.options.experimentalScopedContentStatus);
+    const run = this.startRun(true, false, false);
     // A request or an explicitly granted response may have become durable after
     // this run scanned its outbox. Concurrent readers share the same exact retry.
     const recovery = joined === run ? this.track(async epoch => {
@@ -376,15 +398,16 @@ export class ClientHeldRuntime {
     };
   }
 
-  private startRun(scheduled: boolean, manual = false): ClientHeldRunFlight {
+  private startRun(scheduled: boolean, manual = false, maintenance = true): ClientHeldRunFlight {
+    this.assertUsable();
     if (this.runFlight && !this.runFlight.recovery.closed) return this.runFlight;
     const trafficClass = scheduled ? 'background' : 'cold';
     let resolveContentPolls!: () => void;
     const contentPolled = new Promise<void>(resolve => { resolveContentPolls = resolve; });
     const recovery: ContentRecovery = { closed: false, readers: new Set(), attempts: new Map(), errors: [] };
     const completion = this.track(epoch => runWithDiagnosticTrafficClass(trafficClass,
-      () => this.run(epoch, scheduled, manual, resolveContentPolls, recovery)));
-    const flight = { epoch: this.epoch, contentPolled, completion, recovery };
+      () => this.run(epoch, scheduled, manual, resolveContentPolls, recovery, maintenance)));
+    const flight = { epoch: this.epoch, contentPolled, completion, recovery, maintenance };
     this.runFlight = flight;
     const settled = () => {
       if (this.runFlight === flight) this.runFlight = undefined;
@@ -891,7 +914,7 @@ export class ClientHeldRuntime {
     }
   }
 
-  private async run(epoch: number, scheduled: boolean, manual: boolean, contentPolled: () => void, recovery: ContentRecovery): Promise<ClientHeldRunReport> {
+  private async run(epoch: number, scheduled: boolean, manual: boolean, contentPolled: () => void, recovery: ContentRecovery, maintenance: boolean): Promise<ClientHeldRunReport> {
     const errors: string[] = [...this.reconcileOwnerReplyBudgets()];
     const contentPollDue = !scheduled || this.now() >= this.nextContentPollAt;
     const channels = contentPollDue ? this.contentStore().listChannels().filter(channel => channel.consentActive) : [];
@@ -923,9 +946,11 @@ export class ClientHeldRuntime {
         this.rememberError(channel.channelId, message);
       } finally { receiptVisible(); }
     }));
-    const publicationReports = await this.processPublications(epoch, scheduled, errors);
-    const mailbox = await this.startMailboxPass(epoch, !scheduled, manual);
-    errors.push(...mailbox.errors);
+    const publicationReports = maintenance ? await this.processPublications(epoch, scheduled, errors) : [];
+    if (maintenance) {
+      const mailbox = await this.startMailboxPass(epoch, !scheduled, manual);
+      errors.push(...mailbox.errors);
+    }
     for (const operation of this.contentStore().listPendingOperations()) {
       await this.retryPendingContent(operation, epoch, recovery);
     }

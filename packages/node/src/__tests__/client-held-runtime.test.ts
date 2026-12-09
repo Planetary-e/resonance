@@ -1641,10 +1641,10 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     await Promise.all(reads.flatMap(read => [read.contentPolled, read.completion]));
   });
 
-  it.each([false, true])('preserves due and explicit mailbox reads under scoped content status %s', async scoped => {
+  it.each([false, true])('keeps content status free of mailbox traffic and preserves explicit maintenance (legacy option %s)', async scoped => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-scoped-content-status'), () => now, 5);
-    let fetches = 0;
+    let fetches = 0, lookups = 0;
     const runtime = await start(directory('scoped-content-status'), generateIdentity(), network, {
       experimentalScopedContentStatus: scoped,
       transportFactory(destination, provider) {
@@ -1652,20 +1652,30 @@ describe('ClientHeldRuntime content and lifecycle', () => {
         return { ...client, async fetchOfflineDiscovery(request) {
           fetches++;
           return client.fetchOfflineDiscovery(request);
+        }, async lookupLeasedIndex(request) {
+          lookups++;
+          return client.lookupLeasedIndex(request);
         } };
       },
     });
     await runtime.publish(publicationInput(network));
     await runtime.refreshMailboxes();
     expect(fetches).toBe(5);
+    const lookupsBeforeStatus = lookups;
     now += 5_001;
     await runtime.runThroughContentPolls().completion;
-    expect(fetches).toBe(scoped ? 5 : 10);
+    expect(fetches).toBe(5);
     await runtime.refreshMailboxes();
-    expect(fetches).toBe(scoped ? 10 : 15);
-    now += 60_001;
+    expect(fetches).toBe(10);
+    now += DAY;
     await runtime.runThroughContentPolls().completion;
-    expect(fetches).toBe(scoped ? 15 : 20);
+    expect(fetches).toBe(10);
+    expect(lookups).toBe(lookupsBeforeStatus);
+    expect(runtime.listPublications()[0].createdAt).toBe(NOW);
+    await runtime.runOnce({ scheduled: true });
+    expect(fetches).toBe(15);
+    expect(lookups).toBeGreaterThan(lookupsBeforeStatus);
+    expect(runtime.listPublications()[0].createdAt).toBe(now);
   });
 
   it.each([8_000, 10_000])('signs the configured %ims receive window without bypassing consent or retrying expiry', async contentPollMs => {
@@ -2136,22 +2146,29 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     void first.completion.catch(() => undefined);
     let statusReady = false, fullRunDone = false;
     const statuses = Promise.all([first.contentPolled, second.contentPolled]).then(() => { statusReady = true; });
+    let maintenance: ReturnType<typeof requester.runOnce> | undefined;
     void statuses.catch(() => undefined);
     void first.completion.then(() => { fullRunDone = true; }, () => { fullRunDone = true; });
     try {
-      await Promise.all([gates.ackEntered.promise, gates.inboxEntered.promise]);
+      await gates.ackEntered.promise;
+      maintenance = requester.runOnce({ manual: true });
+      const joinedMaintenance = requester.runOnce({ manual: true });
+      expect(joinedMaintenance).toBe(maintenance);
       if (handoff) await vi.waitFor(() => expect(statusReady).toBe(true), { timeout: 500, interval: 10 });
       expect(statusReady).toBe(handoff);
       expect(fullRunDone).toBe(false);
+      expect(controlledPolls).toBe(1);
       expect(requester.receivedContent(grantedId)).toBeDefined();
       gates.ack.resolve();
       await statuses;
-      expect(fullRunDone).toBe(false);
-      expect(controlledPolls).toBe(1);
+      await gates.inboxEntered.promise;
+      expect(fullRunDone).toBe(true);
+      expect(controlledPolls).toBe(2); // The explicit full follow-up performs its own poll.
     } finally {
       gates.ack.resolve();
       gates.inbox.resolve();
       await first.completion;
+      await maintenance;
       pauses = undefined;
     }
     expect(statesAtAck).toEqual(['completed']);
