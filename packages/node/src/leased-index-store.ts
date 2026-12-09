@@ -49,6 +49,8 @@ export interface LeasedIndexLocalStateV1 {
   observedGenerationIds: string[];
   withdrawn: boolean;
   notificationIds: string[];
+  /** Explicit local-only provenance; dispatch consumes it before the first wire attempt. */
+  initialDispatch?: 'local-only' | 'started';
 }
 
 export interface CreateLeasedIndexLocalStoreOptionsV1 {
@@ -56,6 +58,7 @@ export interface CreateLeasedIndexLocalStoreOptionsV1 {
   encryptionKey: Uint8Array;
   keys: LeasedIndexKeyMaterialV1;
   originalBytes: Uint8Array;
+  localOnlyGenesis?: boolean;
   input: Omit<CreateLeasedIndexInputV1, 'leaseSequence' | 'semanticRevision' | 'originalCommitment'>;
 }
 
@@ -126,6 +129,7 @@ export class LeasedIndexLocalStore {
       observedGenerationIds: [createLeasedIndexGenerationIdV1(index)],
       withdrawn: false,
       notificationIds: [],
+      ...(options.localOnlyGenesis ? { initialDispatch: 'local-only' as const } : {}),
     };
     const snapshot = openEncryptedLocalState<LeasedIndexLocalStateV1>({
       path: options.path,
@@ -160,6 +164,18 @@ export class LeasedIndexLocalStore {
 
   read(): LeasedIndexLocalStateV1 {
     return structuredClone(this.snapshot.read());
+  }
+
+  undispatchedGenesis(): string | null {
+    const state = this.snapshot.read(), operation = this.currentOperation();
+    return state.initialDispatch === 'local-only' && operation.kind === 'leased-discovery-index'
+      && operation.leaseSequence === 0 && operation.semanticRevision === 0 && state.operationBytes.length === 1
+      && state.pendingBytes === state.currentBytes && state.acknowledgedBytes === null ? state.currentBytes : null;
+  }
+
+  beginInitialDispatch(exactBytes: string): void {
+    if (this.undispatchedGenesis() !== exactBytes) throw new Error('First-dispatch authority is unavailable');
+    this.snapshot.write({ ...this.snapshot.read(), initialDispatch: 'started' });
   }
 
   currentOperation(): LeasedIndexOperationV1 {
@@ -425,14 +441,15 @@ export class LeasedIndexLocalStore {
 }
 
 function isLocalState(value: unknown): value is LeasedIndexLocalStateV1 {
-  if (!isObject(value) || Object.keys(value).sort().join(',') !== [
+  if (!isObject(value) || Object.keys(value).filter(key => key !== 'initialDispatch').sort().join(',') !== [
     'acknowledgedBytes', 'clientLeaseId', 'currentBytes', 'mailboxId', 'mailboxPublicKey',
     'mailboxSecretKey', 'nextLeaseSequence', 'notificationIds', 'observedGenerationIds',
     'operationBytes', 'originals', 'pendingBytes', 'publicationId', 'reconciledGenerationId', 'semanticRevision',
     'signingPublicKey', 'signingSecretKey', 'version', 'withdrawn', 'writerId', 'writerLeaseId',
   ].sort().join(',')) return false;
   try {
-    if (value.version !== STATE_VERSION
+    if ((Object.hasOwn(value, 'initialDispatch') && !['local-only', 'started'].includes(String(value.initialDispatch)))
+      || value.version !== STATE_VERSION
       || !isBase64Url(value.writerId, 16)
       || (value.writerLeaseId !== null && !isBase64Url(value.writerLeaseId, 16))
       || (value.reconciledGenerationId !== null && !isOpaque(value.reconciledGenerationId, 'gen'))

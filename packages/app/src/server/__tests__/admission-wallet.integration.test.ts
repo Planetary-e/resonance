@@ -81,6 +81,22 @@ afterAll(async () => {
   if (failures.length) throw new AggregateError(failures.map(result => result.reason), 'Desktop wallet fixture cleanup failed');
 });
 
+it('refreshes changed private routing on authenticated unlock while an unconfigured session is live', async () => {
+  const previous = getSession()!;
+  vi.stubEnv('RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS', undefined);
+  let response = await request('/api/unlock', { password: 'desktop-wallet-test-password' }, false);
+  expect(response.status).toBe(200); auth = response.body.token;
+  expect(getSession()).not.toBe(previous);
+  expect((await request('/api/status')).body.privateDeliveryAvailable).toBe(false);
+  expect((await request('/api/admission-wallet/configure', profile)).status).not.toBe(200);
+  const direct = getSession()!;
+  vi.stubEnv('RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS', `${entryUrl},${destinationUrl}`);
+  response = await request('/api/unlock', { password: 'desktop-wallet-test-password' }, false);
+  expect(response.status).toBe(200); auth = response.body.token;
+  expect(getSession()).not.toBe(direct);
+  expect((await request('/api/status')).body.privateDeliveryAvailable).toBe(true);
+});
+
 it('authenticates setup and imports without network activity or spending on held requests', async () => {
   expect((await request('/api/admission-wallet', undefined, false)).status).toBe(401);
   expect((await request('/api/admission-wallet/configure', profile, false)).status).toBe(401);
@@ -161,6 +177,24 @@ it('never downgrades to direct token delivery when private routing is removed, w
   expect((await request(`/api/private-requests/${held.body.saved}/release`, {})).status).toBe(200);
   expect((await request('/api/admission-wallet')).body).toMatchObject({ available: 1, reserved: 7 });
 }, 10_000);
+
+it('refreshes live configured routing without leaking token work onto a direct client', async () => {
+  const count = (await request('/api/admission-wallet')).body;
+  const direct = getSession()!;
+  vi.stubEnv('RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS', `${entryUrl},${destinationUrl}`);
+  let response = await request('/api/unlock', { password: 'desktop-wallet-test-password' }, false);
+  expect(response.status).toBe(200); auth = response.body.token;
+  expect(getSession()).not.toBe(direct);
+  expect((await request('/api/status')).body.privateDeliveryAvailable).toBe(true);
+  vi.stubEnv('RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS', undefined);
+  response = await request('/api/unlock', { password: 'desktop-wallet-test-password' }, false);
+  expect(response.status).toBe(200); auth = response.body.token;
+  expect((await request('/api/status')).body.privateDeliveryAvailable).toBe(false);
+  const wire = vi.spyOn(WebSocket.prototype, 'send');
+  try { expect((await request('/api/search', { text: 'Still requires a private route', type: 'need' })).status).toBe(503); expect(wire).not.toHaveBeenCalled(); }
+  finally { wire.mockRestore(); }
+  expect((await request('/api/admission-wallet')).body).toMatchObject({ available: count.available, reserved: count.reserved });
+});
 
 it('prepares blinded requests without relay traffic and redeems newly issued tokens through the desktop private route', async () => {
   vi.stubEnv('RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS', `${entryUrl},${destinationUrl}`); await restart();
