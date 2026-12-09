@@ -601,6 +601,19 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect(network.lookupCalls - before).toBe(6);
   });
 
+  it('recovers an unbound send with the unchanged private roster on the first startup pass', async () => {
+    const network = new MemoryClientHeldNetwork(directory('reopen-roster-network'), () => NOW, 3);
+    const root = directory('reopen-roster-client'), identity = generateIdentity();
+    const runtime = await start(root, identity, network);
+    const pending = await runtime.publish({ ...publicationInput(network), selectedRelays: [] });
+    await runtime.stop();
+    const restored = await start(root, identity, network, { restoredPrivateDestinations: network.destinations });
+    expect(restored.listPublications()[0]).toMatchObject({ publicationId: pending.publicationId, state: 'ready' });
+    // Reopen still performs ordinary reconciliation before the first write.
+    expect(network.lookupCalls).toBe(6);
+    expect(network.submitCalls).toBe(3);
+  });
+
   it('joins a pending sparse publication before a fired timer scans its mailbox', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-sparse-timer'), () => now, 5);
