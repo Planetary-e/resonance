@@ -201,6 +201,8 @@ interface MailboxPass {
 }
 
 interface ClientHeldRunFlight {
+  maintenance: boolean;
+  maintenanceNext?: { scheduled: boolean; manual: boolean; completion: Promise<ClientHeldRunReport> };
   recovery: ContentRecovery;
   epoch: number;
   contentPolled: Promise<void>;
@@ -225,7 +227,7 @@ export interface ClientHeldRuntimeOptions {
   contentPollMs?: number;
   contentPollIntervalMs?: number;
   contentPollLimit?: number;
-  /** A content status read still runs due mailbox maintenance; only mailbox reads expedite it. */
+  /** Retained for compatibility; content status reads always exclude mailbox maintenance. */
   experimentalScopedContentStatus?: boolean;
   /** Opt-in one-shot ACK/successor-poll experiment; no persistent session. */
   experimentalContentHandoff?: boolean;
@@ -286,6 +288,7 @@ export class ClientHeldRuntime {
   private registry?: RegistrySnapshot;
   private offline?: OfflineRequestStore;
   private content?: ContentGrantStore;
+  private readonly undispatchedGenesis = new WeakMap<OpenedPublication, string>();
   private readonly publications = new Map<string, OpenedPublication>();
   private readonly clients = new Map<string, ClientHeldRelayClient>();
   private readonly publicationStates = new Map<string, ClientHeldPublicationSummary['state']>();
@@ -302,6 +305,7 @@ export class ClientHeldRuntime {
   private readonly contentHandoffs = new Map<string, AbortController>();
   private readonly ownerReplyBudgets = new Map<string, AdmissionCapacityLease>();
   private readonly ownerReplyLeases = new Set<AdmissionCapacityLease>();
+  private readonly settledTargetCheckAt = new Map<string, number>();
   private nextManualOfflineInboxAt = 0;
   private nextOfflineInboxMaintenanceAt = 0;
   private discoveryCooldownUntil = 0;
@@ -349,12 +353,32 @@ export class ClientHeldRuntime {
   }
 
   runOnce(options: { scheduled?: boolean; manual?: boolean } = {}): Promise<ClientHeldRunReport> {
-    return this.startRun(options.scheduled ?? false, options.manual ?? false).completion;
+    this.assertUsable();
+    const scheduled = options.scheduled ?? false, manual = options.manual ?? false;
+    const active = this.runFlight;
+    if (active && !active.recovery.closed && !active.maintenance) {
+      if (active.maintenanceNext) {
+        active.maintenanceNext.scheduled &&= scheduled;
+        active.maintenanceNext.manual ||= manual;
+        return active.maintenanceNext.completion;
+      }
+      // A foreground content read cannot satisfy a full maintenance request.
+      // Preserve one owned follow-up, including explicit mailbox-read intent.
+      const next = { scheduled, manual, completion: undefined as unknown as Promise<ClientHeldRunReport> };
+      next.completion = this.track(async epoch => {
+        await active.completion;
+        this.assertActive(epoch);
+        return this.runOnce({ scheduled: next.scheduled, manual: next.manual });
+      });
+      active.maintenanceNext = next;
+      return next.completion;
+    }
+    return this.startRun(scheduled, manual).completion;
   }
 
   runThroughContentPolls(): { contentPolled: Promise<void>; completion: Promise<ClientHeldRunReport> } {
     const joined = this.runFlight;
-    const run = this.startRun(true, !this.options.experimentalScopedContentStatus);
+    const run = this.startRun(true, false, false);
     // A request or an explicitly granted response may have become durable after
     // this run scanned its outbox. Concurrent readers share the same exact retry.
     const recovery = joined === run ? this.track(async epoch => {
@@ -374,15 +398,16 @@ export class ClientHeldRuntime {
     };
   }
 
-  private startRun(scheduled: boolean, manual = false): ClientHeldRunFlight {
+  private startRun(scheduled: boolean, manual = false, maintenance = true): ClientHeldRunFlight {
+    this.assertUsable();
     if (this.runFlight && !this.runFlight.recovery.closed) return this.runFlight;
     const trafficClass = scheduled ? 'background' : 'cold';
     let resolveContentPolls!: () => void;
     const contentPolled = new Promise<void>(resolve => { resolveContentPolls = resolve; });
     const recovery: ContentRecovery = { closed: false, readers: new Set(), attempts: new Map(), errors: [] };
     const completion = this.track(epoch => runWithDiagnosticTrafficClass(trafficClass,
-      () => this.run(epoch, scheduled, manual, resolveContentPolls, recovery)));
-    const flight = { epoch: this.epoch, contentPolled, completion, recovery };
+      () => this.run(epoch, scheduled, manual, resolveContentPolls, recovery, maintenance)));
+    const flight = { epoch: this.epoch, contentPolled, completion, recovery, maintenance };
     this.runFlight = flight;
     const settled = () => {
       if (this.runFlight === flight) this.runFlight = undefined;
@@ -433,7 +458,11 @@ export class ClientHeldRuntime {
         store.close();
         throw error;
       }
-      this.publications.set(record.publicationId, { record, store });
+      const opened = { record, store };
+      this.publications.set(record.publicationId, opened);
+      // A locally created publication awaiting its initial roster has never left
+      // this process. Recovery does not reconstruct this one-use evidence.
+      if (!selectedRelays.length) this.undispatchedGenesis.set(opened, store.read().currentBytes);
       this.publicationStates.set(record.publicationId, 'waiting');
       this.retainPublication({ record, store });
       this.nextManualOfflineInboxAt = 0;
@@ -800,6 +829,7 @@ export class ClientHeldRuntime {
     this.epoch++;
     this.clearSchedule();
     this.disconnectClients();
+    this.settledTargetCheckAt.clear();
     return (async () => {
       try {
         await this.awaitTasks();
@@ -884,7 +914,7 @@ export class ClientHeldRuntime {
     }
   }
 
-  private async run(epoch: number, scheduled: boolean, manual: boolean, contentPolled: () => void, recovery: ContentRecovery): Promise<ClientHeldRunReport> {
+  private async run(epoch: number, scheduled: boolean, manual: boolean, contentPolled: () => void, recovery: ContentRecovery, maintenance: boolean): Promise<ClientHeldRunReport> {
     const errors: string[] = [...this.reconcileOwnerReplyBudgets()];
     const contentPollDue = !scheduled || this.now() >= this.nextContentPollAt;
     const channels = contentPollDue ? this.contentStore().listChannels().filter(channel => channel.consentActive) : [];
@@ -916,9 +946,11 @@ export class ClientHeldRuntime {
         this.rememberError(channel.channelId, message);
       } finally { receiptVisible(); }
     }));
-    const publicationReports = await this.processPublications(epoch, scheduled, errors);
-    const mailbox = await this.startMailboxPass(epoch, !scheduled, manual);
-    errors.push(...mailbox.errors);
+    const publicationReports = maintenance ? await this.processPublications(epoch, scheduled, errors) : [];
+    if (maintenance) {
+      const mailbox = await this.startMailboxPass(epoch, !scheduled, manual);
+      errors.push(...mailbox.errors);
+    }
     for (const operation of this.contentStore().listPendingOperations()) {
       await this.retryPendingContent(operation, epoch, recovery);
     }
@@ -997,7 +1029,7 @@ export class ClientHeldRuntime {
     const requestIds = this.offlineStore().listOutbox().map(entry => entry.requestId).sort();
     for (const requestId of requestIds) {
       await this.serial(`offline:${requestId}`, epoch, async () => {
-        try { await this.processOfflineRequest(requestId, epoch, !pass.maintenance); }
+        try { await this.processOfflineRequest(requestId, epoch, !pass.maintenance, pass.maintenance && !pass.forceInbox); }
         catch (error) {
           this.assertActive(epoch);
           const message = errorMessage(error);
@@ -1090,7 +1122,7 @@ export class ClientHeldRuntime {
     }
     this.lastPublicationAttempts.set(publicationId, this.now());
     this.retainPublication(opened);
-    let result = await this.reconcilePublication(opened, epoch, scope);
+    let result = await this.reconcilePublication(opened, epoch, scope, true);
     if (result.status === 'withdrawn') {
       this.offlineStore().withdraw(opened.record.clientLeaseId);
       this.contentStore().withdrawPublication(publicationId);
@@ -1122,7 +1154,16 @@ export class ClientHeldRuntime {
     opened: OpenedPublication,
     epoch: number,
     scope?: ExperimentalPublicationContactScope,
+    initialDispatch = false,
   ): Promise<LeaseWriterReconciliationResultV1> {
+    const genesis = this.undispatchedGenesis.get(opened);
+    if (opened.record.selectedRelays.length && genesis !== undefined) {
+      this.undispatchedGenesis.delete(opened);
+      const state = opened.store.read();
+      if (initialDispatch && !scope && state.pendingBytes === genesis && state.currentBytes === genesis) {
+        return this.submitAndVerifyPublication(opened, epoch, genesis);
+      }
+    }
     const observed = new Map<string, string>();
     const before = await this.reconcileFromRelays(opened, epoch, observed, scope);
     if (this.lookupOutages.has(opened.record.publicationId)) return before;
@@ -1239,7 +1280,7 @@ export class ClientHeldRuntime {
     }
   }
 
-  private async processOfflineRequest(requestId: string, epoch: number, statusOnly = false): Promise<void> {
+  private async processOfflineRequest(requestId: string, epoch: number, statusOnly = false, routine = false): Promise<void> {
     const identity = this.options.offlineReplayGuard ? this.offlineRequestIdentity(requestId) : undefined;
     // Expired requests start no transport, including local policy-error retry work.
     if (identity && identity.expiresAt <= this.now()) {
@@ -1260,8 +1301,11 @@ export class ClientHeldRuntime {
     // Status displays an authenticated durable receipt, not current placement.
     // Never use an older generation's ACK to skip unresolved newer/older work.
     // Full maintenance still checks target refresh/withdrawal and redeposit/drain.
-    if (statusOnly && entry.state === 'acknowledged'
-      && entry.generations.length > 0 && entry.generations.every(generation => Boolean(generation.ackBytes))) return;
+    const fullyAcknowledged = entry.state === 'acknowledged' && entry.generations.length > 0
+      && entry.generations.every(generation => Boolean(generation.ackBytes));
+    if (fullyAcknowledged && (statusOnly || (routine && !this.retryCounts.has(requestId)
+      && this.now() < (this.settledTargetCheckAt.get(requestId) ?? 0)))) return;
+    this.settledTargetCheckAt.delete(requestId);
     const latest = entry.generations.at(-1)!;
     if (latest.admission === null && latest.reservations.length < latest.destinations.length) {
       this.offlineStore().resumeReservations(requestId, latest.generationId, reservation => this.provider({
@@ -1290,7 +1334,10 @@ export class ClientHeldRuntime {
       // recovered. Require the full selected front set to agree on this exact
       // current generation, with every older/newer retained generation ACKed.
       if (current && target.complete && entry.generations.length > 0
-        && entry.generations.every(generation => Boolean(generation.ackBytes))) this.clearRetry(requestId);
+        && entry.generations.every(generation => Boolean(generation.ackBytes))) {
+        this.clearRetry(requestId);
+        this.settledTargetCheckAt.set(requestId, Math.min(current.expiresAt, this.now() + OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS));
+      }
       return;
     }
     const active = entry.generations.filter(generation => !generation.ackBytes
@@ -1433,9 +1480,9 @@ export class ClientHeldRuntime {
       throw new Error('Conflicting current generations for offline request');
     }
     const index = highest[0];
-    // Preserve target selection above. This stronger evidence is only for retry
-    // retirement, never a shortcut for maintenance or generation reconciliation.
-    const complete = this.retryCounts.has(original.requestId) && selected.length > 0 && operations.size === 1 && Boolean(index
+    // Only unanimous fresh evidence can retire a retry and schedule the next
+    // routine target check for a fully acknowledged generation.
+    const complete = selected.length > 0 && operations.size === 1 && Boolean(index
       && index.publicationId === original.publicationId
       && index.createdAt <= this.now() && index.expiresAt > this.now())
       && responses.every(response => response.status === 'fulfilled'
