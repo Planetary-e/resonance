@@ -3,7 +3,8 @@ import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
-import { generateIdentity } from '@resonance/core';
+import * as core from '@resonance/core';
+import { generateIdentity, generateRelationshipKeyMaterial, createPairwiseChannelId, deriveSharedSecret } from '@resonance/core';
 import { ClientHeldRuntime, type ClientHeldRuntimeOptions } from '../client-held-runtime.js';
 import { deriveClientHeldRegistryKey } from '../config.js';
 import { openEncryptedLocalState } from '../encrypted-local-state.js';
@@ -20,6 +21,7 @@ function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'client-held-route-recovery-')); roots.push(root);
   const directory = join(root, 'client'), identity = generateIdentity();
   const network = new MemoryClientHeldNetwork(join(root, 'network'), () => NOW, 3);
+  const events: string[] = [];
   const openRegistry = () => openEncryptedLocalState<any>({ path: join(directory, 'client-held-registry.json'),
     key: deriveClientHeldRegistryKey(identity), domain: 'resonance:client-held-runtime-registry:v1', maxBytes: 16 * 1024 * 1024,
     initial: { version: 1, publications: [], channels: [] }, validate: (value: unknown): value is any => !!value });
@@ -43,7 +45,11 @@ function fixture() {
       transportFactory(destination, provider) {
         const client = network.transportFactory(destination, provider);
         const ordinal = network.destinations.findIndex(row => row.relayId === destination.relayId);
-        return { ...client, async submitLeasedIndexOperationObserved(bytes) {
+        return { ...client, async lookupLeasedIndex(request) {
+          events.push(`read:${request.publicationId}`); return client.lookupLeasedIndex(request);
+        }, async fetchOfflineDiscovery(request) { events.push('inbox'); return client.fetchOfflineDiscovery(request); },
+        async pollContent(request) { events.push('poll'); return client.pollContent(request); }, async submitLeasedIndexOperationObserved(bytes) {
+          events.push(`write:${JSON.parse(bytes).publicationId}`);
           expect(publicationState(JSON.parse(bytes).publicationId).initialDispatch).not.toBe('local-only');
           const ack = await client.submitLeasedIndexOperation(bytes);
           return { ack, relayId: destination.relayId,
@@ -55,27 +61,51 @@ function fixture() {
   const publication = (selectedRelays = network.destinations) => ({ originalBytes: new TextEncoder().encode('saved original'),
     groupId: 'public', itemType: 'need' as const, derivationId: 'route-recovery', fingerprintEpoch: 'epoch-1',
     fingerprint: new Uint8Array(64), selectedRelays, createdAt: NOW, expiresAt: NOW + 86_400_000 });
-  return { root, directory, identity, network, start, publication, registry, openRegistry, publicationState, openPublication };
+  return { root, directory, identity, network, start, publication, registry, openRegistry, publicationState, openPublication, events };
 }
 
 it('keeps unavailable private routing local and restores only the durably never-dispatched first write', async () => {
   const f = fixture();
-  const first = await f.start(); await first.publish(f.publication()); await first.stop();
+  const keys = [core.generateLeasedIndexKeyMaterialV1(), core.generateLeasedIndexKeyMaterialV1()]
+    .sort((a, b) => a.publicationId < b.publicationId ? -1 : 1);
+  vi.spyOn(core, 'generateLeasedIndexKeyMaterialV1').mockReturnValueOnce(keys[0]).mockReturnValueOnce(keys[1]);
+  const first = await f.start(); const existing = await first.publish(f.publication()); await first.stop();
   let transports = 0, scheduled = 0;
   const local = await f.start({ networkEnabled: false, autoSchedule: true,
     scheduler: { setTimeout() { scheduled++; return undefined; }, clearTimeout() {} },
     transportFactory() { transports++; throw new Error('No direct fallback is allowed'); } });
   const saved = await local.publish(f.publication([]));
+  expect(existing.publicationId < saved.publicationId).toBe(true);
+  const a = generateRelationshipKeyMaterial(), b = generateRelationshipKeyMaterial();
+  await local.registerContentChannel({ channelId: createPairwiseChannelId(`match_${'R'.repeat(43)}`, a.relationshipId, b.relationshipId),
+    localPublicationId: existing.publicationId, partnerPublicationId: existing.publicationId, localRelationshipKeys: a,
+    partnerRelationshipId: b.relationshipId, partnerRelationshipKey: Buffer.from(b.signingKeyPair.publicKey).toString('base64'),
+    sharedKey: deriveSharedSecret(a.channelKeyPair.secretKey, b.channelKeyPair.publicKey) });
   expect(saved.state).toBe('waiting');
   await local.runOnce();
   expect(transports).toBe(0); expect(scheduled).toBe(0);
   expect(f.publicationState(saved.publicationId).initialDispatch).toBe('local-only');
   await local.stop();
   const lookups = f.network.lookupCalls, submissions = f.network.submitCalls;
+  f.events.length = 0;
+  const prepared: string[] = [];
+  let foreground: Promise<unknown> | undefined;
+  const original = (ClientHeldRuntime.prototype as any).processPublication;
+  vi.spyOn(ClientHeldRuntime.prototype as any, 'processPublication').mockImplementation(function (this: ClientHeldRuntime, ...args: any[]) {
+    prepared.push(args[0]);
+    if (args[0] === saved.publicationId && !foreground) foreground = this.refreshMailboxes();
+    return original.apply(this, args);
+  });
   const restored = await f.start({ restoredPrivateDestinations: f.network.destinations });
   expect(restored.listPublications().map(row => row.state)).toEqual(['ready', 'ready']);
   expect(f.network.lookupCalls - lookups).toBe(3); // Existing publication still needs a fresh selected-replica read.
   expect(f.network.submitCalls - submissions).toBe(3);
+  await foreground;
+  expect(prepared.sort()).toEqual([existing.publicationId, saved.publicationId].sort());
+  expect(f.events.filter(event => event === 'inbox')).toHaveLength(6);
+  expect(f.events[0]).toBe('poll');
+  expect(f.events.slice(1, 4)).toEqual(Array(3).fill(`write:${saved.publicationId}`));
+  expect(f.events.indexOf(`read:${existing.publicationId}`)).toBeGreaterThan(3);
   expect(f.publicationState(saved.publicationId).initialDispatch).toBe('started');
   const reconciled = f.network.lookupCalls;
   await restored.runOnce();

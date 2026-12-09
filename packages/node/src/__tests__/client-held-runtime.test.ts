@@ -626,21 +626,22 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect(network.lookupCalls - before).toBe(6);
   });
 
-  it.each([false, true])('recovers an unbound send on the first startup pass (prior dispatch %s)', async previouslyDispatched => {
+  it.each(['legacy', 'local-only', 'started'] as const)('recovers an unbound send on the first startup pass (%s)', async mode => {
     const network = new MemoryClientHeldNetwork(directory('reopen-roster-network'), () => NOW, 3);
     const root = directory('reopen-roster-client'), identity = generateIdentity();
-    const runtime = await start(root, identity, network);
+    const runtime = await start(root, identity, network, { networkEnabled: mode === 'legacy' });
     const pending = await runtime.publish({ ...publicationInput(network), selectedRelays: [] });
     await runtime.stop();
-    if (previouslyDispatched) {
+    if (mode === 'started') {
       const { store } = localKeys(identity, root, pending.publicationId);
       store.beginInitialDispatch(store.read().currentBytes);
       store.close();
     }
     const restored = await start(root, identity, network, { restoredPrivateDestinations: network.destinations });
     expect(restored.listPublications()[0]).toMatchObject({ publicationId: pending.publicationId, state: 'ready' });
-    // All three fronts need readback. A prior transport attempt also requires three fresh pre-write reads.
-    expect(network.lookupCalls).toBe(previouslyDispatched ? 6 : 3);
+    // Legacy and uncertain writes retain all three pre-write reads and readbacks.
+    // Only explicit policy-offline provenance permits omitting the first wave.
+    expect(network.lookupCalls).toBe(mode === 'local-only' ? 3 : 6);
     expect(network.submitCalls).toBe(3);
   });
 
