@@ -1356,6 +1356,7 @@ export class ClientHeldRuntime {
     if (replayScope?.freezeOriginalGeneration) return;
     const target = await this.currentTargetIndex(original, entry.generations.at(-1)!.reservations, epoch);
     const current = target.index;
+    if (!target.complete) this.offlineStore().markMaintenanceUncertain(requestId, true);
     if (!current || createLeasedIndexGenerationIdV1(current) === entry.generations.at(-1)!.generationId) {
       // A settled ACK does not prove a previous target/replay/drain problem has
       // recovered. Require the full selected front set to agree on this exact

@@ -114,8 +114,10 @@ it('persists exact completed introduction evidence, preserving legacy and ambigu
       { ...channel, localPublicationId: partner.publicationId }, { ...channel, partnerPublicationId: local.publicationId }]) {
       expect(() => state.saveChannel({ ...changed, completedIntroduction: evidence })).toThrow();
     }
+    state.savePending(pending);
     state.saveChannel({ ...channel, completedIntroduction: evidence });
     state.close(); state = openClientHeldSessionState(options);
+    expect(state.pending(matchId)).toBeUndefined();
     const guard = desktopReplyReplayGuard(state);
     expect(guard(retained, [retained])).toEqual({ consentChannelId: channel.channelId, completedIntroduction: true });
     // Later generation ACK reconciliation does not rewrite the immutable original identity.
