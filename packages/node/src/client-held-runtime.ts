@@ -319,6 +319,7 @@ export class ClientHeldRuntime {
   private rebindTarget?: string;
   private stopFlight?: Promise<void>;
   private scheduled?: unknown;
+  private scheduledAt?: number;
 
   private constructor(private readonly options: ClientHeldRuntimeOptions) {
     this.directory = resolve(options.directory);
@@ -411,7 +412,7 @@ export class ClientHeldRuntime {
     this.runFlight = flight;
     const settled = () => {
       if (this.runFlight === flight) this.runFlight = undefined;
-      this.schedule();
+      this.schedule(!flight.maintenance);
     };
     void completion.then(settled, settled);
     return flight;
@@ -1910,9 +1911,8 @@ export class ClientHeldRuntime {
     this.clients.clear();
   }
 
-  private schedule(): void {
+  private schedule(preserveDeadline = false): void {
     if (!this.autoSchedule || !this.accepting || this.stopped || this.runFlight) return;
-    this.clearSchedule();
     const now = this.now();
     let delay = Number.POSITIVE_INFINITY;
     const hasRetries = Array.from(this.retryCounts.values()).some(count => count > 0);
@@ -1933,21 +1933,30 @@ export class ClientHeldRuntime {
       delay = Math.min(delay, backoff + Math.floor(this.random() * Math.min(backoff, DEFAULT_RETRY_DELAY_MS)));
     }
     if (now < this.discoveryCooldownUntil) delay = this.discoveryCooldownUntil - now;
+    const boundedDelay = Math.max(0, Math.min(delay, MAX_LEASE_DURATION_MS));
+    // Status readers may complete repeatedly between maintenance ticks. Keep
+    // an earlier owned deadline rather than restarting its relative backoff.
+    if (preserveDeadline && this.scheduled !== undefined && this.scheduledAt !== undefined
+      && this.scheduledAt <= now + boundedDelay) return;
+    this.clearSchedule();
     if (!Number.isFinite(delay)) return;
+    this.scheduledAt = now + boundedDelay;
     this.scheduled = this.scheduler.setTimeout(() => {
       this.scheduled = undefined;
+      this.scheduledAt = undefined;
       if (!this.accepting || this.stopped) return;
       if (this.now() < this.discoveryCooldownUntil) {
         this.schedule();
         return;
       }
-      void this.startRun(true).completion.catch(() => undefined);
-    }, Math.max(0, Math.min(delay, MAX_LEASE_DURATION_MS)));
+      void this.runOnce({ scheduled: true }).catch(() => undefined);
+    }, boundedDelay);
   }
 
   private clearSchedule(): void {
     if (this.scheduled !== undefined) this.scheduler.clearTimeout(this.scheduled);
     this.scheduled = undefined;
+    this.scheduledAt = undefined;
   }
 
   private clearRetry(key: string): void {

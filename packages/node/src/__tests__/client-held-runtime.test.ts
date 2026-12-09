@@ -1678,6 +1678,74 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     expect(runtime.listPublications()[0].createdAt).toBe(now);
   });
 
+  it('keeps an existing retry deadline under frequent content status reads', async () => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-status-timer'), () => now, 1);
+    const scheduler = new ManualScheduler();
+    const runtime = await start(directory('status-timer'), generateIdentity(), network, {
+      scheduler, autoSchedule: true, random: () => 0,
+    });
+    const publication = await runtime.publish(publicationInput(network));
+    const local = generateRelationshipKeyMaterial(), peer = generateRelationshipKeyMaterial();
+    await runtime.registerContentChannel({
+      channelId: createPairwiseChannelId(`match_${'T'.repeat(43)}`, local.relationshipId, peer.relationshipId),
+      localPublicationId: publication.publicationId, partnerPublicationId: publication.publicationId,
+      localRelationshipKeys: local, partnerRelationshipId: peer.relationshipId,
+      partnerRelationshipKey: Buffer.from(peer.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(local.channelKeyPair.secretKey, peer.channelKeyPair.publicKey),
+    });
+    await runtime.runThroughContentPolls().completion;
+    expect(scheduler.delays.at(-1)).toBe(1_000);
+    const armed = scheduler.delays.length;
+    for (let read = 0; read < 5; read++) {
+      now += 100;
+      await runtime.runThroughContentPolls().completion;
+    }
+    expect(scheduler.hasPending()).toBe(true);
+    expect(scheduler.delays).toHaveLength(armed);
+  });
+
+  it('performs due full maintenance after its timer fires during a held content status poll', async () => {
+    let now = NOW, fetches = 0, polls = 0;
+    const network = new MemoryClientHeldNetwork(directory('network-held-status-timer'), () => now, 1);
+    const scheduler = new ManualScheduler(), entered = testGate<void>(), release = testGate<void>();
+    const runtime = await start(directory('held-status-timer'), generateIdentity(), network, {
+      scheduler, autoSchedule: true, random: () => 0,
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async pollContent(request) {
+          polls++; entered.resolve(); await release.promise;
+          return client.pollContent(request);
+        }, async fetchOfflineDiscovery(request) {
+          fetches++; return client.fetchOfflineDiscovery(request);
+        } };
+      },
+    });
+    const publication = await runtime.publish(publicationInput(network));
+    const local = generateRelationshipKeyMaterial(), peer = generateRelationshipKeyMaterial();
+    await runtime.registerContentChannel({
+      channelId: createPairwiseChannelId(`match_${'S'.repeat(43)}`, local.relationshipId, peer.relationshipId),
+      localPublicationId: publication.publicationId, partnerPublicationId: publication.publicationId,
+      localRelationshipKeys: local, partnerRelationshipId: peer.relationshipId,
+      partnerRelationshipKey: Buffer.from(peer.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(local.channelKeyPair.secretKey, peer.channelKeyPair.publicKey),
+    });
+    now += DAY;
+    const status = runtime.runThroughContentPolls();
+    try {
+      await entered.promise;
+      scheduler.fire();
+      expect(runtime.listPublications()[0].createdAt).toBe(NOW);
+      expect(fetches).toBe(0);
+      release.resolve();
+      await status.completion;
+      await vi.waitFor(() => expect(runtime.listPublications()[0].createdAt).toBe(now));
+      await vi.waitFor(() => expect(fetches).toBe(1));
+      expect(polls).toBe(1);
+      expect(currentIndex(network, publication.publicationId).leaseSequence).toBe(1);
+    } finally { release.resolve(); await status.completion; }
+  });
+
   it.each([8_000, 10_000])('signs the configured %ims receive window without bypassing consent or retrying expiry', async contentPollMs => {
     const network = new MemoryClientHeldNetwork(directory('network-poll-window'), () => NOW, 1);
     const polls: ContentPollRequestV1[] = [];
