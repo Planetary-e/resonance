@@ -96,7 +96,7 @@ it('keeps partial withdrawal local, reports pending propagation and repairs the 
     expect(withdrawn).toEqual({ status: 200, body: { withdrawn: true, propagationPending: true } });
     // All fronts had a fresh conflict read before any terminal write.
     const firstWrite = events.findIndex(event => event.startsWith('write:'));
-    for (const front of fronts) expect(events.slice(0, firstWrite)).toContain(`read:${front.relayId}`);
+    expect(events.slice(0, firstWrite).sort()).toEqual(fronts.map(front => `read:${front.relayId}`).sort());
     expect(writes.sort()).toEqual(fronts.slice(0, 2).map(front => front.relayId).sort());
     expect(runtime.listPublications()[0]).toMatchObject({ state: 'waiting', locallyWithdrawn: true, propagationPending: true, pending: true });
     expect(runtime.currentIndex(id)).toBeNull(); expect(s.clientHeldSearchIndexes.has(id)).toBe(false);

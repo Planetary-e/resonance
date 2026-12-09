@@ -586,8 +586,15 @@ export class ClientHeldRuntime {
       this.offlineStore().withdraw(opened.record.clientLeaseId);
       this.contentStore().withdrawPublication(publicationId);
       this.reconcileOwnerReplyBudgets();
-      await this.prepareWithdrawal(opened, epoch);
-      this.reconcileOwnerReplyBudgets();
+      const signed = await this.prepareWithdrawal(opened, epoch);
+      if (signed !== undefined && !this.options.experimentalPublicationContactReuse) {
+        // This call read every front before signing. Send the resulting immutable
+        // tombstone directly and establish its placement from post-write evidence.
+        this.lastPublicationAttempts.set(publicationId, this.now());
+        await this.submitAndVerifyPublication(opened, epoch, signed);
+        if (!this.forceSubmit.has(publicationId) && !this.lookupOutages.has(publicationId)) this.retryCounts.delete(publicationId);
+        return this.publicationSummary(publicationId);
+      }
       return await this.processPublication(publicationId, epoch);
     })).finally(() => this.schedule());
   }
@@ -1260,7 +1267,7 @@ export class ClientHeldRuntime {
     return attempt;
   }
 
-  private async prepareWithdrawal(opened: OpenedPublication, epoch: number): Promise<void> {
+  private async prepareWithdrawal(opened: OpenedPublication, epoch: number): Promise<string | undefined> {
     if (opened.store.read().withdrawn) return;
     const observed = new Map<string, string>(), answered = new Set<string>();
     try {
@@ -1272,10 +1279,11 @@ export class ClientHeldRuntime {
       }
       // Authenticated absence/known predecessors permit a terminal tombstone;
       // never publish an active index again after local consent was revoked.
-      opened.store.withdrawAfterReplicaRead(opened.record.selectedRelays.map(relay => {
+      const signed = opened.store.withdrawAfterReplicaRead(opened.record.selectedRelays.map(relay => {
         const bytes = observed.get(relay.relayId); return bytes ? [bytes] : [];
       }), this.now());
       this.forceSubmit.delete(opened.record.publicationId);
+      return signed;
     } catch (error) {
       if (error instanceof WithdrawalReplicaEvidenceError) throw new WithdrawalPreflightError(error.message);
       throw error;
