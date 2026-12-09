@@ -348,6 +348,7 @@ export class ClientHeldRuntime {
   private readonly lastPublicationAttempts = new Map<string, number>();
   private readonly forceSubmit = new Set<string>();
   private readonly lookupOutages = new Set<string>();
+  private publicationMaintenancePriority?: string;
   private channelCursor = 0;
   private nextContentPollAt = 0;
   private readonly contentHandoffs = new Map<string, AbortController>();
@@ -1049,11 +1050,18 @@ export class ClientHeldRuntime {
       // the upcoming post-renewal scan rather than launch an independent pass.
       const mailbox = await this.startMailboxPass(epoch, !scheduled, manual, 'maintenance', async (sweep, preparationErrors) => {
         const ids = Array.from(this.publications.keys()).sort();
-        // After every eligible channel has received its startup poll/ACK
-        // opportunity, give one durably local-only item priority over unrelated
-        // publication maintenance. The owned pass still prepares each item once.
-        const localOnly = receiveFirst ? ids.find(id => this.publication(id).store.undispatchedGenesis() !== null) : undefined;
-        const ordered = localOnly ? [localOnly, ...ids.filter(id => id !== localOnly)] : ids;
+        // Startup receive/ACK still runs first. Keep one offline-saved item's
+        // maintenance priority through failed dispatch and cooldown until every
+        // selected front is ready; consuming dispatch authority is not readiness.
+        const prior = this.publicationMaintenancePriority;
+        if (prior && (!ids.includes(prior) || this.isLocallyWithdrawn(prior)
+          || ['ready', 'withdrawn', 'conflict'].includes(this.publicationSummary(prior).state))) {
+          this.publicationMaintenancePriority = undefined;
+        }
+        this.publicationMaintenancePriority ??= ids.find(id => !this.isLocallyWithdrawn(id)
+          && this.publicationSummary(id).state === 'waiting' && this.publication(id).store.undispatchedGenesis() !== null);
+        const priority = this.publicationMaintenancePriority;
+        const ordered = priority ? [priority, ...ids.filter(id => id !== priority)] : ids;
         const reports = await this.processPublications(epoch, scheduled, preparationErrors, sweep, ordered);
         preparationErrors.push(...reports.flatMap(report => report.errors));
       });
