@@ -212,11 +212,13 @@ interface OwnerInboxPage {
 interface MailboxPass {
   maintenance: boolean;
   inboxTargets?: Set<string>;
+  completedInboxes: Set<string>;
   ownerSweep?: OwnerInboxSweep;
   forceInbox: boolean;
   manual: boolean;
   completion: Promise<Pick<ClientHeldRunReport, 'errors'>>;
   next?: Promise<Pick<ClientHeldRunReport, 'errors'>>;
+  nextMaintenance?: boolean;
 }
 
 interface ClientHeldRunFlight {
@@ -1041,22 +1043,28 @@ export class ClientHeldRuntime {
     if (current) {
       current.forceInbox ||= forceInbox;
       current.manual ||= manual;
+      const followup = () => {
+        current.nextMaintenance ||= purpose === 'maintenance';
+        return current.next ??= current.completion.then(() => this.startMailboxPass(
+          epoch, true, true, current.nextMaintenance ? 'maintenance' : 'status',
+        ));
+      };
       // A full pass cannot inherit the status-only exemption for already ACKed
       // generations. Its single shared follow-up retains generation maintenance,
       // even if the foreground pass has already finished scanning its outbox.
       if (purpose === 'maintenance' && !current.maintenance) {
-        return current.next ??= current.completion.then(() => this.startMailboxPass(epoch, true, true));
+        return followup();
       }
       // A user read can arrive after a maintenance pass skipped inbox polling.
       // Share a single follow-up after the current ACK writes have settled.
-      if ((forceInbox && current.ownerSweep?.started) || (current.inboxTargets
+      if ((forceInbox && (current.ownerSweep?.started || current.completedInboxes.size > 0)) || (current.inboxTargets
         && this.dueInboxes(forceInbox, manual).some(id => !current.inboxTargets!.has(id)))) {
-        return current.next ??= current.completion.then(() => this.startMailboxPass(epoch, true, true));
+        return followup();
       }
       return current.completion;
     }
     const pass: MailboxPass = {
-      forceInbox, manual, maintenance: purpose === 'maintenance', ownerSweep,
+      forceInbox, manual, maintenance: purpose === 'maintenance', ownerSweep, completedInboxes: new Set(),
       completion: this.track(activeEpoch => this.processMailboxes(activeEpoch, pass)),
     };
     this.mailboxPass = pass;
@@ -1120,6 +1128,7 @@ export class ClientHeldRuntime {
           this.rememberError(`inbox:${publicationId}`, message);
         }
         this.assertActive(epoch);
+        pass.completedInboxes.add(publicationId);
         this.inboxCheckAt.set(publicationId, {
           scheduled: observedAt + (failed ? DEFAULT_RETRY_DELAY_MS : OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS),
           manual: observedAt + (failed ? DEFAULT_RETRY_DELAY_MS : this.contentPollIntervalMs),

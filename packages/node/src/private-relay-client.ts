@@ -523,6 +523,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
             const actual = assertEntrySocketAddress(socket, entry);
             await verifyPrivateDestinationAddressV1(destinationUrl, destination.candidate.remoteAddress, actual, undefined, signal);
             operation.check(signal); check();
+            if (entryTickets.has(operation)) assertEntryChallengeCurrent(entry);
             if (settled) return;
           }
           diagnostics.sent(requestRaw, plaintext.byteLength, encryption, innerCosts);

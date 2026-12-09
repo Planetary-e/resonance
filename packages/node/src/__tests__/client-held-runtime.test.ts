@@ -2133,6 +2133,60 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     } finally { releaseInbox.resolve(); releasePoll.resolve(); }
   });
 
+  it.each([false, true])('reads new mail after joining an ACK tail without unsolicited maintenance (%s)', async joinMaintenance => {
+    const network = new MemoryClientHeldNetwork(directory('mailbox-ack-tail'), () => NOW, 1);
+    const ackStarted = testGate<void>(), releaseAck = testGate<void>();
+    let holdAck = false, inboxReads = 0, targetLookups = 0, targetPublication = '';
+    const owner = await start(directory('ack-tail-owner'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client,
+          async lookupLeasedIndex(request) {
+            if (request.publicationId === targetPublication) targetLookups++;
+            return client.lookupLeasedIndex(request);
+          },
+          async fetchOfflineDiscovery(request) {
+            inboxReads++;
+            return client.fetchOfflineDiscovery(request);
+          },
+          async acknowledgeOfflineDiscovery(bytes) {
+            if (holdAck) { ackStarted.resolve(); await releaseAck.promise; }
+            return client.acknowledgeOfflineDiscovery(bytes);
+          },
+        };
+      },
+    });
+    const publication = await owner.publish(publicationInput(network));
+    const peer = await start(directory('ack-tail-peer'), generateIdentity(), network);
+    const target = await peer.publish({ ...publicationInput(network), derivationId: 'peer' });
+    targetPublication = target.publicationId;
+    await owner.requestOfflineDiscovery({ index: currentIndex(network, target.publicationId),
+      destinations: network.destinations, payload: 'settled outgoing', replyCapability: 'reply',
+      createdAt: NOW, expiresAt: NOW + DAY });
+    await peer.refreshMailboxes();
+    await owner.refreshMailboxes();
+    expect(owner.listOfflineRequests()[0].generations[0].acknowledged).toBe(true);
+    const send = (payload: string) => peer.requestOfflineDiscovery({ index: currentIndex(network, publication.publicationId),
+      destinations: network.destinations, payload, replyCapability: 'reply', createdAt: NOW, expiresAt: NOW + DAY });
+    const firstMail = await send('first inbox item');
+    inboxReads = 0; targetLookups = 0; holdAck = true;
+    const first = owner.refreshMailboxes();
+    try {
+      await ackStarted.promise;
+      expect(inboxReads).toBe(1);
+      const newMail = await send('arrived during ACK');
+      const second = owner.refreshMailboxes();
+      const third = owner.refreshMailboxes();
+      const maintenance = joinMaintenance ? owner.runOnce() : undefined;
+      releaseAck.resolve();
+      await Promise.all([first, second, third, maintenance]);
+      expect(new Set(owner.listOfflineInbox().map(entry => entry.requestId)))
+        .toEqual(new Set([firstMail.requestId, newMail.requestId]));
+      expect(inboxReads).toBe(2);
+      expect(targetLookups).toBe(joinMaintenance ? 1 : 0);
+    } finally { releaseAck.resolve(); }
+  });
+
   it('renews a due publication during a mailbox read with no extra lookup for a healthy lease', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-mailbox-renew'), () => now, 1);
