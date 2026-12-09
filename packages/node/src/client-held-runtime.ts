@@ -59,7 +59,7 @@ import {
 import { PRIVATE_OPERATION_DEADLINE_MS } from './private-operation.js';
 import { failDiagnosticObserver } from '@resonance/core';
 import { runWithDiagnosticTrafficClass } from './client-held-diagnostic-socket.js';
-import { relayRetryAfterMs } from './relay-response.js';
+import { PublicationOwnerRefusal, relayRetryAfterMs } from './relay-response.js';
 import {
   createRelayClient,
   type AdmissionCapabilityProviderV2,
@@ -1162,7 +1162,7 @@ export class ClientHeldRuntime {
       this.undispatchedGenesis.delete(opened);
       const state = opened.store.read();
       if (initialDispatch && !scope && state.pendingBytes === genesis && state.currentBytes === genesis) {
-        return this.submitAndVerifyPublication(opened, epoch, genesis);
+        return this.submitAndVerifyPublication(opened, epoch, genesis, opened.record.selectedRelays, undefined, true);
       }
     }
     const observed = new Map<string, string>();
@@ -1182,6 +1182,7 @@ export class ClientHeldRuntime {
 
   private async submitAndVerifyPublication(
     opened: OpenedPublication, epoch: number, exactBytes: string, destinations = opened.record.selectedRelays, scope?: ExperimentalPublicationContactScope,
+    firstDispatch = false,
   ): Promise<LeaseWriterReconciliationResultV1> {
     const submissions = await Promise.allSettled(destinations.map(async destination => {
       const ack = await this.request(destination, epoch, client => client.submitLeasedIndexOperation(exactBytes, scope), `publication-submit:${opened.record.publicationId}`);
@@ -1196,6 +1197,14 @@ export class ClientHeldRuntime {
     if (messages.length) {
       this.errors.set(opened.record.publicationId, messages);
       this.retryCounts.set(opened.record.publicationId, Math.min(6, (this.retryCounts.get(opened.record.publicationId) ?? 0) + 1));
+    }
+    this.assertActive(epoch);
+    if (firstDispatch && submissions.length && submissions.every(result => result.status === 'rejected'
+      && result.reason instanceof PublicationOwnerRefusal && result.reason.publicationId === opened.record.publicationId)) {
+      // Every destination refused before applying this new operation. Keep its exact bytes
+      // pending. A retry or restart must still reconcile the independently observed state.
+      this.forceSubmit.add(opened.record.publicationId);
+      return { status: 'waiting', observedGenerationIds: opened.store.read().observedGenerationIds };
     }
     const observed = new Map<string, string>();
     const result = await this.reconcileFromRelays(opened, epoch, observed, scope);
