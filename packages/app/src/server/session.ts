@@ -179,6 +179,9 @@ function createSessionRelayClient(urls: string[], identity: Identity,
   return createRelayClient({
     ...(route ?? { relayUrl: urls[0] ?? '', fallbackUrls: urls.slice(1) }),
     identity, autoReconnect: true, privateDestinationRelayId,
+    assertDirectExchangeAllowed() {
+      if (wallet?.configured()) throw new Error('Access tokens require a private route; direct delivery is disabled');
+    },
     experimentalContentHandoff: process.env.RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF === '1',
     admissionCapabilityProvider: provider ? Object.assign((context: Parameters<typeof provider>[0]) => {
       if (!route && wallet!.configured()) throw new Error('Access tokens require a private route; direct delivery is disabled');
@@ -1231,11 +1234,16 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
         path: join(getDataDir(), 'client-held-session.json'),
         encryptionKey: deriveStoreKey(identity),
       });
+      const restored = clientHeldState.destinations();
+      const configured = privatePublicationRoute ? [privatePublicationRoute.relayUrl, ...privatePublicationRoute.fallbackUrls] : [];
+      const restoreBindings = configured.length === restored.length && configured.length > 0
+        && configured.every((url, index) => url === restored[index].relayUrl);
       clientHeldRuntime = await ClientHeldRuntime.start({
         directory: join(getDataDir(), 'client-held'),
         identity,
         admissionWallet,
         transportFactory: createClientHeldTransportFactory(identity, privatePublicationRoute, admissionWallet),
+        restoredPrivateDestinations: restoreBindings ? restored : undefined,
         experimentalPublicationContactReuse: Boolean(privatePublicationRoute)
           && process.env.RESONANCE_EXPERIMENTAL_PUBLICATION_CONTACT_REUSE === '1',
         offlineReplayGuard: desktopReplyReplayGuard(clientHeldState),
@@ -2083,10 +2091,14 @@ export async function runClientHeldOnce(): Promise<void> {
   await finishClientHeldRun(s, s.clientHeldRuntime.runOnce());
 }
 
-export async function refreshClientHeldMailboxes(): Promise<void> {
+export async function refreshClientHeldMailboxes(purpose: 'matches' | 'channels' = 'matches'): Promise<void> {
   const s = session!;
   await refreshClientHeldPublicationBindings(s, s.remoteRelayUrls);
-  await finishClientHeldRun(s, s.clientHeldRuntime.refreshMailboxes());
+  // An inbound offer never creates a channel without explicit acceptance. Only
+  // unresolved outbound introductions need fresh inbox coverage to add one.
+  // Pending state is durable even when the introduction outcome is uncertain.
+  const forceInbox = purpose === 'matches' || s.clientHeldState.listPending().length > 0;
+  await finishClientHeldRun(s, s.clientHeldRuntime.refreshMailboxes({ forceInbox }));
 }
 
 export async function waitForClientHeldContentPolls(): Promise<void> {

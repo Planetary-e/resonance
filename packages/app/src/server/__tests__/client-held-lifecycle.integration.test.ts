@@ -64,6 +64,7 @@ class Desktop {
         RESONANCE_TEST_ATTRIBUTION_INCARNATION: String(++this.incarnation) } : {}),
       RESONANCE_DATA_DIR: join(directory, this.name),
       RESONANCE_PORT: '0',
+      RESONANCE_TEST_DESTINATION_PORTS: destinationUrls.map(url => new URL(url).port).join(','),
       RESONANCE_RELAY: destinationUrls[0],
       RESONANCE_DESKTOP_IPC: '1',
       RESONANCE_TEST_CLOCK_OFFSET: String(relayClockOffset),
@@ -432,6 +433,7 @@ it('runs the configured client-held desktop vertical with restart and explicit a
   const direct = await requester.request('/api/items', { text: 'Must not downgrade', type: 'need', privacy: 'medium', delivery: 'send' });
   expect(direct.status).toBe(200);
   expect(direct.body.status).toBe('pending');
+  expect((await requester.snapshot()).routeConnections.destination).toBe(0);
   expect((await requester.request('/api/items')).body.some((item: any) => item.rawText === 'Must not downgrade')).toBe(true);
   await requester.stop();
   await requester.start();
@@ -508,7 +510,9 @@ it('shuts down exactly once when the parent closes stdin', async () => {
 }, 30_000);
 
 it('preserves the original without double-spending after admission exhaustion', async () => {
-  await setup();
+  // One admitted current-write response now completes a single replica.
+  // Use the ordinary three-replica roster to exhaust one token during placement.
+  await setup(3);
   const desktop = new Desktop('exhausted', 'requester');
   await desktop.start();
   await desktop.initialize(1);

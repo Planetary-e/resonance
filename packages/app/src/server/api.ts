@@ -469,7 +469,7 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
   if (url === '/api/channels' && method === 'GET') {
     if (!requireAuth(req, res)) return true;
     await syncMatchMailboxes();
-    await refreshClientHeldMailboxes();
+    await refreshClientHeldMailboxes('channels');
     const s = getSession()!;
     const pairwiseChannels = s.pairwiseChannelMgr.list().map(channel => ({
       id: channel.channelId ?? channel.localKeys.relationshipId,

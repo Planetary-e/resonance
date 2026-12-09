@@ -601,6 +601,19 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect(network.lookupCalls - before).toBe(6);
   });
 
+  it('recovers an unbound send with the unchanged private roster on the first startup pass', async () => {
+    const network = new MemoryClientHeldNetwork(directory('reopen-roster-network'), () => NOW, 3);
+    const root = directory('reopen-roster-client'), identity = generateIdentity();
+    const runtime = await start(root, identity, network);
+    const pending = await runtime.publish({ ...publicationInput(network), selectedRelays: [] });
+    await runtime.stop();
+    const restored = await start(root, identity, network, { restoredPrivateDestinations: network.destinations });
+    expect(restored.listPublications()[0]).toMatchObject({ publicationId: pending.publicationId, state: 'ready' });
+    // Reopen still performs ordinary reconciliation before the first write.
+    expect(network.lookupCalls).toBe(6);
+    expect(network.submitCalls).toBe(3);
+  });
+
   it('joins a pending sparse publication before a fired timer scans its mailbox', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-sparse-timer'), () => now, 5);
@@ -635,6 +648,32 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect(network.lookupCalls).toBe(5); // exact readback on every selected relay
     expect(network.submitCalls).toBe(5);
     expect(fetches).toBe(5); // ordinary independent maintenance remains chargeable
+  });
+
+  it('checks a newly published inbox without prematurely rescanning an older one', async () => {
+    const network = new MemoryClientHeldNetwork(directory('new-inbox-network'), () => NOW, 3);
+    const fetched: string[] = [];
+    const runtime = await start(directory('new-inbox-owner'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async fetchOfflineDiscovery(request) {
+          fetched.push(request.mailboxId);
+          return client.fetchOfflineDiscovery(request);
+        } };
+      },
+    });
+    await runtime.publish(publicationInput(network));
+    await runtime.refreshMailboxes();
+    const older = fetched[0];
+    fetched.length = 0;
+    await runtime.publish({ ...publicationInput(network), derivationId: 'second' });
+    await runtime.runOnce({ scheduled: true });
+    expect(fetched).toHaveLength(3);
+    expect(fetched).not.toContain(older);
+    fetched.length = 0;
+    await runtime.refreshMailboxes();
+    expect(fetched).toHaveLength(6);
+    expect(fetched).toContain(older);
   });
 
   it('retains independently started mailbox work while a new publication is pending', async () => {
@@ -873,6 +912,15 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     await runtime.runOnce({ scheduled: true });
     expect(runtime.listPublications()[0]).toMatchObject({ state: 'withdrawn', errors: [] });
     expect(network.submits).toHaveLength(previous);
+    const settledLookups = network.lookupCalls;
+    now += 5_000;
+    await runtime.runOnce({ scheduled: true });
+    expect(network.lookupCalls).toBe(settledLookups);
+    now += 55_000;
+    await runtime.runOnce({ scheduled: true });
+    expect(network.lookupCalls).toBe(settledLookups + 5);
+    await runtime.runOnce();
+    expect(network.lookupCalls).toBe(settledLookups + 10);
   });
 
   it.each([
@@ -1745,6 +1793,82 @@ describe('ClientHeldRuntime content and lifecycle', () => {
       expect(requester.listContentPendingOperations()).toEqual([]);
       expect(new TextDecoder().decode(requester.receivedContent(requestId))).toBe('runtime exact original');
     } finally { release.resolve(); await creating.catch(() => undefined); await read?.completion.catch(() => undefined); }
+  });
+
+  async function startupContentPair(name: string) {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory(`network-${name}`), () => now, 1);
+    const ownerRoot = directory(`${name}-owner`), requesterRoot = directory(`${name}-requester`);
+    const ownerIdentity = generateIdentity(), requesterIdentity = generateIdentity();
+    const owner = await start(ownerRoot, ownerIdentity, network), requester = await start(requesterRoot, requesterIdentity, network);
+    const own = await owner.publish(publicationInput(network));
+    const peer = await requester.publish({ ...publicationInput(network), itemType: 'offer' });
+    const a = generateRelationshipKeyMaterial(), b = generateRelationshipKeyMaterial();
+    const channelId = createPairwiseChannelId(`match_${'P'.repeat(43)}`, a.relationshipId, b.relationshipId);
+    await owner.registerContentChannel({ channelId, localPublicationId: own.publicationId,
+      partnerPublicationId: peer.publicationId, localRelationshipKeys: a,
+      partnerRelationshipId: b.relationshipId, partnerRelationshipKey: Buffer.from(b.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(a.channelKeyPair.secretKey, b.channelKeyPair.publicKey) });
+    await requester.registerContentChannel({ channelId, localPublicationId: peer.publicationId,
+      partnerPublicationId: own.publicationId, localRelationshipKeys: b,
+      partnerRelationshipId: a.relationshipId, partnerRelationshipKey: Buffer.from(a.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(b.channelKeyPair.secretKey, a.channelKeyPair.publicKey) });
+    const requestId = await requester.requestContent({ channelId, index: currentIndex(network, own.publicationId), createdAt: now, expiresAt: now + 60_000 });
+    await owner.runOnce();
+    return { network, ownerRoot, requesterRoot, ownerIdentity, requesterIdentity, owner, requester, own, requestId, tick: () => { now++; return now; } };
+  }
+
+  it('commits restored incoming content before starting the single publication and inbox wave', async () => {
+    const f = await startupContentPair('receive-first-startup');
+    await f.owner.grantContent({ requestId: f.requestId, createdAt: NOW, expiresAt: NOW + 60_000 });
+    await f.requester.stop(); runtimes.splice(runtimes.indexOf(f.requester), 1);
+    const entered = testGate<void>(), release = testGate<void>(), events: string[] = [];
+    const opening = start(f.requesterRoot, f.requesterIdentity, f.network, {
+      transportFactory(destination, provider) {
+        const client = f.network.transportFactory(destination, provider);
+        return { ...client, async pollContent(request) {
+          entered.resolve(); await release.promise; return client.pollContent(request);
+        }, async acknowledgeContentOperation(request) {
+          events.push('content-ack'); return client.acknowledgeContentOperation(request);
+        }, async lookupLeasedIndex(request) {
+          events.push('publication-read'); return client.lookupLeasedIndex(request);
+        }, async fetchOfflineDiscovery(request) {
+          events.push('inbox-read'); return client.fetchOfflineDiscovery(request);
+        } };
+      },
+    });
+    try {
+      await entered.promise;
+      await new Promise(resolve => setImmediate(resolve));
+      expect(events).toEqual([]);
+    } finally { release.resolve(); }
+    const reopened = await opening;
+    expect(events).toEqual(['content-ack', 'publication-read', 'inbox-read']);
+    expect(reopened.listPublications()[0].state).toBe('ready');
+    expect(new TextDecoder().decode(reopened.receivedContent(f.requestId))).toBe('runtime exact original');
+  });
+
+  it('still reconciles a remote withdrawal before retrying any restored content response', async () => {
+    const f = await startupContentPair('withdrawal-before-response');
+    f.network.failNextContentSend = true;
+    await expect(f.owner.grantContent({ requestId: f.requestId, createdAt: NOW, expiresAt: NOW + 60_000 })).rejects.toThrow('injected content send failure');
+    expect(f.owner.listContentPendingOperations()).toHaveLength(1);
+    await f.owner.stop(); runtimes.splice(runtimes.indexOf(f.owner), 1);
+    const local = localKeys(f.ownerIdentity, f.ownerRoot, f.own.publicationId);
+    const withdrawal = createLeasedIndexWithdrawalV1(currentIndex(f.network, f.own.publicationId), local.keys, f.tick());
+    local.store.close();
+    expect(f.network.leased[0].apply(JSON.stringify(withdrawal), f.network.now()).status).toBe('accepted');
+    let sends = 0;
+    const reopened = await start(f.ownerRoot, f.ownerIdentity, f.network, {
+      transportFactory(destination, provider) {
+        const client = f.network.transportFactory(destination, provider);
+        return { ...client, async sendContentOperation(...args) { sends++; return client.sendContentOperation(...args); } };
+      },
+    });
+    expect(reopened.listPublications()[0].state).toBe('withdrawn');
+    expect(reopened.listContentPendingOperations()).toEqual([]);
+    expect(reopened.listContentGrants()[0].state).toBe('denied');
+    expect(sends).toBe(0);
   });
 
   it('starts the next due content poll without adding another interval after a long empty poll', async () => {
