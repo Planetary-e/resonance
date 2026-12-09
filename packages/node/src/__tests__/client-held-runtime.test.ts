@@ -578,7 +578,7 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect((await runtime.runOnce()).publications[0].state).toBe('ready');
   });
 
-  it.each([true, false])('defers readback only for unanimous pre-apply genesis refusals (unanimous %s)', async unanimous => {
+  it.each(['unanimous', 'unknown', 'rotated'])('defers readback only for unanimous pre-apply genesis refusals (%s)', async mode => {
     const network = new MemoryClientHeldNetwork(directory('refused-genesis'), () => NOW, 3);
     let refuse = true;
     const runtime = await start(directory('genesis-owner'), generateIdentity(), network, {
@@ -586,15 +586,15 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
         const client = network.transportFactory(destination, provider);
         return { ...client, async submitLeasedIndexOperation(bytes) {
           if (!refuse) return client.submitLeasedIndexOperation(bytes);
-          if (!unanimous && destination.relayId === network.destinations[0].relayId) throw new Error('owner_limited');
-          throw new PublicationOwnerRefusal(JSON.parse(bytes).publicationId);
+          if (mode === 'unknown' && destination.relayId === network.destinations[0].relayId) throw new Error('owner_limited');
+          throw new PublicationOwnerRefusal(JSON.parse(bytes).publicationId, mode === 'rotated' ? 'other-relay' : destination.relayId);
         } };
       },
     });
     const publication = await runtime.publish({ ...publicationInput(network), selectedRelays: [] });
     await runtime.bindInitialPublication(publication.publicationId, network.destinations);
     expect((await runtime.resumePublication(publication.publicationId)).state).toBe('waiting');
-    expect(network.lookupCalls).toBe(unanimous ? 0 : 3);
+    expect(network.lookupCalls).toBe(mode === 'unanimous' ? 0 : 3);
     refuse = false;
     const before = network.lookupCalls;
     expect((await runtime.resumePublication(publication.publicationId)).state).toBe('ready');

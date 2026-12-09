@@ -1199,8 +1199,9 @@ export class ClientHeldRuntime {
       this.retryCounts.set(opened.record.publicationId, Math.min(6, (this.retryCounts.get(opened.record.publicationId) ?? 0) + 1));
     }
     this.assertActive(epoch);
-    if (firstDispatch && submissions.length && submissions.every(result => result.status === 'rejected'
-      && result.reason instanceof PublicationOwnerRefusal && result.reason.publicationId === opened.record.publicationId)) {
+    if (firstDispatch && submissions.length && submissions.every((result, index) => result.status === 'rejected'
+      && result.reason instanceof PublicationOwnerRefusal && result.reason.publicationId === opened.record.publicationId
+      && result.reason.relayId === destinations[index].relayId)) {
       // Every destination refused before applying this new operation. Keep its exact bytes
       // pending. A retry or restart must still reconcile the independently observed state.
       this.forceSubmit.add(opened.record.publicationId);
