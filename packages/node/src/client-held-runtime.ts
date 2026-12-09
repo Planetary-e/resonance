@@ -1993,13 +1993,14 @@ export class ClientHeldRuntime {
   }
 
   private clearRetry(key: string): void {
-    if (this.opened && !key.startsWith('sender-ack:')) this.offline?.markMaintenanceUncertain(key, false);
+    if (key.startsWith('oreq_')) this.offline?.markMaintenanceUncertain(key, false);
     this.retryCounts.delete(key);
     this.errors.delete(key);
   }
 
   private rememberError(key: string, message: string): void {
-    if (this.opened) this.offline?.markMaintenanceUncertain(key.startsWith('sender-ack:') ? key.slice('sender-ack:'.length) : key, true);
+    const requestId = key.startsWith('sender-ack:') ? key.slice('sender-ack:'.length) : key;
+    if (requestId.startsWith('oreq_')) this.offline?.markMaintenanceUncertain(requestId, true);
     this.errors.set(key, [message]);
     this.retryCounts.set(key, Math.min(6, (this.retryCounts.get(key) ?? 0) + 1));
   }
