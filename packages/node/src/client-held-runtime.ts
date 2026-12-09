@@ -286,6 +286,7 @@ export class ClientHeldRuntime {
   private registry?: RegistrySnapshot;
   private offline?: OfflineRequestStore;
   private content?: ContentGrantStore;
+  private readonly undispatchedGenesis = new WeakMap<OpenedPublication, string>();
   private readonly publications = new Map<string, OpenedPublication>();
   private readonly clients = new Map<string, ClientHeldRelayClient>();
   private readonly publicationStates = new Map<string, ClientHeldPublicationSummary['state']>();
@@ -433,7 +434,11 @@ export class ClientHeldRuntime {
         store.close();
         throw error;
       }
-      this.publications.set(record.publicationId, { record, store });
+      const opened = { record, store };
+      this.publications.set(record.publicationId, opened);
+      // A locally created publication awaiting its initial roster has never left
+      // this process. Recovery does not reconstruct this one-use evidence.
+      if (!selectedRelays.length) this.undispatchedGenesis.set(opened, store.read().currentBytes);
       this.publicationStates.set(record.publicationId, 'waiting');
       this.retainPublication({ record, store });
       this.nextManualOfflineInboxAt = 0;
@@ -1090,7 +1095,7 @@ export class ClientHeldRuntime {
     }
     this.lastPublicationAttempts.set(publicationId, this.now());
     this.retainPublication(opened);
-    let result = await this.reconcilePublication(opened, epoch, scope);
+    let result = await this.reconcilePublication(opened, epoch, scope, true);
     if (result.status === 'withdrawn') {
       this.offlineStore().withdraw(opened.record.clientLeaseId);
       this.contentStore().withdrawPublication(publicationId);
@@ -1122,7 +1127,16 @@ export class ClientHeldRuntime {
     opened: OpenedPublication,
     epoch: number,
     scope?: ExperimentalPublicationContactScope,
+    initialDispatch = false,
   ): Promise<LeaseWriterReconciliationResultV1> {
+    const genesis = this.undispatchedGenesis.get(opened);
+    if (opened.record.selectedRelays.length && genesis !== undefined) {
+      this.undispatchedGenesis.delete(opened);
+      const state = opened.store.read();
+      if (initialDispatch && !scope && state.pendingBytes === genesis && state.currentBytes === genesis) {
+        return this.submitAndVerifyPublication(opened, epoch, genesis);
+      }
+    }
     const observed = new Map<string, string>();
     const before = await this.reconcileFromRelays(opened, epoch, observed, scope);
     if (this.lookupOutages.has(opened.record.publicationId)) return before;
