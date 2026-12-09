@@ -1125,6 +1125,12 @@ export class ClientHeldRuntime {
     if (scheduled && lastAttempt !== undefined && this.now() - lastAttempt < backoff) {
       return this.publicationSummary(publicationId);
     }
+    if (scheduled && current.kind === 'leased-discovery-withdrawal' && state.pendingBytes === null
+      && this.publicationStates.get(publicationId) === 'withdrawn' && lastAttempt !== undefined
+      && !failures && !this.lookupOutages.has(publicationId) && !this.forceSubmit.has(publicationId)
+      && this.now() - lastAttempt < OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS) {
+      return this.publicationSummary(publicationId);
+    }
     if (scheduled && state.pendingBytes === null && this.publicationStates.get(publicationId) === 'ready'
       && !this.retryCounts.has(publicationId) && !this.forceSubmit.has(publicationId)
       && (current.kind !== 'leased-discovery-index'
@@ -1156,7 +1162,7 @@ export class ClientHeldRuntime {
     if ((result.status === 'ready' || result.status === 'withdrawn')
       && !this.lookupOutages.has(publicationId) && !this.forceSubmit.has(publicationId)) {
       this.retryCounts.delete(publicationId);
-      this.lastPublicationAttempts.delete(publicationId);
+      if (result.status === 'ready') this.lastPublicationAttempts.delete(publicationId);
     }
     return this.publicationSummary(publicationId);
   }
