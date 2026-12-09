@@ -7,7 +7,8 @@ import {
 import { ClientHeldRuntime, ContentGrantStore, OfflineRequestStore } from '@resonance/node';
 import { parseDesktopPayload } from '../../client-held-session.js';
 
-type Barrier = 'inbox-commit' | 'offline-ack-commit' | 'content-request-receipt' | 'content-response-receipt';
+type SendBarrier = 'publication-submit' | 'offline-deposit-submit';
+type Barrier = SendBarrier | 'inbox-commit' | 'offline-ack-commit' | 'content-request-receipt' | 'content-response-receipt';
 interface ArmedBarrier {
   barrier: Barrier;
   binding?: string;
@@ -20,9 +21,9 @@ let armed: ArmedBarrier | undefined = process.env.RESONANCE_TEST_DESKTOP_CRASH_A
   ? JSON.parse(process.env.RESONANCE_TEST_DESKTOP_CRASH_ARM)
   : undefined;
 let pendingConfirmation: {
-  barrier: 'content-request-receipt' | 'content-response-receipt';
+  barrier: SendBarrier | 'content-request-receipt' | 'content-response-receipt';
   binding: string;
-  operationId: string;
+  operationId?: string;
   confirm: () => void;
 } | undefined;
 let activeOffline: { binding: string; requestId: string } | undefined;
@@ -56,6 +57,24 @@ const originalTransport = (ClientHeldRuntime.prototype as any).transport;
   const client = originalTransport.apply(this, args);
   if (wrappedClients.has(client)) return client;
   wrappedClients.add(client);
+  // Pause one exact, already persisted send before any relay traffic. The
+  // parent can arm the durable relay hook without racing startup backoff.
+  for (const [method, barrier] of [
+    ['submitLeasedIndexOperation', 'publication-submit'],
+    ['depositOfflineDiscoveryReserved', 'offline-deposit-submit'],
+  ] as const) {
+    const send = client[method];
+    (client as any)[method] = async function (raw: string, ...args: any[]) {
+      if (armed?.barrier === barrier) {
+        const binding = digest(raw);
+        process.send?.({ event: 'operation-bound', barrier, binding });
+        await new Promise<void>(confirm => {
+          pendingConfirmation = { barrier, binding, confirm };
+        });
+      }
+      return (send as any).call(this, raw, ...args);
+    };
+  }
   const poll = client.pollContent;
   client.pollContent = async function (...args: any[]) {
     const barrier = armed?.barrier === 'content-request-receipt' || armed?.barrier === 'content-response-receipt'
@@ -191,14 +210,14 @@ process.on('message', (message: any) => {
       let result: unknown;
       if (message.command === 'snapshot') result = await snapshot();
       else if (message.command === 'prepare'
-        && ['content-request-receipt', 'content-response-receipt'].includes(message.barrier)) {
+        && ['publication-submit', 'offline-deposit-submit', 'content-request-receipt', 'content-response-receipt'].includes(message.barrier)) {
         if (armed || pendingConfirmation) throw new Error('A desktop crash barrier is already armed');
         armed = { barrier: message.barrier };
         result = true;
       } else if (message.command === 'confirm' && typeof message.binding === 'string') {
         if (!pendingConfirmation || pendingConfirmation.binding !== message.binding || !armed
           || armed.barrier !== pendingConfirmation.barrier) throw new Error('Unexpected desktop operation binding');
-        armed = {
+        armed = ['publication-submit', 'offline-deposit-submit'].includes(pendingConfirmation.barrier) ? undefined : {
           barrier: pendingConfirmation.barrier,
           binding: pendingConfirmation.binding,
           operationId: pendingConfirmation.operationId,
