@@ -768,6 +768,7 @@ export {
   type ClientHeldFrameV1,
   type ClientHeldResponsePayloadV1,
 } from './client-held-rpc-v1.js';
+export { createLeasedWriteObservationV1, verifyLeasedWriteObservationV1 } from './leased-write-observation-v1.js';
 
 export * from './client-held-wire-diagnostics.js';
 
