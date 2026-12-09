@@ -415,7 +415,7 @@ export class LeasedIndexLocalStore {
     const result = this.reconcile(replicaStates), state = this.snapshot.read();
     if (state.withdrawn) return state.currentBytes;
     const current = this.currentLive(state), known = new Set(before.operationBytes);
-    if (result.status === 'conflict' || !replicaStates.every(replica => replica.length <= 1 && replica.every(bytes => {
+    if (result.status === 'conflict' || !replicaStates.every(replica => replica.length <= 1 && replica.every((bytes: string) => {
       if (bytes === state.currentBytes) return true;
       const predecessor = parseLeasedIndexOperationV1(bytes);
       return known.has(bytes) && predecessor.kind === 'leased-discovery-index' && predecessor.leaseSequence < current.leaseSequence;
