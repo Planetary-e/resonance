@@ -15,7 +15,7 @@ import { PublicationEntryFanout } from '../publication-entry-fanout.js';
 
 afterEach(() => vi.restoreAllMocks());
 
-it.each(['ordinary', 'shared', 'lookup', 'attributed', 'late', 'expired', 'changed-address',
+it.each(['ordinary', 'shared', 'lookup', 'lookup-expiry', 'attributed', 'late', 'expired', 'changed-address',
   'search-ordinary', 'search-shared', 'search-late', 'search-cancel', 'search-expiry',
   'deposit-ordinary', 'deposit-shared', 'deposit-late', 'deposit-invalid-reservation', 'deposit-expiry',
   'mailbox-baseline', 'mailbox-shared', 'mailbox-observed', 'mailbox-cancel', 'mailbox-expiry', 'mailbox-queued-expiry', 'mailbox-wall-jump', 'mailbox-probe-launch', 'mailbox-tls-upgrade', 'mailbox-probe-recovery', 'mailbox-mixed'] as const)('charges every physical WSS frame in a three-front publication (%s)', async mode => {
@@ -79,6 +79,18 @@ it.each(['ordinary', 'shared', 'lookup', 'attributed', 'late', 'expired', 'chang
         createdAt: now, expiresAt: now + 86_400_000 }, keys);
       const bytes = core.serializeLeasedIndexOperationV1(index);
 
+      if (mode === 'lookup-expiry') {
+        const began = Date.now();
+        const request = core.createLeasedIndexLookupRequestV1({ publicationId: index.publicationId, createdAt: began,
+          expiresAt: began + 25 }, core.generateSigningKeyPair());
+        const fanout = new PublicationEntryFanout(identity.did, request.requestId, fronts);
+        connects.length = 0; admissions = discoveryCharges = writeCharges = 0;
+        const jobs = clients.map(client => client.lookupLeasedIndex(request, undefined, fanout));
+        vi.spyOn(Date, 'now').mockReturnValue(request.expiresAt);
+        expect((await Promise.allSettled(jobs)).every(reply => reply.status === 'rejected')).toBe(true);
+        expect(connects).toEqual([]); expect(discoveryCharges).toBe(0); expect(admissions).toBe(0);
+        return;
+      }
       if (mode.startsWith('search-') || mode.startsWith('deposit-')) {
         const depositing = mode.startsWith('deposit-');
         if (depositing) await Promise.all(clients.map(client => client.submitLeasedIndexOperation(bytes)));
