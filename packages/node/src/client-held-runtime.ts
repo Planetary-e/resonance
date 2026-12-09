@@ -2161,7 +2161,7 @@ function decodeUrlBytes(value: string): Uint8Array {
 }
 
 function isDiscoveryCapacityFailure(error: unknown): boolean {
-  return /\b(rate_limited|private_destination_unavailable)\b/.test(errorMessage(error));
+  return /\brate_limited\b/.test(errorMessage(error));
 }
 
 function errorMessage(error: unknown): string {
