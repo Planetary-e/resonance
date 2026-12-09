@@ -251,16 +251,17 @@ export interface ClientHeldRelayClient extends RelayClient {
   /** Fresh private write result only; legacy peers return null and require readback. */
   submitLeasedIndexOperationObserved?(operationBytes: string, expectedRelayId: string, fanout?: PublicationEntryFanout): Promise<{ ack: AckPayload; currentOperationBytes: string | null; relayId: string }>;
   lookupLeasedIndex(request: LeasedIndexLookupRequestV1, contactScope?: ExperimentalPublicationContactScope, fanout?: PublicationEntryFanout): Promise<string | null>;
-  searchLeasedIndexes(request: LeasedIndexSearchRequestV1): Promise<string[]>;
+  searchLeasedIndexes(request: LeasedIndexSearchRequestV1, fanout?: PublicationEntryFanout): Promise<string[]>;
   depositOfflineDiscovery(depositBytes: string): Promise<OfflineDepositNetworkResult>;
   depositOfflineDiscoveryReserved(
     depositBytes: string,
     reservation: OfflineRequestAdmissionReservationV1,
     valid?: () => void,
+    fanout?: PublicationEntryFanout,
   ): Promise<OfflineDepositNetworkResult>;
-  fetchOfflineDiscovery(request: OfflineFetchRequestV1): Promise<string[]>;
+  fetchOfflineDiscovery(request: OfflineFetchRequestV1, fanout?: PublicationEntryFanout): Promise<string[]>;
   /** One fresh owner fetch; optional observation belongs only to this response. */
-  fetchOfflineDiscoveryObserved?(request: OfflineFetchRequestV1, expectedRelayId: string): Promise<{
+  fetchOfflineDiscoveryObserved?(request: OfflineFetchRequestV1, expectedRelayId: string, fanout?: PublicationEntryFanout): Promise<{
     depositBytes: string[]; currentObservation?: OfflineFetchCurrentObservationV1;
   }>;
   fetchOfflineDiscoveryAck(request: OfflineAckFetchRequestV1): Promise<OfflineAckFetchNetworkResult>;

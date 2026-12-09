@@ -55,6 +55,8 @@ async function fixture(name: string, { holdP2 = false, configured = false } = {}
   const clients: ReturnType<typeof createRelayClient>[] = [];
   const flights: Promise<unknown>[] = [];
   const p2Release = deferred(), p2Dispatched = deferred();
+  const queuedWriteEntered = deferred(), queuedWriteRelease = deferred();
+  let paused = false, queuedPublicationId = '';
   const registrations = [deferred(), deferred()];
   const events: Array<{ event: string; elapsedMs: number }> = [];
   const started = performance.now();
@@ -91,7 +93,7 @@ async function fixture(name: string, { holdP2 = false, configured = false } = {}
     }
   };
   cleanups.push(async () => {
-    p2Release.resolve();
+    p2Release.resolve(); queuedWriteRelease.resolve();
     await owner?.stop();
     for (const client of clients) client.disconnect();
     await Promise.allSettled(flights);
@@ -131,12 +133,20 @@ async function fixture(name: string, { holdP2 = false, configured = false } = {}
   if (configured) credentials = await createHandoffAdmission(join(root, 'admission'), route.relayUrl);
   const receiverProvider = credentials?.receiverProvider ?? provider;
   const senderProvider = credentials?.senderProvider ?? provider;
-  owner = await ClientHeldRuntime.start({ directory: ownerRoot, identity, admissionWallet: { provider: () => receiverProvider },
+  const startOwner = () => ClientHeldRuntime.start({ directory: ownerRoot, identity, networkEnabled: () => !paused,
+    restoredPrivateDestinations: [{ relayId: relays[1].getRelayDescriptor()!.relayId, relayUrl: route.relayUrl }], admissionWallet: { provider: () => receiverProvider },
     ...(holdP2 ? { contentPollMs: PRIVATE_OPERATION_DEADLINE_MS } : {}),
     autoSchedule: false, transportFactory(destination, capability) {
       const client = createRelayClient({ ...route, relayUrl: destination.relayUrl, admissionCapabilityProvider: capability });
       clients.push(client);
       return { ...client,
+        async submitLeasedIndexOperationObserved(bytes, expectedRelayId, fanout) {
+          if (JSON.parse(bytes).publicationId === queuedPublicationId) {
+            event('queued-write-entered'); queuedWriteEntered.resolve();
+            await queuedWriteRelease.promise;
+          }
+          return client.submitLeasedIndexOperationObserved!(bytes, expectedRelayId, fanout);
+        },
         async pollContent(request) {
           const number = ++pollCalls; pollLabels.set(request.pollId, number); event(`P${number}-dispatched`);
           if (number === 2) {
@@ -152,13 +162,14 @@ async function fixture(name: string, { holdP2 = false, configured = false } = {}
         async acknowledgeContentOperation(request) { event('recipient-ACK-start'); const ack = await client.acknowledgeContentOperation(request); event('recipient-ACK-complete'); return ack; },
       };
     } });
+  owner = await startOwner();
   const publication = await owner.publish({ originalBytes: new TextEncoder().encode('synthetic authorized original'),
     groupId: 'public', itemType: 'offer', derivationId: 'rendezvous-control', fingerprintEpoch: 'epoch-1',
     fingerprint: new Uint8Array(64).fill(7),
     selectedRelays: [{ relayId: relays[1].getRelayDescriptor()!.relayId, relayUrl: route.relayUrl }],
     createdAt: Date.now(), expiresAt: Date.now() + 86400000 });
   expect(publication.state, JSON.stringify(publication.errors)).toBe('ready');
-  const internal = owner as any;
+  let internal = owner as any;
   const index = internal.publications.get(publication.publicationId).store.currentOperation() as LeasedIndexV1;
   expect(verifyLeasedIndexV1(index)).toBe(true);
   const senderKeys = generateLeasedIndexKeyMaterialV1();
@@ -174,9 +185,9 @@ async function fixture(name: string, { holdP2 = false, configured = false } = {}
     publicationKeys: senderKeys, localRelationshipKeys: senderRelationship,
     partnerRelationshipId: recipientKeys.relationshipId, partnerRelationshipKey: Buffer.from(recipientKeys.signingKeyPair.publicKey).toString('base64'), sharedKey: shared });
   const content = internal.content as ContentGrantStore;
-  const receive = content.receiveRequest.bind(content);
-  vi.spyOn(content, 'receiveRequest').mockImplementation((raw, now) => {
-    const result = receive(raw, now); receiveCount++; event(`${operations.get(raw) ?? 'unknown'}-durable-${result.status}`); return result;
+  const receive = ContentGrantStore.prototype.receiveRequest;
+  vi.spyOn(ContentGrantStore.prototype, 'receiveRequest').mockImplementation(function (this: ContentGrantStore, raw, now) {
+    const result = receive.call(this, raw, now); receiveCount++; event(`${operations.get(raw) ?? 'unknown'}-durable-${result.status}`); return result;
   });
   const sender = createRelayClient({ ...route, admissionCapabilityProvider: senderProvider }); clients.push(sender);
   const prepared = ['M1', 'M2'].map((label, sequence) => {
@@ -223,6 +234,17 @@ async function fixture(name: string, { holdP2 = false, configured = false } = {}
     receipts.push(receipt); return receipt;
   }
   return { owner, peer, content, channelId, read, send, event, events, registrations, p2Dispatched, p2Release,
+    queuedWriteEntered, queuedWriteRelease,
+    async restartWithQueuedPublication() {
+      paused = true; owner!.networkConfigurationChanged();
+      const queued = await owner!.publish({ originalBytes: new TextEncoder().encode('queued while private routing unavailable'),
+        groupId: 'public', itemType: 'need', derivationId: 'queued-startup', fingerprintEpoch: 'epoch-1',
+        fingerprint: new Uint8Array(64).fill(9), selectedRelays: [], createdAt: Date.now(), expiresAt: Date.now() + 86400000 });
+      queuedPublicationId = queued.publicationId;
+      expect((owner as any).publication(queued.publicationId).store.undispatchedGenesis()).not.toBeNull();
+      await owner!.stop(); paused = false;
+      owner = await startOwner(); internal = owner as any;
+    },
     finish, pollCount: () => pollCalls, async dispatchP2IfNeeded() { if (pollCalls === 1) read(); await p2Dispatched.promise; } };
 }
 
@@ -285,3 +307,27 @@ it('accepts a receiver-confirmed exact replay without spending a second blind to
   const receipt = await f.finish({ M1: 'ok', M2: 'ok', explicitReplayCalls: 1, commonSenderDeadline: false }, 2);
   expect(receipt.configuredAdmission).toMatchObject({ 'mailbox-deposit:accepted': 2, 'mailbox-deposit:replay': 1 });
 }, 30_000);
+
+
+it('registers and ACKs an unknown first M1 before a queued startup publication can stall', async () => {
+  const f = await fixture('unknown-M1-queued-publication');
+  // The recipient has never seen M1 and has no outbound row hinting at it.
+  expect(f.content.listRequests()).toHaveLength(0);
+  const opening = f.restartWithQueuedPublication();
+  try {
+    await Promise.race([
+      f.registrations[0].promise,
+      f.queuedWriteEntered.promise.then(() => { throw new Error('Queued write preceded the first receive registration'); }),
+      opening.then(() => { throw new Error('Startup completed before first receive registration'); }),
+    ]);
+    expect((await f.send(1)).outcome).toBe('ok');
+    await f.queuedWriteEntered.promise;
+    const queued = f.events.findIndex(row => row.event === 'queued-write-entered');
+    const ack = f.events.findIndex(row => row.event === 'recipient-ACK-complete');
+    expect(ack).toBeGreaterThan(f.events.findIndex(row => row.event === 'M1-durable-received'));
+    expect(queued).toBeGreaterThan(ack);
+  } finally {
+    f.queuedWriteRelease.resolve(); await opening;
+  }
+  await f.finish({ M1: 'ok', queuedPublication: 'after-receive-and-ACK' }, 1);
+}, 20000);
