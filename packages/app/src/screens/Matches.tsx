@@ -1,7 +1,7 @@
 import React from 'react';
 import SavedRequests from '../components/SavedRequests';
 import MatchCard from '../components/MatchCard';
-import type { Match, Item } from '../api.client';
+import type { Match, Item, ContentRequest } from '../api.client';
 
 interface MatchesProps {
   privateDeliveryAvailable: boolean;
@@ -9,13 +9,24 @@ interface MatchesProps {
   onMailboxChange: () => Promise<void>;
   matches: Match[];
   items: Item[];
+  contentRequests: ContentRequest[];
+  onContentGrant: (requestId: string) => Promise<{ error?: string }>;
+  onContentDeny: (requestId: string) => Promise<{ error?: string }>;
   onConnect: (matchId: string) => Promise<{ channelId?: string; error?: string }>;
   onToast: (message: string, type?: 'info' | 'success' | 'error') => void;
   onSwitchToChannels: () => void;
 }
 
-export default function Matches({ matches, items, onConnect, onToast, onSwitchToChannels, privateDeliveryAvailable, savedRequestsAvailable, onMailboxChange }: MatchesProps) {
+export default function Matches({ matches, items, contentRequests, onContentGrant, onContentDeny, onConnect, onToast, onSwitchToChannels, privateDeliveryAvailable, savedRequestsAvailable, onMailboxChange }: MatchesProps) {
   const itemMap = new Map(items.map(i => [i.id, i]));
+  const pendingContent = contentRequests.filter(request => request.direction === 'inbound'
+    && !['denied', 'completed', 'superseded', 'expired'].includes(request.state)
+    && request.grantState !== 'used');
+  async function authorize(requestId: string, grant: boolean) {
+    const result = grant ? await onContentGrant(requestId) : await onContentDeny(requestId);
+    if (result.error) onToast(result.error, 'error');
+    else onToast(grant ? 'Original content authorized for this request.' : 'Content request denied.', grant ? 'success' : 'info');
+  }
   async function handleConnect(matchId: string) {
     const result = await onConnect(matchId);
     if (result.error) {
@@ -30,6 +41,20 @@ export default function Matches({ matches, items, onConnect, onToast, onSwitchTo
     <div className="screen-container">
       <h2>Matches</h2>
       {savedRequestsAvailable && <SavedRequests kind="mailbox" canSaveMailbox={privateDeliveryAvailable} onChange={onMailboxChange} onToast={onToast} />}
+
+      {pendingContent.length > 0 && (
+        <section aria-label="Pending content requests">
+          <h3>Content requests</h3>
+          <p>Relationship consent does not share original content. Authorize each request explicitly.</p>
+          {pendingContent.map(request => (
+            <div key={request.requestId} className="match-actions">
+              <span>Request {request.requestId.slice(0, 16)}…</span>
+              <button className="btn btn-primary btn-sm" onClick={() => authorize(request.requestId, true)}>Grant original</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => authorize(request.requestId, false)}>Deny</button>
+            </div>
+          ))}
+        </section>
+      )}
 
       {matches.length === 0 ? (
         <div className="empty-state">

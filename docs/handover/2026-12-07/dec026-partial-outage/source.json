@@ -1,0 +1,144 @@
+{
+  "kind": "paid-original-source-obligation",
+  "qualified": false,
+  "checks": [
+    "original writer stopped after the durable admitted store and before notification scheduling",
+    "surviving original journal and unfinished witness, zero watch reservations and no new signed live record",
+    "stored-only callback on the stock duplicate branch leaves the durably committed singleton undispatched",
+    "exact ordinary retry neither spends admission again nor appends a duplicate",
+    "pending witness without the paid original cannot manufacture a notification or an empty slot",
+    "signed withdrawal before recovered dispatch refuses the still-unread original",
+    "old epoch cannot be reinterpreted and an unserved sequence cannot be skipped",
+    "second interruption reserves the earned ordinal but cannot advance the signed sequence",
+    "reopen and exact retry reproduce one signed row byte-for-byte without a second watch emission",
+    "one actual original funded obligation appears once in 600 signed rows and once in the separate authorized archive ticket domain",
+    "original DRS1 still independently verifies when shown alongside alternate live history",
+    "compound archive detects a valid independently signed substitution, missing record and wrong epoch",
+    "one durable recipient inbox, one original ACK and one funded sender confirmation survive all reopenings"
+  ],
+  "milliseconds": {
+    "signedPrefixAndInitialCheckpoint": 36.335791999999856,
+    "postCommitCrashChild": 192.7544579999999,
+    "reconcileIncludingSecondFaultAndRetry": 189.38470800000005,
+    "sealOriginalAndCommitActualRecords": 222.79079200000024
+  },
+  "front": 3,
+  "sourceSigner": "did:key:z6MkvdYbK1UqghDAiTJvwbTUHboWv58SLh2dLxNRM8XYB4XJ",
+  "sourceBase": 1796639248837,
+  "cutoff": 1796639250337,
+  "originalDeadline": 1796639258837,
+  "reconciliationAt": 1796639258838,
+  "originalForegroundSuccess": false,
+  "logicalCadenceMs": 1000,
+  "elapsedTenMinutes": false,
+  "acceptedDeposits": 1,
+  "baselineVolatileNotifications": 0,
+  "durableEarnedEmissions": 1,
+  "receiverInboxItems": 1,
+  "senderAckSha256": "7b244d9d9ff01334069667b9696f75a64eae1cf500cd1a052d60f6d2ed6ef42a",
+  "sourceCursorAtEmission": 2,
+  "liveMatchSequence": 599,
+  "initialRefusal": "First control asserted journal cursor 1 for the first application event. Stock admission is durable record 1 and the original deposit is durable record 2. Compared against the original store cursor and repeated this same frozen case.",
+  "sourceWitnessStats": {
+    "writes": 5,
+    "writtenBytes": 1329,
+    "fileFlushes": 5,
+    "directoryFlushes": 5
+  },
+  "admission": {
+    "mailbox-deposit:accepted": 1,
+    "mailbox-fetch:accepted": 2
+  },
+  "wallets": [
+    {
+      "available": 3,
+      "reserved": 1,
+      "total": 4
+    },
+    {
+      "available": 2,
+      "reserved": 2,
+      "total": 4
+    }
+  ],
+  "independentPublicationWatchCoupons": 1,
+  "size": {
+    "records": 600,
+    "recordBytes": 208,
+    "signedRecordBytes": 124800,
+    "drs1Bytes": 1024,
+    "signedRangeCommitmentBytes": 256,
+    "compoundArchiveBytes": 1280,
+    "originalMailboxJournalAfterACK": 40897,
+    "encryptedSignedRecordCheckpointBytes": 227038
+  },
+  "archiveSHA256": "80ea09e800ecea0b4196a27a5695176a3eed236c63438f47599d93747c2c9292",
+  "rangeCommitmentSHA256": "8389b977f07990b5350979fff8805fe5f22086dfc9c782585459508e8dc05190",
+  "actualSignedChainSHA256": "0f594f7e70e1b57595fc4699028e7aef5c1eef948ae98612654ba544fc2b03a6",
+  "publicBundleSHA256": "aea064f52a798477db17d198ce18b7e381d098952028474f3c6ff170f1576f3a",
+  "source": [
+    {
+      "path": "scripts/dec026-outage-source.ts",
+      "sha256": "f60487a3a908ac2bc3b939ff046ff67095fa1bf2185e5383be74fab999b0f8cd"
+    },
+    {
+      "path": "scripts/dec026-outage-source-control.ts",
+      "sha256": "15001a8983df815f958a888e8d4fbf8fe85d787df9403ef8d1694c9780d04d91"
+    },
+    {
+      "path": "scripts/dec026-two-origin-source-state.ts",
+      "sha256": "47f4587d6c2a40ea34be42d82744b34d1bd835e3d9114ed3a397a8b7f3c57b90"
+    },
+    {
+      "path": "scripts/dec026-recovery-summary-crash-child.ts",
+      "sha256": "50f13f8389812c1a7e6e5c02c1e2f0049ea88135de1c6248721dd0ca1b998fb8"
+    },
+    {
+      "path": "scripts/dec026-recovery-witness.ts",
+      "sha256": "6013e582ab67c09616aa0c377d8cfe2313d7c25e709759de4ab4bde404bb4d9f"
+    },
+    {
+      "path": "scripts/dec026-source-bridge-header.ts",
+      "sha256": "e68e572e7d2c071018fa15b8e053458730545776e3e3c016e7ea50d3ea689cd8"
+    },
+    {
+      "path": "scripts/dec026-feed-origin-batch.ts",
+      "sha256": "ce1d39179d41c27f651dabd73f52653250959cd03749a8cd6e893468729ee221"
+    },
+    {
+      "path": "scripts/dec026-recovery-summary.ts",
+      "sha256": "6a596fe97cd15e525ee8db89b7e97ea5918f7072d80e25de98632ee156198ce1"
+    },
+    {
+      "path": "scripts/dec026-publication-watch.ts",
+      "sha256": "9fab2110a14b922a0ac8fbb3a5d5bab8ebb64d787234f63c72771814f6caa76e"
+    },
+    {
+      "path": "packages/relay/src/mailbox-generation-store.ts",
+      "sha256": "a1f512b7e95925e3e1d09307bb8275991bd2b20f0332bc4713bfc9698963ef23"
+    },
+    {
+      "path": "packages/relay/src/server.ts",
+      "sha256": "0ae8423002f1e4d5c40df7ca20ba24b72ceb580f806833d38a1a0825167f40f6"
+    },
+    {
+      "path": "scripts/dec026-routed-watch-modules.ts",
+      "sha256": "d642e0e7bb437c66b97d168906dd22287f712034f1a47f7ee60c76261aa06701"
+    },
+    {
+      "path": "packages/node/src/offline-request-store.ts",
+      "sha256": "0bb369454be19aaace7c6502f7f4cd47fbda991646db18faeeea1abe191ab9d0"
+    },
+    {
+      "path": "packages/node/src/__tests__/fixtures/dec026-configured-admission.ts",
+      "sha256": "5ebae14e5e6ff02235f4367b16866fec06d108458f64a01458a772675fb06c49"
+    }
+  ],
+  "limits": [
+    "One single-writer, one exact grant, one event and one 600-slot interval. The 598 earlier signed cover records were generated in one batch at logical positions. No real ten-minute dwell, partial-origin WSS transport, independent cache, or packet-cost measurement.",
+    "The original durable mailbox provides the event; an independently retained local write-ahead witness detects interruption and a missing original. Coordinated rollback/loss of both files is unknown.",
+    "The frozen complete interval is certified only when all 600 actual signed records are present, the two distinct ticket domains agree on the exact paid original, and current signed consent remains active. A historical range cannot prove fresh availability.",
+    "Three ordinary funded actions and one separately issued publication coupon. Original recipient ACK commit uses the stock signature. Exact mailbox retry takes the duplicate branch before admission. Eventual completion occurred after the unchanged 10-second foreground deadline.",
+    "Encrypted fixture serializes all retained records into one bounded snapshot. No general multiwriter, compaction, global service throughput, production atomic turnover, or privacy/resource qualification is established."
+  ]
+}

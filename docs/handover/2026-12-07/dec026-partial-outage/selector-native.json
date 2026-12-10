@@ -1,0 +1,308 @@
+{
+  "kind": "matched-signed-public-selector-width",
+  "qualified": false,
+  "arms": [
+    {
+      "selectorBytes": 32,
+      "version": 1,
+      "slots": 4,
+      "bodyBytes": 128,
+      "fullRecordBytes": 208,
+      "compactRecordBytes": 192,
+      "cadenceMs": 1000,
+      "observedTickStartsMs": [
+        1.4,
+        1002.47,
+        2002.41,
+        3002.16,
+        4002.19,
+        5002.2,
+        6001.92,
+        7001.5,
+        8001.58,
+        9001.91,
+        10000.53,
+        11000.72
+      ],
+      "tickBytes": [
+        21026,
+        19506,
+        19506,
+        19506,
+        19746,
+        19506,
+        19506,
+        19506,
+        19746,
+        18760,
+        18760,
+        19554
+      ],
+      "initialAnchorTickBytes": 21026,
+      "healthyShortTickBytes": 19506,
+      "periodicSourceAnchorTickBytes": 19746,
+      "receivedCustodySignatures": 58,
+      "receiptReturnEncryptedTcpBytes": 5336,
+      "strictNaturalClosure": {
+        "connections": 31,
+        "encryptedTcpBytes": 376675
+      },
+      "verifiedOriginalSignaturesAtReceiver": true,
+      "cacheBytesPerRecord": 208,
+      "designatedCacheIsExact": true,
+      "unknownOriginRoundsPerDesktop": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "gapRounds": [
+        10,
+        11
+      ],
+      "resumedOriginRound": 12,
+      "custodyLosses": {
+        "expiredCustodyRows": 0,
+        "outstandingByOrigin": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "localReconciliationHints": [
+        {
+          "desktop": 0,
+          "front": 0,
+          "tick": 3,
+          "kind": "needs-paid-reconciliation"
+        },
+        {
+          "desktop": 1,
+          "front": 1,
+          "tick": 4,
+          "kind": "needs-paid-reconciliation"
+        },
+        {
+          "desktop": 0,
+          "front": 0,
+          "tick": 6,
+          "kind": "already-pending"
+        }
+      ],
+      "authorizedOrPaidCallsFromHints": 0,
+      "exactPrivateBinding": {
+        "confirmedOriginalOperations": 2,
+        "differentFullValueWithSame20BPrefixConfirmed": false,
+        "bindingSurvivesProcessRestart": false
+      },
+      "localControls": {
+        "distinctFullValues": true,
+        "forcedCommon20BytePrefix": true,
+        "resolution": "needs-paid-reconciliation",
+        "affectedEligibleScopeCount": 1,
+        "reservedZeroPrefixPending": true,
+        "missingZeroSlotsProduceNoHints": true,
+        "withdrawnAndWrongOriginNoHint": true
+      },
+      "formatControls": {
+        "originalFullEd25519SignatureBytes": 64,
+        "versionSigned": true,
+        "wrongFormatEvenWithAuthenticSignatureRefused": true,
+        "wrongOriginAndEpochRefused": true,
+        "alteredPayloadRefused": true,
+        "streamGapReplayAndUnanchoredResumeRefused": true
+      }
+    },
+    {
+      "selectorBytes": 20,
+      "version": 2,
+      "slots": 4,
+      "bodyBytes": 80,
+      "fullRecordBytes": 160,
+      "compactRecordBytes": 144,
+      "cadenceMs": 1000,
+      "observedTickStartsMs": [
+        0.89,
+        1002.26,
+        2000.72,
+        3002.28,
+        4002.03,
+        5001.71,
+        6002.06,
+        7002.03,
+        8001.7,
+        9002.33,
+        10001.95,
+        11001.48
+      ],
+      "tickBytes": [
+        16466,
+        14946,
+        14946,
+        14946,
+        15186,
+        14946,
+        14946,
+        14946,
+        15186,
+        14344,
+        14344,
+        14994
+      ],
+      "initialAnchorTickBytes": 16466,
+      "healthyShortTickBytes": 14946,
+      "periodicSourceAnchorTickBytes": 15186,
+      "receivedCustodySignatures": 58,
+      "receiptReturnEncryptedTcpBytes": 5336,
+      "strictNaturalClosure": {
+        "connections": 31,
+        "encryptedTcpBytes": 322240
+      },
+      "verifiedOriginalSignaturesAtReceiver": true,
+      "cacheBytesPerRecord": 160,
+      "designatedCacheIsExact": true,
+      "unknownOriginRoundsPerDesktop": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "gapRounds": [
+        10,
+        11
+      ],
+      "resumedOriginRound": 12,
+      "custodyLosses": {
+        "expiredCustodyRows": 0,
+        "outstandingByOrigin": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "localReconciliationHints": [
+        {
+          "desktop": 0,
+          "front": 0,
+          "tick": 3,
+          "kind": "needs-paid-reconciliation"
+        },
+        {
+          "desktop": 1,
+          "front": 1,
+          "tick": 4,
+          "kind": "needs-paid-reconciliation"
+        },
+        {
+          "desktop": 0,
+          "front": 0,
+          "tick": 6,
+          "kind": "already-pending"
+        }
+      ],
+      "authorizedOrPaidCallsFromHints": 0,
+      "exactPrivateBinding": {
+        "confirmedOriginalOperations": 2,
+        "differentFullValueWithSame20BPrefixConfirmed": false,
+        "bindingSurvivesProcessRestart": false
+      },
+      "localControls": {
+        "distinctFullValues": true,
+        "forcedCommon20BytePrefix": true,
+        "resolution": "ambiguous-needs-reconciliation",
+        "affectedEligibleScopeCount": 2,
+        "reservedZeroPrefixPending": true,
+        "missingZeroSlotsProduceNoHints": true,
+        "withdrawnAndWrongOriginNoHint": true
+      },
+      "formatControls": {
+        "originalFullEd25519SignatureBytes": 64,
+        "versionSigned": true,
+        "wrongFormatEvenWithAuthenticSignatureRefused": true,
+        "wrongOriginAndEpochRefused": true,
+        "alteredPayloadRefused": true,
+        "streamGapReplayAndUnanchoredResumeRefused": true
+      }
+    }
+  ],
+  "measuredSavingsEncryptedTcpBytesPerTick": {
+    "initialAnchor": 4560,
+    "healthyShort": 4560,
+    "periodicSourceReanchor": 4560
+  },
+  "measuredShortAndPeriodicMixtureBytesPerSecond": 15006,
+  "originalShortAndPeriodicMixtureBytesPerSecond": 19566,
+  "source": [
+    {
+      "path": "scripts/dec026-selector-format.ts",
+      "sha256": "e47cffbcc4e587b54d97553ddf6e69be7ff64c5f05888022b131b14e1c2eb46b"
+    },
+    {
+      "path": "scripts/dec026-selector-custody.ts",
+      "sha256": "1ad2d811b2e55fbc33384474fb8f3aa0b22f91cb8fa5df02088e0ec96b18d54b"
+    },
+    {
+      "path": "scripts/dec026-selector-wire.ts",
+      "sha256": "698f68cababf084db5c1bf11cea63e36c5ea1e1486fbe723538374e3f9da5358"
+    },
+    {
+      "path": "scripts/dec026-feed-geometry-wire.ts",
+      "sha256": "734e141e42f4f25412441ab5c2c66e3542740946da60b503f98a0523eef860ca"
+    },
+    {
+      "path": "scripts/dec026-two-origin-live-custody.ts",
+      "sha256": "8cff152cf92878f88770aa886cb8af9c1880f9d878296764d1cf389b04675211"
+    },
+    {
+      "path": "scripts/dec026-two-origin-compact-feed.ts",
+      "sha256": "0362373a8fafd520056c7bac4684bdc9460fcda981b49e9e59f3d9c115376c51"
+    },
+    {
+      "path": "scripts/dec026-feed-origin-batch.ts",
+      "sha256": "ce1d39179d41c27f651dabd73f52653250959cd03749a8cd6e893468729ee221"
+    },
+    {
+      "path": "scripts/dec026-feed-tickets.ts",
+      "sha256": "e264d50764cc098d1cad7d71339cbafb163f5602b39d7a3f43e2149b84c38b41"
+    },
+    {
+      "path": "scripts/dec026-closed-stream-proxy.ts",
+      "sha256": "404313be1b7566737fa682c1db46e707b22843c26f80fe430ce2f5533d31012f"
+    }
+  ],
+  "limits": [
+    "Actual localhost verified TLS/WS, 31 counted transparent streams per arm through natural close. Counts encrypted TCP stream bytes, excluding IP/TCP headers, retransmissions and deployed networks.",
+    "Each short selector is a paid-reconciliation hint only. Eight offered paid-path tests or new funded grant installation were not rerun. The source-side full-token/operation-to-signed-row mapping was exercised with two fixture obligations; a common public prefix could not release the wrong full-token wait. The mapping is in-memory; unresolved work still requires the original durable source after process loss.",
+    "Missing source and synthetic reserved-zero/matching-prefix controls retain pending work. The forced collision uses two distinct artificial 32-byte values, not a purported natural HMAC collision. Future sizing must account for authentic and adversarial false positives and additional paid work.",
+    "Only wake hints were shortened. Original 32-byte secret keys, 64-byte Ed25519 signatures, separate archive domains and original mailbox/ACK validations remain separate. Matching the same full values across both experimental formats reveals a prefix relationship if co-published. No K6 or crypto-equivalence claim.",
+    "Reanchoring a current missing source after ticks 10–11 does not certify its missing history. No six-hour elapsed behavior, native resource bound, full forecast or GO is proven."
+  ]
+}

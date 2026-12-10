@@ -1,0 +1,116 @@
+{
+  "mode": "reachable",
+  "complete": false,
+  "qualified": false,
+  "error": "Relay identity passphrase must contain at least 16 characters",
+  "failureMessages": [],
+  "times": {},
+  "availabilityCut": null,
+  "diagnosis": null,
+  "deadlineSnapshot": null,
+  "recovery": null,
+  "feedHits": [],
+  "presence": [],
+  "ticks": 0,
+  "funding": [
+    {},
+    {},
+    {},
+    {},
+    {}
+  ],
+  "wallets": [
+    [
+      {
+        "available": 6,
+        "reserved": 0,
+        "total": 6
+      },
+      {
+        "available": 6,
+        "reserved": 0,
+        "total": 6
+      }
+    ],
+    [
+      {
+        "available": 6,
+        "reserved": 0,
+        "total": 6
+      },
+      {
+        "available": 6,
+        "reserved": 0,
+        "total": 6
+      }
+    ],
+    [
+      {
+        "available": 6,
+        "reserved": 0,
+        "total": 6
+      },
+      {
+        "available": 6,
+        "reserved": 0,
+        "total": 6
+      }
+    ],
+    [
+      {
+        "available": 6,
+        "reserved": 0,
+        "total": 6
+      },
+      {
+        "available": 6,
+        "reserved": 0,
+        "total": 6
+      }
+    ],
+    [
+      {
+        "available": 6,
+        "reserved": 0,
+        "total": 6
+      },
+      {
+        "available": 6,
+        "reserved": 0,
+        "total": 6
+      }
+    ]
+  ],
+  "authority": [],
+  "restored": {},
+  "rpcRows": [],
+  "phases": [
+    {
+      "phase": "foreground",
+      "connections": 0,
+      "clientEntry": 0,
+      "entryDestination": 0,
+      "strictFlags": 0,
+      "independentBothClosed": true,
+      "socketErrors": 0
+    },
+    {
+      "phase": "background",
+      "connections": 0,
+      "clientEntry": 0,
+      "entryDestination": 0,
+      "strictFlags": 0,
+      "independentBothClosed": true,
+      "socketErrors": 0
+    }
+  ],
+  "streams": [],
+  "source": {
+    "scripts/dec026-outage-route.ts": "1085c76b7d482d932cc942bf58b95815b4e4a6e5f0030ff53cc63616bcfc94c3",
+    "scripts/dec026-feed-geometry-wire.ts": "f698388eccc9d3f92cc4ccd05c9d4e1efd919bae7fe41c4e1384ff595b590ebf",
+    "scripts/dec026-two-origin-live-custody.ts": "030f769a995a76251788601506e3fc3d64007d7d4b9dd6825b936174516afe81",
+    "scripts/dec026-routed-watch-authority.ts": "574250053a1be714440ec5f45eb4f3c7281357a01792156ad8e975d2beda61c9",
+    "scripts/dec026-publication-watch.ts": "9fab2110a14b922a0ac8fbb3a5d5bab8ebb64d787234f63c72771814f6caa76e",
+    "scripts/dec026-routed-watch-modules.ts": "d642e0e7bb437c66b97d168906dd22287f712034f1a47f7ee60c76261aa06701"
+  }
+}

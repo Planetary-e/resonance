@@ -1,0 +1,354 @@
+{
+  "kind": "normal-prerequisite-cleanup-no-evaluator",
+  "baseImageCandidate": "0791a0be3b4978581b7794f0bc9ae2d6367af061",
+  "overlayOnly": true,
+  "workloadStarted": false,
+  "prerequisiteCleanup": {
+    "kind": "observed-prerequisite-descendants-v1",
+    "root": {
+      "pid": 7,
+      "ppid": 1,
+      "birthTicks": 1310846,
+      "state": "R"
+    },
+    "rootJoined": true,
+    "rootExit": 0,
+    "before": [
+      {
+        "pid": 1,
+        "ppid": 0,
+        "birthTicks": 1310839,
+        "state": "R"
+      }
+    ],
+    "ancestry": [
+      {
+        "pid": 15,
+        "birthTicks": 1310854,
+        "observedParentPid": 7,
+        "observedParentBirthTicks": 1310846
+      }
+    ],
+    "reaped": [
+      {
+        "pid": 15,
+        "birthTicks": 1310854,
+        "waitStatus": 0
+      }
+    ],
+    "after": [
+      {
+        "pid": 1,
+        "ppid": 0,
+        "birthTicks": 1310839,
+        "state": "R"
+      }
+    ],
+    "errors": [],
+    "unknownAncestryPolicy": "Never reap or accept; downstream namespace census remains authoritative."
+  },
+  "positiveNamespace": {
+    "schemaVersion": 2,
+    "kind": "stable-pid-thread-census-v1",
+    "supervisorPid": 1,
+    "capturePid": 53,
+    "livePids": [
+      1,
+      53
+    ],
+    "complete": true,
+    "dedicatedV2Root": true,
+    "kernelTasks": 2,
+    "collectorStateAfterCounter": "S",
+    "threadCensus": {
+      "before": {
+        "beforeMicros": 13108865169,
+        "afterMicros": 13108865502,
+        "livePids": [
+          1,
+          53
+        ],
+        "processes": [
+          {
+            "pid": 1,
+            "birthTicks": 1310839,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 1,
+                "birthTicks": 1310839,
+                "state": "R",
+                "dedicatedV2Root": true
+              }
+            ]
+          },
+          {
+            "pid": 53,
+            "birthTicks": 1310884,
+            "state": "S",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 53,
+                "birthTicks": 1310884,
+                "state": "S",
+                "dedicatedV2Root": true
+              }
+            ]
+          }
+        ]
+      },
+      "counter": {
+        "beforeMicros": 13108865504,
+        "afterMicros": 13108865525,
+        "tasks": 2
+      },
+      "after": {
+        "beforeMicros": 13108865527,
+        "afterMicros": 13108865670,
+        "livePids": [
+          1,
+          53
+        ],
+        "processes": [
+          {
+            "pid": 1,
+            "birthTicks": 1310839,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 1,
+                "birthTicks": 1310839,
+                "state": "R",
+                "dedicatedV2Root": true
+              }
+            ]
+          },
+          {
+            "pid": 53,
+            "birthTicks": 1310884,
+            "state": "S",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 53,
+                "birthTicks": 1310884,
+                "state": "S",
+                "dedicatedV2Root": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "unrelatedZombieNegative": {
+    "schemaVersion": 2,
+    "kind": "stable-pid-thread-census-v1",
+    "supervisorPid": 1,
+    "capturePid": 53,
+    "livePids": [
+      1,
+      53
+    ],
+    "complete": false,
+    "dedicatedV2Root": true,
+    "kernelTasks": 3,
+    "collectorStateAfterCounter": "S",
+    "threadCensus": {
+      "before": {
+        "beforeMicros": 13108866239,
+        "afterMicros": 13108866460,
+        "livePids": [
+          1,
+          53
+        ],
+        "processes": [
+          {
+            "pid": 1,
+            "birthTicks": 1310839,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 1,
+                "birthTicks": 1310839,
+                "state": "R",
+                "dedicatedV2Root": true
+              }
+            ]
+          },
+          {
+            "pid": 53,
+            "birthTicks": 1310884,
+            "state": "S",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 53,
+                "birthTicks": 1310884,
+                "state": "S",
+                "dedicatedV2Root": true
+              }
+            ]
+          }
+        ]
+      },
+      "counter": {
+        "beforeMicros": 13108866462,
+        "afterMicros": 13108866472,
+        "tasks": 3
+      },
+      "after": {
+        "beforeMicros": 13108866472,
+        "afterMicros": 13108866617,
+        "livePids": [
+          1,
+          53
+        ],
+        "processes": [
+          {
+            "pid": 1,
+            "birthTicks": 1310839,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 1,
+                "birthTicks": 1310839,
+                "state": "R",
+                "dedicatedV2Root": true
+              }
+            ]
+          },
+          {
+            "pid": 53,
+            "birthTicks": 1310884,
+            "state": "S",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 53,
+                "birthTicks": 1310884,
+                "state": "S",
+                "dedicatedV2Root": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "restoredNamespace": {
+    "schemaVersion": 2,
+    "kind": "stable-pid-thread-census-v1",
+    "supervisorPid": 1,
+    "capturePid": 53,
+    "livePids": [
+      1,
+      53
+    ],
+    "complete": true,
+    "dedicatedV2Root": true,
+    "kernelTasks": 2,
+    "collectorStateAfterCounter": "S",
+    "threadCensus": {
+      "before": {
+        "beforeMicros": 13108866640,
+        "afterMicros": 13108866765,
+        "livePids": [
+          1,
+          53
+        ],
+        "processes": [
+          {
+            "pid": 1,
+            "birthTicks": 1310839,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 1,
+                "birthTicks": 1310839,
+                "state": "R",
+                "dedicatedV2Root": true
+              }
+            ]
+          },
+          {
+            "pid": 53,
+            "birthTicks": 1310884,
+            "state": "S",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 53,
+                "birthTicks": 1310884,
+                "state": "S",
+                "dedicatedV2Root": true
+              }
+            ]
+          }
+        ]
+      },
+      "counter": {
+        "beforeMicros": 13108866765,
+        "afterMicros": 13108866772,
+        "tasks": 2
+      },
+      "after": {
+        "beforeMicros": 13108866772,
+        "afterMicros": 13108866905,
+        "livePids": [
+          1,
+          53
+        ],
+        "processes": [
+          {
+            "pid": 1,
+            "birthTicks": 1310839,
+            "state": "R",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 1,
+                "birthTicks": 1310839,
+                "state": "R",
+                "dedicatedV2Root": true
+              }
+            ]
+          },
+          {
+            "pid": 53,
+            "birthTicks": 1310884,
+            "state": "S",
+            "dedicatedV2Root": true,
+            "threads": [
+              {
+                "tid": 53,
+                "birthTicks": 1310884,
+                "state": "S",
+                "dedicatedV2Root": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "atomicDuplicateClaimRejected": true,
+  "checks": [
+    "actual normal launcher prerequisite function used",
+    "known adopted descendants reaped after original parent joined",
+    "two actual tasks match atomic counter after tcpdump startup",
+    "unknown zombie remains red",
+    "explicit test child reap restores original predicate",
+    "duplicate execution claim cannot activate evaluator"
+  ],
+  "overlayHashes": {
+    "run_native_preflight.py": "0443a4a8778b0fc84df6fd2ca3ce817cd2875a5b070c96d25b897d9a76cdcf51",
+    "native_prerequisite_children.py": "a5a82077dabd3c21bd02d017e4c51003ea4433f74eac6bf72c3ff8ad6650fb9c"
+  }
+}

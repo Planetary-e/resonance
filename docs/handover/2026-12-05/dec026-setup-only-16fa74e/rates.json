@@ -1,0 +1,3216 @@
+[
+  {
+    "relayIndex": 0,
+    "role": "destination",
+    "stopped": true,
+    "evidenceAvailable": true,
+    "attempts": [
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743287,
+        "windowExpiresAt": 1796489803288,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743295,
+        "windowExpiresAt": 1796489803288,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743343,
+        "windowExpiresAt": 1796489803288,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743532,
+        "windowExpiresAt": 1796489803288,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896354,
+        "windowExpiresAt": 1796489956355,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896390,
+        "windowExpiresAt": 1796489956355,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896870,
+        "windowExpiresAt": 1796489956355,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796489896877,
+        "windowExpiresAt": 1796489956355,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897271,
+        "windowExpiresAt": 1796489956355,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897301,
+        "windowExpiresAt": 1796489956355,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897982,
+        "windowExpiresAt": 1796489956355,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489898003,
+        "windowExpiresAt": 1796489956355,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958032,
+        "windowExpiresAt": 1796490018033,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958093,
+        "windowExpiresAt": 1796490018033,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958594,
+        "windowExpiresAt": 1796490018033,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796489958600,
+        "windowExpiresAt": 1796490018033,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959187,
+        "windowExpiresAt": 1796490018033,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959216,
+        "windowExpiresAt": 1796490018033,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959710,
+        "windowExpiresAt": 1796490018033,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959736,
+        "windowExpiresAt": 1796490018033,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960574,
+        "windowExpiresAt": 1796490018033,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960621,
+        "windowExpiresAt": 1796490018033,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961059,
+        "windowExpiresAt": 1796490018033,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796489961065,
+        "windowExpiresAt": 1796490018033,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961524,
+        "windowExpiresAt": 1796490018033,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961564,
+        "windowExpiresAt": 1796490018033,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962270,
+        "windowExpiresAt": 1796490018033,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962296,
+        "windowExpiresAt": 1796490018033,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022785,
+        "windowExpiresAt": 1796490082786,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022817,
+        "windowExpiresAt": 1796490082786,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023354,
+        "windowExpiresAt": 1796490082786,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023380,
+        "windowExpiresAt": 1796490082786,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796490023385,
+        "windowExpiresAt": 1796490082786,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023792,
+        "windowExpiresAt": 1796490082786,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024418,
+        "windowExpiresAt": 1796490082786,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024444,
+        "windowExpiresAt": 1796490082786,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "relayIndex": 1,
+    "role": "destination",
+    "stopped": true,
+    "evidenceAvailable": true,
+    "attempts": [
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743600,
+        "windowExpiresAt": 1796489803601,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743703,
+        "windowExpiresAt": 1796489803601,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743800,
+        "windowExpiresAt": 1796489803601,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744093,
+        "windowExpiresAt": 1796489803601,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896230,
+        "windowExpiresAt": 1796489956231,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896284,
+        "windowExpiresAt": 1796489956231,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896895,
+        "windowExpiresAt": 1796489956231,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896927,
+        "windowExpiresAt": 1796489956231,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796489896933,
+        "windowExpiresAt": 1796489956231,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897404,
+        "windowExpiresAt": 1796489956231,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897445,
+        "windowExpiresAt": 1796489956231,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897812,
+        "windowExpiresAt": 1796489956231,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897859,
+        "windowExpiresAt": 1796489956231,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958030,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958078,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958443,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958472,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796489958478,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959132,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959688,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959724,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960574,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960628,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961178,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961203,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796489961208,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961551,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961577,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962141,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962169,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022760,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022805,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023321,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023350,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796490023356,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023834,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023865,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024342,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024372,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "relayIndex": 2,
+    "role": "destination",
+    "stopped": true,
+    "evidenceAvailable": true,
+    "attempts": [
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744098,
+        "windowExpiresAt": 1796489804099,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744131,
+        "windowExpiresAt": 1796489804099,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744155,
+        "windowExpiresAt": 1796489804099,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744596,
+        "windowExpiresAt": 1796489804099,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896302,
+        "windowExpiresAt": 1796489956303,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896348,
+        "windowExpiresAt": 1796489956303,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896851,
+        "windowExpiresAt": 1796489956303,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896890,
+        "windowExpiresAt": 1796489956303,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796489896899,
+        "windowExpiresAt": 1796489956303,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897275,
+        "windowExpiresAt": 1796489956303,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897942,
+        "windowExpiresAt": 1796489956303,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897966,
+        "windowExpiresAt": 1796489956303,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489957941,
+        "windowExpiresAt": 1796490017942,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958021,
+        "windowExpiresAt": 1796490017942,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958499,
+        "windowExpiresAt": 1796490017942,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958525,
+        "windowExpiresAt": 1796490017942,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796489958530,
+        "windowExpiresAt": 1796490017942,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959180,
+        "windowExpiresAt": 1796490017942,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959573,
+        "windowExpiresAt": 1796490017942,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959614,
+        "windowExpiresAt": 1796490017942,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960712,
+        "windowExpiresAt": 1796490017942,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960737,
+        "windowExpiresAt": 1796490017942,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961090,
+        "windowExpiresAt": 1796490017942,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961123,
+        "windowExpiresAt": 1796490017942,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796489961128,
+        "windowExpiresAt": 1796490017942,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961668,
+        "windowExpiresAt": 1796490017942,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961695,
+        "windowExpiresAt": 1796490017942,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962078,
+        "windowExpiresAt": 1796490017942,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962116,
+        "windowExpiresAt": 1796490017942,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022760,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022801,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023297,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023335,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796490023341,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023781,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023823,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024397,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024432,
+        "windowExpiresAt": 1796490082761,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "relayIndex": 3,
+    "role": "destination",
+    "stopped": true,
+    "evidenceAvailable": true,
+    "attempts": [
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744464,
+        "windowExpiresAt": 1796489804465,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744472,
+        "windowExpiresAt": 1796489804465,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744625,
+        "windowExpiresAt": 1796489804465,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896238,
+        "windowExpiresAt": 1796489956239,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896314,
+        "windowExpiresAt": 1796489956239,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896870,
+        "windowExpiresAt": 1796489956239,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896914,
+        "windowExpiresAt": 1796489956239,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796489896921,
+        "windowExpiresAt": 1796489956239,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897441,
+        "windowExpiresAt": 1796489956239,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897813,
+        "windowExpiresAt": 1796489956239,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897862,
+        "windowExpiresAt": 1796489956239,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958030,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958083,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958596,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958629,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796489958635,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959128,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959598,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959625,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959774,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960651,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960676,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961096,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961128,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796489961133,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961699,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961729,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962170,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962196,
+        "windowExpiresAt": 1796490018031,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022668,
+        "windowExpiresAt": 1796490082669,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022710,
+        "windowExpiresAt": 1796490082669,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023137,
+        "windowExpiresAt": 1796490082669,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023168,
+        "windowExpiresAt": 1796490082669,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796490023174,
+        "windowExpiresAt": 1796490082669,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023847,
+        "windowExpiresAt": 1796490082669,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023878,
+        "windowExpiresAt": 1796490082669,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024296,
+        "windowExpiresAt": 1796490082669,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024323,
+        "windowExpiresAt": 1796490082669,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "relayIndex": 4,
+    "role": "destination",
+    "stopped": true,
+    "evidenceAvailable": true,
+    "attempts": [
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744866,
+        "windowExpiresAt": 1796489804867,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489895830,
+        "windowExpiresAt": 1796489955831,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896269,
+        "windowExpiresAt": 1796489955831,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896322,
+        "windowExpiresAt": 1796489955831,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896834,
+        "windowExpiresAt": 1796489955831,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896882,
+        "windowExpiresAt": 1796489955831,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796489896889,
+        "windowExpiresAt": 1796489955831,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897399,
+        "windowExpiresAt": 1796489955831,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897433,
+        "windowExpiresAt": 1796489955831,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897812,
+        "windowExpiresAt": 1796489955831,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897852,
+        "windowExpiresAt": 1796489955831,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489957948,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958025,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958630,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958658,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796489958663,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959163,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959203,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959580,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959613,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960222,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960603,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960640,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961190,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796489961195,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961614,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961637,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962102,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962142,
+        "windowExpiresAt": 1796490017949,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022314,
+        "windowExpiresAt": 1796490082315,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022667,
+        "windowExpiresAt": 1796490082315,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022708,
+        "windowExpiresAt": 1796490082315,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023257,
+        "windowExpiresAt": 1796490082315,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023282,
+        "windowExpiresAt": 1796490082315,
+        "count": 1
+      },
+      {
+        "action": "publish",
+        "accepted": true,
+        "timestamp": 1796490023288,
+        "windowExpiresAt": 1796490082315,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023780,
+        "windowExpiresAt": 1796490082315,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023817,
+        "windowExpiresAt": 1796490082315,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024358,
+        "windowExpiresAt": 1796490082315,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024398,
+        "windowExpiresAt": 1796490082315,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "relayIndex": 5,
+    "role": "entry",
+    "stopped": true,
+    "evidenceAvailable": true,
+    "attempts": [
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743677,
+        "windowExpiresAt": 1796489803678,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743696,
+        "windowExpiresAt": 1796489803678,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743774,
+        "windowExpiresAt": 1796489803678,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743795,
+        "windowExpiresAt": 1796489803678,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744059,
+        "windowExpiresAt": 1796489803678,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744087,
+        "windowExpiresAt": 1796489803678,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744136,
+        "windowExpiresAt": 1796489803678,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744152,
+        "windowExpiresAt": 1796489803678,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744424,
+        "windowExpiresAt": 1796489803678,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744453,
+        "windowExpiresAt": 1796489803678,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489895794,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489895822,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896195,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896223,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896232,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896256,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896259,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896287,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896291,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896303,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896330,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896862,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896890,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896917,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897235,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897261,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897263,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897292,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897431,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897783,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897808,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897844,
+        "windowExpiresAt": 1796489955795,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958478,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958495,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958516,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958577,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958592,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958619,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959136,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959159,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959170,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959191,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959535,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959569,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959603,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959664,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959684,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959688,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959706,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959712,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959727,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960192,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960218,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960533,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960570,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960610,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960696,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960709,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960729,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961046,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961157,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961175,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961194,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961681,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961695,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961721,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962047,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962074,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962107,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962152,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962167,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962187,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962251,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962266,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962284,
+        "windowExpiresAt": 1796490018479,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022281,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022308,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022631,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022662,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022697,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022756,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022780,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022807,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023115,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023133,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023158,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023277,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023293,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023299,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023317,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023326,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023340,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024336,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024355,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024368,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024387,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024392,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024422,
+        "windowExpiresAt": 1796490082282,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "relayIndex": 6,
+    "role": "entry",
+    "stopped": true,
+    "evidenceAvailable": true,
+    "attempts": [
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743250,
+        "windowExpiresAt": 1796489803251,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743277,
+        "windowExpiresAt": 1796489803251,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743316,
+        "windowExpiresAt": 1796489803251,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743339,
+        "windowExpiresAt": 1796489803251,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743503,
+        "windowExpiresAt": 1796489803251,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743528,
+        "windowExpiresAt": 1796489803251,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744570,
+        "windowExpiresAt": 1796489803251,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744592,
+        "windowExpiresAt": 1796489803251,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896181,
+        "windowExpiresAt": 1796489956182,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896223,
+        "windowExpiresAt": 1796489956182,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896270,
+        "windowExpiresAt": 1796489956182,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896798,
+        "windowExpiresAt": 1796489956182,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896829,
+        "windowExpiresAt": 1796489956182,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896871,
+        "windowExpiresAt": 1796489956182,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897756,
+        "windowExpiresAt": 1796489956182,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897781,
+        "windowExpiresAt": 1796489956182,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897806,
+        "windowExpiresAt": 1796489956182,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897809,
+        "windowExpiresAt": 1796489956182,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897846,
+        "windowExpiresAt": 1796489956182,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897847,
+        "windowExpiresAt": 1796489956182,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897962,
+        "windowExpiresAt": 1796489956182,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897978,
+        "windowExpiresAt": 1796489956182,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897996,
+        "windowExpiresAt": 1796489956182,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489957999,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958024,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958071,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958409,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958438,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958462,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958611,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958626,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958649,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959109,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959112,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959159,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959181,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959206,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959535,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959569,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959576,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959595,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959603,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959615,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960570,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960599,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960630,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961050,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961071,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961087,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961090,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961113,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961118,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961181,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961493,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961519,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961525,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961547,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961556,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961567,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962074,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962099,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962112,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962128,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962136,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489962159,
+        "windowExpiresAt": 1796490018000,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022633,
+        "windowExpiresAt": 1796490082634,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022662,
+        "windowExpiresAt": 1796490082634,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022700,
+        "windowExpiresAt": 1796490082634,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022732,
+        "windowExpiresAt": 1796490082634,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022756,
+        "windowExpiresAt": 1796490082634,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022794,
+        "windowExpiresAt": 1796490082634,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023724,
+        "windowExpiresAt": 1796490082634,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023752,
+        "windowExpiresAt": 1796490082634,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023774,
+        "windowExpiresAt": 1796490082634,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023776,
+        "windowExpiresAt": 1796490082634,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023807,
+        "windowExpiresAt": 1796490082634,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023812,
+        "windowExpiresAt": 1796490082634,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "relayIndex": 7,
+    "role": "entry",
+    "stopped": true,
+    "evidenceAvailable": true,
+    "attempts": [
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743243,
+        "windowExpiresAt": 1796489803244,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743272,
+        "windowExpiresAt": 1796489803244,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743568,
+        "windowExpiresAt": 1796489803244,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489743590,
+        "windowExpiresAt": 1796489803244,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744059,
+        "windowExpiresAt": 1796489803244,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744088,
+        "windowExpiresAt": 1796489803244,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744110,
+        "windowExpiresAt": 1796489803244,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744127,
+        "windowExpiresAt": 1796489803244,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744443,
+        "windowExpiresAt": 1796489803244,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744467,
+        "windowExpiresAt": 1796489803244,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744605,
+        "windowExpiresAt": 1796489803244,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744621,
+        "windowExpiresAt": 1796489803244,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744828,
+        "windowExpiresAt": 1796489803244,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489744856,
+        "windowExpiresAt": 1796489803244,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896326,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896348,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896377,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896794,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896827,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896846,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896857,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896863,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896878,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489896903,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897364,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897382,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897395,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897398,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897424,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897434,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897924,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897938,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489897958,
+        "windowExpiresAt": 1796489956327,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489957891,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489957919,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489957936,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489957941,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489957972,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489957995,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489957998,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958000,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958023,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958027,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958067,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958079,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489958585,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959756,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489959771,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960531,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960570,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960617,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960630,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960647,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489960668,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961597,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961611,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961629,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961651,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961664,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796489961686,
+        "windowExpiresAt": 1796490017892,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022731,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022755,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490022790,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023234,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023252,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023273,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023333,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023350,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023371,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023782,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023798,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023821,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023830,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023843,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023852,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490023867,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024267,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024292,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024313,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024322,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024339,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024363,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024390,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024414,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      },
+      {
+        "action": "discovery",
+        "accepted": true,
+        "timestamp": 1796490024434,
+        "windowExpiresAt": 1796490082732,
+        "count": 1
+      }
+    ]
+  }
+]

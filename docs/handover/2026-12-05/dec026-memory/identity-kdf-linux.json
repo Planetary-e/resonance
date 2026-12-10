@@ -1,0 +1,110 @@
+{
+  "node": "v24.19.0",
+  "platform": "linux",
+  "architecture": "arm64",
+  "backendPackage": "4.12.0",
+  "sampledIntervalMs": 5,
+  "pageBytes": 4096,
+  "arms": [
+    {
+      "backend": "wasm",
+      "baselineBytes": 51441664,
+      "sampledPeakBytes": 130801664,
+      "calls": [
+        {
+          "derivationMs": 150.290917,
+          "fixtureKeyDigest": "732894e569c4ee58fb681a0ecde1c3911e13500713aa48efc10a0096fcd99632",
+          "atCompletionBytes": 130793472,
+          "after150msBytes": 130801664
+        },
+        {
+          "derivationMs": 124.005291,
+          "fixtureKeyDigest": "732894e569c4ee58fb681a0ecde1c3911e13500713aa48efc10a0096fcd99632",
+          "atCompletionBytes": 130039808,
+          "after150msBytes": 130048000
+        },
+        {
+          "derivationMs": 133.86512500000003,
+          "fixtureKeyDigest": "732894e569c4ee58fb681a0ecde1c3911e13500713aa48efc10a0096fcd99632",
+          "atCompletionBytes": 129863680,
+          "after150msBytes": 129863680
+        }
+      ]
+    },
+    {
+      "backend": "native",
+      "baselineBytes": 46043136,
+      "sampledPeakBytes": 115445760,
+      "calls": [
+        {
+          "derivationMs": 80.50025,
+          "fixtureKeyDigest": "732894e569c4ee58fb681a0ecde1c3911e13500713aa48efc10a0096fcd99632",
+          "atCompletionBytes": 47955968,
+          "after150msBytes": 47955968
+        },
+        {
+          "derivationMs": 72.26545800000002,
+          "fixtureKeyDigest": "732894e569c4ee58fb681a0ecde1c3911e13500713aa48efc10a0096fcd99632",
+          "atCompletionBytes": 48156672,
+          "after150msBytes": 48156672
+        },
+        {
+          "derivationMs": 71.75516600000003,
+          "fixtureKeyDigest": "732894e569c4ee58fb681a0ecde1c3911e13500713aa48efc10a0096fcd99632",
+          "atCompletionBytes": 48336896,
+          "after150msBytes": 48336896
+        }
+      ]
+    },
+    {
+      "backend": "native",
+      "baselineBytes": 48111616,
+      "sampledPeakBytes": 117440512,
+      "calls": [
+        {
+          "derivationMs": 74.551042,
+          "fixtureKeyDigest": "732894e569c4ee58fb681a0ecde1c3911e13500713aa48efc10a0096fcd99632",
+          "atCompletionBytes": 49950720,
+          "after150msBytes": 49950720
+        },
+        {
+          "derivationMs": 73.40199999999999,
+          "fixtureKeyDigest": "732894e569c4ee58fb681a0ecde1c3911e13500713aa48efc10a0096fcd99632",
+          "atCompletionBytes": 50147328,
+          "after150msBytes": 50147328
+        },
+        {
+          "derivationMs": 74.49291700000003,
+          "fixtureKeyDigest": "732894e569c4ee58fb681a0ecde1c3911e13500713aa48efc10a0096fcd99632",
+          "atCompletionBytes": 50335744,
+          "after150msBytes": 50335744
+        }
+      ]
+    },
+    {
+      "backend": "wasm",
+      "baselineBytes": 51564544,
+      "sampledPeakBytes": 130658304,
+      "calls": [
+        {
+          "derivationMs": 128.565292,
+          "fixtureKeyDigest": "732894e569c4ee58fb681a0ecde1c3911e13500713aa48efc10a0096fcd99632",
+          "atCompletionBytes": 130654208,
+          "after150msBytes": 130658304
+        },
+        {
+          "derivationMs": 124.32291700000002,
+          "fixtureKeyDigest": "732894e569c4ee58fb681a0ecde1c3911e13500713aa48efc10a0096fcd99632",
+          "atCompletionBytes": 129921024,
+          "after150msBytes": 129929216
+        },
+        {
+          "derivationMs": 124.28208299999994,
+          "fixtureKeyDigest": "732894e569c4ee58fb681a0ecde1c3911e13500713aa48efc10a0096fcd99632",
+          "atCompletionBytes": 129990656,
+          "after150msBytes": 129990656
+        }
+      ]
+    }
+  ]
+}

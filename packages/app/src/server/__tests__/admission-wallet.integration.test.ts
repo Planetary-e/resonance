@@ -41,6 +41,7 @@ beforeAll(async () => {
   endpoints.push(...await createRelayTestEndpoints(1, '127.0.0.1')); endpoints.push(...await createRelayTestEndpoints(1, '::1'));
   entryUrl = `ws://127.0.0.1:${endpoints[0].port}/`; destinationUrl = `ws://[::1]:${endpoints[1].port}/`; retiredRequest.relayUrl = destinationUrl;
   vi.stubEnv('RESONANCE_DATA_DIR', join(directory, 'personal'));
+  vi.stubEnv('RESONANCE_CLIENT_HELD', 'legacy');
   vi.stubEnv('RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS', `${entryUrl},${destinationUrl}`);
   vi.spyOn(EmbeddingEngine.prototype, 'initialize').mockResolvedValue();
   vi.spyOn(EmbeddingEngine.prototype, 'embedForMatching').mockResolvedValue(new Float32Array(768).fill(1 / Math.sqrt(768)));
@@ -78,6 +79,22 @@ afterAll(async () => {
   verifier?.close(); vi.restoreAllMocks(); vi.unstubAllEnvs(); rmSync(directory, { recursive: true, force: true });
   const failures = [...appStopped, ...stopped, ...closed].filter(result => result.status === 'rejected');
   if (failures.length) throw new AggregateError(failures.map(result => result.reason), 'Desktop wallet fixture cleanup failed');
+});
+
+it('refreshes changed private routing on authenticated unlock while an unconfigured session is live', async () => {
+  const previous = getSession()!;
+  vi.stubEnv('RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS', undefined);
+  let response = await request('/api/unlock', { password: 'desktop-wallet-test-password' }, false);
+  expect(response.status).toBe(200); auth = response.body.token;
+  expect(getSession()).not.toBe(previous);
+  expect((await request('/api/status')).body.privateDeliveryAvailable).toBe(false);
+  expect((await request('/api/admission-wallet/configure', profile)).status).not.toBe(200);
+  const direct = getSession()!;
+  vi.stubEnv('RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS', `${entryUrl},${destinationUrl}`);
+  response = await request('/api/unlock', { password: 'desktop-wallet-test-password' }, false);
+  expect(response.status).toBe(200); auth = response.body.token;
+  expect(getSession()).not.toBe(direct);
+  expect((await request('/api/status')).body.privateDeliveryAvailable).toBe(true);
 });
 
 it('authenticates setup and imports without network activity or spending on held requests', async () => {
@@ -160,6 +177,24 @@ it('never downgrades to direct token delivery when private routing is removed, w
   expect((await request(`/api/private-requests/${held.body.saved}/release`, {})).status).toBe(200);
   expect((await request('/api/admission-wallet')).body).toMatchObject({ available: 1, reserved: 7 });
 }, 10_000);
+
+it('refreshes live configured routing without leaking token work onto a direct client', async () => {
+  const count = (await request('/api/admission-wallet')).body;
+  const direct = getSession()!;
+  vi.stubEnv('RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS', `${entryUrl},${destinationUrl}`);
+  let response = await request('/api/unlock', { password: 'desktop-wallet-test-password' }, false);
+  expect(response.status).toBe(200); auth = response.body.token;
+  expect(getSession()).not.toBe(direct);
+  expect((await request('/api/status')).body.privateDeliveryAvailable).toBe(true);
+  vi.stubEnv('RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS', undefined);
+  response = await request('/api/unlock', { password: 'desktop-wallet-test-password' }, false);
+  expect(response.status).toBe(200); auth = response.body.token;
+  expect((await request('/api/status')).body.privateDeliveryAvailable).toBe(false);
+  const wire = vi.spyOn(WebSocket.prototype, 'send');
+  try { expect((await request('/api/search', { text: 'Still requires a private route', type: 'need' })).status).toBe(503); expect(wire).not.toHaveBeenCalled(); }
+  finally { wire.mockRestore(); }
+  expect((await request('/api/admission-wallet')).body).toMatchObject({ available: count.available, reserved: count.reserved });
+});
 
 it('prepares blinded requests without relay traffic and redeems newly issued tokens through the desktop private route', async () => {
   vi.stubEnv('RESONANCE_EXPERIMENTAL_PRIVATE_ROUTE_URLS', `${entryUrl},${destinationUrl}`); await restart();

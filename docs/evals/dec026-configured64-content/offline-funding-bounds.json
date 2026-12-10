@@ -1,0 +1,282 @@
+{
+  "schemaVersion": 1,
+  "offlineOnly": true,
+  "qualificationEligible": false,
+  "originalAllowancePerOwner": 64,
+  "oneOwnerWarmupPaidRpc": 15,
+  "healthyFrontsPerFreshSweep": 5,
+  "offlineAckPaidTokens": 0,
+  "measuredOperations": 1002,
+  "mailboxOffers": 334,
+  "profiles": [
+    {
+      "profile": "nominal-adaptive-two-workers",
+      "pairCountUpperBound": 22,
+      "someOwnerMailboxMinimum": 16,
+      "healthyFullSweepsPerOwnerMaximum": 9,
+      "positiveSweepsIncludingLastPartialPerOwnerMaximum": 10,
+      "allFiveReachablePositiveOutcomesUpperBound": 220,
+      "allFiveReachableMailboxFailuresLowerBound": 114,
+      "minimumPairsForNineFullyFundedMailboxes": 38,
+      "extraWarmupRpcLowerBoundIfPairCountIncreased": 480
+    },
+    {
+      "profile": "burst-eight-workers",
+      "pairCountUpperBound": 24,
+      "someOwnerMailboxMinimum": 14,
+      "healthyFullSweepsPerOwnerMaximum": 9,
+      "positiveSweepsIncludingLastPartialPerOwnerMaximum": 10,
+      "allFiveReachablePositiveOutcomesUpperBound": 240,
+      "allFiveReachableMailboxFailuresLowerBound": 94,
+      "minimumPairsForNineFullyFundedMailboxes": 38,
+      "extraWarmupRpcLowerBoundIfPairCountIncreased": 420
+    }
+  ],
+  "scenarios": [
+    {
+      "mailboxes": 14,
+      "probesPerMailbox": 1,
+      "otherPaid": 0,
+      "extraFullRefreshes": 0,
+      "extraProbes": 0,
+      "ownerTokensRequired": 29,
+      "margin": 35,
+      "funded": true,
+      "additionalFourProbeMissesAllowed": 8,
+      "additionalFiveProbeRefreshesAllowed": 7
+    },
+    {
+      "mailboxes": 14,
+      "probesPerMailbox": 1,
+      "otherPaid": 12,
+      "extraFullRefreshes": 0,
+      "extraProbes": 0,
+      "ownerTokensRequired": 41,
+      "margin": 23,
+      "funded": true,
+      "additionalFourProbeMissesAllowed": 5,
+      "additionalFiveProbeRefreshesAllowed": 4
+    },
+    {
+      "mailboxes": 14,
+      "probesPerMailbox": 3,
+      "otherPaid": 0,
+      "extraFullRefreshes": 0,
+      "extraProbes": 0,
+      "ownerTokensRequired": 57,
+      "margin": 7,
+      "funded": true,
+      "additionalFourProbeMissesAllowed": 1,
+      "additionalFiveProbeRefreshesAllowed": 1
+    },
+    {
+      "mailboxes": 14,
+      "probesPerMailbox": 3,
+      "otherPaid": 12,
+      "extraFullRefreshes": 0,
+      "extraProbes": 0,
+      "ownerTokensRequired": 69,
+      "margin": -5,
+      "funded": false,
+      "additionalFourProbeMissesAllowed": null,
+      "additionalFiveProbeRefreshesAllowed": null
+    },
+    {
+      "mailboxes": 14,
+      "probesPerMailbox": 5,
+      "otherPaid": 0,
+      "extraFullRefreshes": 0,
+      "extraProbes": 0,
+      "ownerTokensRequired": 85,
+      "margin": -21,
+      "funded": false,
+      "additionalFourProbeMissesAllowed": null,
+      "additionalFiveProbeRefreshesAllowed": null
+    },
+    {
+      "mailboxes": 14,
+      "probesPerMailbox": 5,
+      "otherPaid": 12,
+      "extraFullRefreshes": 0,
+      "extraProbes": 0,
+      "ownerTokensRequired": 97,
+      "margin": -33,
+      "funded": false,
+      "additionalFourProbeMissesAllowed": null,
+      "additionalFiveProbeRefreshesAllowed": null
+    },
+    {
+      "mailboxes": 16,
+      "probesPerMailbox": 1,
+      "otherPaid": 0,
+      "extraFullRefreshes": 0,
+      "extraProbes": 0,
+      "ownerTokensRequired": 31,
+      "margin": 33,
+      "funded": true,
+      "additionalFourProbeMissesAllowed": 8,
+      "additionalFiveProbeRefreshesAllowed": 6
+    },
+    {
+      "mailboxes": 16,
+      "probesPerMailbox": 1,
+      "otherPaid": 12,
+      "extraFullRefreshes": 0,
+      "extraProbes": 0,
+      "ownerTokensRequired": 43,
+      "margin": 21,
+      "funded": true,
+      "additionalFourProbeMissesAllowed": 5,
+      "additionalFiveProbeRefreshesAllowed": 4
+    },
+    {
+      "mailboxes": 16,
+      "probesPerMailbox": 3,
+      "otherPaid": 0,
+      "extraFullRefreshes": 0,
+      "extraProbes": 0,
+      "ownerTokensRequired": 63,
+      "margin": 1,
+      "funded": true,
+      "additionalFourProbeMissesAllowed": 0,
+      "additionalFiveProbeRefreshesAllowed": 0
+    },
+    {
+      "mailboxes": 16,
+      "probesPerMailbox": 3,
+      "otherPaid": 12,
+      "extraFullRefreshes": 0,
+      "extraProbes": 0,
+      "ownerTokensRequired": 75,
+      "margin": -11,
+      "funded": false,
+      "additionalFourProbeMissesAllowed": null,
+      "additionalFiveProbeRefreshesAllowed": null
+    },
+    {
+      "mailboxes": 16,
+      "probesPerMailbox": 5,
+      "otherPaid": 0,
+      "extraFullRefreshes": 0,
+      "extraProbes": 0,
+      "ownerTokensRequired": 95,
+      "margin": -31,
+      "funded": false,
+      "additionalFourProbeMissesAllowed": null,
+      "additionalFiveProbeRefreshesAllowed": null
+    },
+    {
+      "mailboxes": 16,
+      "probesPerMailbox": 5,
+      "otherPaid": 12,
+      "extraFullRefreshes": 0,
+      "extraProbes": 0,
+      "ownerTokensRequired": 107,
+      "margin": -43,
+      "funded": false,
+      "additionalFourProbeMissesAllowed": null,
+      "additionalFiveProbeRefreshesAllowed": null
+    }
+  ],
+  "firstPositiveTruthfulStoreControls": [
+    {
+      "storedFronts": 1,
+      "maxProbes": 5,
+      "expectedProbes": 3.0,
+      "probabilityByProbeCount": {
+        "1": 0.2,
+        "2": 0.2,
+        "3": 0.2,
+        "4": 0.2,
+        "5": 0.2
+      }
+    },
+    {
+      "storedFronts": 3,
+      "maxProbes": 3,
+      "expectedProbes": 1.5,
+      "probabilityByProbeCount": {
+        "1": 0.6,
+        "2": 0.3,
+        "3": 0.1
+      }
+    },
+    {
+      "storedFronts": 5,
+      "maxProbes": 1,
+      "expectedProbes": 1.0,
+      "probabilityByProbeCount": {
+        "1": 1.0
+      }
+    }
+  ],
+  "negativeControls": {
+    "sixteenAllEmptyOrInvalidSweeps": {
+      "mailboxes": 16,
+      "probesPerMailbox": 5,
+      "otherPaid": 0,
+      "extraFullRefreshes": 0,
+      "extraProbes": 0,
+      "ownerTokensRequired": 95,
+      "margin": -31,
+      "funded": false,
+      "additionalFourProbeMissesAllowed": null,
+      "additionalFiveProbeRefreshesAllowed": null
+    },
+    "sixteenHealthyPositiveFirstPlusEightMisses": {
+      "mailboxes": 16,
+      "probesPerMailbox": 1,
+      "otherPaid": 0,
+      "extraFullRefreshes": 0,
+      "extraProbes": 32,
+      "ownerTokensRequired": 63,
+      "margin": 1,
+      "funded": true,
+      "additionalFourProbeMissesAllowed": 0,
+      "additionalFiveProbeRefreshesAllowed": 0
+    },
+    "sixteenHealthyPositiveFirstPlusNineMisses": {
+      "mailboxes": 16,
+      "probesPerMailbox": 1,
+      "otherPaid": 0,
+      "extraFullRefreshes": 0,
+      "extraProbes": 36,
+      "ownerTokensRequired": 67,
+      "margin": -3,
+      "funded": false,
+      "additionalFourProbeMissesAllowed": null,
+      "additionalFiveProbeRefreshesAllowed": null
+    },
+    "sixteenPositiveFirstWithTwelveOtherPaidPlusFiveMisses": {
+      "mailboxes": 16,
+      "probesPerMailbox": 1,
+      "otherPaid": 12,
+      "extraFullRefreshes": 0,
+      "extraProbes": 20,
+      "ownerTokensRequired": 63,
+      "margin": 1,
+      "funded": true,
+      "additionalFourProbeMissesAllowed": 0,
+      "additionalFiveProbeRefreshesAllowed": 0
+    },
+    "sixteenPositiveFirstWithTwelveOtherPaidPlusSixMisses": {
+      "mailboxes": 16,
+      "probesPerMailbox": 1,
+      "otherPaid": 12,
+      "extraFullRefreshes": 0,
+      "extraProbes": 24,
+      "ownerTokensRequired": 67,
+      "margin": -3,
+      "funded": false,
+      "additionalFourProbeMissesAllowed": null,
+      "additionalFiveProbeRefreshesAllowed": null
+    }
+  },
+  "scope": [
+    "Healthy full-sweep bounds assume every selected front reaches fresh capability preparation.",
+    "Early pre-capability route failure can lower token consumption while coverage remains partial.",
+    "Positive-first is an unimplemented contract; one valid delivery does not prove absence at other fronts.",
+    "All costs retain original signed parsing, admission and durable receipt before ACK.",
+    "No timings, observer equivalence, physical bytes or qualification pass are inferred."
+  ]
+}

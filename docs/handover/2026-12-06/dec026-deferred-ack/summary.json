@@ -1,0 +1,158 @@
+{
+  "qualified": false,
+  "sourceRevision": "7376eba",
+  "controls": [
+    {
+      "input": "one.json",
+      "sha256": "d9854fe83b0ba0b4c4884d2e09e4beefdff54de7842f03c27d63f9d8f5182e8a",
+      "pairs": 1,
+      "success": true,
+      "qualified": false,
+      "wholeAssemblyThroughFeedCloseMs": 14386,
+      "offeredThroughFeedCloseMs": 5423,
+      "activeMs": [
+        5211
+      ],
+      "queuedMs": [
+        0
+      ],
+      "offeredToCompletionMs": [
+        5211
+      ],
+      "rpcCounts": {
+        "deposit": 5,
+        "sender-ack-fetch": 1,
+        "recipient-fetch": 5,
+        "recipient-ack": 5
+      },
+      "entryDiscoveryUnitsIncludingCalibration": [
+        19,
+        22,
+        10
+      ],
+      "destinationDiscoveryUnitsIncludingCalibration": [
+        7,
+        7,
+        7,
+        7,
+        9
+      ],
+      "rateRefusals": 0,
+      "rpcConnections": 88,
+      "rpcObservedBytesByPhase": {
+        "offered-and-recovery": 1848393,
+        "setup": 56018
+      },
+      "rpcStrictCloseFailures": 1,
+      "allRpcEndpointsClosed": true,
+      "signedFeedTicks": 5,
+      "signedFeedConnections": 31,
+      "signedFeedNaturallyClosedBytes": 258730,
+      "combinedObservedRpcAndFeedBytes": 2163141,
+      "boundary": "TCP proxy-read sums across each actual leg once. Strict transient RPC failures retained; no packet/native or lossless physical upper-bound claim. All setup grants/publications are preinstalled and issuance is in-process; no measured full workload.",
+      "receiptWait": "early",
+      "installedCount": 1,
+      "releasedAckCount": 1,
+      "holdMs": [
+        1619
+      ],
+      "resources": {
+        "permits": 0,
+        "pending": 0,
+        "peakPending": 1,
+        "observerErrors": 0,
+        "maxPending": 8,
+        "maxPerFront": 2,
+        "maxHoldMs": 10000
+      },
+      "maximumOfferedConnectionDurationMsByRole": {
+        "0": 1168.7506250000006,
+        "1": 2667.41525,
+        "2": 1143.2506250000006,
+        "3": 104.85925000000134,
+        "4": 118.9031670000004,
+        "5": 81.53349999999955,
+        "6": 104.84866599999987,
+        "7": 1649.3465410000008
+      }
+    },
+    {
+      "input": "two.json",
+      "sha256": "322efda2417f71c42c9ff787deb192db01363fbacaf70ae883867518bdfc4e9c",
+      "pairs": 2,
+      "success": true,
+      "qualified": false,
+      "wholeAssemblyThroughFeedCloseMs": 21610,
+      "offeredThroughFeedCloseMs": 5497,
+      "activeMs": [
+        5208,
+        5101
+      ],
+      "queuedMs": [
+        0,
+        107
+      ],
+      "offeredToCompletionMs": [
+        5208,
+        5208
+      ],
+      "rpcCounts": {
+        "deposit": 10,
+        "sender-ack-fetch": 2,
+        "recipient-fetch": 10,
+        "recipient-ack": 10
+      },
+      "entryDiscoveryUnitsIncludingCalibration": [
+        37,
+        43,
+        19
+      ],
+      "destinationDiscoveryUnitsIncludingCalibration": [
+        13,
+        15,
+        13,
+        13,
+        15
+      ],
+      "rateRefusals": 0,
+      "rpcConnections": 168,
+      "rpcObservedBytesByPhase": {
+        "offered-and-recovery": 3696791,
+        "setup": 56016
+      },
+      "rpcStrictCloseFailures": 2,
+      "allRpcEndpointsClosed": true,
+      "signedFeedTicks": 5,
+      "signedFeedConnections": 31,
+      "signedFeedNaturallyClosedBytes": 258723,
+      "combinedObservedRpcAndFeedBytes": 4011530,
+      "boundary": "TCP proxy-read sums across each actual leg once. Strict transient RPC failures retained; no packet/native or lossless physical upper-bound claim. All setup grants/publications are preinstalled and issuance is in-process; no measured full workload.",
+      "receiptWait": "early",
+      "installedCount": 2,
+      "releasedAckCount": 2,
+      "holdMs": [
+        1471,
+        1489
+      ],
+      "resources": {
+        "permits": 0,
+        "pending": 0,
+        "peakPending": 2,
+        "observerErrors": 0,
+        "maxPending": 8,
+        "maxPerFront": 2,
+        "maxHoldMs": 10000
+      },
+      "maximumOfferedConnectionDurationMsByRole": {
+        "0": 1406.1643750000003,
+        "1": 2619.440125000001,
+        "2": 1378.4228340000009,
+        "3": 331.0740829999995,
+        "4": 1577.0217090000006,
+        "5": 209.02908299999763,
+        "6": 331.83474999999817,
+        "7": 1577.3043749999997
+      }
+    }
+  ]
+}

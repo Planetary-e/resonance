@@ -1,0 +1,1526 @@
+{
+  "kind": "offline-synthetic-wake-observer-distinguishing-control",
+  "qualified": false,
+  "realNetworkOrProtocolImplemented": false,
+  "checks": [
+    "overlapping-serial-pull-plus-original-ACK",
+    "overlapping-serial-pull-plus-original-ACK: no hidden owner field in view",
+    "overlapping-serial-pull-plus-original-ACK: no hidden owner field in view",
+    "separated-pull-already-leaks-timing",
+    "separated-pull-already-leaks-timing: no hidden owner field in view",
+    "separated-pull-already-leaks-timing: no hidden owner field in view",
+    "baseline-active-response-delay-already-distinguishes",
+    "baseline-active-response-delay-already-distinguishes: no hidden owner field in view",
+    "baseline-active-response-delay-already-distinguishes: no hidden owner field in view",
+    "owner-shared-downstream-connection",
+    "owner-shared-downstream-connection: no hidden owner field in view",
+    "owner-shared-downstream-connection: no hidden owner field in view",
+    "independent-scopes-targeted-only",
+    "independent-scopes-targeted-only: no hidden owner field in view",
+    "independent-scopes-targeted-only: no hidden owner field in view",
+    "pooled-ingress-targeted-only",
+    "pooled-ingress-targeted-only: no hidden owner field in view",
+    "pooled-ingress-targeted-only: no hidden owner field in view",
+    "per-scope-wake-followed-by-owner-global-refresh",
+    "per-scope-wake-followed-by-owner-global-refresh: no hidden owner field in view",
+    "per-scope-wake-followed-by-owner-global-refresh: no hidden owner field in view",
+    "global-pool-does-not-hide-owner-global-refresh",
+    "global-pool-does-not-hide-owner-global-refresh: no hidden owner field in view",
+    "global-pool-does-not-hide-owner-global-refresh: no hidden owner field in view",
+    "global-pool-does-not-hide-owner-refill-burst",
+    "global-pool-does-not-hide-owner-refill-burst: no hidden owner field in view",
+    "global-pool-does-not-hide-owner-refill-burst: no hidden owner field in view",
+    "ideal-funded-fixed-slots-hide-this-modelled-signal",
+    "ideal-funded-fixed-slots-hide-this-modelled-signal: no hidden owner field in view",
+    "ideal-funded-fixed-slots-hide-this-modelled-signal: no hidden owner field in view",
+    "destination recovers different scope0 partner from shared stream alone",
+    "one-owner pool has no owner anonymity set",
+    "eight-owner one-second ideal-slot DATA sensitivity is58982400B",
+    "one genuine cover fetch per second alone exceeds unchanged owner inventory"
+  ],
+  "observer": "One destination sees scoped application metadata/time and entry-to-destination connections, not client IP, issuer issuance linkage or hidden owner labels. Global-network and colluding-hop adversaries are NOT modelled.",
+  "truthWorlds": [
+    [
+      [
+        0,
+        1
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    [
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        3
+      ]
+    ]
+  ],
+  "traces": {
+    "overlapping-serial-pull-plus-original-ACK": {
+      "observationallyEqualInTwoWorlds": true,
+      "views": [
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "fetch",
+            "stream": 0
+          },
+          {
+            "tick": 10,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 10,
+            "scope": 1,
+            "kind": "fetch",
+            "stream": 1
+          },
+          {
+            "tick": 10,
+            "scope": 2,
+            "kind": "fetch",
+            "stream": 2
+          },
+          {
+            "tick": 20,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 4
+          },
+          {
+            "tick": 20,
+            "scope": 1,
+            "kind": "response",
+            "stream": 1
+          },
+          {
+            "tick": 20,
+            "scope": 2,
+            "kind": "response",
+            "stream": 2
+          },
+          {
+            "tick": 20,
+            "scope": 3,
+            "kind": "fetch",
+            "stream": 3
+          },
+          {
+            "tick": 30,
+            "scope": 3,
+            "kind": "response",
+            "stream": 3
+          }
+        ],
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "fetch",
+            "stream": 0
+          },
+          {
+            "tick": 10,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 10,
+            "scope": 1,
+            "kind": "fetch",
+            "stream": 1
+          },
+          {
+            "tick": 10,
+            "scope": 2,
+            "kind": "fetch",
+            "stream": 2
+          },
+          {
+            "tick": 20,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 4
+          },
+          {
+            "tick": 20,
+            "scope": 1,
+            "kind": "response",
+            "stream": 1
+          },
+          {
+            "tick": 20,
+            "scope": 2,
+            "kind": "response",
+            "stream": 2
+          },
+          {
+            "tick": 20,
+            "scope": 3,
+            "kind": "fetch",
+            "stream": 3
+          },
+          {
+            "tick": 30,
+            "scope": 3,
+            "kind": "response",
+            "stream": 3
+          }
+        ]
+      ]
+    },
+    "separated-pull-already-leaks-timing": {
+      "observationallyEqualInTwoWorlds": false,
+      "views": [
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "fetch",
+            "stream": 0
+          },
+          {
+            "tick": 10,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 10,
+            "scope": 1,
+            "kind": "fetch",
+            "stream": 1
+          },
+          {
+            "tick": 20,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 4
+          },
+          {
+            "tick": 20,
+            "scope": 1,
+            "kind": "response",
+            "stream": 1
+          },
+          {
+            "tick": 100,
+            "scope": 2,
+            "kind": "fetch",
+            "stream": 2
+          },
+          {
+            "tick": 110,
+            "scope": 2,
+            "kind": "response",
+            "stream": 2
+          },
+          {
+            "tick": 110,
+            "scope": 3,
+            "kind": "fetch",
+            "stream": 3
+          },
+          {
+            "tick": 120,
+            "scope": 3,
+            "kind": "response",
+            "stream": 3
+          }
+        ],
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "fetch",
+            "stream": 0
+          },
+          {
+            "tick": 10,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 10,
+            "scope": 2,
+            "kind": "fetch",
+            "stream": 2
+          },
+          {
+            "tick": 20,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 4
+          },
+          {
+            "tick": 20,
+            "scope": 2,
+            "kind": "response",
+            "stream": 2
+          },
+          {
+            "tick": 100,
+            "scope": 1,
+            "kind": "fetch",
+            "stream": 1
+          },
+          {
+            "tick": 110,
+            "scope": 1,
+            "kind": "response",
+            "stream": 1
+          },
+          {
+            "tick": 110,
+            "scope": 3,
+            "kind": "fetch",
+            "stream": 3
+          },
+          {
+            "tick": 120,
+            "scope": 3,
+            "kind": "response",
+            "stream": 3
+          }
+        ]
+      ]
+    },
+    "baseline-active-response-delay-already-distinguishes": {
+      "observationallyEqualInTwoWorlds": false,
+      "views": [
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "fetch",
+            "stream": 0
+          },
+          {
+            "tick": 10,
+            "scope": 2,
+            "kind": "fetch",
+            "stream": 2
+          },
+          {
+            "tick": 20,
+            "scope": 2,
+            "kind": "response",
+            "stream": 2
+          },
+          {
+            "tick": 20,
+            "scope": 3,
+            "kind": "fetch",
+            "stream": 3
+          },
+          {
+            "tick": 30,
+            "scope": 3,
+            "kind": "response",
+            "stream": 3
+          },
+          {
+            "tick": 110,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 110,
+            "scope": 1,
+            "kind": "fetch",
+            "stream": 1
+          },
+          {
+            "tick": 120,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 4
+          },
+          {
+            "tick": 120,
+            "scope": 1,
+            "kind": "response",
+            "stream": 1
+          }
+        ],
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "fetch",
+            "stream": 0
+          },
+          {
+            "tick": 10,
+            "scope": 1,
+            "kind": "fetch",
+            "stream": 1
+          },
+          {
+            "tick": 20,
+            "scope": 1,
+            "kind": "response",
+            "stream": 1
+          },
+          {
+            "tick": 20,
+            "scope": 3,
+            "kind": "fetch",
+            "stream": 3
+          },
+          {
+            "tick": 30,
+            "scope": 3,
+            "kind": "response",
+            "stream": 3
+          },
+          {
+            "tick": 110,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 110,
+            "scope": 2,
+            "kind": "fetch",
+            "stream": 2
+          },
+          {
+            "tick": 120,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 4
+          },
+          {
+            "tick": 120,
+            "scope": 2,
+            "kind": "response",
+            "stream": 2
+          }
+        ]
+      ]
+    },
+    "owner-shared-downstream-connection": {
+      "observationallyEqualInTwoWorlds": false,
+      "views": [
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 1,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 2,
+            "kind": "registration",
+            "stream": 1
+          },
+          {
+            "tick": 0,
+            "scope": 3,
+            "kind": "registration",
+            "stream": 1
+          },
+          {
+            "tick": 100,
+            "scope": 0,
+            "kind": "chosen-wake",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 0,
+            "kind": "paid-fetch",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 0
+          }
+        ],
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 1,
+            "kind": "registration",
+            "stream": 1
+          },
+          {
+            "tick": 0,
+            "scope": 2,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 3,
+            "kind": "registration",
+            "stream": 1
+          },
+          {
+            "tick": 100,
+            "scope": 0,
+            "kind": "chosen-wake",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 0,
+            "kind": "paid-fetch",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 0
+          }
+        ]
+      ]
+    },
+    "independent-scopes-targeted-only": {
+      "observationallyEqualInTwoWorlds": true,
+      "views": [
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 1,
+            "kind": "registration",
+            "stream": 1
+          },
+          {
+            "tick": 0,
+            "scope": 2,
+            "kind": "registration",
+            "stream": 2
+          },
+          {
+            "tick": 0,
+            "scope": 3,
+            "kind": "registration",
+            "stream": 3
+          },
+          {
+            "tick": 100,
+            "scope": 0,
+            "kind": "chosen-wake",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 0,
+            "kind": "paid-fetch",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 0
+          }
+        ],
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 1,
+            "kind": "registration",
+            "stream": 1
+          },
+          {
+            "tick": 0,
+            "scope": 2,
+            "kind": "registration",
+            "stream": 2
+          },
+          {
+            "tick": 0,
+            "scope": 3,
+            "kind": "registration",
+            "stream": 3
+          },
+          {
+            "tick": 100,
+            "scope": 0,
+            "kind": "chosen-wake",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 0,
+            "kind": "paid-fetch",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 0
+          }
+        ]
+      ]
+    },
+    "pooled-ingress-targeted-only": {
+      "observationallyEqualInTwoWorlds": true,
+      "views": [
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 1,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 2,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 3,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 100,
+            "scope": 0,
+            "kind": "chosen-wake",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 0,
+            "kind": "paid-fetch",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 0
+          }
+        ],
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 1,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 2,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 3,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 100,
+            "scope": 0,
+            "kind": "chosen-wake",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 0,
+            "kind": "paid-fetch",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 0
+          }
+        ]
+      ]
+    },
+    "per-scope-wake-followed-by-owner-global-refresh": {
+      "observationallyEqualInTwoWorlds": false,
+      "views": [
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 1,
+            "kind": "registration",
+            "stream": 1
+          },
+          {
+            "tick": 0,
+            "scope": 2,
+            "kind": "registration",
+            "stream": 2
+          },
+          {
+            "tick": 0,
+            "scope": 3,
+            "kind": "registration",
+            "stream": 3
+          },
+          {
+            "tick": 100,
+            "scope": 0,
+            "kind": "chosen-wake",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 0,
+            "kind": "paid-fetch",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 1,
+            "kind": "paid-fetch",
+            "stream": 1
+          },
+          {
+            "tick": 121,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 1,
+            "kind": "response",
+            "stream": 1
+          }
+        ],
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 1,
+            "kind": "registration",
+            "stream": 1
+          },
+          {
+            "tick": 0,
+            "scope": 2,
+            "kind": "registration",
+            "stream": 2
+          },
+          {
+            "tick": 0,
+            "scope": 3,
+            "kind": "registration",
+            "stream": 3
+          },
+          {
+            "tick": 100,
+            "scope": 0,
+            "kind": "chosen-wake",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 0,
+            "kind": "paid-fetch",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 2,
+            "kind": "paid-fetch",
+            "stream": 2
+          },
+          {
+            "tick": 121,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 2,
+            "kind": "response",
+            "stream": 2
+          }
+        ]
+      ]
+    },
+    "global-pool-does-not-hide-owner-global-refresh": {
+      "observationallyEqualInTwoWorlds": false,
+      "views": [
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 1,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 2,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 3,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 100,
+            "scope": 0,
+            "kind": "chosen-wake",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 0,
+            "kind": "paid-fetch",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 1,
+            "kind": "paid-fetch",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 1,
+            "kind": "response",
+            "stream": 0
+          }
+        ],
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 1,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 2,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 3,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 100,
+            "scope": 0,
+            "kind": "chosen-wake",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 0,
+            "kind": "paid-fetch",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 2,
+            "kind": "paid-fetch",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 2,
+            "kind": "response",
+            "stream": 0
+          }
+        ]
+      ]
+    },
+    "global-pool-does-not-hide-owner-refill-burst": {
+      "observationallyEqualInTwoWorlds": false,
+      "views": [
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 1,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 2,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 3,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 100,
+            "scope": 0,
+            "kind": "chosen-wake",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 0,
+            "kind": "paid-fetch",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 0
+          },
+          {
+            "tick": 150,
+            "scope": 0,
+            "kind": "registration-after-owner-refill",
+            "stream": 0
+          },
+          {
+            "tick": 150,
+            "scope": 1,
+            "kind": "registration-after-owner-refill",
+            "stream": 0
+          }
+        ],
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 1,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 2,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 3,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 100,
+            "scope": 0,
+            "kind": "chosen-wake",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 0,
+            "kind": "paid-fetch",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 0,
+            "kind": "response",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 0,
+            "kind": "original-signed-ACK",
+            "stream": 0
+          },
+          {
+            "tick": 150,
+            "scope": 0,
+            "kind": "registration-after-owner-refill",
+            "stream": 0
+          },
+          {
+            "tick": 150,
+            "scope": 2,
+            "kind": "registration-after-owner-refill",
+            "stream": 0
+          }
+        ]
+      ]
+    },
+    "ideal-funded-fixed-slots-hide-this-modelled-signal": {
+      "observationallyEqualInTwoWorlds": true,
+      "views": [
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 1,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 2,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 3,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 100,
+            "scope": 0,
+            "kind": "chosen-wake",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 0,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 1,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 2,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 3,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 0,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 1,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 2,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 3,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 0,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 1,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 2,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 3,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          }
+        ],
+        [
+          {
+            "tick": 0,
+            "scope": 0,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 1,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 2,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 0,
+            "scope": 3,
+            "kind": "registration",
+            "stream": 0
+          },
+          {
+            "tick": 100,
+            "scope": 0,
+            "kind": "chosen-wake",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 0,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 1,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 2,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 101,
+            "scope": 3,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 0,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 1,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 2,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 111,
+            "scope": 3,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 0,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 1,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 2,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          },
+          {
+            "tick": 121,
+            "scope": 3,
+            "kind": "authorized-fixed-slot",
+            "stream": 0
+          }
+        ]
+      ]
+    }
+  },
+  "sparsePopulation": [
+    {
+      "activeOwners": 1,
+      "maximumOwnerCandidatesFromPopulationAlone": 1,
+      "oneOwnerPopulationMakesAllRealScopesSameOwner": true
+    },
+    {
+      "activeOwners": 2,
+      "maximumOwnerCandidatesFromPopulationAlone": 2,
+      "oneOwnerPopulationMakesAllRealScopesSameOwner": false
+    },
+    {
+      "activeOwners": 8,
+      "maximumOwnerCandidatesFromPopulationAlone": 8,
+      "oneOwnerPopulationMakesAllRealScopesSameOwner": false
+    }
+  ],
+  "pricingSensitivities": [
+    {
+      "owners": 1,
+      "periodSeconds": 1,
+      "windowSeconds": 1800,
+      "hypotheticalDuplex1024SlotDataBytes": 7372800,
+      "hypotheticalWsBytesWithMasking": 7416000,
+      "unpricedTLSHandshakeHeartbeatPacketAndFailureCosts": true,
+      "slotEncodingIsNotExistingPaidFetchWire": true,
+      "oneFrontOneScopePerOwnerOnly": true,
+      "optimisticOneAuthorizedCoverFetchPerOwnerPerTick": 1800,
+      "shortfallVersus128BeforeAnyUsefulWork": 1672,
+      "original256AvailableTokenImportBatchesAtLeast": 8,
+      "localHTTPTokenCharactersAtLeastIfGenuinelyFunded": 849600,
+      "existingColdFetchAlternativeEntryUnits": 5400,
+      "existingColdFetchAlternativeDestinationUnits": 3600
+    },
+    {
+      "owners": 1,
+      "periodSeconds": 10,
+      "windowSeconds": 1800,
+      "hypotheticalDuplex1024SlotDataBytes": 737280,
+      "hypotheticalWsBytesWithMasking": 741600,
+      "unpricedTLSHandshakeHeartbeatPacketAndFailureCosts": true,
+      "slotEncodingIsNotExistingPaidFetchWire": true,
+      "oneFrontOneScopePerOwnerOnly": true,
+      "optimisticOneAuthorizedCoverFetchPerOwnerPerTick": 180,
+      "shortfallVersus128BeforeAnyUsefulWork": 52,
+      "original256AvailableTokenImportBatchesAtLeast": 1,
+      "localHTTPTokenCharactersAtLeastIfGenuinelyFunded": 84960,
+      "existingColdFetchAlternativeEntryUnits": 540,
+      "existingColdFetchAlternativeDestinationUnits": 360
+    },
+    {
+      "owners": 1,
+      "periodSeconds": 30,
+      "windowSeconds": 1800,
+      "hypotheticalDuplex1024SlotDataBytes": 245760,
+      "hypotheticalWsBytesWithMasking": 247200,
+      "unpricedTLSHandshakeHeartbeatPacketAndFailureCosts": true,
+      "slotEncodingIsNotExistingPaidFetchWire": true,
+      "oneFrontOneScopePerOwnerOnly": true,
+      "optimisticOneAuthorizedCoverFetchPerOwnerPerTick": 60,
+      "shortfallVersus128BeforeAnyUsefulWork": 0,
+      "original256AvailableTokenImportBatchesAtLeast": 1,
+      "localHTTPTokenCharactersAtLeastIfGenuinelyFunded": 28320,
+      "existingColdFetchAlternativeEntryUnits": 180,
+      "existingColdFetchAlternativeDestinationUnits": 120
+    },
+    {
+      "owners": 2,
+      "periodSeconds": 1,
+      "windowSeconds": 1800,
+      "hypotheticalDuplex1024SlotDataBytes": 14745600,
+      "hypotheticalWsBytesWithMasking": 14832000,
+      "unpricedTLSHandshakeHeartbeatPacketAndFailureCosts": true,
+      "slotEncodingIsNotExistingPaidFetchWire": true,
+      "oneFrontOneScopePerOwnerOnly": true,
+      "optimisticOneAuthorizedCoverFetchPerOwnerPerTick": 1800,
+      "shortfallVersus128BeforeAnyUsefulWork": 1672,
+      "original256AvailableTokenImportBatchesAtLeast": 8,
+      "localHTTPTokenCharactersAtLeastIfGenuinelyFunded": 1699200,
+      "existingColdFetchAlternativeEntryUnits": 10800,
+      "existingColdFetchAlternativeDestinationUnits": 7200
+    },
+    {
+      "owners": 2,
+      "periodSeconds": 10,
+      "windowSeconds": 1800,
+      "hypotheticalDuplex1024SlotDataBytes": 1474560,
+      "hypotheticalWsBytesWithMasking": 1483200,
+      "unpricedTLSHandshakeHeartbeatPacketAndFailureCosts": true,
+      "slotEncodingIsNotExistingPaidFetchWire": true,
+      "oneFrontOneScopePerOwnerOnly": true,
+      "optimisticOneAuthorizedCoverFetchPerOwnerPerTick": 180,
+      "shortfallVersus128BeforeAnyUsefulWork": 52,
+      "original256AvailableTokenImportBatchesAtLeast": 1,
+      "localHTTPTokenCharactersAtLeastIfGenuinelyFunded": 169920,
+      "existingColdFetchAlternativeEntryUnits": 1080,
+      "existingColdFetchAlternativeDestinationUnits": 720
+    },
+    {
+      "owners": 2,
+      "periodSeconds": 30,
+      "windowSeconds": 1800,
+      "hypotheticalDuplex1024SlotDataBytes": 491520,
+      "hypotheticalWsBytesWithMasking": 494400,
+      "unpricedTLSHandshakeHeartbeatPacketAndFailureCosts": true,
+      "slotEncodingIsNotExistingPaidFetchWire": true,
+      "oneFrontOneScopePerOwnerOnly": true,
+      "optimisticOneAuthorizedCoverFetchPerOwnerPerTick": 60,
+      "shortfallVersus128BeforeAnyUsefulWork": 0,
+      "original256AvailableTokenImportBatchesAtLeast": 1,
+      "localHTTPTokenCharactersAtLeastIfGenuinelyFunded": 56640,
+      "existingColdFetchAlternativeEntryUnits": 360,
+      "existingColdFetchAlternativeDestinationUnits": 240
+    },
+    {
+      "owners": 8,
+      "periodSeconds": 1,
+      "windowSeconds": 1800,
+      "hypotheticalDuplex1024SlotDataBytes": 58982400,
+      "hypotheticalWsBytesWithMasking": 59328000,
+      "unpricedTLSHandshakeHeartbeatPacketAndFailureCosts": true,
+      "slotEncodingIsNotExistingPaidFetchWire": true,
+      "oneFrontOneScopePerOwnerOnly": true,
+      "optimisticOneAuthorizedCoverFetchPerOwnerPerTick": 1800,
+      "shortfallVersus128BeforeAnyUsefulWork": 1672,
+      "original256AvailableTokenImportBatchesAtLeast": 8,
+      "localHTTPTokenCharactersAtLeastIfGenuinelyFunded": 6796800,
+      "existingColdFetchAlternativeEntryUnits": 43200,
+      "existingColdFetchAlternativeDestinationUnits": 28800
+    },
+    {
+      "owners": 8,
+      "periodSeconds": 10,
+      "windowSeconds": 1800,
+      "hypotheticalDuplex1024SlotDataBytes": 5898240,
+      "hypotheticalWsBytesWithMasking": 5932800,
+      "unpricedTLSHandshakeHeartbeatPacketAndFailureCosts": true,
+      "slotEncodingIsNotExistingPaidFetchWire": true,
+      "oneFrontOneScopePerOwnerOnly": true,
+      "optimisticOneAuthorizedCoverFetchPerOwnerPerTick": 180,
+      "shortfallVersus128BeforeAnyUsefulWork": 52,
+      "original256AvailableTokenImportBatchesAtLeast": 1,
+      "localHTTPTokenCharactersAtLeastIfGenuinelyFunded": 679680,
+      "existingColdFetchAlternativeEntryUnits": 4320,
+      "existingColdFetchAlternativeDestinationUnits": 2880
+    },
+    {
+      "owners": 8,
+      "periodSeconds": 30,
+      "windowSeconds": 1800,
+      "hypotheticalDuplex1024SlotDataBytes": 1966080,
+      "hypotheticalWsBytesWithMasking": 1977600,
+      "unpricedTLSHandshakeHeartbeatPacketAndFailureCosts": true,
+      "slotEncodingIsNotExistingPaidFetchWire": true,
+      "oneFrontOneScopePerOwnerOnly": true,
+      "optimisticOneAuthorizedCoverFetchPerOwnerPerTick": 60,
+      "shortfallVersus128BeforeAnyUsefulWork": 0,
+      "original256AvailableTokenImportBatchesAtLeast": 1,
+      "localHTTPTokenCharactersAtLeastIfGenuinelyFunded": 226560,
+      "existingColdFetchAlternativeEntryUnits": 1440,
+      "existingColdFetchAlternativeDestinationUnits": 960
+    }
+  ],
+  "result": "Independent scope streams plus truly multi-owner ingress pooling remove explicit owner-shared stream grouping in this toy view. They do not hide owner-global actions/refill coupling, sparse participation or timing by themselves. Baseline serial pull already permits chosen response-delay linkage. No K6 or integrated qualification follows.",
+  "source": [
+    {
+      "path": "scripts/dec026-wake-observer-control.py",
+      "sha256": "2d28d5b147be8accd7fd163a8e0085edc89571571efaa97feb1b48e1444eb63e"
+    },
+    {
+      "path": "packages/node/src/client-held-runtime.ts",
+      "sha256": "736517872a9fd644f4a08c5db4b6d77a7f6267cbb1c93ae6fab05ccdcc66f19b"
+    },
+    {
+      "path": "packages/node/src/private-relay-client.ts",
+      "sha256": "5114bd999f27a866d340586ec485fa9a240473f6af1a2e3b607bbd0b9f2da759"
+    },
+    {
+      "path": "packages/core/src/admission-v2.ts",
+      "sha256": "5b99386a918a961d947049f23f41d97b14d74ea51f39b18b266b0e01f0737850"
+    },
+    {
+      "path": "packages/core/src/client-held-rpc-v1.ts",
+      "sha256": "96167dde76019c0748194a562feb544e75f77aa11fe430e45b1934aa8e02131f"
+    },
+    {
+      "path": "packages/relay/src/server.ts",
+      "sha256": "0ae8423002f1e4d5c40df7ca20ba24b72ceb580f806833d38a1a0825167f40f6"
+    },
+    {
+      "path": "docs/developers/v0.4-mailbox-ack-maintenance.md",
+      "sha256": "27154deb88906882b44b96ef638cc38ea589db764ce7eb7faba29a557971d27d"
+    }
+  ]
+}

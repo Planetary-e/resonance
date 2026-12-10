@@ -17,6 +17,8 @@ import {
   type RelayPeerResponseV1,
   type RelayTransportKeyV1,
 } from '@resonance/core';
+import { relayConnectionClosedError } from './relay-response.js';
+import { ClientSocketDiagnostics } from './client-held-diagnostic-socket.js';
 
 export interface RelayContactDiscoveryOptions {
   supportedGroups?: string[];
@@ -25,6 +27,8 @@ export interface RelayContactDiscoveryOptions {
   now?: () => number;
   onTransportSocket?: (socket: Socket) => void;
   signal?: AbortSignal;
+  /** Optional original signed request guard, checked before connect and before sending DATA. */
+  checkRequestLifetime?: () => void;
 }
 
 export interface RelayContactDiscoveryResult {
@@ -72,6 +76,8 @@ export function discoverRelayContactV1(
   return new Promise((resolve, reject) => {
     let settled = false;
     let socket: WebSocket;
+    let diagnostics: ClientSocketDiagnostics | undefined;
+    let sent = false;
     const deadline = performance.now() + timeoutMs;
 
     const finish = (error?: Error, result?: RelayContactDiscoveryResult): void => {
@@ -81,6 +87,7 @@ export function discoverRelayContactV1(
       options.signal?.removeEventListener('abort', onAbort);
       socket.terminate();
       if (!error && performance.now() >= deadline) error = new Error('Relay discovery timed out');
+      diagnostics?.terminal(!error ? 'accepted' : sent ? 'unknown' : options.signal?.aborted ? 'cancelled' : 'error');
       if (error) reject(error);
       else resolve(result!);
     };
@@ -90,6 +97,7 @@ export function discoverRelayContactV1(
     }, timeoutMs);
 
     try {
+      options.checkRequestLifetime?.();
       socket = new WebSocket(hint.endpoint, { ...relayTlsClientOptions,
         handshakeTimeout: timeoutMs,
         maxPayload: MAX_RELAY_DISCOVERY_FRAME_BYTES,
@@ -101,6 +109,14 @@ export function discoverRelayContactV1(
       reject(asError(error, 'Cannot open relay discovery connection'));
       return;
     }
+
+    diagnostics = new ClientSocketDiagnostics(
+      socket,
+      'contact-discovery',
+      'discovery',
+      request.requestId,
+      hint.expectedRelayId ?? hint.endpoint,
+    );
 
     function onAbort(): void {
       finish(asError(options.signal?.reason, 'Relay discovery cancelled'));
@@ -117,9 +133,15 @@ export function discoverRelayContactV1(
     socket.on('open', () => {
       if (settled) return;
       if (performance.now() >= deadline) { finish(new Error('Relay discovery timed out')); return; }
-      try { socket.send(serializedRequest); } catch { finish(new Error('Relay discovery send failed')); }
+      try {
+        options.checkRequestLifetime?.();
+        diagnostics!.sent(serializedRequest);
+        sent = true;
+        socket.send(serializedRequest);
+      } catch { finish(new Error('Relay discovery send failed')); }
     });
     socket.on('message', (data: RawData, isBinary: boolean) => {
+      diagnostics!.received(isBinary ? new Uint8Array(Buffer.from(rawDataToString(data))) : rawDataToString(data));
       if (settled) return;
       if (performance.now() >= deadline) { finish(new Error('Relay discovery timed out')); return; }
       if (isBinary) {
@@ -157,7 +179,9 @@ export function discoverRelayContactV1(
       }
     });
     socket.on('error', error => finish(asError(error, 'Relay discovery connection failed')));
-    socket.on('close', () => finish(new Error('Relay discovery connection closed without a response')));
+    socket.on('close', (code, reason) => finish(relayConnectionClosedError(
+      'Relay discovery connection closed without a response', code, reason,
+    )));
   });
 }
 

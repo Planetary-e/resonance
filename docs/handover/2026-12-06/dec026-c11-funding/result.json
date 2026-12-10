@@ -1,0 +1,148 @@
+{
+  "kind": "conditional C11 page funding frontier; no current authorized page operation",
+  "qualificationPass": false,
+  "walletUnits": 1024,
+  "revised997GoodByteBudget": 1568145408,
+  "withSenderAck": [
+    {
+      "residents": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "fixedPaidSubset": 495,
+      "ordinaryInboxUnits": 680,
+      "allAttemptedPageUnits": 80,
+      "allFallbackDemand": 1255,
+      "allEligiblePageDemand": 575,
+      "fallbackAllowanceUnits": 449,
+      "minimumEligibleWholeFiveFrontRounds": 4,
+      "minimumEligibleIndividualFrontPages": 16,
+      "idealKnownBeforeAttemptMinimumWholeRounds": 3
+    },
+    {
+      "residents": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "fixedPaidSubset": 495,
+      "ordinaryInboxUnits": 760,
+      "allAttemptedPageUnits": 80,
+      "allFallbackDemand": 1335,
+      "allEligiblePageDemand": 575,
+      "fallbackAllowanceUnits": 449,
+      "minimumEligibleWholeFiveFrontRounds": 5,
+      "minimumEligibleIndividualFrontPages": 21,
+      "idealKnownBeforeAttemptMinimumWholeRounds": 4
+    }
+  ],
+  "withoutSenderAck": [
+    {
+      "residents": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "fixedPaidSubset": 415,
+      "ordinaryInboxUnits": 680,
+      "allAttemptedPageUnits": 80,
+      "allFallbackDemand": 1175,
+      "allEligiblePageDemand": 495,
+      "fallbackAllowanceUnits": 529,
+      "minimumEligibleWholeFiveFrontRounds": 2,
+      "minimumEligibleIndividualFrontPages": 10,
+      "idealKnownBeforeAttemptMinimumWholeRounds": 1
+    },
+    {
+      "residents": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "fixedPaidSubset": 415,
+      "ordinaryInboxUnits": 760,
+      "allAttemptedPageUnits": 80,
+      "allFallbackDemand": 1255,
+      "allEligiblePageDemand": 495,
+      "fallbackAllowanceUnits": 529,
+      "minimumEligibleWholeFiveFrontRounds": 3,
+      "minimumEligibleIndividualFrontPages": 15,
+      "idealKnownBeforeAttemptMinimumWholeRounds": 2
+    }
+  ],
+  "C11FrozenRepresentation": {
+    "capacity": 11,
+    "pageBytes": 30488,
+    "originalFiveRelayBothHopData": 577810,
+    "compactFiveRelayBothHopData": 402675
+  },
+  "pageDataFor16Statuses": 6442800,
+  "assumptions": [
+    "One independently paid page at each destination is hypothetical issuer-authorized scope, not an existing mailbox-fetch entitlement.",
+    "415 units cover setup, 16 publications, 16 searches, and 16 five-front deposits; optional 80 adds one sender ACK pass per mailbox.",
+    "All 16 statuses attempt five pages; an ineligible page additionally pays its ordinary independent mailbox reads.",
+    "Individual-page frontier assumes complete honest per-front coverage; it is not sufficient for four-source reconstruction of every record.",
+    "Whole-round minima favor late/high-residency successes. Arbitrary success percentages cannot guarantee feasibility.",
+    "No target lookups, retries, content, background, seeding or journal catchup charged. Remaining units are not measured headroom.",
+    "Frozen compact C11 bytes are an older representation control, not the new joint codec or physical measurement; do not add them to a subtotal retaining the removed scans."
+  ],
+  "sourceHashes": {
+    "docs/handover/2026-12-05/dec026-native-six-73f433a/coded-deposit-page-reviewed.json": "87cdc38275116d63605517d881d78775afe641afc7780b56b9d53ce8c69e0eb3",
+    "scripts/dec026-coded-deposit-page.ts": "aa5db8f325922a564194ba49fa67b5e8844bef3f4511eb44c9c386bec7947e4f",
+    "packages/core/src/client-held-rpc-v1.ts": "96167dde76019c0748194a562feb544e75f77aa11fe430e45b1934aa8e02131f",
+    "packages/relay/src/server.ts": "0ae8423002f1e4d5c40df7ca20ba24b72ceb580f806833d38a1a0825167f40f6"
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "qualificationEligible": false,
+  "historicalWalletStateRetained": false,
+  "fixtureDesktopOrdinal": 1,
+  "roleFromFrozenFixtureOrdering": "owner",
+  "privateInputSha256": {
+    "edges": "e3d14e4951ffa193ba2ed2023c931eb69333b78e4b998abaec260c200dd4b9be",
+    "artifact": "32e64a2ac78e643bb211defefc6f6f1ea7f722b6baf7609e18f240ada1927d6f"
+  },
+  "observedPaidApplicationFrames": 64,
+  "uniqueRunLocalExchangeValues": 64,
+  "uniqueRunLocalFrameValues": 64,
+  "operationKinds": {
+    "content": 12,
+    "mailbox": 37,
+    "publish": 5,
+    "search": 10
+  },
+  "observerErrors": 0,
+  "observerOverflow": false,
+  "group26Through41": [
+    {
+      "ordinal": 26,
+      "operationKind": "mailbox",
+      "secondsAfterFirstPaidFrame": 257.008091,
+      "admissionCapabilityBytes": 517
+    },
+    {
+      "ordinal": 27,
+      "operationKind": "mailbox",
+      "secondsAfterFirstPaidFrame": 257.014097,
+      "admissionCapabilityBytes": 517
+    },
+    {
+      "ordinal": 28,
+      "operationKind": "mailbox",
+      "secondsAfterFirstPaidFrame": 257.084829,
+      "admissionCapabilityBytes": 517
+    },
+    {
+      "ordinal": 29,
+      "operationKind": "mailbox",
+      "secondsAfterFirstPaidFrame": 257.125106,
+      "admissionCapabilityBytes": 517
+    },
+    {
+      "ordinal": 30,
+      "operationKind": "mailbox",
+      "secondsAfterFirstPaidFrame": 257.162135,
+      "admissionCapabilityBytes": 517
+    },
+    {
+      "ordinal": 31,
+      "operationKind": "mailbox",
+      "secondsAfterFirstPaidFrame": 258.138157,
+      "admissionCapabilityBytes": 517
+    },
+    {
+      "ordinal": 32,
+      "operationKind": "mailbox",
+      "secondsAfterFirstPaidFrame": 258.1578,
+      "admissionCapabilityBytes": 517
+    },
+    {
+      "ordinal": 33,
+      "operationKind": "mailbox",
+      "secondsAfterFirstPaidFrame": 258.271703,
+      "admissionCapabilityBytes": 517
+    },
+    {
+      "ordinal": 34,
+      "operationKind": "mailbox",
+      "secondsAfterFirstPaidFrame": 258.298335,
+      "admissionCapabilityBytes": 517
+    },
+    {
+      "ordinal": 35,
+      "operationKind": "mailbox",
+      "secondsAfterFirstPaidFrame": 258.313153,
+      "admissionCapabilityBytes": 517
+    },
+    {
+      "ordinal": 36,
+      "operationKind": "mailbox",
+      "secondsAfterFirstPaidFrame": 259.692033,
+      "admissionCapabilityBytes": 517
+    },
+    {
+      "ordinal": 37,
+      "operationKind": "mailbox",
+      "secondsAfterFirstPaidFrame": 259.749048,
+      "admissionCapabilityBytes": 517
+    },
+    {
+      "ordinal": 38,
+      "operationKind": "mailbox",
+      "secondsAfterFirstPaidFrame": 259.766751,
+      "admissionCapabilityBytes": 517
+    },
+    {
+      "ordinal": 39,
+      "operationKind": "mailbox",
+      "secondsAfterFirstPaidFrame": 259.84431,
+      "admissionCapabilityBytes": 517
+    },
+    {
+      "ordinal": 40,
+      "operationKind": "content",
+      "secondsAfterFirstPaidFrame": 259.854938,
+      "admissionCapabilityBytes": 517
+    },
+    {
+      "ordinal": 41,
+      "operationKind": "mailbox",
+      "secondsAfterFirstPaidFrame": 259.862237,
+      "admissionCapabilityBytes": 517
+    }
+  ],
+  "limits": [
+    "Paid frames are not independently verified accepted spends or retained wallet balances.",
+    "Mailbox subtype and initiating local API are not inferred from temporal overlap.",
+    "Original strict semantic and capture-ownership verdicts remain unchanged."
+  ]
+}

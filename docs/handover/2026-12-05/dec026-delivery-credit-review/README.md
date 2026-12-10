@@ -1,0 +1,70 @@
+# Independent offline delivery-funding review
+
+Reviewed source: isolated `f60ee8b`, derived from integrated `0185e9a`; source hashes are in `arithmetic.json`. No tests, builds, sockets, VM, issuer work, or workload were run. The arithmetic is a source model, not a measured cost or qualification result.
+
+## Decision
+
+**No deployable solution satisfies the frozen funding and authorization requirements today.** A sender-funded delivery escrow is a protocol candidate only if payer funding and recipient eligibility can be separated under an explicitly reviewed policy. It must pay the same resource units and preserve current dispatch-time freshness. No existing exact capability can simply be relabeled as a future receiver fetch. Deposits alone cannot authorize empty polls or current receiver eligibility. A hard 64-operation recipient quota cannot be preserved while allowing its 65th distinct operation through sponsorship.
+
+There is a narrower source distinction: 64 is currently the evaluator owner's issued inventory, not an identity-bound relay quota. Issuance eligibility precedes blind signing; relays see community/epoch-scoped bearer tokens, not an account identifier. Local wallets reserve each token against an exact destination/action/request, and each relay's persistent spend history refuses a different action/binding for that token. This is the actual baseline. It does not cryptographically prevent voluntary transfer of an unspent bearer token or establish a globally coordinated per-person quota across relays. This review neither credits a new stronger guarantee to baseline nor uses that limitation to justify new unmetered work.
+
+## Actual structural floor
+
+`createPair()` initializes requester inventory from `expectedPairTokenCount(operations)` and owner inventory with 64. `INTEGRATED_PAIR_OPERATIONS` is 48; the repeating balanced mix contains sixteen publish, search and mailbox operations. The owner needs fifteen initial publication calls (five lookups, writes, readbacks). Each ordinary `receiveOffline()` status issues fresh signed fetches to all five selected destinations. Thus even a successful, one-pass, one-publication owner needs:
+
+`15 + 16 × 5 = 95 admission units`, a deficit of 31.
+
+With 64, at most nine complete five-read passes fit after warmup, with four units left. Exact replay of the *same* accepted read is not a new token spend, but reusing its stale request ID/expiry as a new status is not a fresh read. Failures, repeated GETs, unsolicited work, content polling, reply deposits, generation refresh and background activity add to this floor. A particular shorter six-operation run cannot falsify it for a full pair.
+
+| Sponsored read units per successful pass | Owner minimum | Additional payer units | Owner margin to 64 | Additional wholly empty five-read passes fitting that margin |
+|---:|---:|---:|---:|---:|
+| 0 | 95 | 0 | -31 | 0 |
+| 1 | 79 | 16 | -15 | 0 |
+| 2 | 63 | 32 | 1 | 0 |
+| 3 | 47 | 48 | 17 | 3 |
+| 4 | 31 | 64 | 33 | 6 |
+| 5 | 15 | 80 | 49 | 9 |
+
+Every row still costs 95 combined units including warmup. Thirty-one specifically sponsored reads could cover the arithmetic deficit; thirty-two is the uniform two-per-pass case. None is a guarantee about which replicas have deposits or escrow, retries, or empty traffic. Three accepted deposit receipts establish no funding at two missing replicas.
+
+The full requester remains separately expensive: the existing resident-mailbox review observes five fresh inbox reads per resident publication on each status (`5N`), including empty mailboxes. Sponsoring the owner's nonempty receives cannot sponsor those unrelated empty reads or repair their byte/deadline/source-window floor. No spare requester inventory is assumed. The existing constant mailbox estimate is not a priced sponsor reserve.
+
+## Candidates rejected at existing boundaries
+
+1. **Place ordinary unspent tokens inside the encrypted deposit.** The owner must first pay for retrieval to obtain them. This cannot fund the discovering read. The token is also transferable bearer material, usable for another action/binding before first spend; the donor cannot cryptographically earmark the raw token. Merely changing the capability's public proof does not help: it is a hash computable by anyone holding the token. The honest wallet does freeze reservations, but handing the token to another wallet does not transplant that durable identity or prevent copying it.
+2. **Attach an exact ordinary receiver-fetch capability to the deposit.** The sender does not know the receiver's future fresh signed request ID, created/expiry times and signature. Binding to a previously signed fetch makes later reads stale; guessing a future request or replacing the binding is not exact replay. Prepublishing many ten-second future requests imposes a new cadence/window protocol, does not cover arbitrary arrivals/restarts, and does not restore current eligibility at dispatch.
+3. **Treat the sender's accepted deposit token as a free receiver-fetch token.** The actions and exact bindings differ. Current verifier rejects that reuse. Reinterpreting it authorizes an extra unit and changes the token's value; one deposit cannot mint five unpriced reads. Existing free exact signed ACK maintenance is unchanged and supplies no fetch admission.
+4. **Accept mailbox ownership/current index instead of receiver admission.** These authenticate the mailbox and generation, not current configured token eligibility or policy freshness. An owner with signing keys but no valid admission must not acquire new read authority because somebody sent it a deposit. Old storage is not a new eligibility grant.
+5. **Authorize an unfunded peek to discover credits, then charge only nonempty reads.** Empty/unsolicited negative lookups still consume routing, authentication, policy verification and storage work. This creates a zero-price endpoint and permits a caller with exhausted eligibility to query. Pre-gating empty peeks with normal tokens restores the original floor; constant padding does not pay it.
+6. **Reuse one eligibility token indefinitely while sponsors pay reads.** Cryptographic validity is not a fresh distinct reservation. If the recipient's budget is an operation quota, this extends it. If the intended contract meters only payer expenditure, that is a different explicitly reviewed policy; it is not an unchanged ordinary capability path.
+7. **Read fewer replicas, reuse old statuses, batch serial full-workload receives, or wait longer.** These change independent freshness/partial-replica correctness, the offered operations, or original deadlines. A single five-read pass can legitimately return multiple already pending messages, but the original sequence waits for each successful operation before offering its next one; unoffered requests cannot be credited as a genuine batch.
+
+## Conditional escrow architecture worth protocol review
+
+This is a falsifiable alternative, not implemented or authorized for a live run:
+
+- A depositor reserves **additional** resource units from its legitimately issued finite budget, one per eligible retrieval at an exact destination. Deposit and credit acceptance are atomically persisted. The extra units do not reuse the deposit spend. The escrow is restricted to that relay, community/policy/key epoch, exact deposited object/generation/mailbox, bounded response bytes, expiry and one redemption. One relay cannot multiply a unit into credits at other replicas.
+- The relay can discover its own escrow from the existing signed mailbox/generation request, so the owner need not first retrieve a credit secret. Escrow cannot authorize another mailbox, new publication/search, larger page, another recipient, additional response or fresh request after consumption.
+- The owner still supplies a **fresh independently authenticated eligibility presentation**, exact signed fetch, active consent and ordinary current-generation authorization. A mailbox key alone is insufficient. The present token API does not separate eligibility from a paid read; a new credential/policy construction is required. If it consumes a normal distinct receiver token as well, sponsorship does not solve the owner floor. A zero-spend receiver proof is acceptable only if the governing quota is explicitly a payer resource budget, not the frozen recipient operation quota.
+- Escrow redemption re-enters existing current-policy/permission decisions at actual dispatch, including protected freshness/witness rules and cutoff checks after awaits. A deposit's old accepted spend does not make a *new* fetch an exact retry. After `spendUntil`, replay-only permits the exact previously accepted fetch only; after retirement/deny it cannot authorize new retrieval. Already accepted deposits are retained, but future reads may need newly authorized funding or fail closed.
+- Atomically record `(creditId, exact signed fetch binding, response identity, policy/issuer identity)` with consumption. Exact retry recovers the same bounded result within the original retry contract; different binding/recipient/relay/size is refused. Persist credit creation with deposit acceptance, and consumption with its response identity before release. Crash/restart cannot refund or regenerate units. Local wallet history must retain the payer's frozen reservation; no silent target substitution, reclaim, migration, or retroactive refund.
+- A credited call may include a constant-mode escrow request, but cannot allocate an ordinary receiver token preemptively and later pretend that reservation is free. Current wallets never recycle reserved tokens, even if the relay used a sponsor instead. Missing-credit fallback therefore either uses a separately priced additional request/round inside the original active deadline, or atomically selects a payer through a new reviewed authorization primitive. Failure paths are charged and can refuse; no free retry.
+- An unsolicited deposit may fund only its bounded associated retrieval and must not trigger extra owner work or manufacture eligibility. Empty polling/cover, invalid deposits, missing replicas and arbitrary inbox scans need a separately finite budget. No-message responses cannot mint refunds or reusable credits. The source floor remains whenever no sufficient usable escrow exists.
+
+### Prices that cannot be hidden
+
+At minimum, five fully sponsored replica reads per mailbox operation require five additional admitted units and five durable credit/consume identities, or eighty units for sixteen successful receives. Even two uniformly sponsored units require thirty-two additional payer units and leave only one owner unit before all omitted work. Issuance, wallet import/persistence, storage/spend journal, fresh eligibility evidence, denied credits, partial replication, refunds if designed, fallback and fresh clocks all need full-lifecycle accounting.
+
+The existing configured capability has a 354-byte raw token, 472 base64url token characters, 86 proof characters and **707 bytes** in its current JSON object shape for the fixture's issuer. Five extra such objects add 3,535 plaintext bytes before credit bindings, recipient eligibility, signatures, HPKE/base64/padding, private wrappers, WS/TLS/packet overhead or issuance. Eighty add 56,560 bytes. These are exact existing field-width/JSON calculations with synthetic values, **not an encoded or authenticated escrow protocol price**. A compact conditional credential might differ; no byte saving is claimed. Piggybacking escrow onto a paid deposit can avoid a separate funding socket only if the new authenticated deposit format carries it; fresh eligibility may still require additional rounds. A funding miss followed by ordinary fetch adds a complete private RPC, not a few credit bytes.
+
+## Comparative observer view
+
+The existing destination already sees the targeted mailbox/generation read, its deposits and exact signed ACKs; the sender already polls the request ID. Keeping that ACK is not inherently a new disclosure and requires no invented cover ACK obligation. Escrow must not expose recipient tags, deposit IDs or credit IDs in the clear to entry/issuer observers, bypass independent entry choice, or place recipient-dependent identifiers in the public issuance challenge. Per-destination credit identities and bindings belong inside authenticated encrypted requests; no global transferable credit bundle should become a stable cross-consent tag.
+
+Nevertheless payer issuance timing/volume, conditional credit probing, extra fallback rounds, and the changed joint timing of deposit/read/ACK can create correlations. Some destinations already know the corresponding relationship; other observers do not. Fixed-size metadata alone proves no privacy equivalence. Compare original and candidate joint distributions including empty/denied/partial cases; retain inconclusive attribution rather than assuming either automatic leakage or automatic privacy. Current K6 failures are not waived.
+
+## Falsification needed before implementation/measurement
+
+A viable protocol specification must demonstrate conservation under simultaneous redemption, partial replicas and crashes; exact retry without rebinding; fresh recipient eligibility with no additional recipient-quota authority; effective revoke/cutoff denial; bounded unsolicited/empty/cover/failure costs; no token recycling; and no new target-dependent observer tag. Then its complete encoded frames/rounds, policy proofs, retained state, source windows and offered/active deadlines must be priced for the genuine full workload, including requester resident-inbox growth. None of those claims is established here.
+
+The only current-protocol funding remedy is legitimately authorized ordinary inventory sufficient for actual work, with issuance/import/transport/storage charged. It is not available if 64 is a binding quota, and reallocating a fixed total is useful only after proving the donor's full workload remains funded. This review proposes no change to the live candidate or the frozen campaign gates.

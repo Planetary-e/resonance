@@ -1,0 +1,5094 @@
+{
+  "schemaVersion": 2,
+  "qualifiedCoverage": false,
+  "completeness": {
+    "complete": true,
+    "overflow": false,
+    "observedRecords": 795,
+    "maxRecords": 12000,
+    "observerErrors": 0,
+    "missingLifecycle": 0,
+    "duplicateLifecycles": 0,
+    "occurrenceMismatches": 0
+  },
+  "attribution": {
+    "destinationGateRecords": 0,
+    "joinScope": "observed frames and runtime scopes only",
+    "targetSocketLifecycleCoverage": "not separately exported",
+    "uniqueObserved": 0,
+    "ambiguous": 0,
+    "unknown": 0,
+    "rows": []
+  },
+  "runtimeOutcomes": [
+    {
+      "role": "desktop-requester",
+      "sequence": 1,
+      "incarnation": 1,
+      "label": "publication-lookup",
+      "logicalScopeGroup": 1,
+      "destinationGroup": 1,
+      "parentTaskSequence": 7,
+      "startedAtMs": 1796481931537.3103,
+      "finishedAtMs": 1796481931877.1672,
+      "outcome": "ok"
+    },
+    {
+      "role": "desktop-owner",
+      "sequence": 1,
+      "incarnation": 1,
+      "label": "publication-lookup",
+      "logicalScopeGroup": 1,
+      "destinationGroup": 1,
+      "parentTaskSequence": 7,
+      "startedAtMs": 1796481931540.239,
+      "finishedAtMs": 1796481931941.2625,
+      "outcome": "ok"
+    },
+    {
+      "role": "desktop-requester",
+      "sequence": 2,
+      "incarnation": 1,
+      "label": "publication-submit",
+      "logicalScopeGroup": 2,
+      "destinationGroup": 1,
+      "parentTaskSequence": 8,
+      "startedAtMs": 1796481931884.777,
+      "finishedAtMs": 1796481932400.6611,
+      "outcome": "ok"
+    },
+    {
+      "role": "desktop-owner",
+      "sequence": 2,
+      "incarnation": 1,
+      "label": "publication-submit",
+      "logicalScopeGroup": 2,
+      "destinationGroup": 1,
+      "parentTaskSequence": 8,
+      "startedAtMs": 1796481931949.7388,
+      "finishedAtMs": 1796481932467.6426,
+      "outcome": "ok"
+    },
+    {
+      "role": "desktop-requester",
+      "sequence": 3,
+      "incarnation": 1,
+      "label": "publication-lookup",
+      "logicalScopeGroup": 1,
+      "destinationGroup": 1,
+      "parentTaskSequence": 9,
+      "startedAtMs": 1796481932402.8555,
+      "finishedAtMs": 1796481932898.8523,
+      "outcome": "ok"
+    },
+    {
+      "role": "desktop-owner",
+      "sequence": 3,
+      "incarnation": 1,
+      "label": "publication-lookup",
+      "logicalScopeGroup": 1,
+      "destinationGroup": 1,
+      "parentTaskSequence": 9,
+      "startedAtMs": 1796481932469.6147,
+      "finishedAtMs": 1796481933028.406,
+      "outcome": "ok"
+    },
+    {
+      "role": "desktop-requester",
+      "sequence": 5,
+      "incarnation": 1,
+      "label": "search",
+      "logicalScopeGroup": 4,
+      "destinationGroup": 1,
+      "startedAtMs": 1796481933044.8757,
+      "finishedAtMs": 1796481933480.2834,
+      "outcome": "ok"
+    },
+    {
+      "role": "desktop-requester",
+      "sequence": 4,
+      "incarnation": 1,
+      "label": "offline-fetch",
+      "logicalScopeGroup": 3,
+      "destinationGroup": 1,
+      "parentTaskSequence": 14,
+      "startedAtMs": 1796481932907.8552,
+      "finishedAtMs": 1796481933534.0747,
+      "outcome": "ok"
+    },
+    {
+      "role": "desktop-owner",
+      "sequence": 4,
+      "incarnation": 1,
+      "label": "offline-fetch",
+      "logicalScopeGroup": 3,
+      "destinationGroup": 1,
+      "parentTaskSequence": 14,
+      "startedAtMs": 1796481933036.547,
+      "finishedAtMs": 1796481933564.399,
+      "outcome": "ok"
+    },
+    {
+      "role": "desktop-requester",
+      "sequence": 6,
+      "incarnation": 1,
+      "label": "offline-deposit",
+      "logicalScopeGroup": 5,
+      "destinationGroup": 1,
+      "parentTaskSequence": 15,
+      "startedAtMs": 1796481933529.045,
+      "finishedAtMs": 1796481934068.181,
+      "outcome": "ok"
+    },
+    {
+      "role": "desktop-owner",
+      "sequence": 5,
+      "incarnation": 1,
+      "label": "offline-fetch",
+      "logicalScopeGroup": 3,
+      "destinationGroup": 1,
+      "parentTaskSequence": 20,
+      "startedAtMs": 1796481934087.649,
+      "finishedAtMs": 1796481934530.8064,
+      "outcome": "ok"
+    },
+    {
+      "role": "desktop-owner",
+      "sequence": 6,
+      "incarnation": 1,
+      "label": "offline-ack",
+      "logicalScopeGroup": 4,
+      "destinationGroup": 1,
+      "parentTaskSequence": 21,
+      "startedAtMs": 1796481934548.0078,
+      "finishedAtMs": 1796481935023.7468,
+      "outcome": "ok"
+    },
+    {
+      "role": "desktop-requester",
+      "sequence": 1,
+      "incarnation": 2,
+      "label": "publication-lookup",
+      "logicalScopeGroup": 1,
+      "destinationGroup": 1,
+      "parentTaskSequence": 4,
+      "startedAtMs": 1796481935677.1475,
+      "finishedAtMs": 1796481936230.113,
+      "outcome": "ok"
+    },
+    {
+      "role": "desktop-requester",
+      "sequence": 2,
+      "incarnation": 2,
+      "label": "offline-ack-fetch",
+      "logicalScopeGroup": 2,
+      "destinationGroup": 1,
+      "parentTaskSequence": 8,
+      "startedAtMs": 1796481936238.135,
+      "finishedAtMs": 1796481936691.4648,
+      "outcome": "ok"
+    },
+    {
+      "role": "desktop-requester",
+      "sequence": 3,
+      "incarnation": 2,
+      "label": "offline-target",
+      "logicalScopeGroup": 3,
+      "destinationGroup": 1,
+      "parentTaskSequence": 7,
+      "startedAtMs": 1796481936700.9624,
+      "finishedAtMs": 1796481937099.5298,
+      "outcome": "ok"
+    },
+    {
+      "role": "desktop-requester",
+      "sequence": 4,
+      "incarnation": 2,
+      "label": "offline-fetch",
+      "logicalScopeGroup": 4,
+      "destinationGroup": 1,
+      "parentTaskSequence": 9,
+      "startedAtMs": 1796481937100.9434,
+      "finishedAtMs": 1796481937569.2517,
+      "outcome": "ok"
+    },
+    {
+      "role": "desktop-requester",
+      "sequence": 5,
+      "incarnation": 2,
+      "label": "offline-target",
+      "logicalScopeGroup": 3,
+      "destinationGroup": 1,
+      "parentTaskSequence": 15,
+      "startedAtMs": 1796481937579.1565,
+      "finishedAtMs": 1796481938133.326,
+      "outcome": "ok"
+    },
+    {
+      "role": "desktop-requester",
+      "sequence": 6,
+      "incarnation": 2,
+      "label": "offline-fetch",
+      "logicalScopeGroup": 4,
+      "destinationGroup": 1,
+      "parentTaskSequence": 17,
+      "startedAtMs": 1796481938134.3743,
+      "finishedAtMs": 1796481938523.1455,
+      "outcome": "ok"
+    }
+  ],
+  "operationForecast": {
+    "enabled": true,
+    "qualifiedCoverage": false,
+    "boundary": "Call ancestry and numeric desktop semantic sizes, not a physical ledger. Signed request includes admission; do not add nested sizes to raw DATA.",
+    "equality": "logicalScopeGroup is equality of existing runtime request scope labels within one desktop incarnation; NOT signed-byte equality or dedup permission",
+    "unknown": [
+      "unwrapped external status/API initiator",
+      "wall-time scheduling dependencies beyond call ancestry and observed shared promise ownership",
+      "per-method packet/ciphertext closure"
+    ],
+    "completeness": {
+      "missingTaskTerminals": 0,
+      "missingMethodTerminals": 0,
+      "missingParents": 0,
+      "duplicateTaskStarts": 0,
+      "missingTaskStarts": 0,
+      "duplicateTaskTerminals": 0,
+      "invalidMeasurements": 0,
+      "unscopedDesktopEvents": 16
+    },
+    "tasks": [
+      {
+        "sequence": 1,
+        "incarnation": 1,
+        "parentSequence": null,
+        "method": "run",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481901141.2834,
+        "finishedAtMs": 1796481901142.7769,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 2,
+        "incarnation": 1,
+        "parentSequence": 1,
+        "method": "startMailboxPass",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481901141.8696,
+        "finishedAtMs": 1796481901142.3862,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 3,
+        "incarnation": 1,
+        "parentSequence": 2,
+        "method": "processMailboxes",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481901141.9863,
+        "finishedAtMs": 1796481901142.3574,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 4,
+        "incarnation": 1,
+        "parentSequence": 3,
+        "method": "submitPendingOfflineAcks",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481901142.1946,
+        "finishedAtMs": 1796481901142.3345,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 1,
+        "incarnation": 1,
+        "parentSequence": null,
+        "method": "run",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481901144.2305,
+        "finishedAtMs": 1796481901145.6187,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 2,
+        "incarnation": 1,
+        "parentSequence": 1,
+        "method": "startMailboxPass",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481901144.793,
+        "finishedAtMs": 1796481901145.3064,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 3,
+        "incarnation": 1,
+        "parentSequence": 2,
+        "method": "processMailboxes",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481901144.9143,
+        "finishedAtMs": 1796481901145.2783,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 4,
+        "incarnation": 1,
+        "parentSequence": 3,
+        "method": "submitPendingOfflineAcks",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481901145.1196,
+        "finishedAtMs": 1796481901145.2544,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 5,
+        "incarnation": 1,
+        "parentSequence": null,
+        "method": "processPublication",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481931533.785,
+        "finishedAtMs": 1796481932906.326,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 6,
+        "incarnation": 1,
+        "parentSequence": 5,
+        "method": "reconcilePublication",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481931534.9182,
+        "finishedAtMs": 1796481932905.8718,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 7,
+        "incarnation": 1,
+        "parentSequence": 6,
+        "method": "reconcileFromRelays",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481931534.9717,
+        "finishedAtMs": 1796481931884.621,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 5,
+        "incarnation": 1,
+        "parentSequence": null,
+        "method": "processPublication",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481931536.8755,
+        "finishedAtMs": 1796481933035.0105,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 6,
+        "incarnation": 1,
+        "parentSequence": 5,
+        "method": "reconcilePublication",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481931537.9907,
+        "finishedAtMs": 1796481933034.5574,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 7,
+        "incarnation": 1,
+        "parentSequence": 6,
+        "method": "reconcileFromRelays",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481931538.0425,
+        "finishedAtMs": 1796481931949.5886,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 8,
+        "incarnation": 1,
+        "parentSequence": 6,
+        "method": "submitAndVerifyPublication",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481931884.6912,
+        "finishedAtMs": 1796481932905.8684,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 8,
+        "incarnation": 1,
+        "parentSequence": 6,
+        "method": "submitAndVerifyPublication",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481931949.649,
+        "finishedAtMs": 1796481933034.554,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 9,
+        "incarnation": 1,
+        "parentSequence": 8,
+        "method": "reconcileFromRelays",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481932400.695,
+        "finishedAtMs": 1796481932905.8604,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 9,
+        "incarnation": 1,
+        "parentSequence": 8,
+        "method": "reconcileFromRelays",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481932467.6711,
+        "finishedAtMs": 1796481933034.5442,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 10,
+        "incarnation": 1,
+        "parentSequence": null,
+        "method": "run",
+        "trigger": "scheduled",
+        "startedAtMs": 1796481932535.095,
+        "finishedAtMs": 1796481933535.0957,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 10,
+        "incarnation": 1,
+        "parentSequence": null,
+        "method": "run",
+        "trigger": "scheduled",
+        "startedAtMs": 1796481932539.778,
+        "finishedAtMs": 1796481933564.8176,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 11,
+        "incarnation": 1,
+        "parentSequence": 10,
+        "method": "processPublication",
+        "trigger": "scheduled",
+        "startedAtMs": 1796481932906.372,
+        "finishedAtMs": 1796481932906.8186,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 12,
+        "incarnation": 1,
+        "parentSequence": 10,
+        "method": "startMailboxPass",
+        "trigger": "scheduled",
+        "startedAtMs": 1796481932906.8735,
+        "finishedAtMs": 1796481933534.155,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 13,
+        "incarnation": 1,
+        "parentSequence": 12,
+        "method": "processMailboxes",
+        "trigger": "scheduled",
+        "startedAtMs": 1796481932907.0151,
+        "finishedAtMs": 1796481933534.1514,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 14,
+        "incarnation": 1,
+        "parentSequence": 13,
+        "method": "receiveOffline",
+        "trigger": "scheduled",
+        "startedAtMs": 1796481932907.0674,
+        "finishedAtMs": 1796481933534.1228,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 11,
+        "incarnation": 1,
+        "parentSequence": 10,
+        "method": "processPublication",
+        "trigger": "scheduled",
+        "startedAtMs": 1796481933035.0603,
+        "finishedAtMs": 1796481933035.5012,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 12,
+        "incarnation": 1,
+        "parentSequence": 10,
+        "method": "startMailboxPass",
+        "trigger": "scheduled",
+        "startedAtMs": 1796481933035.5613,
+        "finishedAtMs": 1796481933564.4915,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 13,
+        "incarnation": 1,
+        "parentSequence": 12,
+        "method": "processMailboxes",
+        "trigger": "scheduled",
+        "startedAtMs": 1796481933035.7095,
+        "finishedAtMs": 1796481933564.4883,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 14,
+        "incarnation": 1,
+        "parentSequence": 13,
+        "method": "receiveOffline",
+        "trigger": "scheduled",
+        "startedAtMs": 1796481933035.7625,
+        "finishedAtMs": 1796481933564.463,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 15,
+        "incarnation": 1,
+        "parentSequence": null,
+        "method": "sendOfflineGeneration",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481933518.2979,
+        "finishedAtMs": 1796481934077.2114,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 16,
+        "incarnation": 1,
+        "parentSequence": 13,
+        "method": "submitPendingOfflineAcks",
+        "trigger": "scheduled",
+        "startedAtMs": 1796481933534.131,
+        "finishedAtMs": 1796481933534.1409,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 15,
+        "incarnation": 1,
+        "parentSequence": 13,
+        "method": "submitPendingOfflineAcks",
+        "trigger": "scheduled",
+        "startedAtMs": 1796481933564.472,
+        "finishedAtMs": 1796481933564.4812,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 16,
+        "incarnation": 1,
+        "parentSequence": null,
+        "method": "refreshMailboxes",
+        "trigger": "status",
+        "startedAtMs": 1796481934086.459,
+        "awaitsTaskSequence": 17,
+        "finishedAtMs": 1796481935029.315,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 17,
+        "incarnation": 1,
+        "parentSequence": 16,
+        "method": "startMailboxPass",
+        "trigger": "status",
+        "startedAtMs": 1796481934086.4893,
+        "finishedAtMs": 1796481935029.3086,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 18,
+        "incarnation": 1,
+        "parentSequence": 17,
+        "method": "processMailboxes",
+        "trigger": "status",
+        "startedAtMs": 1796481934086.5425,
+        "finishedAtMs": 1796481935029.298,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 19,
+        "incarnation": 1,
+        "parentSequence": 18,
+        "method": "processPublication",
+        "trigger": "status",
+        "startedAtMs": 1796481934086.5547,
+        "finishedAtMs": 1796481934087.043,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 20,
+        "incarnation": 1,
+        "parentSequence": 18,
+        "method": "receiveOffline",
+        "trigger": "status",
+        "startedAtMs": 1796481934087.0657,
+        "finishedAtMs": 1796481934547.7668,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 21,
+        "incarnation": 1,
+        "parentSequence": 18,
+        "method": "submitPendingOfflineAcks",
+        "trigger": "status",
+        "startedAtMs": 1796481934547.7837,
+        "finishedAtMs": 1796481935029.2585,
+        "outcome": "fulfilled",
+        "role": "desktop-owner"
+      },
+      {
+        "sequence": 1,
+        "incarnation": 2,
+        "parentSequence": null,
+        "method": "run",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481935672.332,
+        "finishedAtMs": 1796481937570.1204,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 2,
+        "incarnation": 2,
+        "parentSequence": 1,
+        "method": "processPublication",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481935672.694,
+        "finishedAtMs": 1796481936237.3157,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 3,
+        "incarnation": 2,
+        "parentSequence": 2,
+        "method": "reconcilePublication",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481935673.8203,
+        "finishedAtMs": 1796481936236.8142,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 4,
+        "incarnation": 2,
+        "parentSequence": 3,
+        "method": "reconcileFromRelays",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481935673.8745,
+        "finishedAtMs": 1796481936236.7937,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 5,
+        "incarnation": 2,
+        "parentSequence": 1,
+        "method": "startMailboxPass",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481936237.3464,
+        "finishedAtMs": 1796481937569.4722,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 6,
+        "incarnation": 2,
+        "parentSequence": 5,
+        "method": "processMailboxes",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481936237.4106,
+        "finishedAtMs": 1796481937569.4507,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 7,
+        "incarnation": 2,
+        "parentSequence": 6,
+        "method": "processOfflineRequest",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481936237.5464,
+        "finishedAtMs": 1796481937099.9517,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 8,
+        "incarnation": 2,
+        "parentSequence": 7,
+        "method": "fetchSenderAcks",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481936237.6116,
+        "finishedAtMs": 1796481936698.9,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 9,
+        "incarnation": 2,
+        "parentSequence": 6,
+        "method": "receiveOffline",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481937100.0059,
+        "finishedAtMs": 1796481937569.3115,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 10,
+        "incarnation": 2,
+        "parentSequence": 6,
+        "method": "submitPendingOfflineAcks",
+        "trigger": "direct-or-open",
+        "startedAtMs": 1796481937569.3508,
+        "finishedAtMs": 1796481937569.4421,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 11,
+        "incarnation": 2,
+        "parentSequence": null,
+        "method": "refreshMailboxes",
+        "trigger": "status",
+        "startedAtMs": 1796481937576.6174,
+        "awaitsTaskSequence": 12,
+        "finishedAtMs": 1796481938523.1968,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 12,
+        "incarnation": 2,
+        "parentSequence": 11,
+        "method": "startMailboxPass",
+        "trigger": "status",
+        "startedAtMs": 1796481937576.6323,
+        "finishedAtMs": 1796481938523.1921,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 13,
+        "incarnation": 2,
+        "parentSequence": 12,
+        "method": "processMailboxes",
+        "trigger": "status",
+        "startedAtMs": 1796481937576.677,
+        "finishedAtMs": 1796481938523.1873,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 14,
+        "incarnation": 2,
+        "parentSequence": 13,
+        "method": "processPublication",
+        "trigger": "status",
+        "startedAtMs": 1796481937576.691,
+        "finishedAtMs": 1796481937577.1392,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 15,
+        "incarnation": 2,
+        "parentSequence": 13,
+        "method": "processOfflineRequest",
+        "trigger": "status",
+        "startedAtMs": 1796481937577.1697,
+        "finishedAtMs": 1796481938133.6567,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 16,
+        "incarnation": 2,
+        "parentSequence": 15,
+        "method": "fetchSenderAcks",
+        "trigger": "status",
+        "startedAtMs": 1796481937577.1746,
+        "finishedAtMs": 1796481937577.2002,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 17,
+        "incarnation": 2,
+        "parentSequence": 13,
+        "method": "receiveOffline",
+        "trigger": "status",
+        "startedAtMs": 1796481938133.6758,
+        "finishedAtMs": 1796481938523.1638,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      },
+      {
+        "sequence": 18,
+        "incarnation": 2,
+        "parentSequence": 13,
+        "method": "submitPendingOfflineAcks",
+        "trigger": "status",
+        "startedAtMs": 1796481938523.173,
+        "finishedAtMs": 1796481938523.1829,
+        "outcome": "fulfilled",
+        "role": "desktop-requester"
+      }
+    ],
+    "methods": [
+      {
+        "role": "desktop-requester",
+        "sequence": 1,
+        "incarnation": 1,
+        "label": "publication-lookup",
+        "logicalScopeGroup": 1,
+        "destinationGroup": 1,
+        "parentTaskSequence": 7,
+        "signedRequest": {
+          "messages": 1,
+          "bytes": 1150,
+          "maximumBytes": 1150,
+          "histogram": {
+            "1150": 1
+          }
+        },
+        "signedResponse": {
+          "messages": 1,
+          "bytes": 338,
+          "maximumBytes": 338,
+          "histogram": {
+            "338": 1
+          }
+        },
+        "admissionBytesWithinRequests": 526,
+        "phases": {
+          "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 393,
+            "firstObservedAtMs": 1796481931805.126,
+            "lastObservedAtMs": 1796481931805.126
+          },
+          "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 2133,
+            "firstObservedAtMs": 1796481931809.44,
+            "lastObservedAtMs": 1796481931809.44
+          },
+          "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481931811.179,
+            "lastObservedAtMs": 1796481931811.179
+          },
+          "control:lifecycle:none:shutdown:local_only:cold:received": {
+            "events": 3,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481931813.579,
+            "lastObservedAtMs": 1796481931885.179
+          },
+          "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 541,
+            "firstObservedAtMs": 1796481931816.275,
+            "lastObservedAtMs": 1796481931816.275
+          },
+          "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 1836,
+            "firstObservedAtMs": 1796481931825.518,
+            "lastObservedAtMs": 1796481931825.518
+          },
+          "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481931826.652,
+            "lastObservedAtMs": 1796481931826.652
+          },
+          "search:raw:none:private-entry-request:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 15495,
+            "firstObservedAtMs": 1796481931845.288,
+            "lastObservedAtMs": 1796481931845.288
+          },
+          "search:inner:signed-application:application-request:local_only:cold:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481931845.374,
+            "lastObservedAtMs": 1796481931845.374
+          },
+          "search:raw:none:private-entry-request:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 11213,
+            "firstObservedAtMs": 1796481931874.361,
+            "lastObservedAtMs": 1796481931874.361
+          },
+          "search:inner:signed-application:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481931876.546,
+            "lastObservedAtMs": 1796481931876.546
+          },
+          "search:inner:private-envelope:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481931876.923,
+            "lastObservedAtMs": 1796481931876.923
+          },
+          "search:terminal:none:private-entry-request:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481931877.132,
+            "lastObservedAtMs": 1796481931877.132
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 3
+        },
+        "startedAtMs": 1796481931537.3103,
+        "finishedAtMs": 1796481931877.1672,
+        "outcome": "ok"
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 1,
+        "incarnation": 1,
+        "label": "publication-lookup",
+        "logicalScopeGroup": 1,
+        "destinationGroup": 1,
+        "parentTaskSequence": 7,
+        "signedRequest": {
+          "messages": 1,
+          "bytes": 1150,
+          "maximumBytes": 1150,
+          "histogram": {
+            "1150": 1
+          }
+        },
+        "signedResponse": {
+          "messages": 1,
+          "bytes": 338,
+          "maximumBytes": 338,
+          "histogram": {
+            "338": 1
+          }
+        },
+        "admissionBytesWithinRequests": 526,
+        "phases": {
+          "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 393,
+            "firstObservedAtMs": 1796481931874.524,
+            "lastObservedAtMs": 1796481931874.524
+          },
+          "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 2133,
+            "firstObservedAtMs": 1796481931878.575,
+            "lastObservedAtMs": 1796481931878.575
+          },
+          "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481931880.309,
+            "lastObservedAtMs": 1796481931880.309
+          },
+          "control:lifecycle:none:shutdown:local_only:cold:received": {
+            "events": 3,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481931882.775,
+            "lastObservedAtMs": 1796481931939.773
+          },
+          "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 541,
+            "firstObservedAtMs": 1796481931885.392,
+            "lastObservedAtMs": 1796481931885.392
+          },
+          "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 1836,
+            "firstObservedAtMs": 1796481931893.91,
+            "lastObservedAtMs": 1796481931893.91
+          },
+          "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481931895.105,
+            "lastObservedAtMs": 1796481931895.105
+          },
+          "search:raw:none:private-entry-request:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 15495,
+            "firstObservedAtMs": 1796481931910.248,
+            "lastObservedAtMs": 1796481931910.248
+          },
+          "search:inner:signed-application:application-request:local_only:cold:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481931910.344,
+            "lastObservedAtMs": 1796481931910.344
+          },
+          "search:raw:none:private-entry-request:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 11213,
+            "firstObservedAtMs": 1796481931938.521,
+            "lastObservedAtMs": 1796481931938.521
+          },
+          "search:inner:signed-application:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481931940.672,
+            "lastObservedAtMs": 1796481931940.672
+          },
+          "search:inner:private-envelope:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481931941.045,
+            "lastObservedAtMs": 1796481931941.045
+          },
+          "search:terminal:none:private-entry-request:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481931941.227,
+            "lastObservedAtMs": 1796481931941.227
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 3
+        },
+        "startedAtMs": 1796481931540.239,
+        "finishedAtMs": 1796481931941.2625,
+        "outcome": "ok"
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 2,
+        "incarnation": 1,
+        "label": "publication-submit",
+        "logicalScopeGroup": 2,
+        "destinationGroup": 1,
+        "parentTaskSequence": 8,
+        "signedRequest": {
+          "messages": 1,
+          "bytes": 1816,
+          "maximumBytes": 1816,
+          "histogram": {
+            "1816": 1
+          }
+        },
+        "signedResponse": {
+          "messages": 1,
+          "bytes": 312,
+          "maximumBytes": 312,
+          "histogram": {
+            "312": 1
+          }
+        },
+        "admissionBytesWithinRequests": 526,
+        "phases": {
+          "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 393,
+            "firstObservedAtMs": 1796481932267.485,
+            "lastObservedAtMs": 1796481932267.485
+          },
+          "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 2133,
+            "firstObservedAtMs": 1796481932273.288,
+            "lastObservedAtMs": 1796481932273.288
+          },
+          "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932275.596,
+            "lastObservedAtMs": 1796481932275.596
+          },
+          "control:lifecycle:none:shutdown:local_only:cold:received": {
+            "events": 3,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932278.592,
+            "lastObservedAtMs": 1796481932399.141
+          },
+          "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 541,
+            "firstObservedAtMs": 1796481932279.036,
+            "lastObservedAtMs": 1796481932279.036
+          },
+          "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 1836,
+            "firstObservedAtMs": 1796481932286.949,
+            "lastObservedAtMs": 1796481932286.949
+          },
+          "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932288.171,
+            "lastObservedAtMs": 1796481932288.171
+          },
+          "publish:raw:none:private-entry-request:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 15495,
+            "firstObservedAtMs": 1796481932302.603,
+            "lastObservedAtMs": 1796481932302.603
+          },
+          "publish:inner:signed-application:application-request:local_only:cold:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932302.682,
+            "lastObservedAtMs": 1796481932302.682
+          },
+          "publish:raw:none:private-entry-request:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 11213,
+            "firstObservedAtMs": 1796481932398.019,
+            "lastObservedAtMs": 1796481932398.019
+          },
+          "publish:inner:signed-application:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932399.966,
+            "lastObservedAtMs": 1796481932399.966
+          },
+          "publish:inner:private-envelope:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932400.445,
+            "lastObservedAtMs": 1796481932400.445
+          },
+          "publish:terminal:none:private-entry-request:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932400.617,
+            "lastObservedAtMs": 1796481932400.617
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 3
+        },
+        "startedAtMs": 1796481931884.777,
+        "finishedAtMs": 1796481932400.6611,
+        "outcome": "ok"
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 2,
+        "incarnation": 1,
+        "label": "publication-submit",
+        "logicalScopeGroup": 2,
+        "destinationGroup": 1,
+        "parentTaskSequence": 8,
+        "signedRequest": {
+          "messages": 1,
+          "bytes": 1817,
+          "maximumBytes": 1817,
+          "histogram": {
+            "1817": 1
+          }
+        },
+        "signedResponse": {
+          "messages": 1,
+          "bytes": 312,
+          "maximumBytes": 312,
+          "histogram": {
+            "312": 1
+          }
+        },
+        "admissionBytesWithinRequests": 526,
+        "phases": {
+          "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 393,
+            "firstObservedAtMs": 1796481932390.222,
+            "lastObservedAtMs": 1796481932390.222
+          },
+          "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 2133,
+            "firstObservedAtMs": 1796481932396.762,
+            "lastObservedAtMs": 1796481932396.762
+          },
+          "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932398.906,
+            "lastObservedAtMs": 1796481932398.906
+          },
+          "control:lifecycle:none:shutdown:local_only:cold:received": {
+            "events": 3,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932401.922,
+            "lastObservedAtMs": 1796481932466.447
+          },
+          "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 541,
+            "firstObservedAtMs": 1796481932402.396,
+            "lastObservedAtMs": 1796481932402.396
+          },
+          "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 1836,
+            "firstObservedAtMs": 1796481932410.317,
+            "lastObservedAtMs": 1796481932410.317
+          },
+          "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932411.498,
+            "lastObservedAtMs": 1796481932411.498
+          },
+          "publish:raw:none:private-entry-request:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 15495,
+            "firstObservedAtMs": 1796481932425.563,
+            "lastObservedAtMs": 1796481932425.563
+          },
+          "publish:inner:signed-application:application-request:local_only:cold:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932425.64,
+            "lastObservedAtMs": 1796481932425.64
+          },
+          "publish:raw:none:private-entry-request:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 11213,
+            "firstObservedAtMs": 1796481932465.512,
+            "lastObservedAtMs": 1796481932465.512
+          },
+          "publish:inner:signed-application:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932467.039,
+            "lastObservedAtMs": 1796481932467.039
+          },
+          "publish:inner:private-envelope:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932467.442,
+            "lastObservedAtMs": 1796481932467.442
+          },
+          "publish:terminal:none:private-entry-request:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932467.604,
+            "lastObservedAtMs": 1796481932467.604
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 3
+        },
+        "startedAtMs": 1796481931949.7388,
+        "finishedAtMs": 1796481932467.6426,
+        "outcome": "ok"
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 3,
+        "incarnation": 1,
+        "label": "publication-lookup",
+        "logicalScopeGroup": 1,
+        "destinationGroup": 1,
+        "parentTaskSequence": 9,
+        "signedRequest": {
+          "messages": 1,
+          "bytes": 1150,
+          "maximumBytes": 1150,
+          "histogram": {
+            "1150": 1
+          }
+        },
+        "signedResponse": {
+          "messages": 1,
+          "bytes": 1377,
+          "maximumBytes": 1377,
+          "histogram": {
+            "1377": 1
+          }
+        },
+        "admissionBytesWithinRequests": 526,
+        "phases": {
+          "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 393,
+            "firstObservedAtMs": 1796481932831.121,
+            "lastObservedAtMs": 1796481932831.121
+          },
+          "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 2133,
+            "firstObservedAtMs": 1796481932837.612,
+            "lastObservedAtMs": 1796481932837.612
+          },
+          "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932840.071,
+            "lastObservedAtMs": 1796481932840.071
+          },
+          "control:lifecycle:none:shutdown:local_only:cold:received": {
+            "events": 3,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932843.394,
+            "lastObservedAtMs": 1796481932897.604
+          },
+          "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 541,
+            "firstObservedAtMs": 1796481932843.948,
+            "lastObservedAtMs": 1796481932843.948
+          },
+          "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 1836,
+            "firstObservedAtMs": 1796481932852.557,
+            "lastObservedAtMs": 1796481932852.557
+          },
+          "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932853.814,
+            "lastObservedAtMs": 1796481932853.814
+          },
+          "search:raw:none:private-entry-request:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 15495,
+            "firstObservedAtMs": 1796481932867.963,
+            "lastObservedAtMs": 1796481932867.963
+          },
+          "search:inner:signed-application:application-request:local_only:cold:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932868.059,
+            "lastObservedAtMs": 1796481932868.059
+          },
+          "search:raw:none:private-entry-request:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 11213,
+            "firstObservedAtMs": 1796481932896.273,
+            "lastObservedAtMs": 1796481932896.273
+          },
+          "search:inner:signed-application:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932898.217,
+            "lastObservedAtMs": 1796481932898.217
+          },
+          "search:inner:private-envelope:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932898.576,
+            "lastObservedAtMs": 1796481932898.576
+          },
+          "search:terminal:none:private-entry-request:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932898.815,
+            "lastObservedAtMs": 1796481932898.815
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 3
+        },
+        "startedAtMs": 1796481932402.8555,
+        "finishedAtMs": 1796481932898.8523,
+        "outcome": "ok"
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 3,
+        "incarnation": 1,
+        "label": "publication-lookup",
+        "logicalScopeGroup": 1,
+        "destinationGroup": 1,
+        "parentTaskSequence": 9,
+        "signedRequest": {
+          "messages": 1,
+          "bytes": 1150,
+          "maximumBytes": 1150,
+          "histogram": {
+            "1150": 1
+          }
+        },
+        "signedResponse": {
+          "messages": 1,
+          "bytes": 1378,
+          "maximumBytes": 1378,
+          "histogram": {
+            "1378": 1
+          }
+        },
+        "admissionBytesWithinRequests": 526,
+        "phases": {
+          "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 393,
+            "firstObservedAtMs": 1796481932961.891,
+            "lastObservedAtMs": 1796481932961.891
+          },
+          "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 2133,
+            "firstObservedAtMs": 1796481932967.552,
+            "lastObservedAtMs": 1796481932967.552
+          },
+          "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932969.891,
+            "lastObservedAtMs": 1796481932969.891
+          },
+          "control:lifecycle:none:shutdown:local_only:cold:received": {
+            "events": 3,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932973.035,
+            "lastObservedAtMs": 1796481933027.118
+          },
+          "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 541,
+            "firstObservedAtMs": 1796481932973.529,
+            "lastObservedAtMs": 1796481932973.529
+          },
+          "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 1836,
+            "firstObservedAtMs": 1796481932981.429,
+            "lastObservedAtMs": 1796481932981.429
+          },
+          "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932982.633,
+            "lastObservedAtMs": 1796481932982.633
+          },
+          "search:raw:none:private-entry-request:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 15495,
+            "firstObservedAtMs": 1796481932998.582,
+            "lastObservedAtMs": 1796481932998.582
+          },
+          "search:inner:signed-application:application-request:local_only:cold:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481932998.676,
+            "lastObservedAtMs": 1796481932998.676
+          },
+          "search:raw:none:private-entry-request:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 11213,
+            "firstObservedAtMs": 1796481933025.825,
+            "lastObservedAtMs": 1796481933025.825
+          },
+          "search:inner:signed-application:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933027.763,
+            "lastObservedAtMs": 1796481933027.763
+          },
+          "search:inner:private-envelope:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933028.121,
+            "lastObservedAtMs": 1796481933028.121
+          },
+          "search:terminal:none:private-entry-request:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933028.365,
+            "lastObservedAtMs": 1796481933028.365
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 3
+        },
+        "startedAtMs": 1796481932469.6147,
+        "finishedAtMs": 1796481933028.406,
+        "outcome": "ok"
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 4,
+        "incarnation": 1,
+        "label": "offline-fetch",
+        "logicalScopeGroup": 3,
+        "destinationGroup": 1,
+        "parentTaskSequence": 14,
+        "signedRequest": {
+          "messages": 2,
+          "bytes": 2629,
+          "maximumBytes": 1355,
+          "histogram": {
+            "1274": 1,
+            "1355": 1
+          }
+        },
+        "signedResponse": {
+          "messages": 2,
+          "bytes": 1721,
+          "maximumBytes": 1380,
+          "histogram": {
+            "341": 1,
+            "1380": 1
+          }
+        },
+        "admissionBytesWithinRequests": 1052,
+        "phases": {
+          "discovery:raw:none:contact-discovery:client_to_relay:background:sent": {
+            "events": 2,
+            "bytes": 786,
+            "firstObservedAtMs": 1796481933366.001,
+            "lastObservedAtMs": 1796481933388.121
+          },
+          "discovery:raw:none:contact-discovery:relay_to_client:background:received": {
+            "events": 2,
+            "bytes": 4266,
+            "firstObservedAtMs": 1796481933376.486,
+            "lastObservedAtMs": 1796481933394.83
+          },
+          "discovery:terminal:none:contact-discovery:local_only:background:accepted": {
+            "events": 2,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933379.623,
+            "lastObservedAtMs": 1796481933397.038
+          },
+          "control:lifecycle:none:shutdown:local_only:background:received": {
+            "events": 6,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933383.906,
+            "lastObservedAtMs": 1796481933532.9
+          },
+          "discovery:raw:none:indirect-discovery:client_to_relay:background:sent": {
+            "events": 2,
+            "bytes": 1082,
+            "firstObservedAtMs": 1796481933387.787,
+            "lastObservedAtMs": 1796481933415.588
+          },
+          "discovery:raw:none:indirect-discovery:relay_to_client:background:received": {
+            "events": 2,
+            "bytes": 3672,
+            "firstObservedAtMs": 1796481933401.759,
+            "lastObservedAtMs": 1796481933424.203
+          },
+          "discovery:terminal:none:indirect-discovery:local_only:background:accepted": {
+            "events": 2,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933402.986,
+            "lastObservedAtMs": 1796481933425.406
+          },
+          "search:raw:none:private-entry-request:client_to_relay:background:sent": {
+            "events": 1,
+            "bytes": 15495,
+            "firstObservedAtMs": 1796481933434.64,
+            "lastObservedAtMs": 1796481933434.64
+          },
+          "search:inner:signed-application:application-request:local_only:background:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933434.727,
+            "lastObservedAtMs": 1796481933434.727
+          },
+          "mailbox:raw:none:private-entry-request:client_to_relay:background:sent": {
+            "events": 1,
+            "bytes": 15495,
+            "firstObservedAtMs": 1796481933443.944,
+            "lastObservedAtMs": 1796481933443.944
+          },
+          "mailbox:inner:signed-application:application-request:local_only:background:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933444.056,
+            "lastObservedAtMs": 1796481933444.056
+          },
+          "search:raw:none:private-entry-request:relay_to_client:background:received": {
+            "events": 1,
+            "bytes": 11213,
+            "firstObservedAtMs": 1796481933477.949,
+            "lastObservedAtMs": 1796481933477.949
+          },
+          "search:inner:signed-application:application-response:local_only:background:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933479.465,
+            "lastObservedAtMs": 1796481933479.465
+          },
+          "search:inner:private-envelope:application-response:local_only:background:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933479.927,
+            "lastObservedAtMs": 1796481933479.927
+          },
+          "mailbox:raw:none:private-entry-request:relay_to_client:background:received": {
+            "events": 1,
+            "bytes": 11213,
+            "firstObservedAtMs": 1796481933531.963,
+            "lastObservedAtMs": 1796481933531.963
+          },
+          "mailbox:inner:signed-application:application-response:local_only:background:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933533.486,
+            "lastObservedAtMs": 1796481933533.486
+          },
+          "mailbox:inner:private-envelope:application-response:local_only:background:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933533.978,
+            "lastObservedAtMs": 1796481933533.978
+          },
+          "mailbox:terminal:none:private-entry-request:local_only:background:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933534.039,
+            "lastObservedAtMs": 1796481933534.039
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 5
+        },
+        "startedAtMs": 1796481932907.8552,
+        "finishedAtMs": 1796481933534.0747,
+        "outcome": "ok"
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 5,
+        "incarnation": 1,
+        "label": "search",
+        "logicalScopeGroup": 4,
+        "destinationGroup": 1,
+        "signedRequest": {
+          "messages": 0,
+          "bytes": 0,
+          "maximumBytes": 0,
+          "histogram": {}
+        },
+        "signedResponse": {
+          "messages": 0,
+          "bytes": 0,
+          "maximumBytes": 0,
+          "histogram": {}
+        },
+        "admissionBytesWithinRequests": 0,
+        "phases": {
+          "search:terminal:none:private-entry-request:local_only:background:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933480.245,
+            "lastObservedAtMs": 1796481933480.245
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 1
+        },
+        "startedAtMs": 1796481933044.8757,
+        "finishedAtMs": 1796481933480.2834,
+        "outcome": "ok"
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 4,
+        "incarnation": 1,
+        "label": "offline-fetch",
+        "logicalScopeGroup": 3,
+        "destinationGroup": 1,
+        "parentTaskSequence": 14,
+        "signedRequest": {
+          "messages": 1,
+          "bytes": 1355,
+          "maximumBytes": 1355,
+          "histogram": {
+            "1355": 1
+          }
+        },
+        "signedResponse": {
+          "messages": 1,
+          "bytes": 341,
+          "maximumBytes": 341,
+          "histogram": {
+            "341": 1
+          }
+        },
+        "admissionBytesWithinRequests": 526,
+        "phases": {
+          "discovery:raw:none:contact-discovery:client_to_relay:background:sent": {
+            "events": 1,
+            "bytes": 393,
+            "firstObservedAtMs": 1796481933505.647,
+            "lastObservedAtMs": 1796481933505.647
+          },
+          "discovery:raw:none:contact-discovery:relay_to_client:background:received": {
+            "events": 1,
+            "bytes": 2133,
+            "firstObservedAtMs": 1796481933509.354,
+            "lastObservedAtMs": 1796481933509.354
+          },
+          "discovery:terminal:none:contact-discovery:local_only:background:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933510.911,
+            "lastObservedAtMs": 1796481933510.911
+          },
+          "control:lifecycle:none:shutdown:local_only:background:received": {
+            "events": 3,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933513.077,
+            "lastObservedAtMs": 1796481933563.305
+          },
+          "discovery:raw:none:indirect-discovery:client_to_relay:background:sent": {
+            "events": 1,
+            "bytes": 541,
+            "firstObservedAtMs": 1796481933513.442,
+            "lastObservedAtMs": 1796481933513.442
+          },
+          "discovery:raw:none:indirect-discovery:relay_to_client:background:received": {
+            "events": 1,
+            "bytes": 1836,
+            "firstObservedAtMs": 1796481933519.635,
+            "lastObservedAtMs": 1796481933519.635
+          },
+          "discovery:terminal:none:indirect-discovery:local_only:background:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933520.625,
+            "lastObservedAtMs": 1796481933520.625
+          },
+          "mailbox:raw:none:private-entry-request:client_to_relay:background:sent": {
+            "events": 1,
+            "bytes": 15495,
+            "firstObservedAtMs": 1796481933537.537,
+            "lastObservedAtMs": 1796481933537.537
+          },
+          "mailbox:inner:signed-application:application-request:local_only:background:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933537.63,
+            "lastObservedAtMs": 1796481933537.63
+          },
+          "mailbox:raw:none:private-entry-request:relay_to_client:background:received": {
+            "events": 1,
+            "bytes": 11213,
+            "firstObservedAtMs": 1796481933562.594,
+            "lastObservedAtMs": 1796481933562.594
+          },
+          "mailbox:inner:signed-application:application-response:local_only:background:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933563.925,
+            "lastObservedAtMs": 1796481933563.925
+          },
+          "mailbox:inner:private-envelope:application-response:local_only:background:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933564.296,
+            "lastObservedAtMs": 1796481933564.296
+          },
+          "mailbox:terminal:none:private-entry-request:local_only:background:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933564.364,
+            "lastObservedAtMs": 1796481933564.364
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 3
+        },
+        "startedAtMs": 1796481933036.547,
+        "finishedAtMs": 1796481933564.399,
+        "outcome": "ok"
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 6,
+        "incarnation": 1,
+        "label": "offline-deposit",
+        "logicalScopeGroup": 5,
+        "destinationGroup": 1,
+        "parentTaskSequence": 15,
+        "signedRequest": {
+          "messages": 1,
+          "bytes": 13290,
+          "maximumBytes": 13290,
+          "histogram": {
+            "13290": 1
+          }
+        },
+        "signedResponse": {
+          "messages": 1,
+          "bytes": 1090,
+          "maximumBytes": 1090,
+          "histogram": {
+            "1090": 1
+          }
+        },
+        "admissionBytesWithinRequests": 526,
+        "phases": {
+          "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 393,
+            "firstObservedAtMs": 1796481933955.105,
+            "lastObservedAtMs": 1796481933955.105
+          },
+          "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 2133,
+            "firstObservedAtMs": 1796481933965.023,
+            "lastObservedAtMs": 1796481933965.023
+          },
+          "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933968.086,
+            "lastObservedAtMs": 1796481933968.086
+          },
+          "control:lifecycle:none:shutdown:local_only:cold:received": {
+            "events": 3,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933972.101,
+            "lastObservedAtMs": 1796481934066.967
+          },
+          "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 541,
+            "firstObservedAtMs": 1796481933972.763,
+            "lastObservedAtMs": 1796481933972.763
+          },
+          "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 1836,
+            "firstObservedAtMs": 1796481933983.205,
+            "lastObservedAtMs": 1796481933983.205
+          },
+          "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481933984.826,
+            "lastObservedAtMs": 1796481933984.826
+          },
+          "mailbox:raw:none:private-entry-request:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 59183,
+            "firstObservedAtMs": 1796481934000.213,
+            "lastObservedAtMs": 1796481934000.213
+          },
+          "mailbox:inner:signed-application:application-request:local_only:cold:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481934000.355,
+            "lastObservedAtMs": 1796481934000.355
+          },
+          "mailbox:raw:none:private-entry-request:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 11213,
+            "firstObservedAtMs": 1796481934066.174,
+            "lastObservedAtMs": 1796481934066.174
+          },
+          "mailbox:inner:signed-application:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481934067.691,
+            "lastObservedAtMs": 1796481934067.691
+          },
+          "mailbox:inner:private-envelope:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481934068.053,
+            "lastObservedAtMs": 1796481934068.053
+          },
+          "mailbox:terminal:none:private-entry-request:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481934068.14,
+            "lastObservedAtMs": 1796481934068.14
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 3
+        },
+        "startedAtMs": 1796481933529.045,
+        "finishedAtMs": 1796481934068.181,
+        "outcome": "ok"
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 5,
+        "incarnation": 1,
+        "label": "offline-fetch",
+        "logicalScopeGroup": 3,
+        "destinationGroup": 1,
+        "parentTaskSequence": 20,
+        "signedRequest": {
+          "messages": 1,
+          "bytes": 1355,
+          "maximumBytes": 1355,
+          "histogram": {
+            "1355": 1
+          }
+        },
+        "signedResponse": {
+          "messages": 1,
+          "bytes": 12857,
+          "maximumBytes": 12857,
+          "histogram": {
+            "12857": 1
+          }
+        },
+        "admissionBytesWithinRequests": 526,
+        "phases": {
+          "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 393,
+            "firstObservedAtMs": 1796481934449.402,
+            "lastObservedAtMs": 1796481934449.402
+          },
+          "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 2133,
+            "firstObservedAtMs": 1796481934457.876,
+            "lastObservedAtMs": 1796481934457.876
+          },
+          "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481934460.76,
+            "lastObservedAtMs": 1796481934460.76
+          },
+          "control:lifecycle:none:shutdown:local_only:cold:received": {
+            "events": 3,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481934464.509,
+            "lastObservedAtMs": 1796481934527.474
+          },
+          "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 541,
+            "firstObservedAtMs": 1796481934465.068,
+            "lastObservedAtMs": 1796481934465.068
+          },
+          "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 1836,
+            "firstObservedAtMs": 1796481934475.294,
+            "lastObservedAtMs": 1796481934475.294
+          },
+          "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481934476.724,
+            "lastObservedAtMs": 1796481934476.724
+          },
+          "mailbox:raw:none:private-entry-request:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 15495,
+            "firstObservedAtMs": 1796481934494.449,
+            "lastObservedAtMs": 1796481934494.449
+          },
+          "mailbox:inner:signed-application:application-request:local_only:cold:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481934494.554,
+            "lastObservedAtMs": 1796481934494.554
+          },
+          "mailbox:raw:none:private-entry-request:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 22137,
+            "firstObservedAtMs": 1796481934525.944,
+            "lastObservedAtMs": 1796481934525.944
+          },
+          "mailbox:inner:signed-application:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481934528.831,
+            "lastObservedAtMs": 1796481934528.831
+          },
+          "mailbox:inner:private-envelope:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481934529.708,
+            "lastObservedAtMs": 1796481934529.708
+          },
+          "mailbox:terminal:none:private-entry-request:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481934530.748,
+            "lastObservedAtMs": 1796481934530.748
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 3
+        },
+        "startedAtMs": 1796481934087.649,
+        "finishedAtMs": 1796481934530.8064,
+        "outcome": "ok"
+      },
+      {
+        "role": "desktop-owner",
+        "sequence": 6,
+        "incarnation": 1,
+        "label": "offline-ack",
+        "logicalScopeGroup": 4,
+        "destinationGroup": 1,
+        "parentTaskSequence": 21,
+        "signedRequest": {
+          "messages": 1,
+          "bytes": 851,
+          "maximumBytes": 851,
+          "histogram": {
+            "851": 1
+          }
+        },
+        "signedResponse": {
+          "messages": 1,
+          "bytes": 317,
+          "maximumBytes": 317,
+          "histogram": {
+            "317": 1
+          }
+        },
+        "admissionBytesWithinRequests": 0,
+        "phases": {
+          "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 393,
+            "firstObservedAtMs": 1796481934957.436,
+            "lastObservedAtMs": 1796481934957.436
+          },
+          "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 2133,
+            "firstObservedAtMs": 1796481934967.947,
+            "lastObservedAtMs": 1796481934967.947
+          },
+          "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481934971.26,
+            "lastObservedAtMs": 1796481934971.26
+          },
+          "control:lifecycle:none:shutdown:local_only:cold:received": {
+            "events": 3,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481934975.805,
+            "lastObservedAtMs": 1796481935022.624
+          },
+          "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 541,
+            "firstObservedAtMs": 1796481934976.535,
+            "lastObservedAtMs": 1796481934976.535
+          },
+          "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 1836,
+            "firstObservedAtMs": 1796481934987.243,
+            "lastObservedAtMs": 1796481934987.243
+          },
+          "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481934988.813,
+            "lastObservedAtMs": 1796481934988.813
+          },
+          "mailbox:raw:none:private-entry-request:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 15495,
+            "firstObservedAtMs": 1796481934995.047,
+            "lastObservedAtMs": 1796481934995.047
+          },
+          "mailbox:inner:signed-application:application-request:local_only:cold:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481934995.145,
+            "lastObservedAtMs": 1796481934995.145
+          },
+          "mailbox:raw:none:private-entry-request:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 11213,
+            "firstObservedAtMs": 1796481935021.756,
+            "lastObservedAtMs": 1796481935021.756
+          },
+          "mailbox:inner:signed-application:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481935023.229,
+            "lastObservedAtMs": 1796481935023.229
+          },
+          "mailbox:inner:private-envelope:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481935023.63,
+            "lastObservedAtMs": 1796481935023.63
+          },
+          "mailbox:terminal:none:private-entry-request:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481935023.705,
+            "lastObservedAtMs": 1796481935023.705
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 3
+        },
+        "startedAtMs": 1796481934548.0078,
+        "finishedAtMs": 1796481935023.7468,
+        "outcome": "ok"
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 1,
+        "incarnation": 2,
+        "label": "publication-lookup",
+        "logicalScopeGroup": 1,
+        "destinationGroup": 1,
+        "parentTaskSequence": 4,
+        "signedRequest": {
+          "messages": 1,
+          "bytes": 1150,
+          "maximumBytes": 1150,
+          "histogram": {
+            "1150": 1
+          }
+        },
+        "signedResponse": {
+          "messages": 1,
+          "bytes": 1377,
+          "maximumBytes": 1377,
+          "histogram": {
+            "1377": 1
+          }
+        },
+        "admissionBytesWithinRequests": 526,
+        "phases": {
+          "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 393,
+            "firstObservedAtMs": 1796481936153.262,
+            "lastObservedAtMs": 1796481936153.262
+          },
+          "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 2133,
+            "firstObservedAtMs": 1796481936159.517,
+            "lastObservedAtMs": 1796481936159.517
+          },
+          "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481936162.155,
+            "lastObservedAtMs": 1796481936162.155
+          },
+          "control:lifecycle:none:shutdown:local_only:cold:received": {
+            "events": 3,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481936165.414,
+            "lastObservedAtMs": 1796481936228.402
+          },
+          "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 541,
+            "firstObservedAtMs": 1796481936166.059,
+            "lastObservedAtMs": 1796481936166.059
+          },
+          "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 1836,
+            "firstObservedAtMs": 1796481936174.118,
+            "lastObservedAtMs": 1796481936174.118
+          },
+          "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481936176.236,
+            "lastObservedAtMs": 1796481936176.236
+          },
+          "search:raw:none:private-entry-request:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 15495,
+            "firstObservedAtMs": 1796481936198.742,
+            "lastObservedAtMs": 1796481936198.742
+          },
+          "search:inner:signed-application:application-request:local_only:cold:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481936198.869,
+            "lastObservedAtMs": 1796481936198.869
+          },
+          "search:raw:none:private-entry-request:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 11213,
+            "firstObservedAtMs": 1796481936226.93,
+            "lastObservedAtMs": 1796481936226.93
+          },
+          "search:inner:signed-application:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481936229.298,
+            "lastObservedAtMs": 1796481936229.298
+          },
+          "search:inner:private-envelope:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481936229.7,
+            "lastObservedAtMs": 1796481936229.7
+          },
+          "search:terminal:none:private-entry-request:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481936230.065,
+            "lastObservedAtMs": 1796481936230.065
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 3
+        },
+        "startedAtMs": 1796481935677.1475,
+        "finishedAtMs": 1796481936230.113,
+        "outcome": "ok"
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 2,
+        "incarnation": 2,
+        "label": "offline-ack-fetch",
+        "logicalScopeGroup": 2,
+        "destinationGroup": 1,
+        "parentTaskSequence": 8,
+        "signedRequest": {
+          "messages": 1,
+          "bytes": 1307,
+          "maximumBytes": 1307,
+          "histogram": {
+            "1307": 1
+          }
+        },
+        "signedResponse": {
+          "messages": 1,
+          "bytes": 1170,
+          "maximumBytes": 1170,
+          "histogram": {
+            "1170": 1
+          }
+        },
+        "admissionBytesWithinRequests": 526,
+        "phases": {
+          "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 393,
+            "firstObservedAtMs": 1796481936617.362,
+            "lastObservedAtMs": 1796481936617.362
+          },
+          "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 2133,
+            "firstObservedAtMs": 1796481936626.653,
+            "lastObservedAtMs": 1796481936626.653
+          },
+          "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481936629.842,
+            "lastObservedAtMs": 1796481936629.842
+          },
+          "control:lifecycle:none:shutdown:local_only:cold:received": {
+            "events": 3,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481936634.256,
+            "lastObservedAtMs": 1796481936689.617
+          },
+          "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 541,
+            "firstObservedAtMs": 1796481936634.882,
+            "lastObservedAtMs": 1796481936634.882
+          },
+          "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 1836,
+            "firstObservedAtMs": 1796481936645.178,
+            "lastObservedAtMs": 1796481936645.178
+          },
+          "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481936646.724,
+            "lastObservedAtMs": 1796481936646.724
+          },
+          "mailbox:raw:none:private-entry-request:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 15495,
+            "firstObservedAtMs": 1796481936663.714,
+            "lastObservedAtMs": 1796481936663.714
+          },
+          "mailbox:inner:signed-application:application-request:local_only:cold:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481936663.807,
+            "lastObservedAtMs": 1796481936663.807
+          },
+          "mailbox:raw:none:private-entry-request:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 11213,
+            "firstObservedAtMs": 1796481936688.688,
+            "lastObservedAtMs": 1796481936688.688
+          },
+          "mailbox:inner:signed-application:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481936690.417,
+            "lastObservedAtMs": 1796481936690.417
+          },
+          "mailbox:inner:private-envelope:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481936690.812,
+            "lastObservedAtMs": 1796481936690.812
+          },
+          "mailbox:terminal:none:private-entry-request:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481936691.306,
+            "lastObservedAtMs": 1796481936691.306
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 3
+        },
+        "startedAtMs": 1796481936238.135,
+        "finishedAtMs": 1796481936691.4648,
+        "outcome": "ok"
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 3,
+        "incarnation": 2,
+        "label": "offline-target",
+        "logicalScopeGroup": 3,
+        "destinationGroup": 1,
+        "parentTaskSequence": 7,
+        "signedRequest": {
+          "messages": 1,
+          "bytes": 1150,
+          "maximumBytes": 1150,
+          "histogram": {
+            "1150": 1
+          }
+        },
+        "signedResponse": {
+          "messages": 1,
+          "bytes": 1378,
+          "maximumBytes": 1378,
+          "histogram": {
+            "1378": 1
+          }
+        },
+        "admissionBytesWithinRequests": 526,
+        "phases": {
+          "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 393,
+            "firstObservedAtMs": 1796481937021.942,
+            "lastObservedAtMs": 1796481937021.942
+          },
+          "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 2133,
+            "firstObservedAtMs": 1796481937032.108,
+            "lastObservedAtMs": 1796481937032.108
+          },
+          "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481937036.376,
+            "lastObservedAtMs": 1796481937036.376
+          },
+          "control:lifecycle:none:shutdown:local_only:cold:received": {
+            "events": 3,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481937041.394,
+            "lastObservedAtMs": 1796481937097.907
+          },
+          "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 541,
+            "firstObservedAtMs": 1796481937042.121,
+            "lastObservedAtMs": 1796481937042.121
+          },
+          "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 1836,
+            "firstObservedAtMs": 1796481937052.871,
+            "lastObservedAtMs": 1796481937052.871
+          },
+          "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481937054.35,
+            "lastObservedAtMs": 1796481937054.35
+          },
+          "search:raw:none:private-entry-request:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 15495,
+            "firstObservedAtMs": 1796481937070.103,
+            "lastObservedAtMs": 1796481937070.103
+          },
+          "search:inner:signed-application:application-request:local_only:cold:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481937070.201,
+            "lastObservedAtMs": 1796481937070.201
+          },
+          "search:raw:none:private-entry-request:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 11213,
+            "firstObservedAtMs": 1796481937096.877,
+            "lastObservedAtMs": 1796481937096.877
+          },
+          "search:inner:signed-application:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481937098.754,
+            "lastObservedAtMs": 1796481937098.754
+          },
+          "search:inner:private-envelope:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481937099.226,
+            "lastObservedAtMs": 1796481937099.226
+          },
+          "search:terminal:none:private-entry-request:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481937099.485,
+            "lastObservedAtMs": 1796481937099.485
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 3
+        },
+        "startedAtMs": 1796481936700.9624,
+        "finishedAtMs": 1796481937099.5298,
+        "outcome": "ok"
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 4,
+        "incarnation": 2,
+        "label": "offline-fetch",
+        "logicalScopeGroup": 4,
+        "destinationGroup": 1,
+        "parentTaskSequence": 9,
+        "signedRequest": {
+          "messages": 1,
+          "bytes": 1355,
+          "maximumBytes": 1355,
+          "histogram": {
+            "1355": 1
+          }
+        },
+        "signedResponse": {
+          "messages": 1,
+          "bytes": 341,
+          "maximumBytes": 341,
+          "histogram": {
+            "341": 1
+          }
+        },
+        "admissionBytesWithinRequests": 526,
+        "phases": {
+          "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 393,
+            "firstObservedAtMs": 1796481937491.484,
+            "lastObservedAtMs": 1796481937491.484
+          },
+          "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 2133,
+            "firstObservedAtMs": 1796481937501.802,
+            "lastObservedAtMs": 1796481937501.802
+          },
+          "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481937505.124,
+            "lastObservedAtMs": 1796481937505.124
+          },
+          "control:lifecycle:none:shutdown:local_only:cold:received": {
+            "events": 3,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481937509.577,
+            "lastObservedAtMs": 1796481937568.114
+          },
+          "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 541,
+            "firstObservedAtMs": 1796481937510.325,
+            "lastObservedAtMs": 1796481937510.325
+          },
+          "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 1836,
+            "firstObservedAtMs": 1796481937520.7,
+            "lastObservedAtMs": 1796481937520.7
+          },
+          "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481937522.265,
+            "lastObservedAtMs": 1796481937522.265
+          },
+          "mailbox:raw:none:private-entry-request:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 15495,
+            "firstObservedAtMs": 1796481937540.914,
+            "lastObservedAtMs": 1796481937540.914
+          },
+          "mailbox:inner:signed-application:application-request:local_only:cold:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481937541.015,
+            "lastObservedAtMs": 1796481937541.015
+          },
+          "mailbox:raw:none:private-entry-request:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 11213,
+            "firstObservedAtMs": 1796481937567.222,
+            "lastObservedAtMs": 1796481937567.222
+          },
+          "mailbox:inner:signed-application:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481937568.722,
+            "lastObservedAtMs": 1796481937568.722
+          },
+          "mailbox:inner:private-envelope:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481937569.148,
+            "lastObservedAtMs": 1796481937569.148
+          },
+          "mailbox:terminal:none:private-entry-request:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481937569.214,
+            "lastObservedAtMs": 1796481937569.214
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 3
+        },
+        "startedAtMs": 1796481937100.9434,
+        "finishedAtMs": 1796481937569.2517,
+        "outcome": "ok"
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 5,
+        "incarnation": 2,
+        "label": "offline-target",
+        "logicalScopeGroup": 3,
+        "destinationGroup": 1,
+        "parentTaskSequence": 15,
+        "signedRequest": {
+          "messages": 1,
+          "bytes": 1150,
+          "maximumBytes": 1150,
+          "histogram": {
+            "1150": 1
+          }
+        },
+        "signedResponse": {
+          "messages": 1,
+          "bytes": 1378,
+          "maximumBytes": 1378,
+          "histogram": {
+            "1378": 1
+          }
+        },
+        "admissionBytesWithinRequests": 526,
+        "phases": {
+          "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 393,
+            "firstObservedAtMs": 1796481938056.439,
+            "lastObservedAtMs": 1796481938056.439
+          },
+          "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 2133,
+            "firstObservedAtMs": 1796481938067.304,
+            "lastObservedAtMs": 1796481938067.304
+          },
+          "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481938070.518,
+            "lastObservedAtMs": 1796481938070.518
+          },
+          "control:lifecycle:none:shutdown:local_only:cold:received": {
+            "events": 3,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481938074.913,
+            "lastObservedAtMs": 1796481938131.83
+          },
+          "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 541,
+            "firstObservedAtMs": 1796481938075.638,
+            "lastObservedAtMs": 1796481938075.638
+          },
+          "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 1836,
+            "firstObservedAtMs": 1796481938085.81,
+            "lastObservedAtMs": 1796481938085.81
+          },
+          "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481938087.28,
+            "lastObservedAtMs": 1796481938087.28
+          },
+          "search:raw:none:private-entry-request:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 15495,
+            "firstObservedAtMs": 1796481938103.024,
+            "lastObservedAtMs": 1796481938103.024
+          },
+          "search:inner:signed-application:application-request:local_only:cold:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481938103.121,
+            "lastObservedAtMs": 1796481938103.121
+          },
+          "search:raw:none:private-entry-request:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 11213,
+            "firstObservedAtMs": 1796481938130.875,
+            "lastObservedAtMs": 1796481938130.875
+          },
+          "search:inner:signed-application:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481938132.59,
+            "lastObservedAtMs": 1796481938132.59
+          },
+          "search:inner:private-envelope:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481938133.045,
+            "lastObservedAtMs": 1796481938133.045
+          },
+          "search:terminal:none:private-entry-request:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481938133.282,
+            "lastObservedAtMs": 1796481938133.282
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 3
+        },
+        "startedAtMs": 1796481937579.1565,
+        "finishedAtMs": 1796481938133.326,
+        "outcome": "ok"
+      },
+      {
+        "role": "desktop-requester",
+        "sequence": 6,
+        "incarnation": 2,
+        "label": "offline-fetch",
+        "logicalScopeGroup": 4,
+        "destinationGroup": 1,
+        "parentTaskSequence": 17,
+        "signedRequest": {
+          "messages": 1,
+          "bytes": 1355,
+          "maximumBytes": 1355,
+          "histogram": {
+            "1355": 1
+          }
+        },
+        "signedResponse": {
+          "messages": 1,
+          "bytes": 341,
+          "maximumBytes": 341,
+          "histogram": {
+            "341": 1
+          }
+        },
+        "admissionBytesWithinRequests": 526,
+        "phases": {
+          "discovery:raw:none:contact-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 393,
+            "firstObservedAtMs": 1796481938455.292,
+            "lastObservedAtMs": 1796481938455.292
+          },
+          "discovery:raw:none:contact-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 2133,
+            "firstObservedAtMs": 1796481938461.073,
+            "lastObservedAtMs": 1796481938461.073
+          },
+          "discovery:terminal:none:contact-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481938463.39,
+            "lastObservedAtMs": 1796481938463.39
+          },
+          "control:lifecycle:none:shutdown:local_only:cold:received": {
+            "events": 3,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481938466.52,
+            "lastObservedAtMs": 1796481938522.007
+          },
+          "discovery:raw:none:indirect-discovery:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 541,
+            "firstObservedAtMs": 1796481938466.952,
+            "lastObservedAtMs": 1796481938466.952
+          },
+          "discovery:raw:none:indirect-discovery:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 1836,
+            "firstObservedAtMs": 1796481938475.087,
+            "lastObservedAtMs": 1796481938475.087
+          },
+          "discovery:terminal:none:indirect-discovery:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481938476.311,
+            "lastObservedAtMs": 1796481938476.311
+          },
+          "mailbox:raw:none:private-entry-request:client_to_relay:cold:sent": {
+            "events": 1,
+            "bytes": 15495,
+            "firstObservedAtMs": 1796481938492.846,
+            "lastObservedAtMs": 1796481938492.846
+          },
+          "mailbox:inner:signed-application:application-request:local_only:cold:sent": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481938492.94,
+            "lastObservedAtMs": 1796481938492.94
+          },
+          "mailbox:raw:none:private-entry-request:relay_to_client:cold:received": {
+            "events": 1,
+            "bytes": 11213,
+            "firstObservedAtMs": 1796481938520.454,
+            "lastObservedAtMs": 1796481938520.454
+          },
+          "mailbox:inner:signed-application:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481938522.621,
+            "lastObservedAtMs": 1796481938522.621
+          },
+          "mailbox:inner:private-envelope:application-response:local_only:cold:received": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481938523.039,
+            "lastObservedAtMs": 1796481938523.039
+          },
+          "mailbox:terminal:none:private-entry-request:local_only:cold:accepted": {
+            "events": 1,
+            "bytes": 0,
+            "firstObservedAtMs": 1796481938523.106,
+            "lastObservedAtMs": 1796481938523.106
+          }
+        },
+        "terminalOutcomes": {
+          "accepted": 3
+        },
+        "startedAtMs": 1796481938134.3743,
+        "finishedAtMs": 1796481938523.1455,
+        "outcome": "ok"
+      }
+    ]
+  },
+  "messageAggregates": [
+    {
+      "role": "destination",
+      "observerRole": "relay-inbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "client_to_relay",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 21,
+      "messageBytes": 8233,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 1218,
+        "base64ExpansionBytes": 1134,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "destination",
+      "observerRole": "relay-inbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "relay_to_client",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 21,
+      "messageBytes": 31479,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 4368,
+        "base64ExpansionBytes": 3738,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "destination",
+      "observerRole": "relay-inbound",
+      "frameKind": "lifecycle",
+      "layer": null,
+      "phase": "shutdown",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 39,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "client_to_relay",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 6,
+      "messageBytes": 2358,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 348,
+        "base64ExpansionBytes": 324,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-requester",
+      "observerRole": "relay-inbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "client_to_relay",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 7,
+      "messageBytes": 2751,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 406,
+        "base64ExpansionBytes": 378,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-requester",
+      "observerRole": "relay-inbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "relay_to_client",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 7,
+      "messageBytes": 14931,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 2170,
+        "base64ExpansionBytes": 1694,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "relay_to_client",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 6,
+      "messageBytes": 12798,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 1860,
+        "base64ExpansionBytes": 1452,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-requester",
+      "observerRole": "relay-inbound",
+      "frameKind": "lifecycle",
+      "layer": null,
+      "phase": "shutdown",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 20,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "terminal",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "accepted",
+      "events": 6,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "lifecycle",
+      "layer": null,
+      "phase": "shutdown",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 17,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "indirect-discovery",
+      "direction": "client_to_relay",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 6,
+      "messageBytes": 3246,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 492,
+        "base64ExpansionBytes": 360,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-requester",
+      "observerRole": "relay-inbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "indirect-discovery",
+      "direction": "client_to_relay",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 7,
+      "messageBytes": 3787,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 574,
+        "base64ExpansionBytes": 420,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-requester",
+      "observerRole": "relay-inbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "indirect-discovery",
+      "direction": "relay_to_client",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 7,
+      "messageBytes": 12852,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 1757,
+        "base64ExpansionBytes": 1505,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "indirect-discovery",
+      "direction": "relay_to_client",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 6,
+      "messageBytes": 11016,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 1506,
+        "base64ExpansionBytes": 1290,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "terminal",
+      "layer": null,
+      "phase": "indirect-discovery",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "accepted",
+      "events": 6,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "client_to_relay",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 11,
+      "messageBytes": 4323,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 638,
+        "base64ExpansionBytes": 594,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-owner",
+      "observerRole": "relay-inbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "client_to_relay",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 13,
+      "messageBytes": 5109,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 754,
+        "base64ExpansionBytes": 702,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-owner",
+      "observerRole": "relay-inbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "relay_to_client",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 13,
+      "messageBytes": 27729,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 4030,
+        "base64ExpansionBytes": 3146,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "relay_to_client",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 11,
+      "messageBytes": 23463,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 3410,
+        "base64ExpansionBytes": 2662,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-owner",
+      "observerRole": "relay-inbound",
+      "frameKind": "lifecycle",
+      "layer": null,
+      "phase": "shutdown",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 38,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "terminal",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "accepted",
+      "events": 11,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "lifecycle",
+      "layer": null,
+      "phase": "shutdown",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 32,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "indirect-discovery",
+      "direction": "client_to_relay",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 11,
+      "messageBytes": 5951,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 902,
+        "base64ExpansionBytes": 660,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-owner",
+      "observerRole": "relay-inbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "indirect-discovery",
+      "direction": "client_to_relay",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 13,
+      "messageBytes": 7033,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 1066,
+        "base64ExpansionBytes": 780,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-owner",
+      "observerRole": "relay-inbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "indirect-discovery",
+      "direction": "relay_to_client",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 13,
+      "messageBytes": 23868,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 3263,
+        "base64ExpansionBytes": 2795,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "indirect-discovery",
+      "direction": "relay_to_client",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 11,
+      "messageBytes": 20196,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 2761,
+        "base64ExpansionBytes": 2365,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "terminal",
+      "layer": null,
+      "phase": "indirect-discovery",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "accepted",
+      "events": 11,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "private-entry-request",
+      "direction": "client_to_relay",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 10,
+      "messageBytes": 198638,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 450,
+        "base64ExpansionBytes": 49260,
+        "hpkeFramingBytes": 1620,
+        "paddingExpansionBytes": 71152
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "inner",
+      "layer": "signed-application",
+      "phase": "application-request",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 10,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 24873,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 5260,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 1072,
+        "base64ExpansionBytes": 2055,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-owner",
+      "observerRole": "relay-inbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "private-entry-request",
+      "direction": "client_to_relay",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 12,
+      "messageBytes": 229628,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 540,
+        "base64ExpansionBytes": 56928,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-owner",
+      "observerRole": "relay-outbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "destination-forward",
+      "direction": "client_to_relay",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 12,
+      "messageBytes": 178244,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 2148,
+        "base64ExpansionBytes": 42500,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "destination",
+      "observerRole": "relay-inbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "destination-forward",
+      "direction": "client_to_relay",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 18,
+      "messageBytes": 250982,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 3222,
+        "base64ExpansionBytes": 59654,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "destination",
+      "observerRole": "relay-inbound",
+      "frameKind": "inner",
+      "layer": "signed-application",
+      "phase": "application-request",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 18,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 35180,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 8942,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 759,
+        "jsonSyntaxBytes": 1895,
+        "base64ExpansionBytes": 3561,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "destination",
+      "observerRole": "relay-inbound",
+      "frameKind": "inner",
+      "layer": "signed-application",
+      "phase": "application-response",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 18,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 26366,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 1523,
+        "base64ExpansionBytes": 856,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "destination",
+      "observerRole": "relay-inbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "application-response",
+      "direction": "relay_to_client",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 18,
+      "messageBytes": 212758,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 630,
+        "base64ExpansionBytes": 52574,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-owner",
+      "observerRole": "relay-outbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "application-response",
+      "direction": "relay_to_client",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 12,
+      "messageBytes": 145480,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 420,
+        "base64ExpansionBytes": 35960,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-owner",
+      "observerRole": "relay-inbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "application-response",
+      "direction": "relay_to_client",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 12,
+      "messageBytes": 145480,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 420,
+        "base64ExpansionBytes": 35960,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-owner",
+      "observerRole": "relay-outbound",
+      "frameKind": "lifecycle",
+      "layer": null,
+      "phase": "shutdown",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 12,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "private-entry-request",
+      "direction": "relay_to_client",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 10,
+      "messageBytes": 112130,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 350,
+        "base64ExpansionBytes": 27690,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "inner",
+      "layer": "signed-application",
+      "phase": "application-response",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 10,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 9102,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 899,
+        "base64ExpansionBytes": 524,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "inner",
+      "layer": "private-envelope",
+      "phase": "application-response",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 10,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 810,
+        "paddingExpansionBytes": 72818
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "terminal",
+      "layer": null,
+      "phase": "private-entry-request",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "accepted",
+      "events": 10,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "private-entry-request",
+      "direction": "client_to_relay",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 5,
+      "messageBytes": 77475,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 225,
+        "base64ExpansionBytes": 19170,
+        "hpkeFramingBytes": 810,
+        "paddingExpansionBytes": 31440
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "inner",
+      "layer": "signed-application",
+      "phase": "application-request",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 5,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 6323,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 2104,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 759,
+        "jsonSyntaxBytes": 486,
+        "base64ExpansionBytes": 807,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-requester",
+      "observerRole": "relay-inbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "private-entry-request",
+      "direction": "client_to_relay",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 6,
+      "messageBytes": 92970,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 270,
+        "base64ExpansionBytes": 23004,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-requester",
+      "observerRole": "relay-outbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "destination-forward",
+      "direction": "client_to_relay",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 6,
+      "messageBytes": 72738,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 1074,
+        "base64ExpansionBytes": 17154,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-requester",
+      "observerRole": "relay-outbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "application-response",
+      "direction": "relay_to_client",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 6,
+      "messageBytes": 67278,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 210,
+        "base64ExpansionBytes": 16614,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-requester",
+      "observerRole": "relay-inbound",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "application-response",
+      "direction": "relay_to_client",
+      "trafficClass": "cold",
+      "outcome": "sent",
+      "events": 6,
+      "messageBytes": 67278,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 210,
+        "base64ExpansionBytes": 16614,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "entry-requester",
+      "observerRole": "relay-outbound",
+      "frameKind": "lifecycle",
+      "layer": null,
+      "phase": "shutdown",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 6,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "private-entry-request",
+      "direction": "relay_to_client",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 5,
+      "messageBytes": 66989,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 175,
+        "base64ExpansionBytes": 16577,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "inner",
+      "layer": "signed-application",
+      "phase": "application-response",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 5,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 15202,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 406,
+        "base64ExpansionBytes": 203,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "inner",
+      "layer": "private-envelope",
+      "phase": "application-response",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "received",
+      "events": 5,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 405,
+        "paddingExpansionBytes": 33950
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "terminal",
+      "layer": null,
+      "phase": "private-entry-request",
+      "direction": "local_only",
+      "trafficClass": "cold",
+      "outcome": "accepted",
+      "events": 5,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "client_to_relay",
+      "trafficClass": "background",
+      "outcome": "sent",
+      "events": 2,
+      "messageBytes": 786,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 116,
+        "base64ExpansionBytes": 108,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "relay_to_client",
+      "trafficClass": "background",
+      "outcome": "received",
+      "events": 2,
+      "messageBytes": 4266,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 620,
+        "base64ExpansionBytes": 484,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "terminal",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "local_only",
+      "trafficClass": "background",
+      "outcome": "accepted",
+      "events": 2,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "lifecycle",
+      "layer": null,
+      "phase": "shutdown",
+      "direction": "local_only",
+      "trafficClass": "background",
+      "outcome": "received",
+      "events": 6,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "indirect-discovery",
+      "direction": "client_to_relay",
+      "trafficClass": "background",
+      "outcome": "sent",
+      "events": 2,
+      "messageBytes": 1082,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 164,
+        "base64ExpansionBytes": 120,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "indirect-discovery",
+      "direction": "relay_to_client",
+      "trafficClass": "background",
+      "outcome": "received",
+      "events": 2,
+      "messageBytes": 3672,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 502,
+        "base64ExpansionBytes": 430,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "terminal",
+      "layer": null,
+      "phase": "indirect-discovery",
+      "direction": "local_only",
+      "trafficClass": "background",
+      "outcome": "accepted",
+      "events": 2,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "private-entry-request",
+      "direction": "client_to_relay",
+      "trafficClass": "background",
+      "outcome": "sent",
+      "events": 2,
+      "messageBytes": 30990,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 90,
+        "base64ExpansionBytes": 7668,
+        "hpkeFramingBytes": 324,
+        "paddingExpansionBytes": 12444
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "inner",
+      "layer": "signed-application",
+      "phase": "application-request",
+      "direction": "local_only",
+      "trafficClass": "background",
+      "outcome": "sent",
+      "events": 2,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 2629,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 1052,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 226,
+        "base64ExpansionBytes": 464,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "private-entry-request",
+      "direction": "relay_to_client",
+      "trafficClass": "background",
+      "outcome": "received",
+      "events": 2,
+      "messageBytes": 22426,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 70,
+        "base64ExpansionBytes": 5538,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "inner",
+      "layer": "signed-application",
+      "phase": "application-response",
+      "direction": "local_only",
+      "trafficClass": "background",
+      "outcome": "received",
+      "events": 2,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 1721,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 172,
+        "base64ExpansionBytes": 85,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "inner",
+      "layer": "private-envelope",
+      "phase": "application-response",
+      "direction": "local_only",
+      "trafficClass": "background",
+      "outcome": "received",
+      "events": 2,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 162,
+        "paddingExpansionBytes": 14663
+      }
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "frameKind": "terminal",
+      "layer": null,
+      "phase": "private-entry-request",
+      "direction": "local_only",
+      "trafficClass": "background",
+      "outcome": "accepted",
+      "events": 2,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "client_to_relay",
+      "trafficClass": "background",
+      "outcome": "sent",
+      "events": 1,
+      "messageBytes": 393,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 58,
+        "base64ExpansionBytes": 54,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "relay_to_client",
+      "trafficClass": "background",
+      "outcome": "received",
+      "events": 1,
+      "messageBytes": 2133,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 310,
+        "base64ExpansionBytes": 242,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "terminal",
+      "layer": null,
+      "phase": "contact-discovery",
+      "direction": "local_only",
+      "trafficClass": "background",
+      "outcome": "accepted",
+      "events": 1,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "lifecycle",
+      "layer": null,
+      "phase": "shutdown",
+      "direction": "local_only",
+      "trafficClass": "background",
+      "outcome": "received",
+      "events": 3,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "indirect-discovery",
+      "direction": "client_to_relay",
+      "trafficClass": "background",
+      "outcome": "sent",
+      "events": 1,
+      "messageBytes": 541,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 82,
+        "base64ExpansionBytes": 60,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "indirect-discovery",
+      "direction": "relay_to_client",
+      "trafficClass": "background",
+      "outcome": "received",
+      "events": 1,
+      "messageBytes": 1836,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 251,
+        "base64ExpansionBytes": 215,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "terminal",
+      "layer": null,
+      "phase": "indirect-discovery",
+      "direction": "local_only",
+      "trafficClass": "background",
+      "outcome": "accepted",
+      "events": 1,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "private-entry-request",
+      "direction": "client_to_relay",
+      "trafficClass": "background",
+      "outcome": "sent",
+      "events": 1,
+      "messageBytes": 15495,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 45,
+        "base64ExpansionBytes": 3834,
+        "hpkeFramingBytes": 162,
+        "paddingExpansionBytes": 6168
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "inner",
+      "layer": "signed-application",
+      "phase": "application-request",
+      "direction": "local_only",
+      "trafficClass": "background",
+      "outcome": "sent",
+      "events": 1,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 1355,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 526,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 111,
+        "base64ExpansionBytes": 235,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "raw",
+      "layer": null,
+      "phase": "private-entry-request",
+      "direction": "relay_to_client",
+      "trafficClass": "background",
+      "outcome": "received",
+      "events": 1,
+      "messageBytes": 11213,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 35,
+        "base64ExpansionBytes": 2769,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "inner",
+      "layer": "signed-application",
+      "phase": "application-response",
+      "direction": "local_only",
+      "trafficClass": "background",
+      "outcome": "received",
+      "events": 1,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 341,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 46,
+        "base64ExpansionBytes": 44,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "inner",
+      "layer": "private-envelope",
+      "phase": "application-response",
+      "direction": "local_only",
+      "trafficClass": "background",
+      "outcome": "received",
+      "events": 1,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 81,
+        "paddingExpansionBytes": 7851
+      }
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "frameKind": "terminal",
+      "layer": null,
+      "phase": "private-entry-request",
+      "direction": "local_only",
+      "trafficClass": "background",
+      "outcome": "accepted",
+      "events": 1,
+      "messageBytes": 0,
+      "costs": {
+        "signedApplicationRequestBytes": 0,
+        "signedApplicationResponseBytes": 0,
+        "admissionCapabilityBytes": 0,
+        "policyRequestBytes": 0,
+        "policyCertificateBytes": 0,
+        "policyProofBytes": 0,
+        "issuanceBytes": 0,
+        "ackBytes": 0,
+        "jsonSyntaxBytes": 0,
+        "base64ExpansionBytes": 0,
+        "hpkeFramingBytes": 0,
+        "paddingExpansionBytes": 0
+      }
+    }
+  ],
+  "socketAggregates": [
+    {
+      "role": "destination",
+      "observerRole": "relay-inbound",
+      "byteBoundary": "socket-stream",
+      "sockets": 39,
+      "socketBytes": 516349,
+      "upgradeBytes": 0,
+      "upgradeMissing": 39,
+      "openBytes": 0,
+      "openMissing": 39,
+      "wireValid": 39,
+      "wireInvalid": 0,
+      "sent": {
+        "messages": 39,
+        "dataPayloadBytes": 244237,
+        "controls": 39
+      },
+      "received": {
+        "messages": 39,
+        "dataPayloadBytes": 259215,
+        "controls": 18
+      },
+      "separateHttpHandshakeBytes": null,
+      "separateWebSocketFramingBytes": null,
+      "separateControlBytes": null
+    },
+    {
+      "role": "entry-requester",
+      "observerRole": "relay-inbound",
+      "byteBoundary": "socket-stream",
+      "sockets": 20,
+      "socketBytes": 201221,
+      "upgradeBytes": 0,
+      "upgradeMissing": 20,
+      "openBytes": 0,
+      "openMissing": 20,
+      "wireValid": 20,
+      "wireInvalid": 0,
+      "sent": {
+        "messages": 20,
+        "dataPayloadBytes": 95061,
+        "controls": 20
+      },
+      "received": {
+        "messages": 20,
+        "dataPayloadBytes": 99508,
+        "controls": 6
+      },
+      "separateHttpHandshakeBytes": null,
+      "separateWebSocketFramingBytes": null,
+      "separateControlBytes": null
+    },
+    {
+      "role": "desktop-owner",
+      "observerRole": "desktop-client",
+      "byteBoundary": "socket-stream",
+      "sockets": 20,
+      "socketBytes": 212011,
+      "upgradeBytes": 5660,
+      "upgradeMissing": 0,
+      "openBytes": 5660,
+      "openMissing": 0,
+      "wireValid": 20,
+      "wireInvalid": 0,
+      "sent": {
+        "messages": 20,
+        "dataPayloadBytes": 99508,
+        "controls": 6
+      },
+      "received": {
+        "messages": 20,
+        "dataPayloadBytes": 105985,
+        "controls": 15
+      },
+      "separateHttpHandshakeBytes": null,
+      "separateWebSocketFramingBytes": null,
+      "separateControlBytes": null
+    },
+    {
+      "role": "entry-owner",
+      "observerRole": "relay-inbound",
+      "byteBoundary": "socket-stream",
+      "sockets": 38,
+      "socketBytes": 451505,
+      "upgradeBytes": 0,
+      "upgradeMissing": 38,
+      "openBytes": 0,
+      "openMissing": 38,
+      "wireValid": 38,
+      "wireInvalid": 0,
+      "sent": {
+        "messages": 38,
+        "dataPayloadBytes": 197077,
+        "controls": 38
+      },
+      "received": {
+        "messages": 38,
+        "dataPayloadBytes": 241770,
+        "controls": 12
+      },
+      "separateHttpHandshakeBytes": null,
+      "separateWebSocketFramingBytes": null,
+      "separateControlBytes": null
+    },
+    {
+      "role": "desktop-requester",
+      "observerRole": "desktop-client",
+      "byteBoundary": "socket-stream",
+      "sockets": 38,
+      "socketBytes": 440239,
+      "upgradeBytes": 10754,
+      "upgradeMissing": 0,
+      "openBytes": 10754,
+      "openMissing": 0,
+      "wireValid": 38,
+      "wireInvalid": 0,
+      "sent": {
+        "messages": 38,
+        "dataPayloadBytes": 241770,
+        "controls": 12
+      },
+      "received": {
+        "messages": 38,
+        "dataPayloadBytes": 186153,
+        "controls": 25
+      },
+      "separateHttpHandshakeBytes": null,
+      "separateWebSocketFramingBytes": null,
+      "separateControlBytes": null
+    },
+    {
+      "role": "entry-owner",
+      "observerRole": "relay-outbound",
+      "byteBoundary": "socket-stream",
+      "sockets": 12,
+      "socketBytes": 327888,
+      "upgradeBytes": 3348,
+      "upgradeMissing": 0,
+      "openBytes": 3348,
+      "openMissing": 0,
+      "wireValid": 12,
+      "wireInvalid": 0,
+      "sent": {
+        "messages": 12,
+        "dataPayloadBytes": 178244,
+        "controls": 12
+      },
+      "received": {
+        "messages": 12,
+        "dataPayloadBytes": 145480,
+        "controls": 12
+      },
+      "separateHttpHandshakeBytes": null,
+      "separateWebSocketFramingBytes": null,
+      "separateControlBytes": null
+    },
+    {
+      "role": "entry-requester",
+      "observerRole": "relay-outbound",
+      "byteBoundary": "socket-stream",
+      "sockets": 6,
+      "socketBytes": 142092,
+      "upgradeBytes": 1674,
+      "upgradeMissing": 0,
+      "openBytes": 1674,
+      "openMissing": 0,
+      "wireValid": 6,
+      "wireInvalid": 0,
+      "sent": {
+        "messages": 6,
+        "dataPayloadBytes": 72738,
+        "controls": 6
+      },
+      "received": {
+        "messages": 6,
+        "dataPayloadBytes": 67278,
+        "controls": 6
+      },
+      "separateHttpHandshakeBytes": null,
+      "separateWebSocketFramingBytes": null,
+      "separateControlBytes": null
+    }
+  ],
+  "accounting": {
+    "hopEndpoint": "relay-inbound only; other endpoints are duplicate corroboration",
+    "messageBytes": "WebSocket DATA message bytes; nested semantic layers remain separate",
+    "socketBytes": "Observed API read+write counters at declared boundary; not packet capture or TLS ciphertext",
+    "unavailable": [
+      "separate HTTP handshake bytes",
+      "separate WebSocket framing bytes",
+      "separate control bytes",
+      "packet retransmission"
+    ]
+  }
+}

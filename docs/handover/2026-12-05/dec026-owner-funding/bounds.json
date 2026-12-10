@@ -1,0 +1,78 @@
+{
+  "scope": "offline healthy five-replica/private-fetch path with original per-role issuance",
+  "artifactSource": "0185e9a6f9d46ebccb88ff285c6e329ace974cdb",
+  "fundedPerOwner": 64,
+  "mailboxOffers": 334,
+  "minimumGoodNominal": 997,
+  "minimumGoodMailboxIfEveryOtherOfferGood": 329,
+  "receiptHashes": {
+    "frozen-inputs.json": "e0f073dd14c5b269fd6786a5e27e5f64933a33fbea4a0399a430aa04f77891a2",
+    "operations.json": "0d38cd6405dc01371e42b3e7fd0152707065fa6b92836972806a182cbbbcc1ee"
+  },
+  "profiles": [
+    {
+      "pairs": 22,
+      "allocation": "equal-speed stride2 nominal scenario; actual nominal next-free allocation unmeasured",
+      "minimumPeakMailboxOffersOnOneOwner": 16,
+      "healthyFullReadDemand": [
+        {
+          "warmupTokensPerOwner": 15,
+          "fullFiveReadsPerOwner": 9,
+          "residualTokensPerOwner": 4,
+          "maxGoodMailboxOffersIncludingOnePartialReadPerOwner": 220,
+          "minimumGapToNominalMailboxTarget": 109,
+          "fundingShortfallForAllCompleteFiveReads": 592
+        },
+        {
+          "warmupTokensPerOwner": 0,
+          "fullFiveReadsPerOwner": 12,
+          "residualTokensPerOwner": 4,
+          "maxGoodMailboxOffersIncludingOnePartialReadPerOwner": 286,
+          "minimumGapToNominalMailboxTarget": 43,
+          "fundingShortfallForAllCompleteFiveReads": 262
+        }
+      ]
+    },
+    {
+      "pairs": 24,
+      "allocation": "exact source burst8 batched worker allocation",
+      "minimumPeakMailboxOffersOnOneOwner": 14,
+      "healthyFullReadDemand": [
+        {
+          "warmupTokensPerOwner": 15,
+          "fullFiveReadsPerOwner": 9,
+          "residualTokensPerOwner": 4,
+          "maxGoodMailboxOffersIncludingOnePartialReadPerOwner": 240,
+          "minimumGapToNominalMailboxTarget": 89,
+          "fundingShortfallForAllCompleteFiveReads": 494
+        },
+        {
+          "warmupTokensPerOwner": 0,
+          "fullFiveReadsPerOwner": 12,
+          "residualTokensPerOwner": 4,
+          "maxGoodMailboxOffersIncludingOnePartialReadPerOwner": 312,
+          "minimumGapToNominalMailboxTarget": 17,
+          "fundingShortfallForAllCompleteFiveReads": 134
+        }
+      ]
+    }
+  ],
+  "full48OperationPair": [
+    {
+      "paidDestinationsPerMailbox": 1,
+      "remainingAfterWarmupAnd16Mailboxes": 33
+    },
+    {
+      "paidDestinationsPerMailbox": 2,
+      "remainingAfterWarmupAnd16Mailboxes": 17
+    },
+    {
+      "paidDestinationsPerMailbox": 3,
+      "remainingAfterWarmupAnd16Mailboxes": 1
+    },
+    {
+      "paidDestinationsPerMailbox": 5,
+      "remainingAfterWarmupAnd16Mailboxes": -31
+    }
+  ]
+}

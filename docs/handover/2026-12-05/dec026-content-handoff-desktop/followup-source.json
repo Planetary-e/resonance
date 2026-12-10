@@ -1,0 +1,40 @@
+{
+  "sourceCommit": "0f1577e",
+  "baseline": "a7a11f9",
+  "reviewedHandoff": "0d5cd80",
+  "cherryPick": "2a13521",
+  "flags": {
+    "RESONANCE_TEST_CONTENT_HANDOFF": "1",
+    "RESONANCE_TEST_FORECAST_TRACE": "1"
+  },
+  "node": "v24.19.0",
+  "platform": "darwin",
+  "files": {
+    "package-lock.json": "dd0c98cd79b9e7266c618498e2ab15289cac460da7829c87c8cede9f1a454041",
+    "packages/app/src/server/session.ts": "70b96f561484b50d8861db69ad9e61b4f0e0f6ca6c18474c6727e35398c7fbfa",
+    "packages/app/src/server/__tests__/client-held-lifecycle.integration.test.ts": "b27e0899c64eb50171325d2ed1f0281376584b09395ab86622d0ccfb9f413f4b",
+    "packages/app/src/server/__tests__/fixtures/private-forward-attribution.ts": "3166b98dd13591c51aa50ea9ff177a6ce3e959b562bd1ac8bbdcba4f66d08ab1",
+    "packages/app/src/server/__tests__/fixtures/private-operation-forecast.ts": "6f7a1f72041644e983e037e2cbd77cc9bedd29832b2d43992bc3014c1692a6c8",
+    "packages/node/src/client-held-runtime.ts": "0e5db7f32db506341bdd2f5e1b3fc7768038237eba7f6ac723488879bcbd8e04",
+    "packages/node/src/private-relay-client.ts": "8fcf2bf4f6699dc91c84f3aab027aed7d20b7c2d68737f47ad1ae492058ef30e",
+    "packages/node/src/relay-client.ts": "eb2426527df696603581f60b9a0722afd9a399e9b1a5ba7f2d8a3aedcd240b22",
+    "packages/relay/src/server.ts": "a7a3e920fad22ee972f03ad9151f2941d60f802350c387ef0e47df4cb2845364",
+    "packages/core/src/client-held-rpc-v1.ts": "96167dde76019c0748194a562feb544e75f77aa11fe430e45b1934aa8e02131f"
+  },
+  "firstControlCommit": "6addb82",
+  "change": "Durable initial receipt visibility before tracked successor wait; no poll, interval, timeout, sender deadline changes",
+  "dependencies": {
+    "ws": {
+      "version": "8.21.3",
+      "frozenCopy": true,
+      "originalFirstControlByteIdenticalCopyConfirmedByCoordinator": true,
+      "sha256": {
+        "package.json": "a56a3fd55945a3ce177e3ca165dafae6f7eb03b7aefd58c092ac723d5741a6fb",
+        "index.js": "924564d5be26d59b9682c4263f68320e48dde7240bd2d1ad17ec305537429dd2",
+        "lib/websocket.js": "de5add831db49e159d3ee0adb1c5e042eba3af13166374c5584f4fc520d1e734",
+        "lib/receiver.js": "a6ada33c9a2d54eaf595824b821ea89ca2c6395f89aa06755c52142148274884",
+        "lib/sender.js": "d0791d30c3defd44dcabbddb879a901c757993fea2c00a7ffea01d53b23b4b77"
+      }
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import SavedRequests from '../components/SavedRequests';
-import { search, type SearchResult } from '../api.client';
+import { search, type Item, type SearchResult } from '../api.client';
+import { requestOfflineContact } from './search-actions';
 
 function truncatePublicationId(publicationId: string | null | undefined): string {
   if (!publicationId) return 'unknown';
@@ -18,11 +19,12 @@ function similarityColor(sim: number): string {
 interface SearchProps {
   privateDeliveryAvailable: boolean;
   savedRequestsAvailable?: boolean;
+  items: Item[];
   onToast: (message: string, type?: 'info' | 'success' | 'error') => void;
-  onSearchComplete: () => void;
+  onSearchComplete: () => Promise<void> | void;
 }
 
-export default function Search({ onToast, onSearchComplete, privateDeliveryAvailable, savedRequestsAvailable = privateDeliveryAvailable }: SearchProps) {
+export default function Search({ items, onToast, onSearchComplete, privateDeliveryAvailable, savedRequestsAvailable = privateDeliveryAvailable }: SearchProps) {
   const [text, setText] = useState('');
   const [type, setType] = useState<'need' | 'offer'>('need');
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -30,6 +32,13 @@ export default function Search({ onToast, onSearchComplete, privateDeliveryAvail
   const [loading, setLoading] = useState(false);
   const [delivery, setDelivery] = useState<'send' | 'hold'>('send');
   const [holdsVersion, setHoldsVersion] = useState(0);
+  const [sourcePublicationId, setSourcePublicationId] = useState<string | undefined>(items[0]?.id);
+
+  async function handleContact(targetPublicationId: string) {
+    const result = await requestOfflineContact(sourcePublicationId, targetPublicationId, onSearchComplete);
+    if (result.error) onToast(result.error, 'error');
+    else onToast('Offline discovery request sent; receipt is not consent.', 'success');
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -106,6 +115,14 @@ export default function Search({ onToast, onSearchComplete, privateDeliveryAvail
 
       {savedRequestsAvailable && <SavedRequests kind="search" refreshKey={holdsVersion} onChange={onSearchComplete}
         onToast={onToast} onResults={results => { setResults(results); setSearched(true); }} />}
+      {results.length > 0 && (
+        <div className="form-group">
+          <label htmlFor="contact-source">Request contact from</label>
+          <select id="contact-source" value={sourcePublicationId} onChange={event => setSourcePublicationId(event.target.value)}>
+            {items.map(item => <option key={item.id} value={item.id}>{item.rawText}</option>)}
+          </select>
+        </div>
+      )}
       <div className="search-results">
         {searched && results.length === 0 && (
           <div className="empty-state">
@@ -132,6 +149,8 @@ export default function Search({ onToast, onSearchComplete, privateDeliveryAvail
                 <span className={`badge badge-${r.itemType || 'offer'}`}>
                   {r.itemType || 'unknown'}
                 </span>
+                <button className="btn btn-secondary btn-sm" type="button" disabled={!sourcePublicationId}
+                  onClick={() => handleContact(r.publicationId)}>Request contact</button>
               </div>
               <div className="similarity-bar">
                 <div className="similarity-track">

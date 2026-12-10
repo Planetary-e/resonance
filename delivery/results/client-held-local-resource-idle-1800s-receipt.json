@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "authorization_id": "DEC-023",
+  "recorded_at": "2026-11-25T11:20:00Z",
+  "qualification": "local-idle-pass-production-incomplete",
+  "candidate_head": "ea8aea0",
+  "artifact": {
+    "path": "delivery/results/client-held-local-resource-idle-1800s.json",
+    "sha256": "1a6c48c1a51f8858e7eede9b3d0e30ca1fad56e81a8887b1795778981e913881"
+  },
+  "source_log": {
+    "path": "/tmp/client-held-dec024-final-idle.log",
+    "sha256": "e10716e9e0d2885aca78ba65190a1a1ad392db4ffdfe6255332d7f1599f24daa"
+  },
+  "results": {
+    "achieved_idle_seconds": 1800.0036951250001,
+    "sample_count": 361,
+    "idle_cpu_percent_of_one_core": 0.3194689552901536,
+    "cardinality_stability": true,
+    "mean_aggregate_rss_bytes": 265795226.5927978,
+    "peak_aggregate_rss_bytes": 1710309376,
+    "maximum_relay_peak_rss_bytes": 348291072,
+    "disk_growth_bytes": 2,
+    "disk_final_reconciliation": true
+  },
+  "evaluation": {
+    "duration": "pass",
+    "idle_cpu": "pass",
+    "fixed_cardinality_sustained_rss": "pass-local-measurement",
+    "per_relay_rss": "pass",
+    "measured_startup_rss": "pass-with-pre-exec-limitation",
+    "disk": "pass-with-disclosed-instrumentation-boundary",
+    "physical_power": "not-measured",
+    "production_acceptance": false,
+    "k1_k8_acceptance": false
+  },
+  "independent_review": "docs/evals/v04-dec025-corrected-idle-review-2026-11-25.md",
+  "next_action": "Add protected-decision span instrumentation, then run fresh-seed nominal executions 2 and 3."
+}

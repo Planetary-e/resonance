@@ -1,0 +1,830 @@
+{
+  "kind": "fixture-only-signed-wss-deposit-hints",
+  "qualified": false,
+  "productChanges": 0,
+  "wakeWire": {
+    "clientInitiatedConnections": 19,
+    "serverPushFrames": 8,
+    "clientReceivedFrames": 8,
+    "clientApplicationFrames": 0,
+    "serverPushPayloadBytes": 2808,
+    "peakOpenScopes": 5
+  },
+  "idleWireObservation": {
+    "minimumDurationMs": 250,
+    "storeFetchCalls": 0,
+    "serverPushFrames": 0,
+    "clientApplicationFrames": 0
+  },
+  "assertions": 50,
+  "controls": [
+    "registration pending check initially empty",
+    "reopened real mailbox journal proves commit before wake",
+    "original durable relay ACK guard accepts exact owner ACK",
+    "accepted committed deposit triggers targeted receive",
+    "one postcommit hint delivers one durable original inbox request",
+    "duplicate deposit does not consume quota or trigger",
+    "duplicate deposit neither wakes nor ACKs again",
+    "replayed consumed hint dispatches no fresh fetch",
+    "denied admission does not commit or change quota",
+    "original admission denial has no successful trigger",
+    "empty idle performs zero repeated inbox queries",
+    "five armed scopes stayed idle without wire messages or store fetches",
+    "reopened real mailbox journal proves commit before wake",
+    "original durable relay ACK guard accepts exact owner ACK",
+    "singleton fifth-front deposit is received without assuming other replicas",
+    "reopened real mailbox journal proves commit before wake",
+    "missed wake remains pending, never empty success",
+    "offline receiver has no valid delivery scope",
+    "original durable relay ACK guard accepts exact owner ACK",
+    "reconnect register plus durable pending check recovers missed wake",
+    "reopened real mailbox journal proves commit before wake",
+    "original durable relay ACK guard accepts exact owner ACK",
+    "commit before listener install recovered by install-then-pending-check",
+    "reopened real mailbox journal proves commit before wake",
+    "owner receive durable before deliberately lost ACK",
+    "original durable relay ACK guard accepts exact owner ACK",
+    "reconnect exact replay uses original durable duplicate guard",
+    "same durable ACK accepted idempotently",
+    "expired listener authority rejected at equality",
+    "expired scope cannot emit hint",
+    "actual scoped read refuses expiry before token allocation",
+    "real signed successor generation installed",
+    "obsolete but signed unexpired scope cannot emit hint",
+    "actual scoped read refuses obsolete current-generation authority",
+    "withdrawn current generation cannot emit hint",
+    "fresh targeted read refuses withdrawn current generation",
+    "wrong signer cannot trigger scoped fetch",
+    "replaced registration rejects an authenticated late old hint",
+    "withdrawn local consent cannot deliver or fetch",
+    "five original inbox records and completed ACKs survive final restart",
+    "bounded cleanup and no global periodic inbox scan",
+    "reopened real mailbox journal proves commit before wake",
+    "original durable relay ACK guard accepts exact owner ACK",
+    "subsequent push produces one new durable inbox row",
+    "reopened real mailbox journal proves commit before wake",
+    "original durable relay ACK guard accepts exact owner ACK",
+    "subsequent push produces one new durable inbox row",
+    "all delivered WSS hints reached an authenticated client handler",
+    "client emitted zero mailbox queries on wake connections",
+    "five independent scope connections were open for singleton delivery"
+  ],
+  "counts": {
+    "registrations": 19,
+    "registrationReadsCharged": 19,
+    "registrationPendingChecks": 19,
+    "targetedFetches": 8,
+    "ackWrites": 7,
+    "committedDeposits": 7,
+    "duplicates": 1,
+    "deniedDeposits": 1,
+    "hintsEmitted": 9,
+    "hintsAccepted": 8,
+    "hintsRejected": 3,
+    "wakesLost": 1,
+    "pendingReplayWakes": 3,
+    "idleTicks": 100,
+    "periodicInboxQueries": 0,
+    "duplicateReceives": 1
+  },
+  "rows": [
+    {
+      "name": "commit-and-duplicate-denial",
+      "counts": {
+        "registrations": 1,
+        "registrationReadsCharged": 1,
+        "registrationPendingChecks": 1,
+        "targetedFetches": 1,
+        "ackWrites": 1,
+        "committedDeposits": 1,
+        "duplicates": 1,
+        "deniedDeposits": 1,
+        "hintsEmitted": 1,
+        "hintsAccepted": 1,
+        "hintsRejected": 1,
+        "wakesLost": 0,
+        "pendingReplayWakes": 0,
+        "idleTicks": 0,
+        "periodicInboxQueries": 0,
+        "duplicateReceives": 0
+      },
+      "inboxEntries": 1,
+      "pendingAcks": 0,
+      "activeListeners": 0,
+      "perFrontPending": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "all-five-listeners-singleton-fifth",
+      "counts": {
+        "registrations": 6,
+        "registrationReadsCharged": 6,
+        "registrationPendingChecks": 6,
+        "targetedFetches": 2,
+        "ackWrites": 2,
+        "committedDeposits": 2,
+        "duplicates": 1,
+        "deniedDeposits": 1,
+        "hintsEmitted": 2,
+        "hintsAccepted": 2,
+        "hintsRejected": 1,
+        "wakesLost": 0,
+        "pendingReplayWakes": 0,
+        "idleTicks": 100,
+        "periodicInboxQueries": 0,
+        "duplicateReceives": 0
+      },
+      "inboxEntries": 2,
+      "pendingAcks": 0,
+      "activeListeners": 4,
+      "perFrontPending": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "missed-wake-reconnect",
+      "counts": {
+        "registrations": 8,
+        "registrationReadsCharged": 8,
+        "registrationPendingChecks": 8,
+        "targetedFetches": 3,
+        "ackWrites": 3,
+        "committedDeposits": 3,
+        "duplicates": 1,
+        "deniedDeposits": 1,
+        "hintsEmitted": 4,
+        "hintsAccepted": 3,
+        "hintsRejected": 1,
+        "wakesLost": 1,
+        "pendingReplayWakes": 1,
+        "idleTicks": 100,
+        "periodicInboxQueries": 0,
+        "duplicateReceives": 0
+      },
+      "inboxEntries": 3,
+      "pendingAcks": 0,
+      "activeListeners": 0,
+      "perFrontPending": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "commit-before-install",
+      "counts": {
+        "registrations": 9,
+        "registrationReadsCharged": 9,
+        "registrationPendingChecks": 9,
+        "targetedFetches": 4,
+        "ackWrites": 4,
+        "committedDeposits": 4,
+        "duplicates": 1,
+        "deniedDeposits": 1,
+        "hintsEmitted": 5,
+        "hintsAccepted": 4,
+        "hintsRejected": 1,
+        "wakesLost": 1,
+        "pendingReplayWakes": 2,
+        "idleTicks": 100,
+        "periodicInboxQueries": 0,
+        "duplicateReceives": 0
+      },
+      "inboxEntries": 4,
+      "pendingAcks": 0,
+      "activeListeners": 0,
+      "perFrontPending": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "durable-receive-restart-and-exact-ACK",
+      "counts": {
+        "registrations": 11,
+        "registrationReadsCharged": 11,
+        "registrationPendingChecks": 11,
+        "targetedFetches": 6,
+        "ackWrites": 5,
+        "committedDeposits": 5,
+        "duplicates": 1,
+        "deniedDeposits": 1,
+        "hintsEmitted": 7,
+        "hintsAccepted": 6,
+        "hintsRejected": 1,
+        "wakesLost": 1,
+        "pendingReplayWakes": 3,
+        "idleTicks": 100,
+        "periodicInboxQueries": 0,
+        "duplicateReceives": 1
+      },
+      "inboxEntries": 5,
+      "pendingAcks": 0,
+      "activeListeners": 0,
+      "perFrontPending": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "expired-withdrawn-wrong-signer-consent",
+      "counts": {
+        "registrations": 16,
+        "registrationReadsCharged": 16,
+        "registrationPendingChecks": 16,
+        "targetedFetches": 6,
+        "ackWrites": 5,
+        "committedDeposits": 5,
+        "duplicates": 1,
+        "deniedDeposits": 1,
+        "hintsEmitted": 7,
+        "hintsAccepted": 6,
+        "hintsRejected": 3,
+        "wakesLost": 1,
+        "pendingReplayWakes": 3,
+        "idleTicks": 100,
+        "periodicInboxQueries": 0,
+        "duplicateReceives": 1
+      },
+      "inboxEntries": 5,
+      "pendingAcks": 0,
+      "activeListeners": 0,
+      "perFrontPending": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "wss-rearm-after-two-successive-commits",
+      "counts": {
+        "registrations": 19,
+        "registrationReadsCharged": 19,
+        "registrationPendingChecks": 19,
+        "targetedFetches": 8,
+        "ackWrites": 7,
+        "committedDeposits": 7,
+        "duplicates": 1,
+        "deniedDeposits": 1,
+        "hintsEmitted": 9,
+        "hintsAccepted": 8,
+        "hintsRejected": 3,
+        "wakesLost": 1,
+        "pendingReplayWakes": 3,
+        "idleTicks": 100,
+        "periodicInboxQueries": 0,
+        "duplicateReceives": 1
+      },
+      "inboxEntries": 7,
+      "pendingAcks": 0,
+      "activeListeners": 0,
+      "perFrontPending": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "events": [
+    {
+      "stage": "listener-installed",
+      "ordinal": 0
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 1
+    },
+    {
+      "stage": "deposit-returned-stored",
+      "ordinal": 2
+    },
+    {
+      "stage": "relay-commit-reopened",
+      "ordinal": 3
+    },
+    {
+      "stage": "postcommit-hint-emitted",
+      "ordinal": 4
+    },
+    {
+      "stage": "authenticated-hint-accepted",
+      "ordinal": 5
+    },
+    {
+      "stage": "targeted-fetch-authorized",
+      "ordinal": 6
+    },
+    {
+      "stage": "owner-inbox-durable",
+      "ordinal": 7
+    },
+    {
+      "stage": "relay-ACK-durable",
+      "ordinal": 8
+    },
+    {
+      "stage": "owner-ACK-confirmation-durable",
+      "ordinal": 9
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 10
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 11
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 12
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 13
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 14
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 15
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 16
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 17
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 18
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 19
+    },
+    {
+      "stage": "deposit-returned-stored",
+      "ordinal": 20
+    },
+    {
+      "stage": "relay-commit-reopened",
+      "ordinal": 21
+    },
+    {
+      "stage": "postcommit-hint-emitted",
+      "ordinal": 22
+    },
+    {
+      "stage": "authenticated-hint-accepted",
+      "ordinal": 23
+    },
+    {
+      "stage": "targeted-fetch-authorized",
+      "ordinal": 24
+    },
+    {
+      "stage": "owner-inbox-durable",
+      "ordinal": 25
+    },
+    {
+      "stage": "relay-ACK-durable",
+      "ordinal": 26
+    },
+    {
+      "stage": "owner-ACK-confirmation-durable",
+      "ordinal": 27
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 28
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 29
+    },
+    {
+      "stage": "deposit-returned-stored",
+      "ordinal": 30
+    },
+    {
+      "stage": "relay-commit-reopened",
+      "ordinal": 31
+    },
+    {
+      "stage": "postcommit-hint-emitted",
+      "ordinal": 32
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 33
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 34
+    },
+    {
+      "stage": "postcommit-hint-emitted",
+      "ordinal": 35
+    },
+    {
+      "stage": "authenticated-hint-accepted",
+      "ordinal": 36
+    },
+    {
+      "stage": "targeted-fetch-authorized",
+      "ordinal": 37
+    },
+    {
+      "stage": "owner-inbox-durable",
+      "ordinal": 38
+    },
+    {
+      "stage": "relay-ACK-durable",
+      "ordinal": 39
+    },
+    {
+      "stage": "owner-ACK-confirmation-durable",
+      "ordinal": 40
+    },
+    {
+      "stage": "deposit-returned-stored",
+      "ordinal": 41
+    },
+    {
+      "stage": "relay-commit-reopened",
+      "ordinal": 42
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 43
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 44
+    },
+    {
+      "stage": "postcommit-hint-emitted",
+      "ordinal": 45
+    },
+    {
+      "stage": "authenticated-hint-accepted",
+      "ordinal": 46
+    },
+    {
+      "stage": "targeted-fetch-authorized",
+      "ordinal": 47
+    },
+    {
+      "stage": "owner-inbox-durable",
+      "ordinal": 48
+    },
+    {
+      "stage": "relay-ACK-durable",
+      "ordinal": 49
+    },
+    {
+      "stage": "owner-ACK-confirmation-durable",
+      "ordinal": 50
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 51
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 52
+    },
+    {
+      "stage": "deposit-returned-stored",
+      "ordinal": 53
+    },
+    {
+      "stage": "relay-commit-reopened",
+      "ordinal": 54
+    },
+    {
+      "stage": "postcommit-hint-emitted",
+      "ordinal": 55
+    },
+    {
+      "stage": "authenticated-hint-accepted",
+      "ordinal": 56
+    },
+    {
+      "stage": "targeted-fetch-authorized",
+      "ordinal": 57
+    },
+    {
+      "stage": "owner-inbox-durable",
+      "ordinal": 58
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 59
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 60
+    },
+    {
+      "stage": "postcommit-hint-emitted",
+      "ordinal": 61
+    },
+    {
+      "stage": "authenticated-hint-accepted",
+      "ordinal": 62
+    },
+    {
+      "stage": "targeted-fetch-authorized",
+      "ordinal": 63
+    },
+    {
+      "stage": "owner-inbox-durable",
+      "ordinal": 64
+    },
+    {
+      "stage": "relay-ACK-durable",
+      "ordinal": 65
+    },
+    {
+      "stage": "owner-ACK-confirmation-durable",
+      "ordinal": 66
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 67
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 68
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 69
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 70
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 71
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 72
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 73
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 74
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 75
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 76
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 77
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 78
+    },
+    {
+      "stage": "deposit-returned-stored",
+      "ordinal": 79
+    },
+    {
+      "stage": "relay-commit-reopened",
+      "ordinal": 80
+    },
+    {
+      "stage": "postcommit-hint-emitted",
+      "ordinal": 81
+    },
+    {
+      "stage": "authenticated-hint-accepted",
+      "ordinal": 82
+    },
+    {
+      "stage": "targeted-fetch-authorized",
+      "ordinal": 83
+    },
+    {
+      "stage": "owner-inbox-durable",
+      "ordinal": 84
+    },
+    {
+      "stage": "relay-ACK-durable",
+      "ordinal": 85
+    },
+    {
+      "stage": "owner-ACK-confirmation-durable",
+      "ordinal": 86
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 87
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 88
+    },
+    {
+      "stage": "deposit-returned-stored",
+      "ordinal": 89
+    },
+    {
+      "stage": "relay-commit-reopened",
+      "ordinal": 90
+    },
+    {
+      "stage": "postcommit-hint-emitted",
+      "ordinal": 91
+    },
+    {
+      "stage": "authenticated-hint-accepted",
+      "ordinal": 92
+    },
+    {
+      "stage": "targeted-fetch-authorized",
+      "ordinal": 93
+    },
+    {
+      "stage": "owner-inbox-durable",
+      "ordinal": 94
+    },
+    {
+      "stage": "relay-ACK-durable",
+      "ordinal": 95
+    },
+    {
+      "stage": "owner-ACK-confirmation-durable",
+      "ordinal": 96
+    },
+    {
+      "stage": "listener-installed",
+      "ordinal": 97
+    },
+    {
+      "stage": "durable-pending-check",
+      "ordinal": 98
+    }
+  ],
+  "scope": {
+    "fronts": 5,
+    "residentPublications": 1,
+    "maximumListeners": 5,
+    "oneUsePerListener": true,
+    "registrationLifetimeMs": 10000,
+    "inboxPageLimitUnchanged": 64,
+    "initialTokensPerRolePerFront": 8
+  },
+  "registrationCharging": "fixture cost assumption: original fresh signed scoped mailbox-fetch admission; not an existing subscription permission",
+  "callbackBoundary": "Signed wake frames only travel on client-initiated loopback TLS connections. Scope registration, authorized data reads and ACKs are fixture calls. No two-hop routing or physical byte audit.",
+  "reconnect": "install listener then synchronous durable pending check; missed hint alone supplies no liveness guarantee",
+  "coverageQualified": false,
+  "quotaThresholdChanges": 0,
+  "source": [
+    {
+      "path": "scripts/dec026-deposit-trigger-control.ts",
+      "sha256": "d7b7d47b4f1c0cc9b2db0f35c689565c2987c1d4a92b2cfa3ded3f3d577e0063"
+    },
+    {
+      "path": "packages/relay/src/mailbox-generation-store.ts",
+      "sha256": "a1f512b7e95925e3e1d09307bb8275991bd2b20f0332bc4713bfc9698963ef23"
+    },
+    {
+      "path": "packages/node/src/offline-request-store.ts",
+      "sha256": "0bb369454be19aaace7c6502f7f4cd47fbda991646db18faeeea1abe191ab9d0"
+    },
+    {
+      "path": "packages/node/src/__tests__/fixtures/dec026-configured-admission.ts",
+      "sha256": "5ebae14e5e6ff02235f4367b16866fec06d108458f64a01458a772675fb06c49"
+    },
+    {
+      "path": "packages/relay/src/server.ts",
+      "sha256": "0ae8423002f1e4d5c40df7ca20ba24b72ceb580f806833d38a1a0825167f40f6"
+    },
+    {
+      "path": "scripts/dec026-wake-wire-fixture.ts",
+      "sha256": "ae59330425f3e9240c9b92e7b1b42f08c613a9cb175521e1d348b504310eff85"
+    }
+  ],
+  "admission": [
+    {
+      "mailbox-fetch:accepted": 7,
+      "mailbox-deposit:accepted": 2,
+      "mailbox-deposit:rejected": 1
+    },
+    {
+      "mailbox-fetch:accepted": 8,
+      "mailbox-deposit:accepted": 2
+    },
+    {
+      "mailbox-fetch:accepted": 3
+    },
+    {
+      "mailbox-fetch:accepted": 2
+    },
+    {
+      "mailbox-fetch:accepted": 7,
+      "mailbox-deposit:accepted": 3
+    }
+  ],
+  "inventory": [
+    [
+      {
+        "available": 1,
+        "reserved": 7,
+        "total": 8
+      },
+      {
+        "available": 5,
+        "reserved": 3,
+        "total": 8
+      }
+    ],
+    [
+      {
+        "available": 0,
+        "reserved": 8,
+        "total": 8
+      },
+      {
+        "available": 6,
+        "reserved": 2,
+        "total": 8
+      }
+    ],
+    [
+      {
+        "available": 5,
+        "reserved": 3,
+        "total": 8
+      },
+      {
+        "available": 8,
+        "reserved": 0,
+        "total": 8
+      }
+    ],
+    [
+      {
+        "available": 6,
+        "reserved": 2,
+        "total": 8
+      },
+      {
+        "available": 8,
+        "reserved": 0,
+        "total": 8
+      }
+    ],
+    [
+      {
+        "available": 1,
+        "reserved": 7,
+        "total": 8
+      },
+      {
+        "available": 5,
+        "reserved": 3,
+        "total": 8
+      }
+    ]
+  ]
+}

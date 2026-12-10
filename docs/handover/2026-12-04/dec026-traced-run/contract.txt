@@ -1,0 +1,1 @@
+One traced 12-publication, six-operation nominal diagnostic. Preserve the 600-second limit, existing evaluator and packet gates, and final interruption evidence. Stop on failure.

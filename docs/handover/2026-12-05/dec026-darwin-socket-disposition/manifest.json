@@ -1,0 +1,15 @@
+{
+  "scope": "Synthetic native socket controls, no historical reclassification",
+  "linux_image": "sha256:9ca3b272e9ad00005136f836d7ad22d7ee9cfd0f912dc1790234fe56f54ed98a",
+  "sha256": {
+    "README.md": "b6df224c2f0a99997a90fb94ebe800ec84e9242371b94f04650460480b2edc68",
+    "audit-result.json": "b01d85edd051e7b8635c06cf780749b3c556eafc7ca12d85799a60e033d8260f",
+    "audit.py": "7a65d7fbb9cde1ba9ff26d62864c685065f75f0e56126e5a19bd16d6529e85c1",
+    "darwin-result.jsonl": "e954f07cd226c03030a295618d217279455342dc0baf200ef4abcf82a2b8cb2c",
+    "darwin.c": "7202bea33971659e1a870e030e972c675afd324768b1d76b37ac9c99d6bb5d81",
+    "first-checker-failure.txt": "0d949de78d3b77ff3d687140ead60aa0cac8e3a18cb1ba3e63708c16d4f47b97",
+    "linux-preliminary-result.json": "d524256b53b81d4a65216375cbced93a8640ea80195fbc5d2e506fcc2eeca227",
+    "linux-result.json": "3e305310aba64b333795ed5c0f105ebca6084fa666d1bd9ecfa8ae6a0f9bda28",
+    "linux.py": "4d16960aa54b278d9d797a8453fd850fb26b4ec0984f3ea82e1cf8dbf30a2a9f"
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "qualified": false,
+  "goodOperationsAssumed": 997,
+  "budgetBytes": 1568145408,
+  "sources": {
+    "docs/handover/2026-12-07/dec026-gap-preflight/workload.json": "e1fe2d7800b577567402a3df2e48800cd106e2d6e65ad2c1f06c62f49b966d32",
+    "docs/handover/2026-12-06/dec026-early-receipt/workload.json": "9c72797475564f4c74953cfa6435954da8ecd2f2ea4f803cba4f3c77e4fcc820",
+    "docs/handover/2026-12-06/dec026-feed-budget/signed-result.json": "288c7f9d6f581f28fe7a90f2bb881eeb5ca1f2b450e4ba23e727561eae5f387a",
+    "scripts/dec026-feed-budget.py": "ece8aaa2669ddcac242e5146e5baae687636a26f9c6b1865e185c34e0afeacea",
+    "docs/handover/2026-12-07/dec026-routed-watch/separate.json": "150eea10f58bce13bfc4e723d77a1c4259f74f6532d7a1b2629c11631badba70",
+    "docs/handover/2026-12-07/dec026-routed-watch/bundled.json": "8d910a10b1c51863ca5f3898ead102bcc8f4cc1ac40a9aad55bf9fee8fe3960d",
+    "docs/handover/2026-12-07/dec026-routed-watch/early.json": "075649c10b08779d80b83605b50a14eec2120af70741acb0c495ab02196aa0b4",
+    "docs/handover/2026-12-07/dec026-routed-watch/interrupted.json": "4b490bacd4273ebc9d3d55df9604f6311ecd1ef78dddb9d44c1f4a6b003403b0",
+    "docs/handover/2026-12-07/dec026-routed-registration/publication-route.json": "4ee9facd1527858e72b37af44c421bbdc27cf908a4d58eb521b0596d2ab4abd4",
+    "docs/handover/2026-12-07/dec026-routed-registration/publication-route-reopen.json": "2357be6103e5bc6d91acb82ca50a68b20c535057daf8aebc55d6217db18cbf96"
+  },
+  "historicalStandaloneSenderAllowanceRemovedOnce": 79956260,
+  "publicationPrices": [
+    73848,
+    73869,
+    73850,
+    73871,
+    73874,
+    73874,
+    73873,
+    73849,
+    73872,
+    73868
+  ],
+  "publicationAllowanceUplift": 49652360,
+  "fiveDepositDeltaBytes": 12,
+  "sixteenPaidCallDeltaBytes": -26.0,
+  "perMailboxPenalty": 12,
+  "mailboxesRepriced": 334,
+  "netForecastCorrection": 30299892,
+  "netMeasuredRegistrationSavingInFiveFrontComparison": 369341,
+  "estimatedIncrementalBytesPerInterruptedInstall": 133415,
+  "standaloneRoundedMean": 73871,
+  "additionalAuthorizationOrDwellCredits": 0,
+  "cases": [
+    {
+      "name": "verified-empty",
+      "priorRemainingBytes": 6324604,
+      "remainingBytes": 36624496,
+      "projectedMiBPerGood": 1.464967059993457
+    },
+    {
+      "name": "fifth-front-only",
+      "priorRemainingBytes": 6081125,
+      "remainingBytes": 36381017,
+      "projectedMiBPerGood": 1.465199958357433
+    },
+    {
+      "name": "fifth-front-only-with-one-healed-cache-reader",
+      "priorRemainingBytes": 6010577,
+      "remainingBytes": 36310469,
+      "projectedMiBPerGood": 1.4652674406198944
+    },
+    {
+      "name": "1-origins-unusable",
+      "priorRemainingBytes": -8184308,
+      "remainingBytes": 22115584,
+      "projectedMiBPerGood": 1.4788454719627633
+    },
+    {
+      "name": "2-origins-unusable",
+      "priorRemainingBytes": -21289652,
+      "remainingBytes": 9010240,
+      "projectedMiBPerGood": 1.491381309455711
+    },
+    {
+      "name": "3-origins-unusable",
+      "priorRemainingBytes": -35628956,
+      "remainingBytes": -5329064,
+      "projectedMiBPerGood": 1.5050974839190423
+    },
+    {
+      "name": "4-origins-unusable",
+      "priorRemainingBytes": -48734300,
+      "remainingBytes": -18434408,
+      "projectedMiBPerGood": 1.51763332141199
+    },
+    {
+      "name": "5-origins-unusable",
+      "priorRemainingBytes": -61858996,
+      "remainingBytes": -31559104,
+      "projectedMiBPerGood": 1.530187669943424
+    },
+    {
+      "name": "both-caches-fail-for-one-reader-and-one-origin-needs-paid-baseline",
+      "priorRemainingBytes": -8351130,
+      "remainingBytes": 21948762,
+      "projectedMiBPerGood": 1.4790050445372984
+    },
+    {
+      "name": "one-origin-also-has-128-unresolved-sender-watches",
+      "priorRemainingBytes": -19938364,
+      "remainingBytes": 10361528,
+      "projectedMiBPerGood": 1.4900887430969667
+    }
+  ],
+  "sensitivities": [
+    {
+      "case": "unbundled registrations",
+      "count": 1,
+      "additionalCallBytes": 73871,
+      "additionalFeedBytesAtServiceFloor": 0,
+      "remainingBytesWithOneMissingOrigin": 22041713
+    },
+    {
+      "case": "unbundled registrations",
+      "count": 5,
+      "additionalCallBytes": 369355,
+      "additionalFeedBytesAtServiceFloor": 0,
+      "remainingBytesWithOneMissingOrigin": 21746229
+    },
+    {
+      "case": "unbundled registrations",
+      "count": 60,
+      "additionalCallBytes": 4432260,
+      "additionalFeedBytesAtServiceFloor": 1233960,
+      "remainingBytesWithOneMissingOrigin": 16449364
+    },
+    {
+      "case": "unbundled registrations",
+      "count": 128,
+      "additionalCallBytes": 9455488,
+      "additionalFeedBytesAtServiceFloor": 2467920,
+      "remainingBytesWithOneMissingOrigin": 10192176
+    },
+    {
+      "case": "unbundled registrations",
+      "count": 334,
+      "additionalCallBytes": 24672914,
+      "additionalFeedBytesAtServiceFloor": 6169800,
+      "remainingBytesWithOneMissingOrigin": -8727130
+    },
+    {
+      "case": "interrupted installs",
+      "count": 1,
+      "additionalCallBytes": 133415,
+      "additionalFeedBytesAtServiceFloor": 0,
+      "remainingBytesWithOneMissingOrigin": 21982169
+    },
+    {
+      "case": "interrupted installs",
+      "count": 5,
+      "additionalCallBytes": 667075,
+      "additionalFeedBytesAtServiceFloor": 0,
+      "remainingBytesWithOneMissingOrigin": 21448509
+    },
+    {
+      "case": "interrupted installs",
+      "count": 60,
+      "additionalCallBytes": 8004900,
+      "additionalFeedBytesAtServiceFloor": 1233960,
+      "remainingBytesWithOneMissingOrigin": 12876724
+    },
+    {
+      "case": "interrupted installs",
+      "count": 128,
+      "additionalCallBytes": 17077120,
+      "additionalFeedBytesAtServiceFloor": 2467920,
+      "remainingBytesWithOneMissingOrigin": 2570544
+    },
+    {
+      "case": "interrupted installs",
+      "count": 334,
+      "additionalCallBytes": 44560610,
+      "additionalFeedBytesAtServiceFloor": 6169800,
+      "remainingBytesWithOneMissingOrigin": -28614826
+    }
+  ],
+  "historicalElapsedSensitivity": {
+    "floorSeconds": 17881,
+    "fullGeometryFeedBytesPerSecond": 20566,
+    "sixHoursOfAdditionalIdleOriginToEntryPayloadLowerBound": 67392000,
+    "remainingAtSixHourFullFeedBeforeReconciliation": -53378352
+  },
+  "repricedSixHourFullFeedBeforeReconciliation": -23078460,
+  "limits": [
+    "The denominator, mixed offer population, favorable dwell and token provisions are inherited.",
+    "The largest observed publication price is a sampled reference, not a population ceiling.",
+    "All removed registrations require equivalent funded grants at capable origins.",
+    "Interrupted work stays in the numerator. Background recovery cannot turn an expired offer into a good operation.",
+    "Sensitivity rows model extra RPCs within the same cohort. Fixed-window alignment and stalled origins can cost more.",
+    "Original measured feed bytes, error records and strict-close failures remain in the receipts. No physical upper bound."
+  ]
+}

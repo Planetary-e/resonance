@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { clearLabTrafficForTests, labTrafficCount, labTrafficPage, labTrafficSince, labTrafficSnapshot, recordLabTraffic, type LabTrafficRecord } from '../sustainable-rso5-lab-transport.js';
-import { appendLabTraffic, driveIndependentRso5Matrix, networkEvidence, waitForLabInterval } from '../sustainable-rso5-lab.js';
+import { appendLabTraffic, driveIndependentRso5Matrix, mergeLabTraffic, networkEvidence, waitForLabInterval } from '../sustainable-rso5-lab.js';
 
 function record(messageId: string, outcome: LabTrafficRecord['outcome'], responseTo?: string): LabTrafficRecord {
   return { messageId, responseTo, source: outcome === 'sent' ? 'a' : 'b', destination: outcome === 'sent' ? 'b' : 'a',
@@ -55,4 +55,35 @@ it('appends large traffic batches without spreading them onto the call stack', (
   expect(target).toHaveLength(200_000);
   expect(target[0].messageId).toBe('large-0');
   expect(target.at(-1)?.messageId).toBe('large-199999');
+});
+
+it('merges overlapping snapshots with the original identity, ordering and last-record semantics', () => {
+  const request = record('shared-id', 'sent'), response = record('reply', 'received', 'shared-id');
+  const groups = [[request, response, record('server', 'received'), record('forged', 'received-refused')], [
+    { ...request, payloadBytes: 30, frameBytes: 36 },
+    { ...request, direction: 'inbound' as const },
+    { ...request, source: 'other' },
+    { ...request, destination: 'other' },
+    { ...request, purpose: 'other' },
+    record('shared-id', 'failed'),
+    response,
+  ]];
+  const expected = new Map<string, LabTrafficRecord>();
+  for (const group of groups) for (const item of group) expected.set(
+    `${item.messageId}\n${item.outcome}\n${item.direction}\n${item.source}\n${item.destination}\n${item.purpose}`, item);
+  expect([...mergeLabTraffic(groups)]).toEqual([...expected.values()]);
+  expect(networkEvidence(mergeLabTraffic(groups))).toEqual(networkEvidence([...expected.values()]));
+});
+
+it('reconciles large overlapping baseline snapshots without combined traffic arrays', () => {
+  const count = 100_000, records: LabTrafficRecord[] = [];
+  for (let index = 0; index < count; index++) {
+    const request = record(`request-${index}`, 'sent'), response = record(`response-${index}`, 'received', request.messageId);
+    records.push(request, response, { ...response, direction: 'outbound', outcome: 'sent' });
+  }
+  const evidence = networkEvidence(mergeLabTraffic([records, records]));
+  expect(evidence.reconciliation.exact).toBe(true);
+  expect(evidence.message_count).toBe(count * 2);
+  expect(evidence.total_payload_bytes).toBe(count * 30);
+  expect(evidence.total_frame_bytes).toBe(count * 40);
 });

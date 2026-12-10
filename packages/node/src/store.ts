@@ -6,7 +6,8 @@
  * are stored unencrypted since they're public data sent to relays.
  */
 
-import initSqlJs, { type Database as SqlJsDatabase } from 'sql.js';
+import initSqlJs from 'sql.js';
+import { openNativeMemoryStoreDatabase, type LocalStoreDatabase } from './local-store-database.js';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import {
   secretboxEncrypt,
@@ -342,7 +343,7 @@ function getSqlJs(): Promise<any> {
 
 // --- Migration ---
 
-function migrate(db: SqlJsDatabase): void {
+function migrate(db: LocalStoreDatabase): void {
   const result = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name='schema_version'");
   if (result.length === 0 || result[0].values.length === 0) {
     db.run(SCHEMA_V1);
@@ -404,7 +405,7 @@ function migrate(db: SqlJsDatabase): void {
 
 // --- Query helpers ---
 
-function queryOne(db: SqlJsDatabase, sql: string, params: any[] = []): Record<string, any> | null {
+function queryOne(db: LocalStoreDatabase, sql: string, params: any[] = []): Record<string, any> | null {
   const stmt = db.prepare(sql);
   stmt.bind(params);
   if (!stmt.step()) { stmt.free(); return null; }
@@ -413,7 +414,7 @@ function queryOne(db: SqlJsDatabase, sql: string, params: any[] = []): Record<st
   return row as Record<string, any>;
 }
 
-function queryAll(db: SqlJsDatabase, sql: string, params: any[] = []): Record<string, any>[] {
+function queryAll(db: LocalStoreDatabase, sql: string, params: any[] = []): Record<string, any>[] {
   const stmt = db.prepare(sql);
   stmt.bind(params);
   const rows: Record<string, any>[] = [];
@@ -434,20 +435,17 @@ export function openStore(dbPath: string, encryptionKey: Uint8Array): LocalStore
 }
 
 export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array): Promise<LocalStore> {
-  const SQL = await getSqlJs();
-
-  let db: SqlJsDatabase;
-  if (dbPath === ':memory:') {
-    db = new SQL.Database();
-  } else if (existsSync(dbPath)) {
-    const fileBuffer = readFileSync(dbPath);
-    db = new SQL.Database(fileBuffer);
+  const readSnapshot = () => dbPath !== ':memory:' && existsSync(dbPath) ? readFileSync(dbPath) : undefined;
+  let db: LocalStoreDatabase;
+  if (process.env.RESONANCE_EXPERIMENTAL_NATIVE_LOCAL_STORE === '1') {
+    db = await openNativeMemoryStoreDatabase(readSnapshot());
   } else {
-    db = new SQL.Database();
+    const SQL = await getSqlJs();
+    db = new SQL.Database(readSnapshot()); // Preserve the default read-after-initialization ordering.
   }
 
-  db.run('PRAGMA foreign_keys = ON');
-  migrate(db);
+  try { db.run('PRAGMA foreign_keys = ON'); migrate(db); }
+  catch (error) { db.close(); throw error; }
 
   const key = encryptionKey;
   const filePath = dbPath === ':memory:' ? null : dbPath;

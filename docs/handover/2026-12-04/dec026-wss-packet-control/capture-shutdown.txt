@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/control/run.py", line 42, in <module>
+    capture.send_signal(signal.SIGINT)
+  File "/usr/lib/python3.11/subprocess.py", line 2147, in send_signal
+    os.kill(self.pid, sig)
+PermissionError: [Errno 1] Operation not permitted

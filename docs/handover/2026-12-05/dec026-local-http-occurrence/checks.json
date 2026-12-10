@@ -1,0 +1,15 @@
+{
+  "scope": "prospective opt-in observer correction only",
+  "originalSourceDistinguishingTestsFailed": 3,
+  "originalSourceNegativeControlsPassed": 2,
+  "candidatePureEventTestsPassed": 5,
+  "existingLocalHttpCompatibilityTestsPassed": 1,
+  "coreRelayNodeTypeCheckPassed": true,
+  "liveSixRerun": false,
+  "historicalSemanticResultUnchanged": true,
+  "asymmetricDestinationFailuresRemainRed": 3,
+  "sourceSha256": {
+    "packages/node/src/client-held-local-http-telemetry.ts": "4011b74c712c91e9ba6cc35f9835f7da4168dd49dce5e17394b38061d7e8e8ed",
+    "packages/eval/src/__tests__/local-http-occurrence.offline.test.ts": "a032d7f17b4cd5a232c50f9c13eca662b6c0d5419081f64f10f184e85b78753e"
+  }
+}

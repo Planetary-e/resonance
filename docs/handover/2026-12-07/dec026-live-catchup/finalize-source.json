@@ -1,0 +1,27 @@
+{
+  "kind": "corrected-final-commit-source",
+  "originalMeasuredResultCommit": "c0443a6",
+  "correctedTransportMeasured": false,
+  "strictTypeScriptPass": true,
+  "deterministicControls": "finalize-controls.json",
+  "changes": [
+    "Live ingestion stops at observed close; immutable stopped queue is revalidated before cursor assignment.",
+    "Original deadline and signed head age rechecked at final assignment.",
+    "Late extra queue, error or strict close failure keeps public cursor unchanged; already claimed scoped obligations remain pending.",
+    "Future incomplete ticket proof preserves a failed JSON result; unknown directional counters remain null."
+  ],
+  "source": [
+    {
+      "path": "scripts/dec026-live-catchup-control.ts",
+      "sha256": "eb7bcd3e19702274bf1bd281e42d3c54ca1b9d31f9060e588bcb760404e28798"
+    },
+    {
+      "path": "scripts/dec026-live-catchup-finalize.ts",
+      "sha256": "06dfdfae954bb1849f18cd161c23bb40afada4d34e50646e66613ac46b26a964"
+    },
+    {
+      "path": "scripts/dec026-live-catchup-finalize-control.ts",
+      "sha256": "ba1ad1b531998b636b3ea3b8e395acec1e5ecbb2344418d3576ae99ca1e92153"
+    }
+  ]
+}

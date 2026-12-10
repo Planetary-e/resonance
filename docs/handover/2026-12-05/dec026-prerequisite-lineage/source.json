@@ -1,0 +1,7 @@
+{
+  "scriptSha256": "6015d27e276c3f9d4168c02b2ade2e9044eddc4fd4e2c1ee6bfd3e53cdb731ec",
+  "imageTag": "dec026-local-capture:native-0791a0be3b49-bundled",
+  "imageId": "sha256:741d45dc868011cac35aa1af52a7523cf97bb5e33d07083e85eb7a99fb59c383",
+  "candidate": "0791a0be3b4978581b7794f0bc9ae2d6367af061",
+  "command": "python3 /control.py as isolated PID1; network none; NET_RAW; exact image prerequisites then TcpdumpCapture; never evaluator --execute"
+}

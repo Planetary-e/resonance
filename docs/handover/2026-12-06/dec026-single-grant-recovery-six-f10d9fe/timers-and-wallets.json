@@ -1,0 +1,81 @@
+{
+  "candidate": "f10d9fe18c3d5c5dc78fafb63ed58228668d85ea",
+  "qualificationEligible": false,
+  "desktopCleanup": [
+    {
+      "timerEvidence": {
+        "fires": 29,
+        "withoutRetries": 4,
+        "pendingAtFire": {
+          "publication": 1,
+          "other": 24,
+          "content-send": 14
+        }
+      },
+      "walletAtCleanupEntry": {
+        "available": 0,
+        "reserved": 256,
+        "total": 256,
+        "allocator": {
+          "presentations": 172,
+          "unconfigured": 0,
+          "otherErrors": 0,
+          "empty": {
+            "mailbox-fetch": 6,
+            "search": 30,
+            "mailbox-deposit": 3
+          }
+        }
+      }
+    },
+    {
+      "timerEvidence": {
+        "fires": 44,
+        "withoutRetries": 3,
+        "pendingAtFire": {
+          "other": 40,
+          "content-send": 31
+        }
+      },
+      "walletAtCleanupEntry": {
+        "available": 0,
+        "reserved": 64,
+        "total": 64,
+        "allocator": {
+          "presentations": 15,
+          "unconfigured": 0,
+          "otherErrors": 0,
+          "empty": {
+            "mailbox-fetch": 46,
+            "mailbox-deposit": 10
+          }
+        }
+      }
+    },
+    {
+      "timerEvidence": {
+        "fires": 3,
+        "withoutRetries": 3,
+        "pendingAtFire": {}
+      },
+      "walletAtCleanupEntry": null
+    },
+    {
+      "timerEvidence": {
+        "fires": 1,
+        "withoutRetries": 1,
+        "pendingAtFire": {}
+      },
+      "walletAtCleanupEntry": null
+    }
+  ],
+  "paidAfterLastLocalHttpResponse": [
+    {},
+    {},
+    {
+      "publish": 5
+    },
+    {}
+  ],
+  "boundary": "complete bounded evaluator artifact"
+}

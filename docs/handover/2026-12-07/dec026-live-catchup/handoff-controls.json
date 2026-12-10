@@ -1,0 +1,37 @@
+{
+  "kind": "fixture-durable-prefix-pending-live-controls",
+  "complete": true,
+  "assertions": 24,
+  "checks": [
+    "exact late signed bytes and existing obligation reopen atomically with head-only cursor",
+    "ordinary matcher resumes real ordinal2 once while suffix remains pending and cursor stays at signed head",
+    "duplicate resume creates no second ticket obligation",
+    "withdrawn scope cannot redeem retained live ticket",
+    "missing boundary rejects before checkpoint",
+    "gap in late suffix rejects before checkpoint",
+    "conflicting signed duplicate rejects before checkpoint",
+    "over-cap rejects before checkpoint",
+    "unauthenticated late record rejects",
+    "two differently signed same-sequence observations reject as fork/duplicate",
+    "corrupt persisted suffix fails original signature on reopen",
+    "crash before-write retains prior cursor or exposes complete new cursor+exact pending bytes+obligation",
+    "crash after-file-sync retains prior cursor or exposes complete new cursor+exact pending bytes+obligation",
+    "crash before-rename retains prior cursor or exposes complete new cursor+exact pending bytes+obligation",
+    "crash after-rename retains prior cursor or exposes complete new cursor+exact pending bytes+obligation",
+    "crash after-directory-sync retains prior cursor or exposes complete new cursor+exact pending bytes+obligation",
+    "expired deadline before commit prevents cursor persistence",
+    "aged head before commit prevents cursor persistence",
+    "deadline crossed before atomic rename preserves prior cursor",
+    "deadline crossed during fsync reports incomplete while preserving whole recoverable state",
+    "remapped scoped inventory fails closed on reopen",
+    "different or unavailable publisher/feed/grant context cannot resume",
+    "oversize file rejects before payload allocation",
+    "exact head with no extra suffix remains valid"
+  ],
+  "networkExecuted": false,
+  "limits": [
+    "Real file fsync/atomic rename/reopen and deterministic fault hooks, not machine power-loss testing.",
+    "One alternatively signed same-sequence record without a conflicting reference cannot prove Byzantine equivocation; original codec has no hash chain.",
+    "No protected fetch or ACK executed; resumed scope remains pending and original head cursor does not advance through late suffix."
+  ]
+}

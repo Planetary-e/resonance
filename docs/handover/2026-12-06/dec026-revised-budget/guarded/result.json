@@ -1,0 +1,1088 @@
+{
+  "candidate": "e5ef01d31a489f0dd9137eb3af16596d4e684c13",
+  "privateInputHashes": {
+    "native": "e02289109b8fd4ff15ad0cd4d2b83f9fa3ac2e0d2f74c866db36da4f39a611c2",
+    "artifact": "6e982998ecd9101cc468deaa39b21dfe87e374903f44d246c0b8bbf691737236",
+    "seed": "92bdedc96c444fbdfd4d35a20d77e7a98d596fc9b9035a6d996e94ab99f392be",
+    "edges": "51ee2ceca3410359dac4ddb4690b6d22b1ba7cf3514fd38b6fc257a7e00b9121"
+  },
+  "budget": {
+    "ownerAuthorizations": 128,
+    "maximumBytesPerGoodOperation": 1572864
+  },
+  "normalCompletion": true,
+  "evaluatorExit": 1,
+  "physical": {
+    "nativeReconciled": true,
+    "captureDirections": 6694,
+    "consumedDirections": 6694,
+    "mappedWorkloadIpBytes": 32872506
+  },
+  "strictReconciled": false,
+  "peakRssBytes": 1031770112,
+  "warmups": [
+    {
+      "pair": 0,
+      "worker": 0,
+      "exactCommits": 5,
+      "selected": 5,
+      "ready": true,
+      "waitMs": 607.2038749999992,
+      "elapsedMs": 3161.717
+    },
+    {
+      "pair": 0,
+      "worker": 0,
+      "exactCommits": 5,
+      "selected": 5,
+      "ready": true,
+      "waitMs": 3774.775293999999,
+      "elapsedMs": 2990.306
+    },
+    {
+      "pair": 1,
+      "worker": 1,
+      "exactCommits": 5,
+      "selected": 5,
+      "ready": true,
+      "waitMs": 48027.380355,
+      "elapsedMs": 2319.836
+    },
+    {
+      "pair": 1,
+      "worker": 1,
+      "exactCommits": 5,
+      "selected": 5,
+      "ready": true,
+      "waitMs": 106274.346382,
+      "elapsedMs": 2541.365
+    }
+  ],
+  "publicationPlans": [
+    {
+      "requested": 15,
+      "begun": 15,
+      "completed": 15,
+      "unknown": 0,
+      "unused": 0,
+      "complete": true,
+      "pair": 0,
+      "worker": 0,
+      "supportedMaintenanceRounds": 1,
+      "admission": {
+        "foreground": [
+          {
+            "source": 0,
+            "weight": 6
+          },
+          {
+            "source": 1,
+            "weight": 6
+          },
+          {
+            "source": 2,
+            "weight": 6
+          },
+          {
+            "source": 3,
+            "weight": 6
+          },
+          {
+            "source": 4,
+            "weight": 6
+          },
+          {
+            "source": 5,
+            "weight": 18
+          },
+          {
+            "source": 7,
+            "weight": 12
+          },
+          {
+            "source": 6,
+            "weight": 15
+          }
+        ],
+        "allowance": [
+          {
+            "source": 0,
+            "weight": 2
+          },
+          {
+            "source": 1,
+            "weight": 2
+          },
+          {
+            "source": 2,
+            "weight": 2
+          },
+          {
+            "source": 3,
+            "weight": 2
+          },
+          {
+            "source": 4,
+            "weight": 2
+          },
+          {
+            "source": 5,
+            "weight": 15
+          },
+          {
+            "source": 6,
+            "weight": 15
+          },
+          {
+            "source": 7,
+            "weight": 15
+          }
+        ],
+        "total": [
+          {
+            "source": 0,
+            "weight": 8
+          },
+          {
+            "source": 1,
+            "weight": 8
+          },
+          {
+            "source": 2,
+            "weight": 8
+          },
+          {
+            "source": 3,
+            "weight": 8
+          },
+          {
+            "source": 4,
+            "weight": 8
+          },
+          {
+            "source": 5,
+            "weight": 33
+          },
+          {
+            "source": 7,
+            "weight": 27
+          },
+          {
+            "source": 6,
+            "weight": 30
+          }
+        ],
+        "supportedConcurrentMaintenanceRounds": 1,
+        "hardBackgroundBound": false
+      }
+    },
+    {
+      "requested": 15,
+      "begun": 15,
+      "completed": 15,
+      "unknown": 0,
+      "unused": 0,
+      "complete": true,
+      "pair": 0,
+      "worker": 0,
+      "supportedMaintenanceRounds": 1,
+      "admission": {
+        "foreground": [
+          {
+            "source": 0,
+            "weight": 6
+          },
+          {
+            "source": 1,
+            "weight": 6
+          },
+          {
+            "source": 2,
+            "weight": 6
+          },
+          {
+            "source": 3,
+            "weight": 6
+          },
+          {
+            "source": 4,
+            "weight": 6
+          },
+          {
+            "source": 7,
+            "weight": 15
+          },
+          {
+            "source": 5,
+            "weight": 15
+          },
+          {
+            "source": 6,
+            "weight": 15
+          }
+        ],
+        "allowance": [
+          {
+            "source": 0,
+            "weight": 2
+          },
+          {
+            "source": 1,
+            "weight": 2
+          },
+          {
+            "source": 2,
+            "weight": 2
+          },
+          {
+            "source": 3,
+            "weight": 2
+          },
+          {
+            "source": 4,
+            "weight": 2
+          },
+          {
+            "source": 5,
+            "weight": 15
+          },
+          {
+            "source": 6,
+            "weight": 15
+          },
+          {
+            "source": 7,
+            "weight": 15
+          }
+        ],
+        "total": [
+          {
+            "source": 0,
+            "weight": 8
+          },
+          {
+            "source": 1,
+            "weight": 8
+          },
+          {
+            "source": 2,
+            "weight": 8
+          },
+          {
+            "source": 3,
+            "weight": 8
+          },
+          {
+            "source": 4,
+            "weight": 8
+          },
+          {
+            "source": 7,
+            "weight": 30
+          },
+          {
+            "source": 5,
+            "weight": 30
+          },
+          {
+            "source": 6,
+            "weight": 30
+          }
+        ],
+        "supportedConcurrentMaintenanceRounds": 1,
+        "hardBackgroundBound": false
+      }
+    },
+    {
+      "requested": 15,
+      "begun": 15,
+      "completed": 15,
+      "unknown": 0,
+      "unused": 0,
+      "complete": true,
+      "pair": 0,
+      "worker": 0,
+      "sequence": 0,
+      "supportedMaintenanceRounds": 2,
+      "admission": {
+        "foreground": [
+          {
+            "source": 0,
+            "weight": 6
+          },
+          {
+            "source": 1,
+            "weight": 6
+          },
+          {
+            "source": 2,
+            "weight": 6
+          },
+          {
+            "source": 3,
+            "weight": 6
+          },
+          {
+            "source": 4,
+            "weight": 6
+          },
+          {
+            "source": 6,
+            "weight": 21
+          },
+          {
+            "source": 7,
+            "weight": 9
+          },
+          {
+            "source": 5,
+            "weight": 15
+          }
+        ],
+        "allowance": [
+          {
+            "source": 0,
+            "weight": 4
+          },
+          {
+            "source": 1,
+            "weight": 4
+          },
+          {
+            "source": 2,
+            "weight": 4
+          },
+          {
+            "source": 3,
+            "weight": 4
+          },
+          {
+            "source": 4,
+            "weight": 4
+          },
+          {
+            "source": 5,
+            "weight": 30
+          },
+          {
+            "source": 6,
+            "weight": 30
+          },
+          {
+            "source": 7,
+            "weight": 30
+          }
+        ],
+        "total": [
+          {
+            "source": 0,
+            "weight": 10
+          },
+          {
+            "source": 1,
+            "weight": 10
+          },
+          {
+            "source": 2,
+            "weight": 10
+          },
+          {
+            "source": 3,
+            "weight": 10
+          },
+          {
+            "source": 4,
+            "weight": 10
+          },
+          {
+            "source": 6,
+            "weight": 51
+          },
+          {
+            "source": 7,
+            "weight": 39
+          },
+          {
+            "source": 5,
+            "weight": 45
+          }
+        ],
+        "supportedConcurrentMaintenanceRounds": 2,
+        "hardBackgroundBound": false
+      }
+    },
+    {
+      "requested": 15,
+      "begun": 15,
+      "completed": 15,
+      "unknown": 0,
+      "unused": 0,
+      "complete": true,
+      "pair": 1,
+      "worker": 1,
+      "supportedMaintenanceRounds": 1,
+      "admission": {
+        "foreground": [
+          {
+            "source": 0,
+            "weight": 6
+          },
+          {
+            "source": 1,
+            "weight": 6
+          },
+          {
+            "source": 2,
+            "weight": 6
+          },
+          {
+            "source": 3,
+            "weight": 6
+          },
+          {
+            "source": 4,
+            "weight": 6
+          },
+          {
+            "source": 6,
+            "weight": 21
+          },
+          {
+            "source": 5,
+            "weight": 18
+          },
+          {
+            "source": 7,
+            "weight": 6
+          }
+        ],
+        "allowance": [
+          {
+            "source": 0,
+            "weight": 2
+          },
+          {
+            "source": 1,
+            "weight": 2
+          },
+          {
+            "source": 2,
+            "weight": 2
+          },
+          {
+            "source": 3,
+            "weight": 2
+          },
+          {
+            "source": 4,
+            "weight": 2
+          },
+          {
+            "source": 5,
+            "weight": 15
+          },
+          {
+            "source": 6,
+            "weight": 15
+          },
+          {
+            "source": 7,
+            "weight": 15
+          }
+        ],
+        "total": [
+          {
+            "source": 0,
+            "weight": 8
+          },
+          {
+            "source": 1,
+            "weight": 8
+          },
+          {
+            "source": 2,
+            "weight": 8
+          },
+          {
+            "source": 3,
+            "weight": 8
+          },
+          {
+            "source": 4,
+            "weight": 8
+          },
+          {
+            "source": 6,
+            "weight": 36
+          },
+          {
+            "source": 5,
+            "weight": 33
+          },
+          {
+            "source": 7,
+            "weight": 21
+          }
+        ],
+        "supportedConcurrentMaintenanceRounds": 1,
+        "hardBackgroundBound": false
+      }
+    },
+    {
+      "requested": 15,
+      "begun": 15,
+      "completed": 15,
+      "unknown": 0,
+      "unused": 0,
+      "complete": true,
+      "pair": 1,
+      "worker": 1,
+      "supportedMaintenanceRounds": 1,
+      "admission": {
+        "foreground": [
+          {
+            "source": 0,
+            "weight": 6
+          },
+          {
+            "source": 1,
+            "weight": 6
+          },
+          {
+            "source": 2,
+            "weight": 6
+          },
+          {
+            "source": 3,
+            "weight": 6
+          },
+          {
+            "source": 4,
+            "weight": 6
+          },
+          {
+            "source": 5,
+            "weight": 15
+          },
+          {
+            "source": 6,
+            "weight": 15
+          },
+          {
+            "source": 7,
+            "weight": 15
+          }
+        ],
+        "allowance": [
+          {
+            "source": 0,
+            "weight": 2
+          },
+          {
+            "source": 1,
+            "weight": 2
+          },
+          {
+            "source": 2,
+            "weight": 2
+          },
+          {
+            "source": 3,
+            "weight": 2
+          },
+          {
+            "source": 4,
+            "weight": 2
+          },
+          {
+            "source": 5,
+            "weight": 15
+          },
+          {
+            "source": 6,
+            "weight": 15
+          },
+          {
+            "source": 7,
+            "weight": 15
+          }
+        ],
+        "total": [
+          {
+            "source": 0,
+            "weight": 8
+          },
+          {
+            "source": 1,
+            "weight": 8
+          },
+          {
+            "source": 2,
+            "weight": 8
+          },
+          {
+            "source": 3,
+            "weight": 8
+          },
+          {
+            "source": 4,
+            "weight": 8
+          },
+          {
+            "source": 5,
+            "weight": 30
+          },
+          {
+            "source": 6,
+            "weight": 30
+          },
+          {
+            "source": 7,
+            "weight": 30
+          }
+        ],
+        "supportedConcurrentMaintenanceRounds": 1,
+        "hardBackgroundBound": false
+      }
+    },
+    {
+      "requested": 15,
+      "begun": 15,
+      "completed": 15,
+      "unknown": 0,
+      "unused": 0,
+      "complete": true,
+      "pair": 1,
+      "worker": 1,
+      "sequence": 3,
+      "supportedMaintenanceRounds": 2,
+      "admission": {
+        "foreground": [
+          {
+            "source": 0,
+            "weight": 6
+          },
+          {
+            "source": 1,
+            "weight": 6
+          },
+          {
+            "source": 2,
+            "weight": 6
+          },
+          {
+            "source": 3,
+            "weight": 6
+          },
+          {
+            "source": 4,
+            "weight": 6
+          },
+          {
+            "source": 5,
+            "weight": 27
+          },
+          {
+            "source": 7,
+            "weight": 9
+          },
+          {
+            "source": 6,
+            "weight": 9
+          }
+        ],
+        "allowance": [
+          {
+            "source": 0,
+            "weight": 4
+          },
+          {
+            "source": 1,
+            "weight": 4
+          },
+          {
+            "source": 2,
+            "weight": 4
+          },
+          {
+            "source": 3,
+            "weight": 4
+          },
+          {
+            "source": 4,
+            "weight": 4
+          },
+          {
+            "source": 5,
+            "weight": 30
+          },
+          {
+            "source": 6,
+            "weight": 30
+          },
+          {
+            "source": 7,
+            "weight": 30
+          }
+        ],
+        "total": [
+          {
+            "source": 0,
+            "weight": 10
+          },
+          {
+            "source": 1,
+            "weight": 10
+          },
+          {
+            "source": 2,
+            "weight": 10
+          },
+          {
+            "source": 3,
+            "weight": 10
+          },
+          {
+            "source": 4,
+            "weight": 10
+          },
+          {
+            "source": 5,
+            "weight": 57
+          },
+          {
+            "source": 7,
+            "weight": 39
+          },
+          {
+            "source": 6,
+            "weight": 39
+          }
+        ],
+        "supportedConcurrentMaintenanceRounds": 2,
+        "hardBackgroundBound": false
+      }
+    }
+  ],
+  "primary": {
+    "submitted": 6,
+    "good": 6,
+    "refused": 0,
+    "uncertain": 0,
+    "inconclusive": 0,
+    "deadlineExceeded": 0
+  },
+  "contentAttempts": [
+    {
+      "good": true,
+      "latencyMs": 2922.05279300001,
+      "offeredWaitMs": 44736.42427000002,
+      "grantHttp": {
+        "status": 409,
+        "disposition": "counterparty_offline"
+      },
+      "recovery": {
+        "considered": 1,
+        "getAttempts": 1,
+        "httpStatus": 200
+      },
+      "walletBefore": {
+        "owner": {
+          "available": 79,
+          "reserved": 49,
+          "total": 128,
+          "replyCapacity": {
+            "enabled": true,
+            "attempted": 5,
+            "acquired": 5,
+            "funded": 0,
+            "refused": 0,
+            "released": 4,
+            "active": 1,
+            "invalidated": false
+          }
+        },
+        "requester": {
+          "available": 166,
+          "reserved": 90,
+          "total": 256
+        }
+      },
+      "walletAfter": {
+        "owner": {
+          "available": 76,
+          "reserved": 52,
+          "total": 128,
+          "replyCapacity": {
+            "enabled": true,
+            "attempted": 6,
+            "acquired": 6,
+            "funded": 1,
+            "refused": 0,
+            "released": 4,
+            "active": 1,
+            "invalidated": false
+          }
+        },
+        "requester": {
+          "available": 158,
+          "reserved": 98,
+          "total": 256
+        }
+      }
+    },
+    {
+      "good": true,
+      "latencyMs": 2431.5291260000085,
+      "offeredWaitMs": 1.8322499999776483,
+      "grantHttp": {
+        "status": 200,
+        "disposition": "accepted"
+      },
+      "recovery": {
+        "considered": 0,
+        "getAttempts": 0
+      },
+      "walletBefore": {
+        "owner": {
+          "available": 76,
+          "reserved": 52,
+          "total": 128,
+          "replyCapacity": {
+            "enabled": true,
+            "attempted": 6,
+            "acquired": 6,
+            "funded": 1,
+            "refused": 0,
+            "released": 4,
+            "active": 1,
+            "invalidated": false
+          }
+        },
+        "requester": {
+          "available": 158,
+          "reserved": 98,
+          "total": 256
+        }
+      },
+      "walletAfter": {
+        "owner": {
+          "available": 75,
+          "reserved": 53,
+          "total": 128,
+          "replyCapacity": {
+            "enabled": true,
+            "attempted": 6,
+            "acquired": 6,
+            "funded": 2,
+            "refused": 0,
+            "released": 4,
+            "active": 0,
+            "invalidated": false
+          }
+        },
+        "requester": {
+          "available": 157,
+          "reserved": 99,
+          "total": 256
+        }
+      }
+    },
+    {
+      "good": false,
+      "latencyMs": 10004.582087999966,
+      "offeredWaitMs": 1.8559580000001006,
+      "grantHttp": {
+        "status": 409,
+        "disposition": "counterparty_offline"
+      },
+      "recovery": {
+        "considered": 1,
+        "getAttempts": 1,
+        "httpStatus": 200
+      },
+      "walletBefore": {
+        "owner": {
+          "available": 75,
+          "reserved": 53,
+          "total": 128,
+          "replyCapacity": {
+            "enabled": true,
+            "attempted": 6,
+            "acquired": 6,
+            "funded": 2,
+            "refused": 0,
+            "released": 4,
+            "active": 0,
+            "invalidated": false
+          }
+        },
+        "requester": {
+          "available": 157,
+          "reserved": 99,
+          "total": 256
+        }
+      },
+      "walletAfter": {
+        "owner": {
+          "available": 72,
+          "reserved": 56,
+          "total": 128,
+          "replyCapacity": {
+            "enabled": true,
+            "attempted": 8,
+            "acquired": 8,
+            "funded": 3,
+            "refused": 0,
+            "released": 4,
+            "active": 1,
+            "invalidated": false
+          }
+        },
+        "requester": {
+          "available": 145,
+          "reserved": 111,
+          "total": 256
+        }
+      }
+    },
+    {
+      "good": true,
+      "latencyMs": 2223.2321269999957,
+      "offeredWaitMs": 46158.215312000015,
+      "grantHttp": {
+        "status": 200,
+        "disposition": "accepted"
+      },
+      "recovery": {
+        "considered": 0,
+        "getAttempts": 0
+      },
+      "walletBefore": {
+        "owner": {
+          "available": 64,
+          "reserved": 64,
+          "total": 128,
+          "replyCapacity": {
+            "enabled": true,
+            "attempted": 12,
+            "acquired": 12,
+            "funded": 3,
+            "refused": 0,
+            "released": 8,
+            "active": 1,
+            "invalidated": false
+          }
+        },
+        "requester": {
+          "available": 127,
+          "reserved": 129,
+          "total": 256
+        }
+      },
+      "walletAfter": {
+        "owner": {
+          "available": 62,
+          "reserved": 66,
+          "total": 128,
+          "replyCapacity": {
+            "enabled": true,
+            "attempted": 13,
+            "acquired": 13,
+            "funded": 4,
+            "refused": 0,
+            "released": 8,
+            "active": 1,
+            "invalidated": false
+          }
+        },
+        "requester": {
+          "available": 120,
+          "reserved": 136,
+          "total": 256
+        }
+      }
+    }
+  ],
+  "network": {
+    "totalPhysicalBytes": 29700897,
+    "relayEdgeBytes": 29264129,
+    "desktopLocalApiBytes": 436768,
+    "bytesPerGoodOperation": 4950149.5
+  },
+  "forecastQualified": false,
+  "ownerGuardAtCleanup": [
+    {
+      "desktopOrdinal": 1,
+      "counts": {
+        "enabled": true,
+        "attempted": 13,
+        "acquired": 13,
+        "funded": 4,
+        "refused": 0,
+        "released": 8,
+        "active": 1,
+        "invalidated": false
+      }
+    },
+    {
+      "desktopOrdinal": 3,
+      "counts": {
+        "enabled": false,
+        "attempted": 0,
+        "acquired": 0,
+        "funded": 0,
+        "refused": 0,
+        "released": 0,
+        "active": 0,
+        "invalidated": false
+      }
+    }
+  ],
+  "measuredNetworkPartitions": {
+    "relayDataBytesByPhase": {
+      "contact-discovery": 2267189,
+      "indirect-discovery": 763429,
+      "private-entry-request": 9587727,
+      "destination-forward": 4384287,
+      "application-request": 0,
+      "application-response": 3850047
+    },
+    "relayTransportResidualBytes": 8411450,
+    "desktopLocalApiBytes": 436768,
+    "relayDataBytesByTrafficClass": {
+      "cold": 15157796,
+      "background": 4862523,
+      "retry": 832360
+    }
+  },
+  "gates": {
+    "revisedBudgetNetworkPass": false,
+    "publicationVectorPlansPass": true,
+    "fixedPairsPass": true,
+    "sixGoodOffersPass": true,
+    "operationShapePass": true,
+    "exactReplayPass": true,
+    "failedAdmissionPass": true,
+    "contentPass": false,
+    "protectedDecisionPass": true,
+    "privateOperationPass": true,
+    "networkCoveragePass": true,
+    "semanticReconciliationPass": true,
+    "diskReconciliationPass": true,
+    "applicationRssPass": true,
+    "aggregateRssPass": true,
+    "startupRssPass": true,
+    "relayRssPass": true
+  },
+  "issued": [
+    {
+      "owner": 128,
+      "requester": 256
+    },
+    {
+      "owner": 128,
+      "requester": 256
+    }
+  ]
+}

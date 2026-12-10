@@ -1,0 +1,265 @@
+{
+  "sourceSha256": "5520ce0d9f19a080eb2f1860290385b75cf523252b06a31f76b520c718d0fbf4",
+  "source": "/tmp/dec026-renew-desktop.log",
+  "rows": [
+    {
+      "startMs": 1796472861097,
+      "process": 59744,
+      "operation": "publication-lookup",
+      "result": "ok",
+      "durationMs": 417
+    },
+    {
+      "startMs": 1796472861097,
+      "process": 59745,
+      "operation": "publication-lookup",
+      "result": "ok",
+      "durationMs": 534
+    },
+    {
+      "startMs": 1796472861657,
+      "process": 59745,
+      "operation": "publication-submit",
+      "result": "ok",
+      "durationMs": 422
+    },
+    {
+      "startMs": 1796472861547,
+      "process": 59744,
+      "operation": "publication-submit",
+      "result": "ok",
+      "durationMs": 591
+    },
+    {
+      "startMs": 1796472862081,
+      "process": 59745,
+      "operation": "publication-lookup",
+      "result": "ok",
+      "durationMs": 579
+    },
+    {
+      "startMs": 1796472862140,
+      "process": 59744,
+      "operation": "publication-lookup",
+      "result": "ok",
+      "durationMs": 540
+    },
+    {
+      "startMs": 1796472862673,
+      "process": 59745,
+      "operation": "offline-target",
+      "result": "ok",
+      "durationMs": 438
+    },
+    {
+      "startMs": 1796472862691,
+      "process": 59744,
+      "operation": "offline-target",
+      "result": "ok",
+      "durationMs": 506
+    },
+    {
+      "startMs": 1796472863152,
+      "process": 59745,
+      "operation": "offline-deposit",
+      "result": "ok",
+      "durationMs": 404
+    },
+    {
+      "startMs": 1796472863229,
+      "process": 59744,
+      "operation": "offline-deposit",
+      "result": "ok",
+      "durationMs": 480
+    },
+    {
+      "startMs": 1796472863564,
+      "process": 59745,
+      "operation": "offline-ack-fetch",
+      "result": "ok",
+      "durationMs": 533
+    },
+    {
+      "startMs": 1796472863715,
+      "process": 59744,
+      "operation": "offline-ack-fetch",
+      "result": "ok",
+      "durationMs": 389
+    },
+    {
+      "startMs": 1796472864098,
+      "process": 59745,
+      "operation": "offline-fetch",
+      "result": "ok",
+      "durationMs": 504
+    },
+    {
+      "startMs": 1796472864105,
+      "process": 59744,
+      "operation": "offline-fetch",
+      "result": "ok",
+      "durationMs": 524
+    },
+    {
+      "startMs": 1796472864641,
+      "process": 59744,
+      "operation": "offline-fetch",
+      "result": "stale_or_quarantined; outcome unknown: the destination may have accepted the operation -1796559265030",
+      "durationMs": 388
+    },
+    {
+      "startMs": 1796472864617,
+      "process": 59745,
+      "operation": "offline-fetch",
+      "result": "stale_or_quarantined; outcome unknown: the destination may have accepted the operation -1796559265103",
+      "durationMs": 485
+    },
+    {
+      "startMs": 1796472865029,
+      "process": 59744,
+      "operation": "offline-ack",
+      "result": "ok",
+      "durationMs": 387
+    },
+    {
+      "startMs": 1796472865102,
+      "process": 59745,
+      "operation": "offline-ack",
+      "result": "ok",
+      "durationMs": 513
+    },
+    {
+      "startMs": 1796472861093,
+      "process": 59744,
+      "operation": "content-poll",
+      "result": "Private operation exceeded its ten-second deadline; outcome unknown: the destination may have accepted the operation -1796559271097",
+      "durationMs": 10003
+    },
+    {
+      "startMs": 1796472861093,
+      "process": 59745,
+      "operation": "content-poll",
+      "result": "Private operation exceeded its ten-second deadline; outcome unknown: the destination may have accepted the operation -1796559271097",
+      "durationMs": 10003
+    },
+    {
+      "startMs": 1796472871194,
+      "process": 59744,
+      "operation": "publication-lookup",
+      "result": "ok",
+      "durationMs": 441
+    },
+    {
+      "startMs": 1796472871641,
+      "process": 59744,
+      "operation": "publication-submit",
+      "result": "owner_limited; outcome unknown: the destination may have accepted the operation -1796559272072",
+      "durationMs": 430
+    },
+    {
+      "startMs": 1796472872073,
+      "process": 59744,
+      "operation": "publication-lookup",
+      "result": "ok",
+      "durationMs": 540
+    },
+    {
+      "startMs": 1796472873383,
+      "process": 59745,
+      "operation": "offline-ack-fetch",
+      "result": "ok",
+      "durationMs": 476
+    },
+    {
+      "startMs": 1796472873871,
+      "process": 59745,
+      "operation": "offline-target",
+      "result": "ok",
+      "durationMs": 377
+    },
+    {
+      "startMs": 1796472874351,
+      "process": 59744,
+      "operation": "publication-lookup",
+      "result": "ok",
+      "durationMs": 425
+    },
+    {
+      "startMs": 1796472874785,
+      "process": 59744,
+      "operation": "publication-submit",
+      "result": "ok",
+      "durationMs": 463
+    },
+    {
+      "startMs": 1796472875250,
+      "process": 59744,
+      "operation": "publication-lookup",
+      "result": "Private route closed: 1011 private_forward_failed; outcome unknown: the destination may have accepted the operation -1796559275809",
+      "durationMs": 558
+    },
+    {
+      "startMs": 1796472875809,
+      "process": 59744,
+      "operation": "offline-ack-fetch",
+      "result": "Indirect destination discovery closed: 4008 rate_limited:44912 44912",
+      "durationMs": 365
+    },
+    {
+      "startMs": 1796472876176,
+      "process": 59744,
+      "operation": "offline-target",
+      "result": "Relay discovery capacity cooldown active 44910",
+      "durationMs": 0
+    },
+    {
+      "startMs": 1796472876176,
+      "process": 59744,
+      "operation": "offline-fetch",
+      "result": "Relay discovery capacity cooldown active 44910",
+      "durationMs": 0
+    },
+    {
+      "startMs": 1796472876177,
+      "process": 59744,
+      "operation": "offline-fetch",
+      "result": "Relay discovery capacity cooldown active 44909",
+      "durationMs": 0
+    },
+    {
+      "startMs": 1796472876177,
+      "process": 59744,
+      "operation": "offline-fetch",
+      "result": "Relay discovery capacity cooldown active 44909",
+      "durationMs": 0
+    },
+    {
+      "startMs": 1796472873377,
+      "process": 59745,
+      "operation": "content-poll",
+      "result": "Private operation exceeded its ten-second deadline; outcome unknown: the destination may have accepted the operation -1796559283381",
+      "durationMs": 10003
+    },
+    {
+      "startMs": 1796472874344,
+      "process": 59744,
+      "operation": "content-poll",
+      "result": "Private operation exceeded its ten-second deadline; outcome unknown: the destination may have accepted the operation 36739",
+      "durationMs": 10003
+    },
+    {
+      "startMs": 1796472888143,
+      "process": 59745,
+      "operation": "offline-target",
+      "result": "Indirect destination discovery closed: 4008 rate_limited:32610 32609",
+      "durationMs": 333
+    },
+    {
+      "startMs": 1796472888137,
+      "process": 59745,
+      "operation": "content-poll",
+      "result": "Indirect destination discovery closed: 4008 rate_limited:32428 32428",
+      "durationMs": 521
+    }
+  ]
+}

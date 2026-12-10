@@ -1,0 +1,233 @@
+{
+  "qualified": false,
+  "budgetBytes": 1568145408,
+  "goodOperationsAssumed": 997,
+  "offerAllowanceLostPerAdditionalFailure": 1572864,
+  "ownerAuthorizations": [
+    100,
+    128
+  ],
+  "sourceAnchorUpliftPerFourTicks": 240,
+  "healthyMeanFeedBytesPerSecond": 19566.0,
+  "commitmentPayloadToThreeCaches": 138240,
+  "commitmentPayloadToSixteenReaders": 737280,
+  "oneAdditionalIntervalReread": 20480,
+  "twoColdEpochDesktopAnchors": 2560,
+  "cases": [
+    {
+      "case": "healthy before reconnect",
+      "duration": "historical",
+      "feedSeconds": 17881,
+      "ongoingAnchorUpliftBytes": 1073040,
+      "marginAfterCachePublicationsOnly": -23453231,
+      "marginWithFullReaderPass": -24190511,
+      "marginWithOneIntervalRereadAndTwoDesktopAnchors": -24190511,
+      "marginIfRereadAll36IntervalsInstead": -24190511,
+      "MiBPerGoodWithOneIntervalReread": 1.5231392869021494
+    },
+    {
+      "case": "healthy before reconnect",
+      "duration": "recomputed-service-floor",
+      "feedSeconds": 14341,
+      "ongoingAnchorUpliftBytes": 860640,
+      "marginAfterCachePublicationsOnly": 45810409,
+      "marginWithFullReaderPass": 45073129,
+      "marginWithOneIntervalRereadAndTwoDesktopAnchors": 45073129,
+      "marginIfRereadAll36IntervalsInstead": 45073129,
+      "MiBPerGoodWithOneIntervalReread": 1.4568855712263131
+    },
+    {
+      "case": "both archives verified, one original hit",
+      "duration": "historical",
+      "feedSeconds": 17881,
+      "ongoingAnchorUpliftBytes": 1073040,
+      "marginAfterCachePublicationsOnly": -41425088,
+      "marginWithFullReaderPass": -42162368,
+      "marginWithOneIntervalRereadAndTwoDesktopAnchors": -42185408,
+      "marginIfRereadAll36IntervalsInstead": -42902208,
+      "MiBPerGoodWithOneIntervalReread": 1.5403521967268994
+    },
+    {
+      "case": "both archives verified, one original hit",
+      "duration": "recomputed-service-floor",
+      "feedSeconds": 14341,
+      "ongoingAnchorUpliftBytes": 860640,
+      "marginAfterCachePublicationsOnly": 27838552,
+      "marginWithFullReaderPass": 27101272,
+      "marginWithOneIntervalRereadAndTwoDesktopAnchors": 27078232,
+      "marginIfRereadAll36IntervalsInstead": 26361432,
+      "MiBPerGoodWithOneIntervalReread": 1.4740984810510633
+    },
+    {
+      "case": "both archives verified, two distinct original hits",
+      "duration": "historical",
+      "feedSeconds": 17881,
+      "ongoingAnchorUpliftBytes": 1073040,
+      "marginAfterCachePublicationsOnly": -41668567,
+      "marginWithFullReaderPass": -42405847,
+      "marginWithOneIntervalRereadAndTwoDesktopAnchors": -42428887,
+      "marginIfRereadAll36IntervalsInstead": -43145687,
+      "MiBPerGoodWithOneIntervalReread": 1.5405850950908757
+    },
+    {
+      "case": "both archives verified, two distinct original hits",
+      "duration": "recomputed-service-floor",
+      "feedSeconds": 14341,
+      "ongoingAnchorUpliftBytes": 860640,
+      "marginAfterCachePublicationsOnly": 27595073,
+      "marginWithFullReaderPass": 26857793,
+      "marginWithOneIntervalRereadAndTwoDesktopAnchors": 26834753,
+      "marginIfRereadAll36IntervalsInstead": 26117953,
+      "MiBPerGoodWithOneIntervalReread": 1.4743313794150394
+    },
+    {
+      "case": "one archive pending, reserve fallback for 144 scopes and one covered hit",
+      "duration": "historical",
+      "feedSeconds": 18061,
+      "ongoingAnchorUpliftBytes": 1083840,
+      "marginAfterCachePublicationsOnly": -55584392,
+      "marginWithFullReaderPass": -56321672,
+      "marginWithOneIntervalRereadAndTwoDesktopAnchors": -56344712,
+      "marginIfRereadAll36IntervalsInstead": -57061512,
+      "MiBPerGoodWithOneIntervalReread": 1.5538961932795456
+    },
+    {
+      "case": "one archive pending, reserve fallback for 144 scopes and one covered hit",
+      "duration": "recomputed-service-floor",
+      "feedSeconds": 14461,
+      "ongoingAnchorUpliftBytes": 867840,
+      "marginAfterCachePublicationsOnly": 14853208,
+      "marginWithFullReaderPass": 14115928,
+      "marginWithOneIntervalRereadAndTwoDesktopAnchors": 14092888,
+      "marginIfRereadAll36IntervalsInstead": 13376088,
+      "MiBPerGoodWithOneIntervalReread": 1.4865195332702208
+    },
+    {
+      "case": "one archive pending with one hit inside and one outside its 144 scopes",
+      "duration": "historical",
+      "feedSeconds": 18061,
+      "ongoingAnchorUpliftBytes": 1083840,
+      "marginAfterCachePublicationsOnly": -55754000,
+      "marginWithFullReaderPass": -56491280,
+      "marginWithOneIntervalRereadAndTwoDesktopAnchors": -56514320,
+      "marginIfRereadAll36IntervalsInstead": -57231120,
+      "MiBPerGoodWithOneIntervalReread": 1.5540584307855205
+    },
+    {
+      "case": "one archive pending with one hit inside and one outside its 144 scopes",
+      "duration": "recomputed-service-floor",
+      "feedSeconds": 14461,
+      "ongoingAnchorUpliftBytes": 867840,
+      "marginAfterCachePublicationsOnly": 14683600,
+      "marginWithFullReaderPass": 13946320,
+      "marginWithOneIntervalRereadAndTwoDesktopAnchors": 13923280,
+      "marginIfRereadAll36IntervalsInstead": 13206480,
+      "MiBPerGoodWithOneIntervalReread": 1.4866817707761957
+    },
+    {
+      "case": "two archives unusable with one hit inside affected scopes",
+      "duration": "historical",
+      "feedSeconds": 18181,
+      "ongoingAnchorUpliftBytes": 1091040,
+      "marginAfterCachePublicationsOnly": -68495865,
+      "marginWithFullReaderPass": -69233145,
+      "marginWithOneIntervalRereadAndTwoDesktopAnchors": -69256185,
+      "marginIfRereadAll36IntervalsInstead": -69972985,
+      "MiBPerGoodWithOneIntervalReread": 1.5662465846407019
+    },
+    {
+      "case": "two archives unusable with one hit inside affected scopes",
+      "duration": "recomputed-service-floor",
+      "feedSeconds": 14641,
+      "ongoingAnchorUpliftBytes": 878640,
+      "marginAfterCachePublicationsOnly": 767775,
+      "marginWithFullReaderPass": 30495,
+      "marginWithOneIntervalRereadAndTwoDesktopAnchors": 7455,
+      "marginIfRereadAll36IntervalsInstead": -709345,
+      "MiBPerGoodWithOneIntervalReread": 1.4999928689648658
+    },
+    {
+      "case": "two archives unusable with two hits inside affected scopes",
+      "duration": "historical",
+      "feedSeconds": 18181,
+      "ongoingAnchorUpliftBytes": 1091040,
+      "marginAfterCachePublicationsOnly": -68665473,
+      "marginWithFullReaderPass": -69402753,
+      "marginWithOneIntervalRereadAndTwoDesktopAnchors": -69425793,
+      "marginIfRereadAll36IntervalsInstead": -70142593,
+      "MiBPerGoodWithOneIntervalReread": 1.5664088221466768
+    },
+    {
+      "case": "two archives unusable with two hits inside affected scopes",
+      "duration": "recomputed-service-floor",
+      "feedSeconds": 14641,
+      "ongoingAnchorUpliftBytes": 878640,
+      "marginAfterCachePublicationsOnly": 598167,
+      "marginWithFullReaderPass": -139113,
+      "marginWithOneIntervalRereadAndTwoDesktopAnchors": -162153,
+      "marginIfRereadAll36IntervalsInstead": -878953,
+      "MiBPerGoodWithOneIntervalReread": 1.5001551064708407
+    }
+  ],
+  "observedIndependentDiagnostics": {
+    "reachable": {
+      "scopedForegroundPass": true,
+      "phases": {
+        "foreground": 1701556,
+        "background": 147739,
+        "feedThroughRecovery": 400273,
+        "allObservedBytes": 2249568
+      },
+      "originalCompletionMs": 7802.727333999999
+    },
+    "singleton": {
+      "scopedForegroundPass": false,
+      "phases": {
+        "foreground": 1053553,
+        "background": 243483,
+        "feedThroughRecovery": 505398,
+        "allObservedBytes": 1802434
+      },
+      "originalCompletionMs": null
+    },
+    "reanchor-reachable": {
+      "scopedForegroundPass": true,
+      "phases": {
+        "foreground": 1701538,
+        "background": 147741,
+        "feedThroughRecovery": 405437,
+        "allObservedBytes": 2254716
+      },
+      "originalCompletionMs": 7887.097041000001
+    },
+    "reanchor-singleton": {
+      "scopedForegroundPass": false,
+      "phases": {
+        "foreground": 1053539,
+        "background": 243505,
+        "feedThroughRecovery": 482422,
+        "allObservedBytes": 1779466
+      },
+      "originalCompletionMs": null
+    }
+  },
+  "sources": {
+    "docs/handover/2026-12-07/dec026-two-origin/workload.json": "e65b1bc31f2bb14bc9225ed617d4a0357215c4cb914d54513e32fef36e2f2b17",
+    "docs/handover/2026-12-07/dec026-routed-registration/owner-lifetime-reopen.json": "d2a0e69467aceca207686c8750730707abad62d50ab5736b35e30f5ca45693b6",
+    "docs/handover/2026-12-07/dec026-partial-outage/feed-reanchor.json": "9c2bc9e416466222f6a545c589fab0d93c1ce24211cdbbbb8bffd374a777598b",
+    "docs/handover/2026-12-07/dec026-partial-outage/feed-late.json": "ba3e3e6d2f861f98d3cd54e6cbd829bd0ef56485caf41466899524334facb485",
+    "docs/handover/2026-12-07/dec026-partial-outage/feed-full.json": "e474311995b732a401220ff49136fe7c9c8f453c4b22eea8ffc17450aaec9364",
+    "docs/handover/2026-12-07/dec026-partial-outage/feed-compact.json": "a43d5f7592d8cd5c6e92527f92da05be01d6b58ebe5f037539c01c51fccdcf99",
+    "docs/handover/2026-12-07/dec026-partial-outage/source.json": "8fd17051e2eee99ef921d45dc16ed8cebee68426ffc8a9d5e17622c19778a8bc",
+    "docs/handover/2026-12-07/dec026-partial-outage/route-reachable.json": "68ca560a7f6b5bd596609727f0f0084277af725fbd32cd3d421a1fde7a530432",
+    "docs/handover/2026-12-07/dec026-partial-outage/route-singleton.json": "618a0fda8e8f9d4a0a6784bd1e9a1c8393b3822703d9dc5c9750d88159543946",
+    "docs/handover/2026-12-07/dec026-partial-outage/route-reanchor-reachable.json": "e9ab0a72ff34a440ccbf17f0d64db45f92b0a34036a37a3ea0ffbec4edd85eb9",
+    "docs/handover/2026-12-07/dec026-partial-outage/route-reanchor-singleton.json": "3ad09915e53213710ca37fe13ca0ca9a088fe69a57eb1994507b058ebf88209c"
+  },
+  "limits": [
+    "These are payload provisions for appending the commitment to existing messages. Extra framing, proof retrieval, additional churn, retransmission and additional settlement episodes can exceed these amounts.",
+    "No per-reader full-history audit is included. Each such source interval independently audited needs its 124800 original bytes unless already held.",
+    "The observed diagnostic offers do not replace a workload member, estimate outage frequency, or add any goods. No credit for absent-source traffic or lower diagnostic RPC costs.",
+    "Continue charging the original global backlog and rate bounds independently of any scoped foreground success."
+  ]
+}

@@ -1,11 +1,12 @@
 /** Bounded HPKE layers for one private request through two volunteer relays. */
 
-import { randomBytes } from 'node:crypto';
+import nacl from 'tweetnacl';
 import { Aes128Gcm, CipherSuite, DhkemP256HkdfSha256, HkdfSha256 } from '@hpke/core';
 import {
   decodeBase64, decodeUTF8, didToPublicKey, encodeBase64, encodeUTF8, publicKeyToDid,
   sha512, sign, verify, type Identity,
 } from './crypto.js';
+import type { DiagnosticEncryptionMeasurement } from './client-held-diagnostics.js';
 
 export const PRIVATE_ENVELOPE_VERSION = 1 as const;
 // Nested base64 and the 512 KiB outer-frame cap leave room for a 256 KiB
@@ -197,6 +198,7 @@ export async function createPrivateRequestV1(
   entry: RelayTransportKeyV1,
   destination: RelayTransportKeyV1,
   now = Date.now(),
+  diagnostic?: (measurement: DiagnosticEncryptionMeasurement) => void,
 ): Promise<PrivateRequestExchangeV1> {
   if (!(data instanceof Uint8Array) || data.length < 1
     || data.length > MAX_PRIVATE_REQUEST_BYTES
@@ -211,7 +213,7 @@ export async function createPrivateRequestV1(
     destination.expiresAt,
   );
   if (expiresAt <= now) throw new Error('Private request keys expire too soon');
-  const requestId = base64url(randomBytes(16));
+  const requestId = base64url(nacl.randomBytes(16));
   const responseKeys = await suite.kem.generateKeyPair();
   const responseKey = encodeBase64(new Uint8Array(
     await suite.kem.serializePublicKey(responseKeys.publicKey),
@@ -224,7 +226,7 @@ export async function createPrivateRequestV1(
       expiresAt,
       data: encodeBase64(data),
       responseKey,
-    })));
+    })), diagnostic);
   const request = await sealLayer('entry', entry, requestId, expiresAt,
     decodeUTF8(JSON.stringify({
       version: PRIVATE_ENVELOPE_VERSION,
@@ -232,7 +234,7 @@ export async function createPrivateRequestV1(
       requestId,
       expiresAt,
       destination: inner,
-    })));
+    })), diagnostic);
   return { request, responsePrivateKey: responseKeys.privateKey };
 }
 
@@ -375,6 +377,7 @@ async function sealLayer(
   requestId: string,
   expiresAt: number,
   plaintext: Uint8Array,
+  diagnostic?: (measurement: DiagnosticEncryptionMeasurement) => void,
 ): Promise<PrivateRequestLayerV1> {
   const relayId = key.relayId;
   const keyId = key.keyId;
@@ -386,10 +389,17 @@ async function sealLayer(
   // The opaque destination layer has a fixed length within each bucket. Its
   // serialized size then determines the entry frame without exposing the
   // operation's exact length. The entry forward itself carries no operation.
+  const padded = stage === 'destination' ? padPlaintext(plaintext) : plaintext;
   const ciphertext = await sender.seal(
-    stage === 'destination' ? padPlaintext(plaintext) : plaintext,
+    padded,
     aad(stage, relayId, keyId, requestId, expiresAt),
   );
+  diagnostic?.({
+    plaintextBytes: plaintext.byteLength,
+    paddedPlaintextBytes: padded.byteLength,
+    ciphertextBytes: ciphertext.byteLength,
+    encapsulatedBytes: sender.enc.byteLength,
+  });
   const layer: PrivateRequestLayerV1 = {
     version: PRIVATE_ENVELOPE_VERSION,
     stage,
@@ -436,7 +446,7 @@ async function openLayer(
 function padPlaintext(plaintext: Uint8Array): Uint8Array {
   const bucket = PADDED_PLAINTEXT_BUCKETS.find(size => plaintext.length + PADDED_LENGTH_BYTES <= size);
   if (!bucket) throw new Error('Private payload exceeds padding capacity');
-  const padded = randomBytes(bucket);
+  const padded = nacl.randomBytes(bucket);
   const view = new DataView(padded.buffer, padded.byteOffset, padded.byteLength);
   view.setUint32(0, plaintext.length);
   padded.set(plaintext, PADDED_LENGTH_BYTES);

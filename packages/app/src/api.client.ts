@@ -45,6 +45,7 @@ export interface PublicationDelivery {
 }
 
 export interface Item {
+  propagationPending?: boolean;
   delivery?: PublicationDelivery;
   id: string;
   type: 'need' | 'offer';
@@ -61,6 +62,7 @@ export interface Match {
   partnerDID: string;
   similarity: number;
   protocolVersion?: 1 | 2;
+  clientHeld?: boolean;
 }
 
 export interface Channel {
@@ -71,6 +73,7 @@ export interface Channel {
   similarity?: number;
   createdAt?: string;
   protocolVersion?: 1 | 2;
+  clientHeld?: boolean;
   messages?: Array<{
     type: 'disclosure' | 'system';
     text: string;
@@ -78,6 +81,20 @@ export interface Channel {
     from: 'me' | 'partner';
     time: string;
   }>;
+}
+
+export interface ContentRequest {
+  requestId: string;
+  channelId: string;
+  direction: 'inbound' | 'outbound';
+  state: string;
+  publicationId: string;
+  createdAt: number;
+  expiresAt: number;
+  responseReceived: boolean;
+  grantId: string | null;
+  grantState: string | null;
+  receivedText?: string;
 }
 
 export interface SearchResult {
@@ -254,6 +271,31 @@ export async function getChannels(): Promise<Channel[]> {
 
 export async function initiateChannel(matchId: string): Promise<{ channelId: string; error?: string }> {
   return api('POST', '/api/channels', { matchId });
+}
+
+export async function requestOfflineDiscovery(
+  sourcePublicationId: string,
+  targetPublicationId: string,
+): Promise<{ requestId?: string; matchId?: string; error?: string }> {
+  return api('POST', '/api/client-held/requests', { sourcePublicationId, targetPublicationId });
+}
+
+export async function getContentRequests(): Promise<ContentRequest[]> {
+  const data = await api<ContentRequest[]>('GET', '/api/content-requests');
+  if ((data as any).error || !Array.isArray(data)) return [];
+  return data;
+}
+
+export async function requestContent(channelId: string): Promise<{ requestId?: string; error?: string }> {
+  return api('POST', '/api/content-requests', { channelId });
+}
+
+export async function grantContent(requestId: string): Promise<{ status?: string; grantId?: string; error?: string }> {
+  return api('POST', `/api/content-requests/${requestId}/grant`, {});
+}
+
+export async function denyContent(requestId: string): Promise<{ denied?: boolean; error?: string }> {
+  return api('POST', `/api/content-requests/${requestId}/deny`, {});
 }
 
 export async function getChannel(channelId: string): Promise<Channel & { error?: string }> {

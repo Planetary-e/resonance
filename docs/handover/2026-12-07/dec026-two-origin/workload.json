@@ -1,0 +1,353 @@
+{
+  "qualified": false,
+  "goodOperationsAssumed": 997,
+  "budgetBytes": 1568145408,
+  "sources": {
+    "docs/handover/2026-12-07/dec026-routed-registration/full-path.json": "7b4a8797ebcfc72e39d1327e43bebfa1a2288bc08a29a2c343473e79f1c67aa0",
+    "docs/handover/2026-12-07/dec026-routed-registration/workload.json": "f26ad343e40066d24796c8f63c733bb8253c49ccbf70c91a57a7c260ffa01c19",
+    "docs/handover/2026-12-07/dec026-gap-preflight/workload.json": "e1fe2d7800b577567402a3df2e48800cd106e2d6e65ad2c1f06c62f49b966d32",
+    "docs/handover/2026-12-06/dec026-feed-budget/signed-result.json": "288c7f9d6f581f28fe7a90f2bb881eeb5ca1f2b450e4ba23e727561eae5f387a",
+    "scripts/dec026-feed-budget.py": "ece8aaa2669ddcac242e5146e5baae687636a26f9c6b1865e185c34e0afeacea",
+    "docs/handover/2026-12-07/dec026-two-origin/live-full.json": "14ac8ddc5a7897a5eb53d5110354ca258b4acf1393e86da43d163605705dd1e9",
+    "docs/handover/2026-12-07/dec026-two-origin/live-compact.json": "210b857e838352d3ec4625a8dac3c1e407e9998fb805b8d0b4f5e26b81d0df78",
+    "docs/handover/2026-12-07/dec026-two-origin/live-concurrent.json": "aa30d393025cf9573ee07a7e5cb79c2392369ab2fbf863a096ab9b442369a84a",
+    "docs/handover/2026-12-06/dec026-early-receipt/workload.json": "9c72797475564f4c74953cfa6435954da8ecd2f2ea4f803cba4f3c77e4fcc820",
+    "docs/handover/2026-12-07/dec026-routed-watch/separate.json": "150eea10f58bce13bfc4e723d77a1c4259f74f6532d7a1b2629c11631badba70",
+    "docs/handover/2026-12-07/dec026-two-origin/source-fenced.json": "9a3c3d63ef96c1cf6b180cb6e14435da13be32d86f7d7393fa450a7170f448ce",
+    "docs/handover/2026-12-07/dec026-two-origin/cache-wire.json": "abcd28d2bcfbf5abd2784d18b73d9d4901a20726b19420ad3316e316df608b4d",
+    "docs/handover/2026-12-07/dec026-two-origin/source-replay.json": "1d036136de2cd489e9fda9e5e7a18c7b757db84dea3dd9310c56bfc9d6d6f6e6",
+    "docs/handover/2026-12-07/dec026-two-origin/source-bridge.json": "fce0b82a27270968c914f52b221917df00a07545bd5c16e1807a5e9a813d2833",
+    "docs/handover/2026-12-07/dec026-gap-preflight/tail-bridge.json": "ebef4f54a0c310a60afc735a7849b0a68beecb57377d053f824bc1cca09e4427"
+  },
+  "originalFeedBytesPerSecond": 20566,
+  "additionalReturnBytesPerSecond": 460,
+  "completeCompactFeedBytesPerSecond": 19506,
+  "fullAnchorTickBytes": 21026,
+  "archivalReceiptUpliftAcross36Intervals": 75600,
+  "failedCopyBytes": 2100,
+  "incidentInitial16ClientReadBytes": 156467,
+  "observedThreeClientRepairReadBytes": 29338,
+  "provisionFor16PostRepairReads": 156480,
+  "sixAdditionalFeedConnectionReopens": 27498,
+  "allHealthyAnchorUplift": 4080,
+  "incidentAnchorUplift": 1376,
+  "healthyMailboxWireUplift": 5344,
+  "maximumObservedPaidMailboxBytes": 1674211,
+  "sixHourCompactMarginBeforeReconciliation": -98143966,
+  "cases": [
+    {
+      "case": "healthy before reconnect",
+      "duration": "historical",
+      "format": "full",
+      "feedSeconds": 17881,
+      "originalScopeRecoveryCallsProvisioned": 0,
+      "discoveryUnitsForTheseCalls": 0,
+      "remainingBytes": -49416991,
+      "MiBPerGood": 1.5472695236818244
+    },
+    {
+      "case": "healthy before reconnect",
+      "duration": "historical",
+      "format": "compact",
+      "feedSeconds": 17881,
+      "originalScopeRecoveryCallsProvisioned": 0,
+      "discoveryUnitsForTheseCalls": 0,
+      "remainingBytes": -22241951,
+      "MiBPerGood": 1.5212754036263454
+    },
+    {
+      "case": "healthy before reconnect",
+      "duration": "recomputed-service-floor",
+      "format": "full",
+      "feedSeconds": 14341,
+      "originalScopeRecoveryCallsProvisioned": 0,
+      "discoveryUnitsForTheseCalls": 0,
+      "remainingBytes": 25015049,
+      "MiBPerGood": 1.4760720062638477
+    },
+    {
+      "case": "healthy before reconnect",
+      "duration": "recomputed-service-floor",
+      "format": "compact",
+      "feedSeconds": 14341,
+      "originalScopeRecoveryCallsProvisioned": 0,
+      "discoveryUnitsForTheseCalls": 0,
+      "remainingBytes": 46809289,
+      "MiBPerGood": 1.4552248578851177
+    },
+    {
+      "case": "both archives verified, one original hit",
+      "duration": "historical",
+      "format": "full",
+      "feedSeconds": 17881,
+      "originalScopeRecoveryCallsProvisioned": 3,
+      "discoveryUnitsForTheseCalls": 9,
+      "remainingBytes": -67387472,
+      "MiBPerGood": 1.5644590785295338
+    },
+    {
+      "case": "both archives verified, one original hit",
+      "duration": "historical",
+      "format": "compact",
+      "feedSeconds": 17881,
+      "originalScopeRecoveryCallsProvisioned": 3,
+      "discoveryUnitsForTheseCalls": 9,
+      "remainingBytes": -40213808,
+      "MiBPerGood": 1.5384662746785278
+    },
+    {
+      "case": "both archives verified, one original hit",
+      "duration": "recomputed-service-floor",
+      "format": "full",
+      "feedSeconds": 14341,
+      "originalScopeRecoveryCallsProvisioned": 3,
+      "discoveryUnitsForTheseCalls": 9,
+      "remainingBytes": 7044568,
+      "MiBPerGood": 1.4932615611115574
+    },
+    {
+      "case": "both archives verified, one original hit",
+      "duration": "recomputed-service-floor",
+      "format": "compact",
+      "feedSeconds": 14341,
+      "originalScopeRecoveryCallsProvisioned": 3,
+      "discoveryUnitsForTheseCalls": 9,
+      "remainingBytes": 28837432,
+      "MiBPerGood": 1.4724157289373
+    },
+    {
+      "case": "both archives verified, two distinct original hits",
+      "duration": "historical",
+      "format": "full",
+      "feedSeconds": 17881,
+      "originalScopeRecoveryCallsProvisioned": 6,
+      "discoveryUnitsForTheseCalls": 18,
+      "remainingBytes": -67630951,
+      "MiBPerGood": 1.5646919768935101
+    },
+    {
+      "case": "both archives verified, two distinct original hits",
+      "duration": "historical",
+      "format": "compact",
+      "feedSeconds": 17881,
+      "originalScopeRecoveryCallsProvisioned": 6,
+      "discoveryUnitsForTheseCalls": 18,
+      "remainingBytes": -40457287,
+      "MiBPerGood": 1.538699173042504
+    },
+    {
+      "case": "both archives verified, two distinct original hits",
+      "duration": "recomputed-service-floor",
+      "format": "full",
+      "feedSeconds": 14341,
+      "originalScopeRecoveryCallsProvisioned": 6,
+      "discoveryUnitsForTheseCalls": 18,
+      "remainingBytes": 6801089,
+      "MiBPerGood": 1.4934944594755335
+    },
+    {
+      "case": "both archives verified, two distinct original hits",
+      "duration": "recomputed-service-floor",
+      "format": "compact",
+      "feedSeconds": 14341,
+      "originalScopeRecoveryCallsProvisioned": 6,
+      "discoveryUnitsForTheseCalls": 18,
+      "remainingBytes": 28593953,
+      "MiBPerGood": 1.4726486273012764
+    },
+    {
+      "case": "one archive pending, reserve fallback for 144 scopes and one covered hit",
+      "duration": "historical",
+      "format": "full",
+      "feedSeconds": 18061,
+      "originalScopeRecoveryCallsProvisioned": 147,
+      "discoveryUnitsForTheseCalls": 441,
+      "remainingBytes": -81809576,
+      "MiBPerGood": 1.5782544548317805
+    },
+    {
+      "case": "one archive pending, reserve fallback for 144 scopes and one covered hit",
+      "duration": "historical",
+      "format": "compact",
+      "feedSeconds": 18061,
+      "originalScopeRecoveryCallsProvisioned": 147,
+      "discoveryUnitsForTheseCalls": 441,
+      "remainingBytes": -54362312,
+      "MiBPerGood": 1.5519999405565328
+    },
+    {
+      "case": "one archive pending, reserve fallback for 144 scopes and one covered hit",
+      "duration": "recomputed-service-floor",
+      "format": "full",
+      "feedSeconds": 14461,
+      "originalScopeRecoveryCallsProvisioned": 147,
+      "discoveryUnitsForTheseCalls": 441,
+      "remainingBytes": -6115976,
+      "MiBPerGood": 1.5058501998304483
+    },
+    {
+      "case": "one archive pending, reserve fallback for 144 scopes and one covered hit",
+      "duration": "recomputed-service-floor",
+      "format": "compact",
+      "feedSeconds": 14461,
+      "originalScopeRecoveryCallsProvisioned": 147,
+      "discoveryUnitsForTheseCalls": 441,
+      "remainingBytes": 15859288,
+      "MiBPerGood": 1.4848298940400302
+    },
+    {
+      "case": "one archive pending with one hit inside and one outside its 144 scopes",
+      "duration": "historical",
+      "format": "full",
+      "feedSeconds": 18061,
+      "originalScopeRecoveryCallsProvisioned": 149,
+      "discoveryUnitsForTheseCalls": 447,
+      "remainingBytes": -81979184,
+      "MiBPerGood": 1.5784166923377554
+    },
+    {
+      "case": "one archive pending with one hit inside and one outside its 144 scopes",
+      "duration": "historical",
+      "format": "compact",
+      "feedSeconds": 18061,
+      "originalScopeRecoveryCallsProvisioned": 149,
+      "discoveryUnitsForTheseCalls": 447,
+      "remainingBytes": -54531920,
+      "MiBPerGood": 1.552162178062508
+    },
+    {
+      "case": "one archive pending with one hit inside and one outside its 144 scopes",
+      "duration": "recomputed-service-floor",
+      "format": "full",
+      "feedSeconds": 14461,
+      "originalScopeRecoveryCallsProvisioned": 149,
+      "discoveryUnitsForTheseCalls": 447,
+      "remainingBytes": -6285584,
+      "MiBPerGood": 1.5060124373364234
+    },
+    {
+      "case": "one archive pending with one hit inside and one outside its 144 scopes",
+      "duration": "recomputed-service-floor",
+      "format": "compact",
+      "feedSeconds": 14461,
+      "originalScopeRecoveryCallsProvisioned": 149,
+      "discoveryUnitsForTheseCalls": 447,
+      "remainingBytes": 15689680,
+      "MiBPerGood": 1.4849921315460053
+    },
+    {
+      "case": "two archives unusable with one hit inside affected scopes",
+      "duration": "historical",
+      "format": "full",
+      "feedSeconds": 18181,
+      "originalScopeRecoveryCallsProvisioned": 290,
+      "discoveryUnitsForTheseCalls": 870,
+      "remainingBytes": -94896249,
+      "MiBPerGood": 1.5907724326926702
+    },
+    {
+      "case": "two archives unusable with one hit inside affected scopes",
+      "duration": "historical",
+      "format": "compact",
+      "feedSeconds": 18181,
+      "originalScopeRecoveryCallsProvisioned": 290,
+      "discoveryUnitsForTheseCalls": 870,
+      "remainingBytes": -67266585,
+      "MiBPerGood": 1.5643434448012616
+    },
+    {
+      "case": "two archives unusable with one hit inside affected scopes",
+      "duration": "recomputed-service-floor",
+      "format": "full",
+      "feedSeconds": 14641,
+      "originalScopeRecoveryCallsProvisioned": 290,
+      "discoveryUnitsForTheseCalls": 870,
+      "remainingBytes": -20464209,
+      "MiBPerGood": 1.5195749152746938
+    },
+    {
+      "case": "two archives unusable with one hit inside affected scopes",
+      "duration": "recomputed-service-floor",
+      "format": "compact",
+      "feedSeconds": 14641,
+      "originalScopeRecoveryCallsProvisioned": 290,
+      "discoveryUnitsForTheseCalls": 870,
+      "remainingBytes": 1784655,
+      "MiBPerGood": 1.4982928990600342
+    },
+    {
+      "case": "two archives unusable with two hits inside affected scopes",
+      "duration": "historical",
+      "format": "full",
+      "feedSeconds": 18181,
+      "originalScopeRecoveryCallsProvisioned": 292,
+      "discoveryUnitsForTheseCalls": 876,
+      "remainingBytes": -95065857,
+      "MiBPerGood": 1.5909346701986453
+    },
+    {
+      "case": "two archives unusable with two hits inside affected scopes",
+      "duration": "historical",
+      "format": "compact",
+      "feedSeconds": 18181,
+      "originalScopeRecoveryCallsProvisioned": 292,
+      "discoveryUnitsForTheseCalls": 876,
+      "remainingBytes": -67436193,
+      "MiBPerGood": 1.5645056823072367
+    },
+    {
+      "case": "two archives unusable with two hits inside affected scopes",
+      "duration": "recomputed-service-floor",
+      "format": "full",
+      "feedSeconds": 14641,
+      "originalScopeRecoveryCallsProvisioned": 292,
+      "discoveryUnitsForTheseCalls": 876,
+      "remainingBytes": -20633817,
+      "MiBPerGood": 1.5197371527806687
+    },
+    {
+      "case": "two archives unusable with two hits inside affected scopes",
+      "duration": "recomputed-service-floor",
+      "format": "compact",
+      "feedSeconds": 14641,
+      "originalScopeRecoveryCallsProvisioned": 292,
+      "discoveryUnitsForTheseCalls": 876,
+      "remainingBytes": 1615047,
+      "MiBPerGood": 1.498455136566009
+    }
+  ],
+  "secondCompletePublicHandoffWireProvision": 14437322,
+  "afterLateRepairWithTwoHitsAndSecondAllReaderHandoff": [
+    {
+      "duration": "historical",
+      "format": "full",
+      "remainingBytes": -82278533,
+      "MiBPerGood": 1.5787030328121205
+    },
+    {
+      "duration": "historical",
+      "format": "compact",
+      "remainingBytes": -55090949,
+      "MiBPerGood": 1.5526969138693547
+    },
+    {
+      "duration": "recomputed-service-floor",
+      "format": "full",
+      "remainingBytes": -7846493,
+      "MiBPerGood": 1.507505515394144
+    },
+    {
+      "duration": "recomputed-service-floor",
+      "format": "compact",
+      "remainingBytes": 13960291,
+      "MiBPerGood": 1.486646368128127
+    }
+  ],
+  "limits": [
+    "The two-outage source and fresh-head conditions must be satisfied separately before assigning a covered case.",
+    "The reduced feed duration is a favorable service floor. Public custody never authorizes payment or changes original deadlines.",
+    "Early timeout, process write cost, bridge/handshake changes beyond these provisions and native retransmissions are extra.",
+    "Loss of all usable copies and an unavailable source can leave requests pending indefinitely; the fallback row is only a provision.",
+    "The additional hits illustrate the fixed 997-good workload. Neither of the two late diagnostic singleton offers earns a good operation."
+  ]
+}

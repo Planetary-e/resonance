@@ -1,0 +1,95 @@
+{
+  "kind": "conditional-frozen-burst8-DATA-arithmetic",
+  "qualified": false,
+  "networkConnections": 0,
+  "pairs": 24,
+  "requesterResidentSumAtStatuses": 2846,
+  "counts": {
+    "publication-lookup": 3820,
+    "publication-submit": 1910,
+    "search": 1670,
+    "offline-deposit": 1670,
+    "nonempty-fetch": 1670,
+    "offline-ack": 334,
+    "offline-ack-fetch": 1670,
+    "empty-fetch": 14230
+  },
+  "completedRPCs": 26974,
+  "gateBytesPerGood": 1048576,
+  "budgets": {
+    "997Good": 1045430272,
+    "1002Good": 1050673152
+  },
+  "currentFourCiphertextFieldFloor": {
+    "entryField": 14616,
+    "otherThreeFieldsEach": 10944,
+    "perRPC": 47448,
+    "bytes": 1279862352,
+    "MiBPer1002Good": 1.2181355824727498,
+    "MiBPer997Good": 1.224244587399895,
+    "marginAt997Good": -234432080
+  },
+  "fiveFailedOffersSensitivity": {
+    "maximumForgivenRPCs": 505,
+    "condition": "Remaining good operations still complete all mandatory fresh-front calls; failures cost zero; no expiry/layout change.",
+    "bytes": 1255901112,
+    "MiBPer1002Good": 1.1953299745114263,
+    "MiBPer997Good": 1.201324608285305,
+    "marginAt997Good": -210470840
+  },
+  "publishedOriginalMix": {
+    "bytes": 1513569004,
+    "MiBPer1002Good": 1.4405707437359168,
+    "MiBPer997Good": 1.447795271036498,
+    "marginAt997Good": -468138732
+  },
+  "publishedFixedPrefixMix": {
+    "bytes": 1219876092,
+    "MiBPer1002Good": 1.161042413311804,
+    "MiBPer997Good": 1.1668650934186837,
+    "marginAt997Good": -174445820
+  },
+  "publishedNestedEightKiBBuckets": {
+    "bytes": 1076521790,
+    "MiBPer1002Good": 1.024601978218246,
+    "MiBPer997Good": 1.0297404033848372,
+    "marginAt997Good": -31091518
+  },
+  "unimplementedFullCiphertextBinarySensitivity": {
+    "methodBytes": {
+      "publication-lookup": 35283,
+      "publication-submit": 35283,
+      "search": 35283,
+      "offline-deposit": 84435,
+      "nonempty-fetch": 51667,
+      "offline-ack": 35283,
+      "offline-ack-fetch": 35283,
+      "empty-fetch": 35283
+    },
+    "bytes": 1061168762,
+    "MiBPer1002Good": 1.009989414862292,
+    "MiBPer997Good": 1.015054557364109,
+    "marginAt997Good": -15738490
+  },
+  "metadataFreeCryptoOnlyRelaxationNotAFormat": {
+    "methodBytes": {
+      "publication-lookup": 33301,
+      "publication-submit": 33301,
+      "search": 33301,
+      "offline-deposit": 82453,
+      "nonempty-fetch": 49685,
+      "offline-ack": 33301,
+      "offline-ack-fetch": 33301,
+      "empty-fetch": 33301
+    },
+    "bytes": 1007706294,
+    "MiBPer1002Good": 0.9591054002681892,
+    "MiBPer997Good": 0.963915357140146,
+    "marginAt997Good": 37723978
+  },
+  "inputSha256": {
+    "docs/handover/2026-12-05/dec026-offline-envelope-representation/result.json": "e63b43a1a0eefcb80c521741640133f035a3cde0efc0e5eaaaa9b4b8a351d74a",
+    "docs/handover/2026-12-05/dec026-native-six-73f433a/mailbox-mix-cost.json": "bc180a82729da993ad83943d539de0fce097bc1d57bad45b6ddc9426b8fc84fc",
+    "docs/handover/2026-12-05/dec026-offline-envelope-representation/frozen-mailbox-inputs.json": "52d5387050205b26e437fc3a6429fafb821fc580ed78f14ad5d91d76746c50c7"
+  }
+}

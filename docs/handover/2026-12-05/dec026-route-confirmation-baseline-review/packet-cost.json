@@ -1,0 +1,164 @@
+{
+  "scope": "offline marginal cost scenarios, no protocol implementation or measured proof-wire bytes",
+  "inputSha256": {
+    "two-hop-wss-control.json.gz": "1ab789effb76d4766fa380940db59a42e522ba552e7972c6c6db4d5c3845c3ae",
+    "result.json": "f4749cb8b983a81d196878a5d585858e631d6e5eb3fff04b27f347d5bee13c95",
+    "conditional-envelopes.json": "dc26f5c9cee6bce3770e25554038f7f1f157fc1ad81fea901e69cf31a8503b01",
+    "frozen-inputs.json": "e0f073dd14c5b269fd6786a5e27e5f64933a33fbea4a0399a430aa04f77891a2"
+  },
+  "workloadFrontPackets": [
+    {
+      "ipVersion": 4,
+      "kind": "ack",
+      "headerBytes": 52,
+      "count": 24
+    },
+    {
+      "ipVersion": 4,
+      "kind": "control",
+      "headerBytes": 40,
+      "count": 2
+    },
+    {
+      "ipVersion": 4,
+      "kind": "control",
+      "headerBytes": 52,
+      "count": 4
+    },
+    {
+      "ipVersion": 4,
+      "kind": "control",
+      "headerBytes": 60,
+      "count": 6
+    },
+    {
+      "ipVersion": 4,
+      "kind": "data",
+      "headerBytes": 52,
+      "count": 48
+    },
+    {
+      "ipVersion": 6,
+      "kind": "ack",
+      "headerBytes": 72,
+      "count": 17
+    },
+    {
+      "ipVersion": 6,
+      "kind": "control",
+      "headerBytes": 60,
+      "count": 1
+    },
+    {
+      "ipVersion": 6,
+      "kind": "control",
+      "headerBytes": 72,
+      "count": 3
+    },
+    {
+      "ipVersion": 6,
+      "kind": "control",
+      "headerBytes": 80,
+      "count": 4
+    },
+    {
+      "ipVersion": 6,
+      "kind": "data",
+      "headerBytes": 72,
+      "count": 36
+    }
+  ],
+  "assumptions": [
+    "Six unpadded TLS 1.3 records with a 16-byte AEAD tag, each fits one TCP segment. No retransmission.",
+    "The 85 carrier bytes and up to 12 existing WebSocket header growth bytes fit in existing application records and segments.",
+    "No extra cold exchange, policy update, witness, cover, failure or idle traffic beyond the named base scenario.",
+    "Recovery capacity divides the residual by the existing unqualified cold splice cost. Extra recovery transport lowers that capacity."
+  ],
+  "rpcCount": 16244,
+  "cases": [
+    {
+      "oneNewAckPerProofRecord": false,
+      "epochs": 16,
+      "transportBytesPerRpc": 484,
+      "allRpcTransportBytes": 7862096,
+      "remainingBytes": 21461568,
+      "scopeFitsBeforeRecovery": true,
+      "maximumRecoverySplicesBeforeOtherCosts": 625
+    },
+    {
+      "oneNewAckPerProofRecord": false,
+      "epochs": 44,
+      "transportBytesPerRpc": 484,
+      "allRpcTransportBytes": 7862096,
+      "remainingBytes": 12243408,
+      "scopeFitsBeforeRecovery": true,
+      "maximumRecoverySplicesBeforeOtherCosts": 356
+    },
+    {
+      "oneNewAckPerProofRecord": false,
+      "epochs": 100,
+      "transportBytesPerRpc": 484,
+      "allRpcTransportBytes": 7862096,
+      "remainingBytes": -6192912,
+      "scopeFitsBeforeRecovery": false,
+      "maximumRecoverySplicesBeforeOtherCosts": 0
+    },
+    {
+      "oneNewAckPerProofRecord": true,
+      "epochs": 16,
+      "transportBytesPerRpc": 836,
+      "allRpcTransportBytes": 13579984,
+      "remainingBytes": 15743680,
+      "scopeFitsBeforeRecovery": true,
+      "maximumRecoverySplicesBeforeOtherCosts": 458
+    },
+    {
+      "oneNewAckPerProofRecord": true,
+      "epochs": 44,
+      "transportBytesPerRpc": 836,
+      "allRpcTransportBytes": 13579984,
+      "remainingBytes": 6525520,
+      "scopeFitsBeforeRecovery": true,
+      "maximumRecoverySplicesBeforeOtherCosts": 190
+    },
+    {
+      "oneNewAckPerProofRecord": true,
+      "epochs": 100,
+      "transportBytesPerRpc": 836,
+      "allRpcTransportBytes": 13579984,
+      "remainingBytes": -11910800,
+      "scopeFitsBeforeRecovery": false,
+      "maximumRecoverySplicesBeforeOtherCosts": 0
+    }
+  ],
+  "codedCapacity11Scenarios": [
+    {
+      "workers": 2,
+      "desktopPairLifetimes": 22,
+      "privateRpcs": 16244,
+      "scopeAssumption": "one stable metadata scope per desktop lifetime; all 15 contact pairs charged",
+      "initialPaidContactPairs": 660,
+      "extraProofAndTransportBytes": 48260924,
+      "otherReserveBytes": 104857600,
+      "remainingBytes": 6525520,
+      "maxAdditionalColdBundlesAlone": 297,
+      "maxRecoverySplicesAlone": 190,
+      "atLeastOneEntryUsesAtLeastThisMany60UnitEpochs": 271,
+      "favorableWallTimeLowerBoundSecondsFromInterveningFullWindows": 16140
+    },
+    {
+      "workers": 8,
+      "desktopPairLifetimes": 24,
+      "privateRpcs": 16324,
+      "scopeAssumption": "one stable metadata scope per desktop lifetime; all 15 contact pairs charged",
+      "initialPaidContactPairs": 720,
+      "extraProofAndTransportBytes": 48498604,
+      "otherReserveBytes": 104857600,
+      "remainingBytes": 3114560,
+      "maxAdditionalColdBundlesAlone": 141,
+      "maxRecoverySplicesAlone": 90,
+      "atLeastOneEntryUsesAtLeastThisMany60UnitEpochs": 273,
+      "favorableWallTimeLowerBoundSecondsFromInterveningFullWindows": 16260
+    }
+  ]
+}

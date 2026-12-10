@@ -1,0 +1,2090 @@
+{
+  "output_sha256": "163faa063e05c3cf7d476d1dd222d4a0aa78f82da9b13e8033d18445c6090a4c",
+  "runner_exit": 1,
+  "captured": 105079,
+  "kernel_drops": 0,
+  "evaluator_exit": 124,
+  "artifacts": [
+    {
+      "artifact": "client-held-session-preflight-failure-smoke-nominal-run-1.json",
+      "evaluation": null,
+      "pass": false,
+      "operation_counts": {},
+      "stage": "shutdown",
+      "failureClass": "run_incomplete",
+      "candidate": {
+        "head": "1a348d2e57f9e8468600021596fd623719289a83",
+        "tree": "b697fc7440f5bfdd315a279f96df8a1cb6096bba",
+        "integratedImplementationBase": "fea6617",
+        "relevantStatus": "M packages/eval/src/client-held-integrated-network.ts\n M packages/eval/src/client-held-integrated-resources.ts",
+        "relevantDiffSha256": "08b91dacdc78f6fe2d5f26d2b926133b4b0ad8e8c85f9050419d6fcb8decc5c5",
+        "source": [
+          {
+            "path": "packages/eval/src/client-held-integrated-resources.ts",
+            "sha256": "ab56b6f8dc4c80fb7f06cd3e28ef876a8c505a7d70e959f1e3b051b23f550e33"
+          },
+          {
+            "path": "packages/eval/src/client-held-integrated-fixtures.ts",
+            "sha256": "a2f8e4ada626f2fd48b2351208f8bb3616a9cc0c4be137e392c3740833816c60"
+          },
+          {
+            "path": "packages/eval/src/client-held-integrated-scheduler.ts",
+            "sha256": "19784985129dfa6c0367c3245759196383a198124419bed624e643e0898392cb"
+          },
+          {
+            "path": "packages/eval/src/client-held-interruption-evidence.ts",
+            "sha256": "8b05c6403a392f2a2c255053e2e7658496a3f94c25c0d45c2604c1442d2cf785"
+          },
+          {
+            "path": "packages/eval/src/client-held-integrated-network.ts",
+            "sha256": "83a49192a43ab030643b81d0b5ebfdadb8bebdcb6e0fed4aa88c9075cc492011"
+          },
+          {
+            "path": "packages/eval/src/fixtures/client-held-integrated-process-telemetry.ts",
+            "sha256": "f2dc1e96933d049bcc55d4bb8a4e8f90bbc641b3aef380df754893e5e8670f59"
+          },
+          {
+            "path": "packages/eval/src/fixtures/client-held-integrated-relay.ts",
+            "sha256": "c102863fc689df3fc73547ca71505fdf4779697201b0a0cf46e7452edaf9f5f2"
+          },
+          {
+            "path": "packages/app/src/server/__tests__/fixtures/client-held-resource-desktop-process.ts",
+            "sha256": "fc2f244c37806153a16b3a9736bd088d99a3243253c9dfced69b6f716be19a14"
+          },
+          {
+            "path": "packages/eval/src/client-held-search-validation.ts",
+            "sha256": "cc779a6cc689e5cb47f0cedc5522399b2ae39b6e8457aa582c0a9c660f49a890"
+          },
+          {
+            "path": "packages/eval/src/client-held-retry-capacity.ts",
+            "sha256": "56374b3e48f8f0ee65943d32cd664097e92c11d8f4e0050f2876333f70fc56fc"
+          },
+          {
+            "path": "packages/eval/src/client-held-disk-accounting.ts",
+            "sha256": "9cf12a11e673d9fd4c6a71d96cc23d63e2425e60a81c687fa0faa254de8d358c"
+          },
+          {
+            "path": "packages/eval/src/client-held-runtime-telemetry.ts",
+            "sha256": "1c7090c53218ffd6ed1e71dbe808535463c2dc61980bb041c055039c214fe662"
+          },
+          {
+            "path": "packages/app/src/server/start.ts",
+            "sha256": "457681d64bed86ab3a1e2fe1ff051d08fee32d7da57eaad6d1a426d85db06d90"
+          },
+          {
+            "path": "packages/app/src/server/server.ts",
+            "sha256": "2f8ce1009c496a1d4eb159a85d36788ebeb77e5b7a3d7c403afb4a6bd99c19d8"
+          },
+          {
+            "path": "packages/app/src/server/api.ts",
+            "sha256": "dbd6be9b8975387860c2f002ba1a2a0cd394fced04447b33026e20fe0820b40b"
+          },
+          {
+            "path": "packages/app/src/server/session.ts",
+            "sha256": "2f5e845e636a949f6971fe31c865d0f0cc9c093c46f040ca27e4f24e92bf138d"
+          },
+          {
+            "path": "packages/app/src/server/client-held-session.ts",
+            "sha256": "b0f6f1d783bf4a8264672fc2bfb92adc562e639c8f84edf887b2e50cbbbb0599"
+          },
+          {
+            "path": "packages/core/src/index.ts",
+            "sha256": "d76bde21e9085f326a117b6bbb1f8844c12fb51dbd4d8691800ec99c95b63a04"
+          },
+          {
+            "path": "packages/core/src/crypto.ts",
+            "sha256": "153e0862b22ee0ca8783e20d6f51dba2911c7aac13583544698ffa1078d85fb7"
+          },
+          {
+            "path": "packages/core/src/client-held-diagnostics.ts",
+            "sha256": "a021cd7bff439817c0f19e7dce199ebf1c2c2c252a164a73f93cc8dcb82948ff"
+          },
+          {
+            "path": "packages/core/src/private-envelope.ts",
+            "sha256": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78"
+          },
+          {
+            "path": "packages/core/src/private-forward.ts",
+            "sha256": "e7566635d291b5abe1dd995ebf19f8199ad8984e46ed940d72d1666b8f7611b5"
+          },
+          {
+            "path": "packages/core/src/private-discovery.ts",
+            "sha256": "38490489a3ab3c060fb0f00749f1ba6626c889d92b1bb06bca22e8bb1a643e4b"
+          },
+          {
+            "path": "packages/core/src/relay-discovery.ts",
+            "sha256": "8d9e558e63e0c33721f7fd3bdb4733e9e57c944582a66aa6f23f2dc90b732b34"
+          },
+          {
+            "path": "packages/core/src/relay-link.ts",
+            "sha256": "8d4fc36889b0cedf75a69736c254063c35b611564bc0f85a673bd7fd75db6d38"
+          },
+          {
+            "path": "packages/core/src/admission-policy-query.ts",
+            "sha256": "c1163c56128ce06c4a33813113b0c8f7592a3afa26faf1e221430590943403a9"
+          },
+          {
+            "path": "packages/core/src/admission-policy-transfer.ts",
+            "sha256": "4b2b5a3018b7c6152c617920c3801cf9e7bcdacbbcb47494a3aa44cea7d5ab3d"
+          },
+          {
+            "path": "packages/core/src/client-held-rpc-v1.ts",
+            "sha256": "2ca2e6036835f35618b24f1e7b47cd5f1f29efe13033f4ea3a4934a3136c45a0"
+          },
+          {
+            "path": "packages/core/src/protocol-v2.ts",
+            "sha256": "719c0c7adb3592e95003d4ea27016ff1c581f0531fc57937001f953c57d00eda"
+          },
+          {
+            "path": "packages/core/src/search-v2.ts",
+            "sha256": "d7c0bbff2b34bbff29167b4cba43502d8d0663f659113cb0142c5f81e87157e6"
+          },
+          {
+            "path": "packages/node/src/client-held-diagnostic-socket.ts",
+            "sha256": "9e3ecb3f27f51d7096119faa6283d537655ac31b744b21330781186f64543eee"
+          },
+          {
+            "path": "packages/node/src/client-held-semantic-event-sink.ts",
+            "sha256": "bdedb3fa626f9c35e3b93d62b3bc7f0fcfd5092bc5fe8f655ba7c953d17a26e4"
+          },
+          {
+            "path": "packages/node/src/client-held-local-http-telemetry.ts",
+            "sha256": "8ded1b2f8a5bfa06a0afa6d56bbcdceeb80eb02a3b1a70518dd91c45be33145c"
+          },
+          {
+            "path": "packages/node/src/index.ts",
+            "sha256": "62ea2a56893282fe468668c2f5c373708661279443107d33677d6eb0eb562a4b"
+          },
+          {
+            "path": "packages/node/src/relay-discovery-client.ts",
+            "sha256": "3fceb0b321cd60f739f4b1e92ee2f059bb7676ca0f50b71013397d487ccf90a9"
+          },
+          {
+            "path": "packages/node/src/client-held-runtime.ts",
+            "sha256": "818775f79365d1c04c8618e32e8cae0c4866cbd5caa15674f114c54f16d7d3ee"
+          },
+          {
+            "path": "packages/node/src/relay-client.ts",
+            "sha256": "28cdaafb83a6361d1e983a47ec76b14483e943f46ad35d27884b351b36e2213a"
+          },
+          {
+            "path": "packages/node/src/private-relay-client.ts",
+            "sha256": "021ebf4faef9c75ca16e4681312bc9be335c2788895b33cfead11b77d6f6fa31"
+          },
+          {
+            "path": "packages/node/src/managed-admission-wallet.ts",
+            "sha256": "2108caf78703f8e17221c5f1dd60e80e949335a343202c5302d84d0ab56f803a"
+          },
+          {
+            "path": "packages/node/src/offline-request-store.ts",
+            "sha256": "4dbcfb5a79083b277c21eef45634d702160834cbf9c50e80585c0ce9b58959ad"
+          },
+          {
+            "path": "packages/relay/src/server.ts",
+            "sha256": "72bb26cedb67386870c898604a678f04100ed1b7acc244e1d7506f376bf1dd6a"
+          },
+          {
+            "path": "packages/relay/src/client-held-diagnostic-socket.ts",
+            "sha256": "e748a78ed5a5ffdff5baac9870f9793558e0257b37f9a2caeb8d4410f2ab078c"
+          },
+          {
+            "path": "packages/relay/src/relay-link-client.ts",
+            "sha256": "9b120d48a9b14178ac508af3bc826c2fc1ef4b1b30c2ebe5ef1753abe714b266"
+          },
+          {
+            "path": "packages/relay/src/relay-discovery-client.ts",
+            "sha256": "ede62ebfc96f25d2f84cca120cfffebff8942d5c1615730fda1024d2fd3c9015"
+          },
+          {
+            "path": "packages/relay/src/rate-limiter.ts",
+            "sha256": "cfb1b3f0bcb666515ded0b77f34fc3064d63d5ae540fe782dbc09875841916ea"
+          },
+          {
+            "path": "packages/relay/src/leased-index-store.ts",
+            "sha256": "4f0f584829a91d25dec67d2790d268f057a90a61f79242ece5850750a8e2bac9"
+          },
+          {
+            "path": "packages/relay/src/matching-engine.ts",
+            "sha256": "5974929c29029f04f6e383aeb5e2acd41a8734f46ba14d4d909a0c8a2988129f"
+          },
+          {
+            "path": "packages/relay/src/mailbox-generation-store.ts",
+            "sha256": "db2eea91887301875e56000386bef0cc64e24cdf4bb1bde8382022996993331e"
+          },
+          {
+            "path": "packages/relay/src/configured-admission-verifier.ts",
+            "sha256": "65f51866b799770cc3c07ffb5d5eb0642263ab0c0b39b47c7e5ed00361d8fa89"
+          }
+        ]
+      }
+    },
+    {
+      "artifact": "client-held-session-preflight-interruption-nominal-run-1.json",
+      "interruption": {
+        "status": "partial-interrupted",
+        "cause": {
+          "kind": "signal",
+          "signal": "SIGTERM"
+        },
+        "stage": "content",
+        "substage": "attempt-2-capacity",
+        "capturedBeforeAbort": true,
+        "capturedBeforeCleanup": true,
+        "operations": {
+          "started": 6,
+          "completed": 6,
+          "failed": 0,
+          "good": 4,
+          "recent": [
+            {
+              "sequence": 1,
+              "kind": "search",
+              "worker": 1,
+              "substage": "executing-operation",
+              "outcome": "good",
+              "latencyMs": 555.2595839999849
+            },
+            {
+              "sequence": 0,
+              "kind": "publish",
+              "worker": 0,
+              "substage": "executing-operation",
+              "outcome": "uncertain",
+              "latencyMs": 1672.7723339999793
+            },
+            {
+              "sequence": 2,
+              "kind": "mailbox",
+              "worker": 1,
+              "substage": "executing-operation",
+              "outcome": "good",
+              "latencyMs": 3744.4623349999893
+            },
+            {
+              "sequence": 4,
+              "kind": "search",
+              "worker": 1,
+              "substage": "executing-operation",
+              "outcome": "good",
+              "latencyMs": 505.9920000000275
+            },
+            {
+              "sequence": 3,
+              "kind": "publish",
+              "worker": 0,
+              "substage": "executing-operation",
+              "outcome": "deadline_exceeded",
+              "latencyMs": 12489.40671400004
+            },
+            {
+              "sequence": 5,
+              "kind": "mailbox",
+              "worker": 1,
+              "substage": "executing-operation",
+              "outcome": "good",
+              "latencyMs": 4361.8372519999975
+            }
+          ],
+          "current": []
+        },
+        "edges": [
+          {
+            "relayIndex": 0,
+            "status": "partial-unreconciled",
+            "complete": false,
+            "connections": 180,
+            "closedConnections": 180,
+            "openConnections": 0,
+            "socketStreamBytes": {
+              "frontRead": 1395182,
+              "frontWritten": 1586505,
+              "backRead": 1586529,
+              "backWritten": 1395134
+            },
+            "packetCoverage": "not-established"
+          },
+          {
+            "relayIndex": 1,
+            "status": "partial-unreconciled",
+            "complete": false,
+            "connections": 119,
+            "closedConnections": 119,
+            "openConnections": 0,
+            "socketStreamBytes": {
+              "frontRead": 963444,
+              "frontWritten": 1100967,
+              "backRead": 1100967,
+              "backWritten": 963420
+            },
+            "packetCoverage": "not-established"
+          },
+          {
+            "relayIndex": 2,
+            "status": "partial-unreconciled",
+            "complete": false,
+            "connections": 139,
+            "closedConnections": 139,
+            "openConnections": 0,
+            "socketStreamBytes": {
+              "frontRead": 1102775,
+              "frontWritten": 1273864,
+              "backRead": 1273912,
+              "backWritten": 1102751
+            },
+            "packetCoverage": "not-established"
+          },
+          {
+            "relayIndex": 3,
+            "status": "partial-unreconciled",
+            "complete": false,
+            "connections": 114,
+            "closedConnections": 114,
+            "openConnections": 0,
+            "socketStreamBytes": {
+              "frontRead": 916795,
+              "frontWritten": 1046077,
+              "backRead": 1046077,
+              "backWritten": 916771
+            },
+            "packetCoverage": "not-established"
+          },
+          {
+            "relayIndex": 4,
+            "status": "partial-unreconciled",
+            "complete": false,
+            "connections": 141,
+            "closedConnections": 141,
+            "openConnections": 0,
+            "socketStreamBytes": {
+              "frontRead": 1118893,
+              "frontWritten": 1289096,
+              "backRead": 1289096,
+              "backWritten": 1118893
+            },
+            "packetCoverage": "not-established"
+          },
+          {
+            "relayIndex": 5,
+            "status": "partial-unreconciled",
+            "complete": false,
+            "connections": 379,
+            "closedConnections": 379,
+            "openConnections": 0,
+            "socketStreamBytes": {
+              "frontRead": 2635677,
+              "frontWritten": 3159846,
+              "backRead": 3160134,
+              "backWritten": 2635653
+            },
+            "packetCoverage": "not-established"
+          },
+          {
+            "relayIndex": 6,
+            "status": "partial-unreconciled",
+            "complete": false,
+            "connections": 388,
+            "closedConnections": 388,
+            "openConnections": 0,
+            "socketStreamBytes": {
+              "frontRead": 2630779,
+              "frontWritten": 3362449,
+              "backRead": 3362641,
+              "backWritten": 2630731
+            },
+            "packetCoverage": "not-established"
+          },
+          {
+            "relayIndex": 7,
+            "status": "partial-unreconciled",
+            "complete": false,
+            "connections": 357,
+            "closedConnections": 357,
+            "openConnections": 0,
+            "socketStreamBytes": {
+              "frontRead": 2509408,
+              "frontWritten": 3007480,
+              "backRead": 3007624,
+              "backWritten": 2509360
+            },
+            "packetCoverage": "not-established"
+          }
+        ],
+        "phaseElapsedMs": 42957.797936000046,
+        "phaseHistory": [
+          {
+            "stage": "initialization",
+            "substage": "initialization",
+            "elapsedMs": 0.09074999999995725
+          },
+          {
+            "stage": "relay-startup",
+            "substage": "relay-startup",
+            "elapsedMs": 2657.237542
+          },
+          {
+            "stage": "load",
+            "substage": "load",
+            "elapsedMs": 417881.056232
+          },
+          {
+            "stage": "discovery-quiet",
+            "substage": "waiting-for-offered-completion-quiet",
+            "elapsedMs": 60009.89052800002
+          },
+          {
+            "stage": "exact-replay",
+            "substage": "replay-submission",
+            "elapsedMs": 0.6446669999859296
+          },
+          {
+            "stage": "failed-admission-probe",
+            "substage": "failed-admission-probe",
+            "elapsedMs": 413.3347080000094
+          },
+          {
+            "stage": "content",
+            "substage": "content",
+            "elapsedMs": 0.2313340000109747
+          },
+          {
+            "stage": "content",
+            "substage": "setup-capacity",
+            "elapsedMs": 1.682165999955032
+          },
+          {
+            "stage": "content",
+            "substage": "owner-match-visible",
+            "elapsedMs": 2056.290626000031
+          },
+          {
+            "stage": "content",
+            "substage": "owner-channel-post",
+            "elapsedMs": 667.5951669999631
+          },
+          {
+            "stage": "content",
+            "substage": "requester-channel-visible",
+            "elapsedMs": 1995.810167000047
+          },
+          {
+            "stage": "content",
+            "substage": "attempt-1-capacity",
+            "elapsedMs": 60012.665569000004
+          },
+          {
+            "stage": "content",
+            "substage": "attempt-1-request-post",
+            "elapsedMs": 623.4908339999383
+          },
+          {
+            "stage": "content",
+            "substage": "attempt-1-outbound-visible",
+            "elapsedMs": 10014.181421000045
+          },
+          {
+            "stage": "content",
+            "substage": "attempt-1-owner-receive",
+            "elapsedMs": 13.847916999948211
+          },
+          {
+            "stage": "content",
+            "substage": "attempt-1-requester-failure-snapshot",
+            "elapsedMs": 1.3621250001015142
+          },
+          {
+            "stage": "content",
+            "substage": "attempt-1-owner-failure-snapshot",
+            "elapsedMs": 0.6996249998919666
+          }
+        ],
+        "schedulers": {
+          "publish": {
+            "queuedRequests": 0,
+            "reservingRequests": 0,
+            "quietRequests": 0,
+            "capacityWaiters": 0,
+            "completionWaiters": 0,
+            "grantedPendingOperations": 0,
+            "reservationUnits": 0,
+            "completedRequests": 2,
+            "completionBucketEntries": 10,
+            "cachedKnownAttempts": 19,
+            "cachedKnownBuckets": 5,
+            "cachedKnownUpdatedAt": 1796456321737,
+            "refreshingKnown": 0
+          },
+          "search": {
+            "queuedRequests": 0,
+            "reservingRequests": 0,
+            "quietRequests": 0,
+            "capacityWaiters": 0,
+            "completionWaiters": 0,
+            "grantedPendingOperations": 0,
+            "reservationUnits": 0,
+            "completedRequests": 4,
+            "completionBucketEntries": 20,
+            "cachedKnownAttempts": 20,
+            "cachedKnownBuckets": 5,
+            "cachedKnownUpdatedAt": 1796456521378,
+            "refreshingKnown": 0
+          },
+          "discovery": {
+            "queuedRequests": 0,
+            "reservingRequests": 1,
+            "quietRequests": 0,
+            "capacityWaiters": 1,
+            "completionWaiters": 0,
+            "grantedPendingOperations": 0,
+            "reservationUnits": 0,
+            "completedRequests": 8,
+            "completionBucketEntries": 64,
+            "cachedKnownAttempts": 1568,
+            "cachedKnownBuckets": 8,
+            "cachedKnownUpdatedAt": 1796456661555,
+            "refreshingKnown": 0
+          }
+        }
+      }
+    }
+  ],
+  "proxy_counter_gap": [
+    {
+      "relay": 0,
+      "connection": 11,
+      "front_read": 14055,
+      "front_written": 14384,
+      "back_read": 14408,
+      "back_written": 14055
+    },
+    {
+      "relay": 0,
+      "connection": 56,
+      "front_read": 14055,
+      "front_written": 14411,
+      "back_read": 14411,
+      "back_written": 14031
+    },
+    {
+      "relay": 0,
+      "connection": 65,
+      "front_read": 14055,
+      "front_written": 14410,
+      "back_read": 14410,
+      "back_written": 14031
+    },
+    {
+      "relay": 1,
+      "connection": 23,
+      "front_read": 14055,
+      "front_written": 14410,
+      "back_read": 14410,
+      "back_written": 14031
+    },
+    {
+      "relay": 2,
+      "connection": 10,
+      "front_read": 14055,
+      "front_written": 14407,
+      "back_read": 14407,
+      "back_written": 14031
+    },
+    {
+      "relay": 2,
+      "connection": 13,
+      "front_read": 14055,
+      "front_written": 14385,
+      "back_read": 14409,
+      "back_written": 14055
+    },
+    {
+      "relay": 2,
+      "connection": 24,
+      "front_read": 14055,
+      "front_written": 14385,
+      "back_read": 14409,
+      "back_written": 14055
+    },
+    {
+      "relay": 3,
+      "connection": 23,
+      "front_read": 14055,
+      "front_written": 14410,
+      "back_read": 14410,
+      "back_written": 14031
+    },
+    {
+      "relay": 5,
+      "connection": 30,
+      "front_read": 17427,
+      "front_written": 14391,
+      "back_read": 14415,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 49,
+      "front_read": 17427,
+      "front_written": 14389,
+      "back_read": 14413,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 62,
+      "front_read": 17427,
+      "front_written": 3152,
+      "back_read": 3176,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 169,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 173,
+      "front_read": 17427,
+      "front_written": 14389,
+      "back_read": 14413,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 176,
+      "front_read": 17427,
+      "front_written": 14389,
+      "back_read": 14413,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 182,
+      "front_read": 17427,
+      "front_written": 14389,
+      "back_read": 14413,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 260,
+      "front_read": 61181,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 61181
+    },
+    {
+      "relay": 5,
+      "connection": 284,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 330,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 375,
+      "front_read": 2319,
+      "front_written": 3169,
+      "back_read": 3169,
+      "back_written": 2295
+    },
+    {
+      "relay": 5,
+      "connection": 377,
+      "front_read": 2319,
+      "front_written": 3145,
+      "back_read": 3169,
+      "back_written": 2319
+    },
+    {
+      "relay": 5,
+      "connection": 379,
+      "front_read": 2319,
+      "front_written": 3146,
+      "back_read": 3170,
+      "back_written": 2319
+    },
+    {
+      "relay": 6,
+      "connection": 53,
+      "front_read": 17427,
+      "front_written": 14414,
+      "back_read": 14414,
+      "back_written": 17403
+    },
+    {
+      "relay": 6,
+      "connection": 57,
+      "front_read": 17427,
+      "front_written": 14391,
+      "back_read": 14415,
+      "back_written": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 64,
+      "front_read": 2319,
+      "front_written": 3145,
+      "back_read": 3169,
+      "back_written": 2319
+    },
+    {
+      "relay": 6,
+      "connection": 160,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 242,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 272,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 307,
+      "front_read": 2319,
+      "front_written": 3144,
+      "back_read": 3168,
+      "back_written": 2319
+    },
+    {
+      "relay": 6,
+      "connection": 310,
+      "front_read": 2319,
+      "front_written": 3145,
+      "back_read": 3169,
+      "back_written": 2319
+    },
+    {
+      "relay": 6,
+      "connection": 311,
+      "front_read": 2319,
+      "front_written": 3170,
+      "back_read": 3170,
+      "back_written": 2295
+    },
+    {
+      "relay": 6,
+      "connection": 314,
+      "front_read": 2319,
+      "front_written": 3146,
+      "back_read": 3170,
+      "back_written": 2319
+    },
+    {
+      "relay": 7,
+      "connection": 67,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 111,
+      "front_read": 17427,
+      "front_written": 14415,
+      "back_read": 14415,
+      "back_written": 17403
+    },
+    {
+      "relay": 7,
+      "connection": 118,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 229,
+      "front_read": 17427,
+      "front_written": 14391,
+      "back_read": 14415,
+      "back_written": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 232,
+      "front_read": 17427,
+      "front_written": 14414,
+      "back_read": 14414,
+      "back_written": 17403
+    },
+    {
+      "relay": 7,
+      "connection": 235,
+      "front_read": 61181,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 61181
+    },
+    {
+      "relay": 7,
+      "connection": 244,
+      "front_read": 17427,
+      "front_written": 14390,
+      "back_read": 14414,
+      "back_written": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 355,
+      "front_read": 2319,
+      "front_written": 3145,
+      "back_read": 3169,
+      "back_written": 2319
+    }
+  ],
+  "proxy_counter_gap_leg": [
+    {
+      "relay": 0,
+      "connection": 11,
+      "leg": "front",
+      "captured_unique_sent": 14384,
+      "captured_unique_received": 14055
+    },
+    {
+      "relay": 0,
+      "connection": 11,
+      "leg": "back",
+      "captured_unique_sent": 14055,
+      "captured_unique_received": 14408
+    },
+    {
+      "relay": 0,
+      "connection": 56,
+      "leg": "front",
+      "captured_unique_sent": 14411,
+      "captured_unique_received": 14055
+    },
+    {
+      "relay": 0,
+      "connection": 56,
+      "leg": "back",
+      "captured_unique_sent": 14031,
+      "captured_unique_received": 14411
+    },
+    {
+      "relay": 0,
+      "connection": 65,
+      "leg": "front",
+      "captured_unique_sent": 14410,
+      "captured_unique_received": 14055
+    },
+    {
+      "relay": 0,
+      "connection": 65,
+      "leg": "back",
+      "captured_unique_sent": 14031,
+      "captured_unique_received": 14410
+    },
+    {
+      "relay": 1,
+      "connection": 23,
+      "leg": "front",
+      "captured_unique_sent": 14410,
+      "captured_unique_received": 14055
+    },
+    {
+      "relay": 1,
+      "connection": 23,
+      "leg": "back",
+      "captured_unique_sent": 14031,
+      "captured_unique_received": 14410
+    },
+    {
+      "relay": 2,
+      "connection": 10,
+      "leg": "front",
+      "captured_unique_sent": 14407,
+      "captured_unique_received": 14055
+    },
+    {
+      "relay": 2,
+      "connection": 10,
+      "leg": "back",
+      "captured_unique_sent": 14031,
+      "captured_unique_received": 14407
+    },
+    {
+      "relay": 2,
+      "connection": 13,
+      "leg": "front",
+      "captured_unique_sent": 14385,
+      "captured_unique_received": 14055
+    },
+    {
+      "relay": 2,
+      "connection": 13,
+      "leg": "back",
+      "captured_unique_sent": 14055,
+      "captured_unique_received": 14409
+    },
+    {
+      "relay": 2,
+      "connection": 24,
+      "leg": "front",
+      "captured_unique_sent": 14385,
+      "captured_unique_received": 14055
+    },
+    {
+      "relay": 2,
+      "connection": 24,
+      "leg": "back",
+      "captured_unique_sent": 14055,
+      "captured_unique_received": 14409
+    },
+    {
+      "relay": 3,
+      "connection": 23,
+      "leg": "front",
+      "captured_unique_sent": 14410,
+      "captured_unique_received": 14055
+    },
+    {
+      "relay": 3,
+      "connection": 23,
+      "leg": "back",
+      "captured_unique_sent": 14031,
+      "captured_unique_received": 14410
+    },
+    {
+      "relay": 5,
+      "connection": 30,
+      "leg": "front",
+      "captured_unique_sent": 14391,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 30,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14415
+    },
+    {
+      "relay": 5,
+      "connection": 49,
+      "leg": "front",
+      "captured_unique_sent": 14389,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 49,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14413
+    },
+    {
+      "relay": 5,
+      "connection": 62,
+      "leg": "front",
+      "captured_unique_sent": 3152,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 62,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 3176
+    },
+    {
+      "relay": 5,
+      "connection": 169,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 169,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 5,
+      "connection": 173,
+      "leg": "front",
+      "captured_unique_sent": 14389,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 173,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14413
+    },
+    {
+      "relay": 5,
+      "connection": 176,
+      "leg": "front",
+      "captured_unique_sent": 14389,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 176,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14413
+    },
+    {
+      "relay": 5,
+      "connection": 182,
+      "leg": "front",
+      "captured_unique_sent": 14389,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 182,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14413
+    },
+    {
+      "relay": 5,
+      "connection": 260,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 61181
+    },
+    {
+      "relay": 5,
+      "connection": 260,
+      "leg": "back",
+      "captured_unique_sent": 61181,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 5,
+      "connection": 284,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 284,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 5,
+      "connection": 330,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 5,
+      "connection": 330,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 5,
+      "connection": 375,
+      "leg": "front",
+      "captured_unique_sent": 3169,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 5,
+      "connection": 375,
+      "leg": "back",
+      "captured_unique_sent": 2295,
+      "captured_unique_received": 3169
+    },
+    {
+      "relay": 5,
+      "connection": 377,
+      "leg": "front",
+      "captured_unique_sent": 3145,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 5,
+      "connection": 377,
+      "leg": "back",
+      "captured_unique_sent": 2319,
+      "captured_unique_received": 3169
+    },
+    {
+      "relay": 5,
+      "connection": 379,
+      "leg": "front",
+      "captured_unique_sent": 3146,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 5,
+      "connection": 379,
+      "leg": "back",
+      "captured_unique_sent": 2319,
+      "captured_unique_received": 3170
+    },
+    {
+      "relay": 6,
+      "connection": 53,
+      "leg": "front",
+      "captured_unique_sent": 14414,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 53,
+      "leg": "back",
+      "captured_unique_sent": 17403,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 6,
+      "connection": 57,
+      "leg": "front",
+      "captured_unique_sent": 14391,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 57,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14415
+    },
+    {
+      "relay": 6,
+      "connection": 64,
+      "leg": "front",
+      "captured_unique_sent": 3145,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 6,
+      "connection": 64,
+      "leg": "back",
+      "captured_unique_sent": 2319,
+      "captured_unique_received": 3169
+    },
+    {
+      "relay": 6,
+      "connection": 160,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 160,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 6,
+      "connection": 242,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 242,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 6,
+      "connection": 272,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 6,
+      "connection": 272,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 6,
+      "connection": 307,
+      "leg": "front",
+      "captured_unique_sent": 3144,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 6,
+      "connection": 307,
+      "leg": "back",
+      "captured_unique_sent": 2319,
+      "captured_unique_received": 3168
+    },
+    {
+      "relay": 6,
+      "connection": 310,
+      "leg": "front",
+      "captured_unique_sent": 3145,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 6,
+      "connection": 310,
+      "leg": "back",
+      "captured_unique_sent": 2319,
+      "captured_unique_received": 3169
+    },
+    {
+      "relay": 6,
+      "connection": 311,
+      "leg": "front",
+      "captured_unique_sent": 3170,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 6,
+      "connection": 311,
+      "leg": "back",
+      "captured_unique_sent": 2295,
+      "captured_unique_received": 3170
+    },
+    {
+      "relay": 6,
+      "connection": 314,
+      "leg": "front",
+      "captured_unique_sent": 3146,
+      "captured_unique_received": 2319
+    },
+    {
+      "relay": 6,
+      "connection": 314,
+      "leg": "back",
+      "captured_unique_sent": 2319,
+      "captured_unique_received": 3170
+    },
+    {
+      "relay": 7,
+      "connection": 67,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 67,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 7,
+      "connection": 111,
+      "leg": "front",
+      "captured_unique_sent": 14415,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 111,
+      "leg": "back",
+      "captured_unique_sent": 17403,
+      "captured_unique_received": 14415
+    },
+    {
+      "relay": 7,
+      "connection": 118,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 118,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 7,
+      "connection": 229,
+      "leg": "front",
+      "captured_unique_sent": 14391,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 229,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14415
+    },
+    {
+      "relay": 7,
+      "connection": 232,
+      "leg": "front",
+      "captured_unique_sent": 14414,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 232,
+      "leg": "back",
+      "captured_unique_sent": 17403,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 7,
+      "connection": 235,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 61181
+    },
+    {
+      "relay": 7,
+      "connection": 235,
+      "leg": "back",
+      "captured_unique_sent": 61181,
+      "captured_unique_received": 14414
+    },
+    {
+      "relay": 7,
+      "connection": 244,
+      "leg": "front",
+      "captured_unique_sent": 14390,
+      "captured_unique_received": 17427
+    },
+    {
+      "relay": 7,
+      "connection": 244,
+      "leg": "back",
+      "captured_unique_sent": 17427,
+      "captured_unique_received": 14414
+    }
+  ],
+  "packet_mapping_failure": [
+    {
+      "scope": "relay",
+      "edge_or_pid": 0,
+      "leg": "back",
+      "connection": 69,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3127,
+          "last_minus_socket_us": -79
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 1,
+      "leg": "front",
+      "connection": 45,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3112,
+          "last_minus_socket_us": -1322
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 1,
+      "leg": "back",
+      "connection": 45,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3094,
+          "last_minus_socket_us": -1189
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 1,
+      "leg": "front",
+      "connection": 46,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3142,
+          "last_minus_socket_us": -1423
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 1,
+      "leg": "back",
+      "connection": 46,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3083,
+          "last_minus_socket_us": -1446
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 2,
+      "leg": "front",
+      "connection": 59,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3104,
+          "last_minus_socket_us": -1335
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 2,
+      "leg": "back",
+      "connection": 59,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3084,
+          "last_minus_socket_us": -1248
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 2,
+      "leg": "front",
+      "connection": 60,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3097,
+          "last_minus_socket_us": -1455
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 2,
+      "leg": "back",
+      "connection": 60,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3102,
+          "last_minus_socket_us": -1464
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 3,
+      "leg": "front",
+      "connection": 44,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3160,
+          "last_minus_socket_us": -1474
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 3,
+      "leg": "back",
+      "connection": 44,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3082,
+          "last_minus_socket_us": -1419
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 3,
+      "leg": "front",
+      "connection": 45,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3106,
+          "last_minus_socket_us": -1477
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 3,
+      "leg": "back",
+      "connection": 45,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3077,
+          "last_minus_socket_us": -1496
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 4,
+      "leg": "front",
+      "connection": 61,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3112,
+          "last_minus_socket_us": -1447
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 4,
+      "leg": "back",
+      "connection": 61,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3124,
+          "last_minus_socket_us": -1432
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 4,
+      "leg": "front",
+      "connection": 62,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3100,
+          "last_minus_socket_us": -1479
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 4,
+      "leg": "back",
+      "connection": 62,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3074,
+          "last_minus_socket_us": -1492
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "back",
+      "connection": 133,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -5817,
+          "last_minus_socket_us": -1502
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "back",
+      "connection": 149,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -1507839,
+          "last_minus_socket_us": -1060
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "front",
+      "connection": 371,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -4249,
+          "last_minus_socket_us": -2162
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "back",
+      "connection": 371,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -4227,
+          "last_minus_socket_us": -2199
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "front",
+      "connection": 373,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -4240,
+          "last_minus_socket_us": -1871
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "back",
+      "connection": 373,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -4224,
+          "last_minus_socket_us": -1915
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "front",
+      "connection": 376,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3563,
+          "last_minus_socket_us": -893
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 5,
+      "leg": "back",
+      "connection": 376,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3472,
+          "last_minus_socket_us": -1073
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "back",
+      "connection": 134,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -137609449,
+          "last_minus_socket_us": -137576730
+        },
+        {
+          "closed": true,
+          "syn_minus_socket_us": -5575,
+          "last_minus_socket_us": -1567
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "back",
+      "connection": 143,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -1507811,
+          "last_minus_socket_us": -990
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "front",
+      "connection": 379,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -4313,
+          "last_minus_socket_us": -457
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "back",
+      "connection": 379,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -4249,
+          "last_minus_socket_us": -593
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "front",
+      "connection": 380,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -4264,
+          "last_minus_socket_us": -2089
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "back",
+      "connection": 380,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -4230,
+          "last_minus_socket_us": -2139
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "front",
+      "connection": 381,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -4244,
+          "last_minus_socket_us": -1538
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "back",
+      "connection": 381,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -4225,
+          "last_minus_socket_us": -1501
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "front",
+      "connection": 385,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3478,
+          "last_minus_socket_us": -968
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "back",
+      "connection": 385,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3452,
+          "last_minus_socket_us": -1073
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "front",
+      "connection": 386,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3523,
+          "last_minus_socket_us": -764
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 6,
+      "leg": "back",
+      "connection": 386,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3468,
+          "last_minus_socket_us": -914
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "back",
+      "connection": 143,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -217721,
+          "last_minus_socket_us": -977
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "front",
+      "connection": 349,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -26979425,
+          "last_minus_socket_us": -26955051
+        },
+        {
+          "closed": true,
+          "syn_minus_socket_us": -4256,
+          "last_minus_socket_us": -2244
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "back",
+      "connection": 349,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -4233,
+          "last_minus_socket_us": -2305
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "front",
+      "connection": 355,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3487,
+          "last_minus_socket_us": -887
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "back",
+      "connection": 355,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3437,
+          "last_minus_socket_us": -948
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "front",
+      "connection": 357,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3446,
+          "last_minus_socket_us": -247
+        }
+      ]
+    },
+    {
+      "scope": "relay",
+      "edge_or_pid": 7,
+      "leg": "back",
+      "connection": 357,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": -3427,
+          "last_minus_socket_us": -279
+        }
+      ]
+    },
+    {
+      "scope": "desktop-local",
+      "edge_or_pid": 264,
+      "leg": "front",
+      "connection": 3,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": 951,
+          "last_minus_socket_us": 4695498
+        }
+      ]
+    },
+    {
+      "scope": "desktop-local",
+      "edge_or_pid": 265,
+      "leg": "front",
+      "connection": 3,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": 1176,
+          "last_minus_socket_us": 4919297
+        }
+      ]
+    },
+    {
+      "scope": "desktop-local",
+      "edge_or_pid": 265,
+      "leg": "front",
+      "connection": 4,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": 1107,
+          "last_minus_socket_us": 4643937
+        }
+      ]
+    },
+    {
+      "scope": "desktop-local",
+      "edge_or_pid": 265,
+      "leg": "front",
+      "connection": 5,
+      "reason": "Socket does not map to exactly one TCP lifetime",
+      "flows": [
+        {
+          "closed": true,
+          "syn_minus_socket_us": 21,
+          "last_minus_socket_us": 4628304
+        }
+      ]
+    }
+  ],
+  "packet_mapping_summary": [
+    {
+      "failed_legs": 48,
+      "matched_directions": 7244,
+      "captured_directions": 7340
+    }
+  ],
+  "runner_stop": " (most recent call last):\n  File \"/control/desktop.py\", line 279, in <module>\n    assert pairs['back']['expected_read'] == pairs['front']['expected_written']\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+}

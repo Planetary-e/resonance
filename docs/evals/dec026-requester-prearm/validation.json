@@ -1,0 +1,10 @@
+{
+  "sourceSha256": "4c3d418037857278b09d9e7be7b1d3ede0a94648710b2184ffec82080456bfcf",
+  "resultSha256": "105259c56ce82ada8906ea98383db6886a2452669e2187f4982f7bb568602500",
+  "nodeVersion": "v24.19.0",
+  "wsPackageSha256": "a56a3fd55945a3ce177e3ca165dafae6f7eb03b7aefd58c092ac723d5741a6fb",
+  "wsVersion": "8.21.3",
+  "strictTypeScript": "passed",
+  "physicalQualification": false,
+  "prototypeOnly": true
+}

@@ -24,6 +24,7 @@ import {
   verifyRelayReplicaReceiptV1,
   type PublicationOperation,
 } from '@resonance/core';
+import { ReplicaPeerBackoff } from '../replica-peer-backoff.js';
 import { RelayLinkManager, connectRelayLinkV1 } from '../relay-link-client.js';
 import { createRelayServer, type RelayServer } from '../server.js';
 
@@ -360,10 +361,17 @@ describe('authenticated outbound relay links', () => {
     await hub.stop({ graceful: false });
     await waitFor(() => spoke.getRelayLinkStatus().connectedRelayIds.length === 0);
     const attempts = vi.spyOn(RelayLinkManager.prototype, 'replicateTo');
+    const repairPass = vi.spyOn(ReplicaPeerBackoff.prototype, 'prune');
     try {
       await submitToSpoke(publication);
-      await waitFor(() => attempts.mock.calls.some(([operation]) => operation.signature === publication.signature));
-    } finally { attempts.mockRestore(); hub = createHub(); await hub.start(); }
+      await waitFor(() => repairPass.mock.calls.some(([connected]) => connected.size === 0));
+      expect(attempts.mock.calls.some(([operation]) => operation.signature === publication.signature)).toBe(false);
+    } finally {
+      repairPass.mockRestore();
+      attempts.mockRestore();
+      hub = createHub();
+      await hub.start();
+    }
     await waitFor(() => spoke.getReplicaReceipts(publication.publicationId)[0]?.status === 'already-stored');
 
     const tombstone = createPublicationTombstone(

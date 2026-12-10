@@ -1,0 +1,765 @@
+{
+  "qualified": false,
+  "kind": "prespecified-compact-ordinary-ABBA-summary",
+  "prespecSha256": "d37d04a96726a629224c246fabd0eddca8ee5636d5c6637ecf57e0c9759036d1",
+  "order": [
+    "A",
+    "B",
+    "B",
+    "A"
+  ],
+  "plannedOffers": 8,
+  "presentRuns": 4,
+  "allEightOriginalOutcomesVerified": true,
+  "medianActiveMs": {
+    "A": 6530.0,
+    "B": 5613.5
+  },
+  "medianReductionMs": 916.5,
+  "usefulEffectThresholdMs": 1000,
+  "usefulEffectEstablished": false,
+  "strictPairedWireComplete": false,
+  "rows": [
+    {
+      "receipt": "01-A.json",
+      "arm": "A",
+      "present": true,
+      "sha256": "810b7a4cf1da18b0f657895cf8a0cb9c1770790b10ad117416b8c2c3546fe88f",
+      "originalOutcomesVerified": true,
+      "exceptionClass": null,
+      "driverFailure": null,
+      "activeMs": [
+        6648,
+        6526
+      ],
+      "perPairTimeline": [
+        {
+          "pair": 0,
+          "senderExactDurableProofFromAdmissionMs": 6646,
+          "allFiveRecipientACKRepliesFromAdmissionMs": 5455,
+          "allFiveRelayACKDurableFromAdmissionMs": 4914,
+          "fullCompletionActiveMs": 6648
+        },
+        {
+          "pair": 1,
+          "senderExactDurableProofFromAdmissionMs": 6524,
+          "allFiveRecipientACKRepliesFromAdmissionMs": 5347,
+          "allFiveRelayACKDurableFromAdmissionMs": 4798,
+          "fullCompletionActiveMs": 6526
+        }
+      ],
+      "offers": [
+        {
+          "pair": 0,
+          "offeredMs": 16044,
+          "admittedMs": 16044,
+          "completedMs": 22692,
+          "ok": true
+        },
+        {
+          "pair": 1,
+          "offeredMs": 16044,
+          "admittedMs": 16151,
+          "completedMs": 22677,
+          "ok": true
+        }
+      ],
+      "within6000ms": 0,
+      "within10000ms": 2,
+      "completeOriginalRPCs": 32,
+      "methodCounts": {
+        "deposit": 10,
+        "recipient-fetch": 10,
+        "recipient-ack": 10,
+        "sender-ack-fetch": 2
+      },
+      "paidAdmissions": {
+        "mailbox-deposit:accepted": 10,
+        "mailbox-fetch:accepted": 12
+      },
+      "actualOfferedRateDebits": {
+        "entry-discovery": 96,
+        "destination-discovery": 64,
+        "destination-search": 2
+      },
+      "allPaidAndRouteCountsExact": true,
+      "allFiveExactRecipientACKs": true,
+      "exactSenderProofsReopened": true,
+      "restoredDATA": 128,
+      "exactDATABytesSaved": 348416,
+      "offeredRPC": {
+        "connections": 160,
+        "encryptedTcpPayloadBytes": 3348398,
+        "strictNaturalCloseFailures": 1,
+        "independentlyClosed": true
+      },
+      "allRPC": {
+        "connections": 168,
+        "encryptedTcpPayloadBytes": 3404413,
+        "strictNaturalCloseFailures": 1,
+        "independentlyClosed": true
+      },
+      "feed": {
+        "ticks": 6,
+        "remainingQueuedTickets": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "connections": 31,
+        "encryptedTcpBytes": 279296
+      },
+      "allRpcPlusFeedBytes": 3683709,
+      "earlyReceiptEvidence": null,
+      "receiptSemanticsEvidenceVerified": true
+    },
+    {
+      "receipt": "02-B.json",
+      "arm": "B",
+      "present": true,
+      "sha256": "3d4727f4ebf56878edd5c61e82e2199cf5a0307cd08625a078b68507dda31ca9",
+      "originalOutcomesVerified": true,
+      "exceptionClass": null,
+      "driverFailure": null,
+      "activeMs": [
+        5774,
+        5677
+      ],
+      "perPairTimeline": [
+        {
+          "pair": 0,
+          "senderExactDurableProofFromAdmissionMs": 5710,
+          "allFiveRecipientACKRepliesFromAdmissionMs": 5768,
+          "allFiveRelayACKDurableFromAdmissionMs": 5258,
+          "fullCompletionActiveMs": 5774
+        },
+        {
+          "pair": 1,
+          "senderExactDurableProofFromAdmissionMs": 5630,
+          "allFiveRecipientACKRepliesFromAdmissionMs": 5676,
+          "allFiveRelayACKDurableFromAdmissionMs": 5159,
+          "fullCompletionActiveMs": 5677
+        }
+      ],
+      "offers": [
+        {
+          "pair": 0,
+          "offeredMs": 16142,
+          "admittedMs": 16142,
+          "completedMs": 21916,
+          "ok": true
+        },
+        {
+          "pair": 1,
+          "offeredMs": 16142,
+          "admittedMs": 16233,
+          "completedMs": 21910,
+          "ok": true
+        }
+      ],
+      "within6000ms": 2,
+      "within10000ms": 2,
+      "completeOriginalRPCs": 32,
+      "methodCounts": {
+        "deposit": 10,
+        "recipient-fetch": 10,
+        "sender-ack-fetch": 2,
+        "recipient-ack": 10
+      },
+      "paidAdmissions": {
+        "mailbox-deposit:accepted": 10,
+        "mailbox-fetch:accepted": 12
+      },
+      "actualOfferedRateDebits": {
+        "entry-discovery": 96,
+        "destination-discovery": 64,
+        "destination-search": 2
+      },
+      "allPaidAndRouteCountsExact": true,
+      "allFiveExactRecipientACKs": true,
+      "exactSenderProofsReopened": true,
+      "restoredDATA": 128,
+      "exactDATABytesSaved": 348416,
+      "offeredRPC": {
+        "connections": 160,
+        "encryptedTcpPayloadBytes": 3348416,
+        "strictNaturalCloseFailures": 1,
+        "independentlyClosed": true
+      },
+      "allRPC": {
+        "connections": 168,
+        "encryptedTcpPayloadBytes": 3404430,
+        "strictNaturalCloseFailures": 1,
+        "independentlyClosed": true
+      },
+      "feed": {
+        "ticks": 6,
+        "remainingQueuedTickets": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "connections": 31,
+        "encryptedTcpBytes": 279295
+      },
+      "allRpcPlusFeedBytes": 3683725,
+      "earlyReceiptEvidence": {
+        "enabled": true,
+        "events": [
+          {
+            "kind": "first-confirmed-deposit",
+            "pair": 1,
+            "front": 3,
+            "atMs": 18444
+          },
+          {
+            "kind": "early-dispatch",
+            "pair": 1,
+            "front": 3,
+            "atMs": 18444
+          },
+          {
+            "kind": "first-confirmed-deposit",
+            "pair": 0,
+            "front": 3,
+            "atMs": 18455
+          },
+          {
+            "kind": "early-dispatch",
+            "pair": 0,
+            "front": 3,
+            "atMs": 18456
+          },
+          {
+            "kind": "deposit-receipts-joined",
+            "pair": 1,
+            "front": 3,
+            "atMs": 18556
+          },
+          {
+            "kind": "deposit-receipts-joined",
+            "pair": 0,
+            "front": 3,
+            "atMs": 18563
+          },
+          {
+            "kind": "installed",
+            "front": 3,
+            "pair": 1,
+            "atMs": 19588,
+            "heldMs": 0,
+            "pending": 1,
+            "status": "pending"
+          },
+          {
+            "kind": "installed",
+            "front": 3,
+            "pair": 0,
+            "atMs": 19639,
+            "heldMs": 0,
+            "pending": 2,
+            "status": "pending"
+          },
+          {
+            "kind": "released",
+            "front": 3,
+            "pair": 1,
+            "atMs": 21266,
+            "heldMs": 1677,
+            "pending": 1,
+            "status": "acknowledged"
+          },
+          {
+            "kind": "released",
+            "front": 3,
+            "pair": 0,
+            "atMs": 21274,
+            "heldMs": 1635,
+            "pending": 0,
+            "status": "acknowledged"
+          },
+          {
+            "kind": "sender-durable",
+            "pair": 0,
+            "front": 3,
+            "atMs": 21852
+          },
+          {
+            "kind": "sender-durable",
+            "pair": 1,
+            "front": 3,
+            "atMs": 21863
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 1,
+            "front": 0,
+            "atMs": 22165,
+            "alreadyAcknowledged": true
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 1,
+            "front": 1,
+            "atMs": 22166,
+            "alreadyAcknowledged": true
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 1,
+            "front": 2,
+            "atMs": 22166,
+            "alreadyAcknowledged": true
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 1,
+            "front": 3,
+            "atMs": 22167,
+            "alreadyAcknowledged": true
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 1,
+            "front": 4,
+            "atMs": 22167,
+            "alreadyAcknowledged": true
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 0,
+            "front": 0,
+            "atMs": 22178,
+            "alreadyAcknowledged": true
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 0,
+            "front": 1,
+            "atMs": 22179,
+            "alreadyAcknowledged": true
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 0,
+            "front": 2,
+            "atMs": 22179,
+            "alreadyAcknowledged": true
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 0,
+            "front": 3,
+            "atMs": 22179,
+            "alreadyAcknowledged": true
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 0,
+            "front": 4,
+            "atMs": 22179,
+            "alreadyAcknowledged": true
+          }
+        ],
+        "resources": {
+          "permits": 0,
+          "pending": 0,
+          "peakPending": 2,
+          "observerErrors": 0,
+          "maxPending": 8,
+          "maxPerFront": 2,
+          "maxHoldMs": 10000
+        },
+        "serverAdapter": {
+          "originalSha256": "0ae8423002f1e4d5c40df7ca20ba24b72ceb580f806833d38a1a0825167f40f6",
+          "adaptedSha256": "bfd4d0e5ef2cc888fbebbb379c0d6998813dd64e9d4dcdc7761ad9829b29a28f",
+          "changedSemanticSites": 2,
+          "originalAdmissionAndSearchPreserved": true,
+          "productFileWritten": false,
+          "originalModuleIdentityMatched": true
+        },
+        "externalLifecycleHook": false,
+        "installedCount": 2,
+        "releasedAckCount": 2
+      },
+      "receiptSemanticsEvidenceVerified": true
+    },
+    {
+      "receipt": "03-B.json",
+      "arm": "B",
+      "present": true,
+      "sha256": "cb0c42bb69a1cdab7c962774feb7b2e336801817320d0f63c0207f0157be0fae",
+      "originalOutcomesVerified": true,
+      "exceptionClass": null,
+      "driverFailure": null,
+      "activeMs": [
+        5550,
+        5440
+      ],
+      "perPairTimeline": [
+        {
+          "pair": 0,
+          "senderExactDurableProofFromAdmissionMs": 5549,
+          "allFiveRecipientACKRepliesFromAdmissionMs": 5538,
+          "allFiveRelayACKDurableFromAdmissionMs": 4996,
+          "fullCompletionActiveMs": 5550
+        },
+        {
+          "pair": 1,
+          "senderExactDurableProofFromAdmissionMs": 5426,
+          "allFiveRecipientACKRepliesFromAdmissionMs": 5429,
+          "allFiveRelayACKDurableFromAdmissionMs": 4873,
+          "fullCompletionActiveMs": 5440
+        }
+      ],
+      "offers": [
+        {
+          "pair": 0,
+          "offeredMs": 16069,
+          "admittedMs": 16069,
+          "completedMs": 21619,
+          "ok": true
+        },
+        {
+          "pair": 1,
+          "offeredMs": 16069,
+          "admittedMs": 16179,
+          "completedMs": 21619,
+          "ok": true
+        }
+      ],
+      "within6000ms": 2,
+      "within10000ms": 2,
+      "completeOriginalRPCs": 32,
+      "methodCounts": {
+        "deposit": 10,
+        "sender-ack-fetch": 2,
+        "recipient-fetch": 10,
+        "recipient-ack": 10
+      },
+      "paidAdmissions": {
+        "mailbox-deposit:accepted": 10,
+        "mailbox-fetch:accepted": 12
+      },
+      "actualOfferedRateDebits": {
+        "entry-discovery": 96,
+        "destination-discovery": 64,
+        "destination-search": 2
+      },
+      "allPaidAndRouteCountsExact": true,
+      "allFiveExactRecipientACKs": true,
+      "exactSenderProofsReopened": true,
+      "restoredDATA": 128,
+      "exactDATABytesSaved": 348416,
+      "offeredRPC": {
+        "connections": 160,
+        "encryptedTcpPayloadBytes": 3348382,
+        "strictNaturalCloseFailures": 2,
+        "independentlyClosed": true
+      },
+      "allRPC": {
+        "connections": 168,
+        "encryptedTcpPayloadBytes": 3404397,
+        "strictNaturalCloseFailures": 2,
+        "independentlyClosed": true
+      },
+      "feed": {
+        "ticks": 5,
+        "remainingQueuedTickets": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "connections": 31,
+        "encryptedTcpBytes": 258730
+      },
+      "allRpcPlusFeedBytes": 3663127,
+      "earlyReceiptEvidence": {
+        "enabled": true,
+        "events": [
+          {
+            "kind": "first-confirmed-deposit",
+            "pair": 1,
+            "front": 1,
+            "atMs": 17995
+          },
+          {
+            "kind": "early-dispatch",
+            "pair": 1,
+            "front": 1,
+            "atMs": 17997
+          },
+          {
+            "kind": "first-confirmed-deposit",
+            "pair": 0,
+            "front": 4,
+            "atMs": 18006
+          },
+          {
+            "kind": "early-dispatch",
+            "pair": 0,
+            "front": 4,
+            "atMs": 18007
+          },
+          {
+            "kind": "deposit-receipts-joined",
+            "pair": 1,
+            "front": 1,
+            "atMs": 18158
+          },
+          {
+            "kind": "deposit-receipts-joined",
+            "pair": 0,
+            "front": 4,
+            "atMs": 18176
+          },
+          {
+            "kind": "installed",
+            "front": 4,
+            "pair": 0,
+            "atMs": 19477,
+            "heldMs": 0,
+            "pending": 1,
+            "status": "pending"
+          },
+          {
+            "kind": "installed",
+            "front": 1,
+            "pair": 1,
+            "atMs": 19514,
+            "heldMs": 0,
+            "pending": 2,
+            "status": "pending"
+          },
+          {
+            "kind": "released",
+            "front": 1,
+            "pair": 1,
+            "atMs": 21052,
+            "heldMs": 1538,
+            "pending": 1,
+            "status": "acknowledged"
+          },
+          {
+            "kind": "released",
+            "front": 4,
+            "pair": 0,
+            "atMs": 21059,
+            "heldMs": 1582,
+            "pending": 0,
+            "status": "acknowledged"
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 1,
+            "front": 0,
+            "atMs": 21091,
+            "alreadyAcknowledged": false
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 1,
+            "front": 1,
+            "atMs": 21091,
+            "alreadyAcknowledged": false
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 1,
+            "front": 2,
+            "atMs": 21091,
+            "alreadyAcknowledged": false
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 1,
+            "front": 3,
+            "atMs": 21091,
+            "alreadyAcknowledged": false
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 1,
+            "front": 4,
+            "atMs": 21091,
+            "alreadyAcknowledged": false
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 0,
+            "front": 0,
+            "atMs": 21095,
+            "alreadyAcknowledged": false
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 0,
+            "front": 1,
+            "atMs": 21095,
+            "alreadyAcknowledged": false
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 0,
+            "front": 2,
+            "atMs": 21095,
+            "alreadyAcknowledged": false
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 0,
+            "front": 3,
+            "atMs": 21095,
+            "alreadyAcknowledged": false
+          },
+          {
+            "kind": "verified-sender-ticket",
+            "pair": 0,
+            "front": 4,
+            "atMs": 21096,
+            "alreadyAcknowledged": false
+          },
+          {
+            "kind": "sender-durable",
+            "pair": 1,
+            "front": 1,
+            "atMs": 21605
+          },
+          {
+            "kind": "sender-durable",
+            "pair": 0,
+            "front": 4,
+            "atMs": 21618
+          }
+        ],
+        "resources": {
+          "permits": 0,
+          "pending": 0,
+          "peakPending": 2,
+          "observerErrors": 0,
+          "maxPending": 8,
+          "maxPerFront": 2,
+          "maxHoldMs": 10000
+        },
+        "serverAdapter": {
+          "originalSha256": "0ae8423002f1e4d5c40df7ca20ba24b72ceb580f806833d38a1a0825167f40f6",
+          "adaptedSha256": "bfd4d0e5ef2cc888fbebbb379c0d6998813dd64e9d4dcdc7761ad9829b29a28f",
+          "changedSemanticSites": 2,
+          "originalAdmissionAndSearchPreserved": true,
+          "productFileWritten": false,
+          "originalModuleIdentityMatched": true
+        },
+        "externalLifecycleHook": false,
+        "installedCount": 2,
+        "releasedAckCount": 2
+      },
+      "receiptSemanticsEvidenceVerified": true
+    },
+    {
+      "receipt": "04-A.json",
+      "arm": "A",
+      "present": true,
+      "sha256": "ffc2726e1455d01533b353f30bf37d2842442c452f25442ea7e079eb2a4dabe6",
+      "originalOutcomesVerified": true,
+      "exceptionClass": null,
+      "driverFailure": null,
+      "activeMs": [
+        6534,
+        6451
+      ],
+      "perPairTimeline": [
+        {
+          "pair": 0,
+          "senderExactDurableProofFromAdmissionMs": 6532,
+          "allFiveRecipientACKRepliesFromAdmissionMs": 5314,
+          "allFiveRelayACKDurableFromAdmissionMs": 4772,
+          "fullCompletionActiveMs": 6534
+        },
+        {
+          "pair": 1,
+          "senderExactDurableProofFromAdmissionMs": 6450,
+          "allFiveRecipientACKRepliesFromAdmissionMs": 5215,
+          "allFiveRelayACKDurableFromAdmissionMs": 4692,
+          "fullCompletionActiveMs": 6451
+        }
+      ],
+      "offers": [
+        {
+          "pair": 0,
+          "offeredMs": 16031,
+          "admittedMs": 16031,
+          "completedMs": 22565,
+          "ok": true
+        },
+        {
+          "pair": 1,
+          "offeredMs": 16031,
+          "admittedMs": 16129,
+          "completedMs": 22580,
+          "ok": true
+        }
+      ],
+      "within6000ms": 0,
+      "within10000ms": 2,
+      "completeOriginalRPCs": 32,
+      "methodCounts": {
+        "deposit": 10,
+        "recipient-fetch": 10,
+        "recipient-ack": 10,
+        "sender-ack-fetch": 2
+      },
+      "paidAdmissions": {
+        "mailbox-deposit:accepted": 10,
+        "mailbox-fetch:accepted": 12
+      },
+      "actualOfferedRateDebits": {
+        "entry-discovery": 96,
+        "destination-discovery": 64,
+        "destination-search": 2
+      },
+      "allPaidAndRouteCountsExact": true,
+      "allFiveExactRecipientACKs": true,
+      "exactSenderProofsReopened": true,
+      "restoredDATA": 128,
+      "exactDATABytesSaved": 348416,
+      "offeredRPC": {
+        "connections": 160,
+        "encryptedTcpPayloadBytes": 3348359,
+        "strictNaturalCloseFailures": 3,
+        "independentlyClosed": true
+      },
+      "allRPC": {
+        "connections": 168,
+        "encryptedTcpPayloadBytes": 3404376,
+        "strictNaturalCloseFailures": 3,
+        "independentlyClosed": true
+      },
+      "feed": {
+        "ticks": 6,
+        "remainingQueuedTickets": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "connections": 31,
+        "encryptedTcpBytes": 279300
+      },
+      "allRpcPlusFeedBytes": 3683676,
+      "earlyReceiptEvidence": null,
+      "receiptSemanticsEvidenceVerified": true
+    }
+  ],
+  "limits": [
+    "All scheduled outcomes retained; no success-only median pass or jitter retry.",
+    "Sample medians are not a population p95 proof.",
+    "Original strict-close failures and every other DEC026/privacy/capacity gate remain independent."
+  ]
+}

@@ -1,0 +1,695 @@
+{
+  "schemaVersion": 1,
+  "baseline": "0c413db",
+  "purpose": "One bounded first desktop lifecycle scenario, not the DEC-026 workload or qualification",
+  "candidate": "Baseline plus disposable local forwarding logs and a runtime prototype trace; final opt-in hook was narrowed after this run",
+  "command": "NODE_EXTRA_CA_CERTS=packages/relay/src/__tests__/fixtures/tls/test-ca.crt node node_modules/vitest/vitest.mjs run --maxWorkers=1 packages/app/src/server/__tests__/client-held-lifecycle.integration.test.ts -t 'runs the configured client-held desktop vertical'",
+  "outcome": {
+    "exitCode": 1,
+    "durationSeconds": 122.87,
+    "failed": 1,
+    "skipped": 3,
+    "failure": "Content grant 409 error reported indirect destination discovery refusal where the assertion expected counterparty_offline",
+    "renewalReached": false
+  },
+  "forwardFailureEvents": [
+    {
+      "timestamp": "2026-12-05T12:52:52.279Z",
+      "stage": "request",
+      "elapsedMs": 9654,
+      "cause": "cancelled"
+    },
+    {
+      "timestamp": "2026-12-05T12:52:53.246Z",
+      "stage": "request",
+      "elapsedMs": 9495,
+      "cause": "cancelled"
+    },
+    {
+      "timestamp": "2026-12-05T12:52:54.019Z",
+      "stage": "request",
+      "elapsedMs": 1,
+      "cause": "downstream-closed",
+      "peerClose": "forward-refused"
+    },
+    {
+      "timestamp": "2026-12-05T12:53:15.447Z",
+      "stage": "request",
+      "elapsedMs": 9468,
+      "cause": "cancelled"
+    },
+    {
+      "timestamp": "2026-12-05T12:53:15.448Z",
+      "stage": "request",
+      "elapsedMs": 9517,
+      "cause": "cancelled"
+    },
+    {
+      "timestamp": "2026-12-05T12:53:29.476Z",
+      "stage": "request",
+      "elapsedMs": 9551,
+      "cause": "cancelled"
+    },
+    {
+      "timestamp": "2026-12-05T12:53:30.223Z",
+      "stage": "request",
+      "elapsedMs": 9638,
+      "cause": "cancelled"
+    },
+    {
+      "timestamp": "2026-12-05T12:53:44.486Z",
+      "stage": "request",
+      "elapsedMs": 9529,
+      "cause": "cancelled"
+    },
+    {
+      "timestamp": "2026-12-05T12:53:45.235Z",
+      "stage": "request",
+      "elapsedMs": 9662,
+      "cause": "cancelled"
+    },
+    {
+      "timestamp": "2026-12-05T12:53:59.498Z",
+      "stage": "request",
+      "elapsedMs": 9470,
+      "cause": "cancelled"
+    },
+    {
+      "timestamp": "2026-12-05T12:54:07.167Z",
+      "stage": "request",
+      "elapsedMs": 829,
+      "cause": "cancelled"
+    }
+  ],
+  "runtimeEvents": [
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 1,
+      "label": "publication-lookup",
+      "startedAtMs": 1796475157110.9827,
+      "finishedAtMs": 1796475157509.8079,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 1,
+      "label": "publication-lookup",
+      "startedAtMs": 1796475157112.9253,
+      "finishedAtMs": 1796475157562.149,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 2,
+      "label": "publication-submit",
+      "startedAtMs": 1796475157516.4102,
+      "finishedAtMs": 1796475157952.9678,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 2,
+      "label": "publication-submit",
+      "startedAtMs": 1796475157569.5588,
+      "finishedAtMs": 1796475158134.2507,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 3,
+      "label": "publication-lookup",
+      "startedAtMs": 1796475157955.153,
+      "finishedAtMs": 1796475158387.8953,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 3,
+      "label": "publication-lookup",
+      "startedAtMs": 1796475158136.4182,
+      "finishedAtMs": 1796475158523.435,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 4,
+      "label": "offline-fetch",
+      "startedAtMs": 1796475158397.3364,
+      "finishedAtMs": 1796475158947.1885,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 4,
+      "label": "offline-fetch",
+      "startedAtMs": 1796475158533.5642,
+      "finishedAtMs": 1796475158959.6265,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 5,
+      "label": "search",
+      "startedAtMs": 1796475158543.016,
+      "finishedAtMs": 1796475158962.0686,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 6,
+      "label": "offline-deposit",
+      "startedAtMs": 1796475159011.9065,
+      "finishedAtMs": 1796475159398.0562,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 5,
+      "label": "publication-lookup",
+      "startedAtMs": 1796475159412.7524,
+      "finishedAtMs": 1796475159808.5842,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 6,
+      "label": "offline-fetch",
+      "startedAtMs": 1796475159815.787,
+      "finishedAtMs": 1796475160199.161,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 7,
+      "label": "offline-ack",
+      "startedAtMs": 1796475160215.547,
+      "finishedAtMs": 1796475160731.053,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 7,
+      "label": "offline-ack-fetch",
+      "startedAtMs": 1796475160417.2073,
+      "finishedAtMs": 1796475160856.8037,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 8,
+      "label": "offline-target",
+      "startedAtMs": 1796475160867.9658,
+      "finishedAtMs": 1796475161214.8582,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 8,
+      "label": "offline-deposit",
+      "startedAtMs": 1796475160826.1882,
+      "finishedAtMs": 1796475161260.146,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 9,
+      "label": "publication-lookup",
+      "startedAtMs": 1796475161278.5696,
+      "finishedAtMs": 1796475161796.8533,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 10,
+      "label": "offline-target",
+      "startedAtMs": 1796475161808.3523,
+      "finishedAtMs": 1796475162322.2217,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 10,
+      "label": "offline-ack-fetch",
+      "startedAtMs": 1796475162274.2156,
+      "finishedAtMs": 1796475162643.071,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 11,
+      "label": "offline-fetch",
+      "startedAtMs": 1796475162323.3171,
+      "finishedAtMs": 1796475162784.2454,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 11,
+      "label": "offline-target",
+      "startedAtMs": 1796475162645.115,
+      "finishedAtMs": 1796475163132.6375,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 12,
+      "label": "offline-ack",
+      "startedAtMs": 1796475162800.9001,
+      "finishedAtMs": 1796475163207.8572,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 14,
+      "label": "publication-lookup",
+      "startedAtMs": 1796475163249.2573,
+      "finishedAtMs": 1796475163700.4797,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 15,
+      "label": "offline-target",
+      "startedAtMs": 1796475163711.8477,
+      "finishedAtMs": 1796475164153.1719,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 16,
+      "label": "offline-fetch",
+      "startedAtMs": 1796475164154.3005,
+      "finishedAtMs": 1796475164663.535,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 9,
+      "label": "content-poll",
+      "startedAtMs": 1796475162272.5774,
+      "finishedAtMs": 1796475172278.7788,
+      "outcome": "other"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 13,
+      "label": "content-poll",
+      "startedAtMs": 1796475163246.287,
+      "finishedAtMs": 1796475173246.6184,
+      "outcome": "other"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 13,
+      "label": "offline-ack-fetch",
+      "startedAtMs": 1796475173454.4458,
+      "finishedAtMs": 1796475174013.7332,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 12,
+      "label": "content-poll",
+      "startedAtMs": 1796475173453.738,
+      "finishedAtMs": 1796475174026.0425,
+      "outcome": "private-forward-failed"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 14,
+      "label": "offline-target",
+      "startedAtMs": 1796475174025.669,
+      "finishedAtMs": 1796475174420.232,
+      "outcome": "discovery-refused"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 17,
+      "label": "content-poll",
+      "startedAtMs": 1796475174746.7156,
+      "finishedAtMs": 1796475175213.4653,
+      "outcome": "discovery-refused"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 18,
+      "label": "offline-target",
+      "startedAtMs": 1796475174751.2803,
+      "finishedAtMs": 1796475175263.596,
+      "outcome": "discovery-refused"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 16,
+      "label": "offline-target",
+      "startedAtMs": 1796475185450.7715,
+      "finishedAtMs": 1796475185903.4885,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 20,
+      "label": "offline-target",
+      "startedAtMs": 1796475185452.118,
+      "finishedAtMs": 1796475185928.3704,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 19,
+      "label": "content-poll",
+      "startedAtMs": 1796475185445.7744,
+      "finishedAtMs": 1796475195447.2222,
+      "outcome": "other"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 15,
+      "label": "content-poll",
+      "startedAtMs": 1796475185443.0125,
+      "finishedAtMs": 1796475195447.2456,
+      "outcome": "other"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 22,
+      "label": "offline-target",
+      "startedAtMs": 1796475199480.4553,
+      "finishedAtMs": 1796475199953.2942,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 18,
+      "label": "offline-target",
+      "startedAtMs": 1796475200227.7173,
+      "finishedAtMs": 1796475200703.405,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 21,
+      "label": "content-poll",
+      "startedAtMs": 1796475199474.346,
+      "finishedAtMs": 1796475209476.9302,
+      "outcome": "other"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 17,
+      "label": "content-poll",
+      "startedAtMs": 1796475200219.5886,
+      "finishedAtMs": 1796475210222.5886,
+      "outcome": "other"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 24,
+      "label": "offline-target",
+      "startedAtMs": 1796475214488.6057,
+      "finishedAtMs": 1796475214873.2595,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 20,
+      "label": "offline-target",
+      "startedAtMs": 1796475215239.279,
+      "finishedAtMs": 1796475215563.4895,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 23,
+      "label": "content-poll",
+      "startedAtMs": 1796475214483.0073,
+      "finishedAtMs": 1796475224486.5303,
+      "outcome": "other"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 19,
+      "label": "content-poll",
+      "startedAtMs": 1796475215230.9988,
+      "finishedAtMs": 1796475225235.1392,
+      "outcome": "other"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 26,
+      "label": "offline-target",
+      "startedAtMs": 1796475229503.26,
+      "finishedAtMs": 1796475230022.9465,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 27,
+      "label": "offline-fetch",
+      "startedAtMs": 1796475230023.9124,
+      "finishedAtMs": 1796475230383.5674,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 22,
+      "label": "offline-target",
+      "startedAtMs": 1796475230248.5833,
+      "finishedAtMs": 1796475230593.5464,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 23,
+      "label": "offline-fetch",
+      "startedAtMs": 1796475230594.6968,
+      "finishedAtMs": 1796475231025.12,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 21,
+      "label": "content-poll",
+      "startedAtMs": 1796475230242.207,
+      "finishedAtMs": 1796475233624.427,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 24,
+      "label": "content-ack",
+      "startedAtMs": 1796475233634.329,
+      "finishedAtMs": 1796475234054.3838,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 28,
+      "label": "content-request",
+      "startedAtMs": 1796475233283.8853,
+      "finishedAtMs": 1796475234054.6445,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 29,
+      "label": "content-request",
+      "startedAtMs": 1796475234096.113,
+      "finishedAtMs": 1796475234446.2593,
+      "outcome": "other"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 25,
+      "label": "offline-target",
+      "startedAtMs": 1796475234083.7678,
+      "finishedAtMs": 1796475234604.017,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 26,
+      "label": "offline-target",
+      "startedAtMs": 1796475235093.947,
+      "finishedAtMs": 1796475235535.036,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 28,
+      "label": "offline-target",
+      "startedAtMs": 1796475235587.942,
+      "finishedAtMs": 1796475236081.8728,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 29,
+      "label": "offline-fetch",
+      "startedAtMs": 1796475236082.9053,
+      "finishedAtMs": 1796475236612.0586,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 25,
+      "label": "content-poll",
+      "startedAtMs": 1796475229494.2126,
+      "finishedAtMs": 1796475239497.9944,
+      "outcome": "other"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 31,
+      "label": "offline-target",
+      "startedAtMs": 1796475240557.5708,
+      "finishedAtMs": 1796475241020.475,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 27,
+      "label": "content-poll",
+      "startedAtMs": 1796475235585.498,
+      "finishedAtMs": 1796475241467.2468,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 32,
+      "label": "content-request",
+      "startedAtMs": 1796475241021.8782,
+      "finishedAtMs": 1796475241947.8901,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 30,
+      "label": "content-ack",
+      "startedAtMs": 1796475241477.85,
+      "finishedAtMs": 1796475241948.766,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 31,
+      "label": "content-response",
+      "startedAtMs": 1796475241969.745,
+      "finishedAtMs": 1796475242460.287,
+      "outcome": "discovery-refused"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 33,
+      "label": "offline-target",
+      "startedAtMs": 1796475245857.7407,
+      "finishedAtMs": 1796475246401.437,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 30,
+      "label": "content-poll",
+      "startedAtMs": 1796475240555.5972,
+      "finishedAtMs": 1796475246773.2898,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "requester",
+      "sequence": 33,
+      "label": "content-ack",
+      "startedAtMs": 1796475246785.272,
+      "finishedAtMs": 1796475247149.028,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 34,
+      "label": "content-response",
+      "startedAtMs": 1796475246403.0056,
+      "finishedAtMs": 1796475247149.807,
+      "outcome": "ok"
+    },
+    {
+      "event": "forward_control_runtime",
+      "role": "owner",
+      "sequence": 32,
+      "label": "content-poll",
+      "startedAtMs": 1796475245851.6648,
+      "finishedAtMs": 1796475247168.01,
+      "outcome": "other"
+    }
+  ],
+  "limitations": [
+    "No destination gate event was retained; a peer close marker is not authenticated cause evidence",
+    "This run did not reach the historical renewal verification failure",
+    "The initial disposable categorization named the marker downstream-rate-limited; this export narrows it to the observed forward-refused marker",
+    "The desktop prototype trace was restored after the run; no application retry behavior changed"
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "qualified": false,
+  "arms": [
+    {
+      "receipt": "01-A.json",
+      "sha256": "810b7a4cf1da18b0f657895cf8a0cb9c1770790b10ad117416b8c2c3546fe88f",
+      "receiptWait": "late",
+      "entries": [
+        {
+          "entry": 0,
+          "sdkCallsPeak": 8,
+          "clientEntryOpenSocketsPeak": 7,
+          "entryDestinationOpenSocketsPeak": 4
+        },
+        {
+          "entry": 1,
+          "sdkCallsPeak": 8,
+          "clientEntryOpenSocketsPeak": 5,
+          "entryDestinationOpenSocketsPeak": 4
+        },
+        {
+          "entry": 2,
+          "sdkCallsPeak": 4,
+          "clientEntryOpenSocketsPeak": 3,
+          "entryDestinationOpenSocketsPeak": 2
+        }
+      ]
+    },
+    {
+      "receipt": "02-B.json",
+      "sha256": "3d4727f4ebf56878edd5c61e82e2199cf5a0307cd08625a078b68507dda31ca9",
+      "receiptWait": "early",
+      "entries": [
+        {
+          "entry": 0,
+          "sdkCallsPeak": 8,
+          "clientEntryOpenSocketsPeak": 7,
+          "entryDestinationOpenSocketsPeak": 6
+        },
+        {
+          "entry": 1,
+          "sdkCallsPeak": 8,
+          "clientEntryOpenSocketsPeak": 6,
+          "entryDestinationOpenSocketsPeak": 4
+        },
+        {
+          "entry": 2,
+          "sdkCallsPeak": 4,
+          "clientEntryOpenSocketsPeak": 4,
+          "entryDestinationOpenSocketsPeak": 2
+        }
+      ]
+    },
+    {
+      "receipt": "03-B.json",
+      "sha256": "cb0c42bb69a1cdab7c962774feb7b2e336801817320d0f63c0207f0157be0fae",
+      "receiptWait": "early",
+      "entries": [
+        {
+          "entry": 0,
+          "sdkCallsPeak": 8,
+          "clientEntryOpenSocketsPeak": 6,
+          "entryDestinationOpenSocketsPeak": 4
+        },
+        {
+          "entry": 1,
+          "sdkCallsPeak": 6,
+          "clientEntryOpenSocketsPeak": 6,
+          "entryDestinationOpenSocketsPeak": 6
+        },
+        {
+          "entry": 2,
+          "sdkCallsPeak": 4,
+          "clientEntryOpenSocketsPeak": 3,
+          "entryDestinationOpenSocketsPeak": 2
+        }
+      ]
+    },
+    {
+      "receipt": "04-A.json",
+      "sha256": "ffc2726e1455d01533b353f30bf37d2842442c452f25442ea7e079eb2a4dabe6",
+      "receiptWait": "late",
+      "entries": [
+        {
+          "entry": 0,
+          "sdkCallsPeak": 8,
+          "clientEntryOpenSocketsPeak": 5,
+          "entryDestinationOpenSocketsPeak": 4
+        },
+        {
+          "entry": 1,
+          "sdkCallsPeak": 4,
+          "clientEntryOpenSocketsPeak": 6,
+          "entryDestinationOpenSocketsPeak": 4
+        },
+        {
+          "entry": 2,
+          "sdkCallsPeak": 4,
+          "clientEntryOpenSocketsPeak": 3,
+          "entryDestinationOpenSocketsPeak": 2
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Inclusive intervals avoid manufacturing capacity from millisecond timestamp ties. Each edge includes ordinary discovery and DATA sockets; the stock records do not label them per exchange.",
+    "An SDK call spans scheduling, discovery and application work. Downstream sockets exclude queued reservations and neither metric measures the new scheduler. A new cap changes timing and admission.",
+    "These are the two-pair ordinary samples only. Larger cohorts, dispatching unknown traffic, non-cooperative teardown and application failures are not bounded by this cross-check."
+  ]
+}

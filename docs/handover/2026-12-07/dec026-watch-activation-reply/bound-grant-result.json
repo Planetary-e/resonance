@@ -1,0 +1,171 @@
+{
+  "schema": "dec026-watch-activation-response-v1",
+  "responseEvidence": {
+    "ordinary": {
+      "applicationBytes": 1090,
+      "destinationToEntryBytes": 11213,
+      "entryToClientBytes": 11213,
+      "ciphertextBytes": 8208,
+      "paddedPlaintextBytesFromCiphertextMinus16ByteTag": 8192
+    },
+    "augmented": {
+      "applicationBytes": 2877,
+      "destinationToEntryBytes": 11213,
+      "entryToClientBytes": 11213,
+      "ciphertextBytes": 8208,
+      "paddedPlaintextBytesFromCiphertextMinus16ByteTag": 8192
+    },
+    "marginal": {
+      "application": 1787,
+      "destinationToEntry": 0,
+      "entryToClient": 0
+    },
+    "sameCiphertextForwardedAcrossBothHops": true,
+    "freshChallenge": "existing random128-bit private requestId plus response-key digest; no out-of-band opt-in",
+    "durableGrantReopened": true,
+    "deliveryAcknowledged": false
+  },
+  "qualified": false,
+  "atomic": false,
+  "checks": 47,
+  "passed": [
+    "both-hop exact original paid deposit frame/action/capability preserved",
+    "stock peer refuses new carrier; no automatic original-only downgrade",
+    "fresh signed wrong front rejected after HPKE",
+    "fresh signed wrong endpoint rejected after HPKE",
+    "fresh signed wrong generation rejected after HPKE",
+    "fresh signed wrong request rejected after HPKE",
+    "fresh signed wrong originalExpiresAt rejected after HPKE",
+    "fresh signed wrong direction rejected after HPKE",
+    "fresh signed wrong emissions rejected after HPKE",
+    "fresh signed wrong ticketKeyHash rejected after HPKE",
+    "fresh signed wrong couponHash rejected after HPKE",
+    "owner cannot substitute for original sender",
+    "grant expires at exact original request boundary",
+    "ticket key substitution rejected",
+    "altered carrier cannot silently activate",
+    "valid sender grant remains inactive before original durable deposit",
+    "pre-abort performs neither funding check nor deposit/activation",
+    "abort after asynchronous coupon verification blocks funding/spend and activation",
+    "valid signature cannot replace genuine coupon verification",
+    "genuine ordinary capability cannot waive its original deposit action",
+    "interruption after durable deposit leaves reserved coupon but NO active grant",
+    "interrupted durable deposit cannot obtain positive activation confirmation",
+    "independent durable reopen does not invent atomic activation",
+    "explicit exact retry activates only after ordinary replay and original durable duplicate",
+    "exact grant replay spends no second coupon and creates no second activation",
+    "same genuine coupon cannot fund a differently signed receipt route",
+    "active grant A cannot confirm valid differently signed unactivated grant B",
+    "actual HPKE response decrypts exact original reply and fresh destination-signed activation on both forwarded hops",
+    "ordinary stored deposit response alone cannot confirm watch activation",
+    "stock deposit response parser rejects new response rather than silently accepting grant",
+    "watch activation is not a recipient delivery ACK",
+    "real original mailbox still reports pending delivery ACK after activation",
+    "fresh HPKE exact retry confirms reopened grant without a new coupon/activation",
+    "old sealed response rejected for fresh private request challenge/key",
+    "old signed activation reencrypted under fresh HPKE cannot substitute request context",
+    "activation rejects changed front",
+    "activation rejects changed endpoint",
+    "activation rejects changed grant",
+    "activation rejects changed frame",
+    "activation rejects changed response-key",
+    "activation rejects changed original-deadline",
+    "activation rejects changed request-expiry",
+    "wrong destination signer rejected after response HPKE open",
+    "activation substitution rejected after response HPKE open",
+    "actual current signed withdrawal fences new receipt activation/replay",
+    "destination cannot issue positive confirmation after actual signed withdrawal",
+    "known local authorization withdrawal prevents consuming previously signed confirmation"
+  ],
+  "original": {
+    "applicationBytes": 13281,
+    "entryBytes": 59183,
+    "destinationBytes": 44025,
+    "measurements": [
+      {
+        "plaintextBytes": 17924,
+        "paddedPlaintextBytes": 32768,
+        "ciphertextBytes": 32784,
+        "encapsulatedBytes": 65
+      },
+      {
+        "plaintextBytes": 44141,
+        "paddedPlaintextBytes": 44141,
+        "ciphertextBytes": 44157,
+        "encapsulatedBytes": 65
+      }
+    ]
+  },
+  "augmented": {
+    "applicationBytes": 14730,
+    "entryBytes": 59183,
+    "destinationBytes": 44025,
+    "measurements": [
+      {
+        "plaintextBytes": 19856,
+        "paddedPlaintextBytes": 32768,
+        "ciphertextBytes": 32784,
+        "encapsulatedBytes": 65
+      },
+      {
+        "plaintextBytes": 44141,
+        "paddedPlaintextBytes": 44141,
+        "ciphertextBytes": 44157,
+        "encapsulatedBytes": 65
+      }
+    ]
+  },
+  "marginalRequestBytes": {
+    "application": 1449,
+    "entry": 0,
+    "destination": 0
+  },
+  "modeledRegistrationTarget": {
+    "separateSenderRegistrations": 1670,
+    "requestOnlyIncrementalBytesAcrossBothHops": 0,
+    "removedAuthorizationUnits": 0,
+    "publicationRegistrationsUnmeasured": 1910
+  },
+  "funding": {
+    "ordinaryAction": "mailbox-deposit",
+    "ordinaryVerifierDecisions": {
+      "mailbox-fetch:rejected": 1,
+      "mailbox-deposit:accepted": 1,
+      "mailbox-deposit:replay": 3
+    },
+    "walletInventory": [
+      {
+        "available": 1,
+        "reserved": 0,
+        "total": 1
+      },
+      {
+        "available": 0,
+        "reserved": 1,
+        "total": 1
+      }
+    ],
+    "couponCryptographicChecks": 7,
+    "independentCouponReservations": 1,
+    "grantActivations": 1,
+    "depositCalls": 4
+  },
+  "sourceHashes": {
+    "scripts/dec026-watch-activation-reply.ts": "b47758a4ff5119adb39e99eb060ce1cf16f4113599437a7f48f1ef37f7d77836",
+    "scripts/dec026-watch-activation-control.ts": "601a90f67fa97f579249157f95e3ce1803017d87e2d90838f70458b684c380f6",
+    "scripts/dec026-deposit-watch-format.ts": "9d513e3673c26cbd263440ec3fa65e1157b066dd6bfb588769145ba1b88cb92d",
+    "scripts/dec026-deposit-watch-control.ts": "c74a8288275ce96f63123b2c84aeb2eed9061b912c5397dd18607a9c999570bc",
+    "scripts/dec026-fixture-wake-coupon.ts": "bab25d563c8a95f31c9a01148c66715aab28201279deaf3a4fc57dcbd0a29769",
+    "scripts/dec026-feed-tickets.ts": "e264d50764cc098d1cad7d71339cbafb163f5602b39d7a3f43e2149b84c38b41"
+  },
+  "limits": [
+    "Actual stock request+response HPKE primitives; same end-to-end ciphertext forwards over two response hops. No TLS/network/rate/whole-operation timing measurement or product parser support.",
+    "Original paid deposit bytes/action unchanged; one independently issued blind coupon additionally reserved. No quota savings.",
+    "Coupon/grant ledger and original ordinary spend/deposit journals are separate; interruption proves non-atomicity. No atomic production activation or automatic retry is claimed.",
+    "Single-front, single-coupon durable issuer-ledger model; no distributed/global coupon double-spend service or production grant authority is established.",
+    "Exact scope checks bind sender/front/endpoint/generation/request/original expiry/ticket key; local current generation is rechecked around asynchronous work.",
+    "Finite synthetic deposit fixture; larger payloads may move padding classes. Stock peers reject the carrier; there is no silent original-only success.",
+    "1670 is only a same-shape projection target. Publication-side1910 registrations, issuer transport, failure recovery, runtime dispatch/rate/CPU, atomic commit and remote feature negotiation remain unmeasured.",
+    "A fresh signed activation is an as-of statement after reopened local state, not a delivery ACK or promise against subsequent remote withdrawal. Known local withdrawal blocks consumption; unknown remote future withdrawal is not cryptographically solved."
+  ]
+}

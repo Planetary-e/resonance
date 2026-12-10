@@ -1,0 +1,122 @@
+{
+  "qualified": false,
+  "driverCommit": "730340a",
+  "driverSourceSha256": "545a875f1c082d54b94730f0d3afaf719aa8c9adae424b351365891259c0bffa",
+  "timing": "ordinary (relay entry/reply mix and SDK timing overrides omitted)",
+  "originalServicesVerified": 2,
+  "strictClosedPairedWireEstablished": false,
+  "exactDATABytesSavedPerMailbox": 174208.0,
+  "observedOfferedRpcTcpDifferencePerMailbox": 174158,
+  "observedAllRpcPlusFeedDifferencePerMailbox": 163879.5,
+  "extraFeedTicksInRSC1": 1,
+  "rows": [
+    {
+      "receipt": "raw-two.json",
+      "sha256": "626b0fdf5639c84f9ece413864a33107dfcfa88cd1c145d8bcf9aaef0eb0d3c2",
+      "mode": "raw",
+      "pairs": 2,
+      "activeMs": [
+        6617,
+        6516
+      ],
+      "commonOfferToCompletionMs": [
+        6617,
+        6629
+      ],
+      "overlappingActiveIntervalMs": 6504,
+      "originalRPCs": 32,
+      "actualDATATransmissions": 128,
+      "actualRestoredTransmissions": 0,
+      "actualDATABytes": 2584384,
+      "exactDATABytesSaved": 0,
+      "offeredRPC": {
+        "connections": 160,
+        "encryptedTcpPayloadBytes": 3696749,
+        "strictNaturalCloseFailures": 4,
+        "independentlyClosed": true
+      },
+      "allRPC": {
+        "connections": 168,
+        "encryptedTcpPayloadBytes": 3752764,
+        "strictNaturalCloseFailures": 4,
+        "independentlyClosed": true
+      },
+      "originalActualRateDebits": {
+        "entry-discovery": 96,
+        "destination-discovery": 64,
+        "destination-search": 2
+      },
+      "admissionAccepted": 22,
+      "feed": {
+        "ticks": 6,
+        "remainingQueuedTickets": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "connections": 31,
+        "encryptedTcpBytes": 279300
+      },
+      "observedAllRpcPlusFeedBytes": 4032064
+    },
+    {
+      "receipt": "rsc1-two.json",
+      "sha256": "5cf80860a316bc452c95a2e73705b03c8d855b832dc11b256b973242d8c01fb6",
+      "mode": "rsc1",
+      "pairs": 2,
+      "activeMs": [
+        7462,
+        7337
+      ],
+      "commonOfferToCompletionMs": [
+        7462,
+        7450
+      ],
+      "overlappingActiveIntervalMs": 7337,
+      "originalRPCs": 32,
+      "actualDATATransmissions": 128,
+      "actualRestoredTransmissions": 128,
+      "actualDATABytes": 2235968,
+      "exactDATABytesSaved": 348416,
+      "offeredRPC": {
+        "connections": 160,
+        "encryptedTcpPayloadBytes": 3348433,
+        "strictNaturalCloseFailures": 0,
+        "independentlyClosed": true
+      },
+      "allRPC": {
+        "connections": 168,
+        "encryptedTcpPayloadBytes": 3404445,
+        "strictNaturalCloseFailures": 0,
+        "independentlyClosed": true
+      },
+      "originalActualRateDebits": {
+        "entry-discovery": 96,
+        "destination-discovery": 64,
+        "destination-search": 2
+      },
+      "admissionAccepted": 22,
+      "feed": {
+        "ticks": 7,
+        "remainingQueuedTickets": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "connections": 31,
+        "encryptedTcpBytes": 299860
+      },
+      "observedAllRpcPlusFeedBytes": 3704305
+    }
+  ],
+  "limits": [
+    "One matched two-pair A/B; no active failure, so no additional one-pair trial.",
+    "Raw strict-close failures remain red. Proxy differences are observed TCP payload, not a closed physical bound.",
+    "Every actual active time exceeds6seconds; no warm-p95, protected3s, performance, privacy, fairness, inventory or DEC026 GO.",
+    "Frozen default/receipts unchanged. New mode is explicit fixture-only, not product integration."
+  ]
+}

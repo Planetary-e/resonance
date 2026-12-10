@@ -1,0 +1,414 @@
+{
+  "kind": "offline-approved-sync-wire-shape-cost",
+  "networkConnections": 0,
+  "validAdmissionClaimed": false,
+  "capabilitiesRedeemed": false,
+  "productionChanges": false,
+  "qualified": false,
+  "originalSignedDepositBytes": 12416,
+  "originalSignedAckBytes": 759,
+  "syntacticAdmissionBytes": 699,
+  "historicalIndexRepairFrameBytes": 1607,
+  "cases": {
+    "deposit": [
+      {
+        "events": 0,
+        "eventJsonBytes": 2,
+        "requestBytes": 547,
+        "emptyReplyBytes": 341,
+        "fullReplyBytes": 341,
+        "pushDataWithEmptyReply": 888,
+        "bidirectionalFullPageData": 888
+      },
+      {
+        "events": 1,
+        "eventJsonBytes": 13159,
+        "requestBytes": 13704,
+        "emptyReplyBytes": 341,
+        "fullReplyBytes": 13498,
+        "pushDataWithEmptyReply": 14045,
+        "bidirectionalFullPageData": 27202
+      },
+      {
+        "events": 2,
+        "eventJsonBytes": 26317,
+        "requestBytes": 26862,
+        "emptyReplyBytes": 341,
+        "fullReplyBytes": 26656,
+        "pushDataWithEmptyReply": 27203,
+        "bidirectionalFullPageData": 53518
+      },
+      {
+        "events": 8,
+        "eventJsonBytes": 105265,
+        "requestBytes": 105810,
+        "emptyReplyBytes": 341,
+        "fullReplyBytes": 105604,
+        "pushDataWithEmptyReply": 106151,
+        "bidirectionalFullPageData": 211414
+      }
+    ],
+    "ack": [
+      {
+        "events": 0,
+        "eventJsonBytes": 2,
+        "requestBytes": 547,
+        "emptyReplyBytes": 341,
+        "fullReplyBytes": 341,
+        "pushDataWithEmptyReply": 888,
+        "bidirectionalFullPageData": 888
+      },
+      {
+        "events": 1,
+        "eventJsonBytes": 13921,
+        "requestBytes": 14466,
+        "emptyReplyBytes": 341,
+        "fullReplyBytes": 14260,
+        "pushDataWithEmptyReply": 14807,
+        "bidirectionalFullPageData": 28726
+      },
+      {
+        "events": 2,
+        "eventJsonBytes": 27841,
+        "requestBytes": 28386,
+        "emptyReplyBytes": 341,
+        "fullReplyBytes": 28180,
+        "pushDataWithEmptyReply": 28727,
+        "bidirectionalFullPageData": 56566
+      },
+      {
+        "events": 8,
+        "eventJsonBytes": 111361,
+        "requestBytes": 111906,
+        "emptyReplyBytes": 341,
+        "fullReplyBytes": 111700,
+        "pushDataWithEmptyReply": 112247,
+        "bidirectionalFullPageData": 223606
+      }
+    ]
+  },
+  "frames": [
+    {
+      "paddedAckEventsPerTransfer": 0,
+      "scenarios": [
+        {
+          "seconds": 1800,
+          "periodSeconds": 2,
+          "epochs": 900,
+          "starEightTransferData": 6393600,
+          "allToAllTwentyTransferData": 15984000,
+          "eventSlotsPerEpochPerLink": 0,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 1800,
+          "periodSeconds": 5,
+          "epochs": 360,
+          "starEightTransferData": 2557440,
+          "allToAllTwentyTransferData": 6393600,
+          "eventSlotsPerEpochPerLink": 0,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 1800,
+          "periodSeconds": 10,
+          "epochs": 180,
+          "starEightTransferData": 1278720,
+          "allToAllTwentyTransferData": 3196800,
+          "eventSlotsPerEpochPerLink": 0,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 1800,
+          "periodSeconds": 30,
+          "epochs": 60,
+          "starEightTransferData": 426240,
+          "allToAllTwentyTransferData": 1065600,
+          "eventSlotsPerEpochPerLink": 0,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 16200,
+          "periodSeconds": 2,
+          "epochs": 8100,
+          "starEightTransferData": 57542400,
+          "allToAllTwentyTransferData": 143856000,
+          "eventSlotsPerEpochPerLink": 0,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 16200,
+          "periodSeconds": 5,
+          "epochs": 3240,
+          "starEightTransferData": 23016960,
+          "allToAllTwentyTransferData": 57542400,
+          "eventSlotsPerEpochPerLink": 0,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 16200,
+          "periodSeconds": 10,
+          "epochs": 1620,
+          "starEightTransferData": 11508480,
+          "allToAllTwentyTransferData": 28771200,
+          "eventSlotsPerEpochPerLink": 0,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 16200,
+          "periodSeconds": 30,
+          "epochs": 540,
+          "starEightTransferData": 3836160,
+          "allToAllTwentyTransferData": 9590400,
+          "eventSlotsPerEpochPerLink": 0,
+          "fresh10sCompletionGuaranteed": false
+        }
+      ]
+    },
+    {
+      "paddedAckEventsPerTransfer": 1,
+      "scenarios": [
+        {
+          "seconds": 1800,
+          "periodSeconds": 2,
+          "epochs": 900,
+          "starEightTransferData": 106610400,
+          "allToAllTwentyTransferData": 266526000,
+          "eventSlotsPerEpochPerLink": 1,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 1800,
+          "periodSeconds": 5,
+          "epochs": 360,
+          "starEightTransferData": 42644160,
+          "allToAllTwentyTransferData": 106610400,
+          "eventSlotsPerEpochPerLink": 1,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 1800,
+          "periodSeconds": 10,
+          "epochs": 180,
+          "starEightTransferData": 21322080,
+          "allToAllTwentyTransferData": 53305200,
+          "eventSlotsPerEpochPerLink": 1,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 1800,
+          "periodSeconds": 30,
+          "epochs": 60,
+          "starEightTransferData": 7107360,
+          "allToAllTwentyTransferData": 17768400,
+          "eventSlotsPerEpochPerLink": 1,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 16200,
+          "periodSeconds": 2,
+          "epochs": 8100,
+          "starEightTransferData": 959493600,
+          "allToAllTwentyTransferData": 2398734000,
+          "eventSlotsPerEpochPerLink": 1,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 16200,
+          "periodSeconds": 5,
+          "epochs": 3240,
+          "starEightTransferData": 383797440,
+          "allToAllTwentyTransferData": 959493600,
+          "eventSlotsPerEpochPerLink": 1,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 16200,
+          "periodSeconds": 10,
+          "epochs": 1620,
+          "starEightTransferData": 191898720,
+          "allToAllTwentyTransferData": 479746800,
+          "eventSlotsPerEpochPerLink": 1,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 16200,
+          "periodSeconds": 30,
+          "epochs": 540,
+          "starEightTransferData": 63966240,
+          "allToAllTwentyTransferData": 159915600,
+          "eventSlotsPerEpochPerLink": 1,
+          "fresh10sCompletionGuaranteed": false
+        }
+      ]
+    },
+    {
+      "paddedAckEventsPerTransfer": 2,
+      "scenarios": [
+        {
+          "seconds": 1800,
+          "periodSeconds": 2,
+          "epochs": 900,
+          "starEightTransferData": 206834400,
+          "allToAllTwentyTransferData": 517086000,
+          "eventSlotsPerEpochPerLink": 2,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 1800,
+          "periodSeconds": 5,
+          "epochs": 360,
+          "starEightTransferData": 82733760,
+          "allToAllTwentyTransferData": 206834400,
+          "eventSlotsPerEpochPerLink": 2,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 1800,
+          "periodSeconds": 10,
+          "epochs": 180,
+          "starEightTransferData": 41366880,
+          "allToAllTwentyTransferData": 103417200,
+          "eventSlotsPerEpochPerLink": 2,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 1800,
+          "periodSeconds": 30,
+          "epochs": 60,
+          "starEightTransferData": 13788960,
+          "allToAllTwentyTransferData": 34472400,
+          "eventSlotsPerEpochPerLink": 2,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 16200,
+          "periodSeconds": 2,
+          "epochs": 8100,
+          "starEightTransferData": 1861509600,
+          "allToAllTwentyTransferData": 4653774000,
+          "eventSlotsPerEpochPerLink": 2,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 16200,
+          "periodSeconds": 5,
+          "epochs": 3240,
+          "starEightTransferData": 744603840,
+          "allToAllTwentyTransferData": 1861509600,
+          "eventSlotsPerEpochPerLink": 2,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 16200,
+          "periodSeconds": 10,
+          "epochs": 1620,
+          "starEightTransferData": 372301920,
+          "allToAllTwentyTransferData": 930754800,
+          "eventSlotsPerEpochPerLink": 2,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 16200,
+          "periodSeconds": 30,
+          "epochs": 540,
+          "starEightTransferData": 124100640,
+          "allToAllTwentyTransferData": 310251600,
+          "eventSlotsPerEpochPerLink": 2,
+          "fresh10sCompletionGuaranteed": false
+        }
+      ]
+    },
+    {
+      "paddedAckEventsPerTransfer": 8,
+      "scenarios": [
+        {
+          "seconds": 1800,
+          "periodSeconds": 2,
+          "epochs": 900,
+          "starEightTransferData": 808178400,
+          "allToAllTwentyTransferData": 2020446000,
+          "eventSlotsPerEpochPerLink": 8,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 1800,
+          "periodSeconds": 5,
+          "epochs": 360,
+          "starEightTransferData": 323271360,
+          "allToAllTwentyTransferData": 808178400,
+          "eventSlotsPerEpochPerLink": 8,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 1800,
+          "periodSeconds": 10,
+          "epochs": 180,
+          "starEightTransferData": 161635680,
+          "allToAllTwentyTransferData": 404089200,
+          "eventSlotsPerEpochPerLink": 8,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 1800,
+          "periodSeconds": 30,
+          "epochs": 60,
+          "starEightTransferData": 53878560,
+          "allToAllTwentyTransferData": 134696400,
+          "eventSlotsPerEpochPerLink": 8,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 16200,
+          "periodSeconds": 2,
+          "epochs": 8100,
+          "starEightTransferData": 7273605600,
+          "allToAllTwentyTransferData": 18184014000,
+          "eventSlotsPerEpochPerLink": 8,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 16200,
+          "periodSeconds": 5,
+          "epochs": 3240,
+          "starEightTransferData": 2909442240,
+          "allToAllTwentyTransferData": 7273605600,
+          "eventSlotsPerEpochPerLink": 8,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 16200,
+          "periodSeconds": 10,
+          "epochs": 1620,
+          "starEightTransferData": 1454721120,
+          "allToAllTwentyTransferData": 3636802800,
+          "eventSlotsPerEpochPerLink": 8,
+          "fresh10sCompletionGuaranteed": false
+        },
+        {
+          "seconds": 16200,
+          "periodSeconds": 30,
+          "epochs": 540,
+          "starEightTransferData": 484907040,
+          "allToAllTwentyTransferData": 1212267600,
+          "eventSlotsPerEpochPerLink": 8,
+          "fresh10sCompletionGuaranteed": false
+        }
+      ]
+    }
+  ],
+  "conditionalOwnerReadSavingFor334BeforeAnyCertificate": 81477296,
+  "minimumAckEventDeliveriesFor334AtFourPeers": 1336,
+  "eventDrivenAckFourPeerData": 19782152,
+  "oneFrontOnlyWriteTargetAdmissionDecisions": 4,
+  "limits": [
+    "Synthetic capability has only representative source-format widths; it is not valid admission and is never redeemed.",
+    "Approved source and valid input parser do not prove target application, eligibility, quota, origin closure or an existing replication loop.",
+    "These are direct JSON DATA bytes only; fixed cover/certificates, setup, framing, TLS, physical packets, retries and catch-up remain additional.",
+    "Constant-capacity event transfer is a size/frequency scenario, not an implemented privacy-safe transport or passing workload.",
+    "One-front-only accepted writes need independently valid target evidence and target admission; peer approval never waives that gate.",
+    "Actual per-target/all-origin quorum signoff, cursor incarnation and group grant remain unimplemented.",
+    "Eight concurrent observed-remove ACKs require eight full source-format ACK events or a separately priced new reference protocol."
+  ],
+  "sourceSha256": "005c51d399203b63bed3c6475d0117827631651b328c1907e4d9d8e68cd605f9"
+}

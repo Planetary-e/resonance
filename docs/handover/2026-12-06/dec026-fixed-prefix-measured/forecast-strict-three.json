@@ -1,0 +1,285 @@
+{
+  "kind": "fixed-prefix-conditional-measured-template-forecast",
+  "qualified": false,
+  "targetChangeAppliedToProduct": false,
+  "metadataJoinBoundary": "both normalized endpoint addresses and ports, reversed proxy orientation, expected receiver/source role, unique closed overlapping lifetime",
+  "dataSocketResidualBoundary": "sampled encrypted stream after WebSocket close plus two event-loop turns; no proxy TCP drain attestation or closed upper bound; possible later bytes remain additive",
+  "capturedPayloadsReencoded": 0,
+  "measuredCodecAssertions": 3774,
+  "methodTemplates": {
+    "publication-lookup": {
+      "calls": 3820,
+      "conservativeDataBytesPerRPC": 39144,
+      "measuredStreamResidualMax": 10114,
+      "measuredStreamResidualMin": 10113
+    },
+    "publication-submit": {
+      "calls": 1910,
+      "conservativeDataBytesPerRPC": 39144,
+      "measuredStreamResidualMax": 10114,
+      "measuredStreamResidualMin": 10090
+    },
+    "search": {
+      "calls": 1670,
+      "conservativeDataBytesPerRPC": 39144,
+      "measuredStreamResidualMax": 10088,
+      "measuredStreamResidualMin": 10088
+    },
+    "offline-deposit": {
+      "calls": 1670,
+      "conservativeDataBytesPerRPC": 115600,
+      "measuredStreamResidualMax": 10224,
+      "measuredStreamResidualMin": 10200
+    },
+    "nonempty-fetch": {
+      "calls": 1670,
+      "conservativeDataBytesPerRPC": 60992,
+      "measuredStreamResidualMax": 10158,
+      "measuredStreamResidualMin": 10156
+    },
+    "offline-ack": {
+      "calls": 334,
+      "conservativeDataBytesPerRPC": 39144,
+      "measuredStreamResidualMax": 10115,
+      "measuredStreamResidualMin": 10115
+    },
+    "offline-ack-fetch": {
+      "calls": 1670,
+      "conservativeDataBytesPerRPC": 39144,
+      "measuredStreamResidualMax": 10115,
+      "measuredStreamResidualMin": 10113
+    },
+    "empty-fetch": {
+      "calls": 14230,
+      "conservativeDataBytesPerRPC": 39144,
+      "measuredStreamResidualMax": 10115,
+      "measuredStreamResidualMin": 10115
+    }
+  },
+  "completedRPCs": 26974,
+  "conservativeFullDataBytes": 1220037936,
+  "allMeasuredFreshDataSocketResidualsCharged": 273045030,
+  "fullDataAndFreshSocketProjection": 1493082966,
+  "metadataTemplates": {
+    "client-contact-discovery": {
+      "count": 1011,
+      "min": 10098,
+      "max": 10124
+    },
+    "client-indirect-discovery": {
+      "count": 1001,
+      "min": 7414,
+      "max": 7441
+    },
+    "destination-contact-discovery": {
+      "count": 1001,
+      "min": 6918,
+      "max": 6945
+    }
+  },
+  "coldRouteBundleMeasuredMin": 24430,
+  "coldRouteBundleMeasuredMax": 24510,
+  "coldRouteBundles": {
+    "publicationOnlyCacheBest": 23154,
+    "healthyAllCold": 26974
+  },
+  "fullProjectionIncludingMetadataTemplateBest": 2058735186,
+  "fullProjectionIncludingMetadataTemplateWorst": 2154215706,
+  "budgets": {
+    "original997Good": 1045430272,
+    "revised997Good": 1568145408
+  },
+  "discoveryBreakEvenAssumingZeroOtherOverhead": {
+    "original997Good": {
+      "atMeasuredMinBundleCost": 0,
+      "atMeasuredMaxBundleCost": 0,
+      "headroomBeforeBundles": -447652694
+    },
+    "revised997Good": {
+      "atMeasuredMinBundleCost": 3072,
+      "atMeasuredMaxBundleCost": 3062,
+      "headroomBeforeBundles": 75062442
+    }
+  },
+  "discoveryBreakEvenInterpretation": "Only the measured compact DATA plus fresh DATA-socket costs are paid first. Every other full-workload byte is zero in this optimistic affordability ceiling; it is not permission to omit those costs.",
+  "marginsAfterMeasuredDataSocketsOnly": {
+    "original997Good": -447652694,
+    "revised997Good": 75062442
+  },
+  "marginsAfterBestMeasuredMetadataTemplate": {
+    "original997Good": -1013304914,
+    "revised997Good": -490589778
+  },
+  "boundedCaptures": [
+    {
+      "candidate": "65dbe0b9e72a6fbf6c89441a3e43251119acfda7",
+      "primaryGood": 6,
+      "contentGood": 0,
+      "actualUnmodifiedPhysicalBytes": 33613122,
+      "eligibleCompleteReceivedFrameCounts": {
+        "entry-response": 361,
+        "destination-request": 362,
+        "entry-request": 373,
+        "destination-response": 361
+      },
+      "eligibleOriginalRawDataBytes": 20045827,
+      "allOtherMeasuredBytesRetained": 13567295,
+      "conditionalCompactedEligibleDataBytes": 16079873,
+      "conditionalCompactionReduction": 3965954,
+      "conditionalTotalKeepingAllOtherMeasuredBytes": 29647168,
+      "actuallyReencodedCapturedFrames": 0,
+      "budgetsAtActualPrimaryGood": {
+        "original": 6291456,
+        "revised": 9437184
+      },
+      "metadataConnectionSamples": {
+        "client-contact-discovery": {
+          "count": 374,
+          "min": 10098,
+          "max": 10124
+        },
+        "client-indirect-discovery": {
+          "count": 371,
+          "min": 7414,
+          "max": 7441
+        },
+        "destination-contact-discovery": {
+          "count": 371,
+          "min": 6919,
+          "max": 6945
+        }
+      },
+      "metadataTupleLifetimeJoinFailures": {},
+      "inputs": {
+        "artifactSha256": "6b87311368eb43e402a5eaf32bec2f59ec69f54f1573d2719db12296156de7bc",
+        "edgesSha256": "44513d28e509d8bbdc91c516dd17d7abf6028b0abb23207f3f6e081cb31de911"
+      }
+    },
+    {
+      "candidate": "b5c24d0b871424ac587f067d1086d8902a5cdddb",
+      "primaryGood": 5,
+      "contentGood": 4,
+      "actualUnmodifiedPhysicalBytes": 29123337,
+      "eligibleCompleteReceivedFrameCounts": {
+        "entry-response": 317,
+        "destination-request": 319,
+        "entry-request": 320,
+        "destination-response": 317
+      },
+      "eligibleOriginalRawDataBytes": 17650843,
+      "allOtherMeasuredBytesRetained": 11472494,
+      "conditionalCompactedEligibleDataBytes": 14185737,
+      "conditionalCompactionReduction": 3465106,
+      "conditionalTotalKeepingAllOtherMeasuredBytes": 25658231,
+      "actuallyReencodedCapturedFrames": 0,
+      "budgetsAtActualPrimaryGood": {
+        "original": 5242880,
+        "revised": 7864320
+      },
+      "metadataConnectionSamples": {
+        "client-contact-discovery": {
+          "count": 312,
+          "min": 10098,
+          "max": 10124
+        },
+        "client-indirect-discovery": {
+          "count": 311,
+          "min": 7415,
+          "max": 7441
+        },
+        "destination-contact-discovery": {
+          "count": 311,
+          "min": 6919,
+          "max": 6945
+        }
+      },
+      "metadataTupleLifetimeJoinFailures": {},
+      "inputs": {
+        "artifactSha256": "ff77c088859da5c9e419323967036514aa879691a817fa04bc282b39fd44486a",
+        "edgesSha256": "55de159cbc9b51f7d87a1fee808cd9705bcef3fae73166339afce3c833813f56"
+      }
+    },
+    {
+      "candidate": "e5ef01d31a489f0dd9137eb3af16596d4e684c13",
+      "primaryGood": 6,
+      "contentGood": 3,
+      "actualUnmodifiedPhysicalBytes": 29700897,
+      "eligibleCompleteReceivedFrameCounts": {
+        "entry-response": 319,
+        "destination-request": 321,
+        "entry-request": 328,
+        "destination-response": 319
+      },
+      "eligibleOriginalRawDataBytes": 17822061,
+      "allOtherMeasuredBytesRetained": 11878836,
+      "conditionalCompactedEligibleDataBytes": 14318847,
+      "conditionalCompactionReduction": 3503214,
+      "conditionalTotalKeepingAllOtherMeasuredBytes": 26197683,
+      "actuallyReencodedCapturedFrames": 0,
+      "budgetsAtActualPrimaryGood": {
+        "original": 6291456,
+        "revised": 9437184
+      },
+      "metadataConnectionSamples": {
+        "client-contact-discovery": {
+          "count": 325,
+          "min": 10098,
+          "max": 10124
+        },
+        "client-indirect-discovery": {
+          "count": 319,
+          "min": 7414,
+          "max": 7441
+        },
+        "destination-contact-discovery": {
+          "count": 319,
+          "min": 6918,
+          "max": 6945
+        }
+      },
+      "metadataTupleLifetimeJoinFailures": {},
+      "inputs": {
+        "artifactSha256": "6e982998ecd9101cc468deaa39b21dfe87e374903f44d246c0b8bbf691737236",
+        "edgesSha256": "51ee2ceca3410359dac4ddb4690b6d22b1ba7cf3514fd38b6fc257a7e00b9121"
+      }
+    }
+  ],
+  "nominal22PairScenario": {
+    "scenarioOnly": true,
+    "actualNominalOrderingUnmeasured": true,
+    "allocation": "equal-speed stride2 nominal scenario; actual nominal next-free allocation unmeasured",
+    "pairs": 22,
+    "counts": {
+      "publication-lookup": 3780,
+      "publication-submit": 1890,
+      "search": 1670,
+      "offline-deposit": 1670,
+      "nonempty-fetch": 1670,
+      "offline-ack": 334,
+      "offline-ack-fetch": 1670,
+      "empty-fetch": 15550
+    },
+    "completedRPCs": 28234,
+    "dataBytes": 1269359376,
+    "sampledDataSocketResidualsCharged": 285789990,
+    "dataAndSampledSockets": 1555149366,
+    "publicationOnlyCacheBestColdBundles": 24454,
+    "withMinimumObservedMetadataTemplate": 2152560586,
+    "marginsAfterMinimumObservedMetadataTemplate": {
+      "original997Good": -1107130314,
+      "revised997Good": -584415178
+    }
+  },
+  "limits": [
+    "WSS codec-only traffic is measured; full call counts and retained-capture compaction are projections, not captured compact wire.",
+    "Actual captured ciphertext/JSON was unavailable; no payload reconstruction or per-frame cryptographic re-encoding is claimed.",
+    "All old bounded overhead remains charged. Full templates charge sampled WSS residuals and current cold metadata; unsampled TLS shutdown bytes and additional full background, policy, content, local HTTP, failures and IP/TCP packet costs remain unpriced/additive.",
+    "Metadata minima/maxima are observed current-fixture templates, not a universal bound or joint timing/privacy proof.",
+    "No session/socket pooling, widened metadata cache, current authorization change, admission-credit transfer or production default."
+  ],
+  "inputs": {
+    "codecResultSha256": "54c3b776c51327c8882b650d2403302f6b365995ae4562e3716849d380b7f3ab",
+    "frozenInputsSha256": "52d5387050205b26e437fc3a6429fafb821fc580ed78f14ad5d91d76746c50c7",
+    "mixSha256": "bc180a82729da993ad83943d539de0fce097bc1d57bad45b6ddc9426b8fc84fc"
+  }
+}

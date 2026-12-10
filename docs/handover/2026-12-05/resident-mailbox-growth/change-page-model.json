@@ -1,0 +1,349 @@
+{
+  "kind": "offline-design-control-not-protocol",
+  "networkConnections": 0,
+  "testsPassed": 20,
+  "tests": [
+    "independent replica states produce candidate union without reader publication IDs",
+    "actual representative trial opening visits every resident key and fixed slot",
+    "cold forces full independent fallback",
+    "outstanding forces full independent fallback",
+    "lag forces full independent fallback",
+    "expired forces full independent fallback",
+    "invalid forces full independent fallback",
+    "wrong-nonce forces full independent fallback",
+    "overflow forces full independent fallback",
+    "rollback forces full independent fallback",
+    "stale forces full independent fallback",
+    "capacity forces full independent fallback",
+    "version forces full independent fallback",
+    "missing expected replica cannot certify an empty candidate union",
+    "fresh signed page with stale owned slot epoch forces fallback",
+    "fresh signed page with stale owned slot expiry forces fallback",
+    "fixed visible size and fresh randomized ciphertext; not a key-privacy proof",
+    "valid fresh signatures cannot detect a signer omitting a real mutation",
+    "one honest complete replica exposes a replicated candidate; no guarantee if all holding replicas omit",
+    "false positive encrypted hints can induce baseline-size independent reads but no data acceptance"
+  ],
+  "assumptions": [
+    "Representative NaCl box layout tests randomized authenticated trial-open behavior only. Key privacy and real/cover indistinguishability are NOT established.",
+    "Snapshots require asOf at/after the read begins. On-demand unfiltered snapshot generation can meet that condition; common fixed-cadence pages must wait for the next epoch within the original deadline or fall back.",
+    "Missing/mixed peers need ordinary fallback or explicit unsupported detection. Fallback demand is not a promise of finishing within the original deadline; no fresh budget or successful empty result is allowed on uncertainty.",
+    "New page-read request, admission, signing, completeness and rollback contracts are undefined; 1024B request and actual mock signed-page response are only envelope-size inputs.",
+    "Fresh-connection estimates splice separate measured empty-search setup/discovery/residual onto modeled page DATA; larger TLS/WS residual growth is unknown.",
+    "Known-outstanding inbound work conservatively forces full fallback; sender ACK fetching remains independent and is not removed."
+  ],
+  "privacyAndTrust": [
+    "Fixed capacity plus fresh cover hides exact count only under unproved key-privacy/cover assumptions; public overflow/coverage gaps still reveal coarse global churn.",
+    "Selective subsequent real fetches expose a timing correlation with page reads and arrivals; independent publication requests alone do not prove K6.",
+    "Fresh nonce/signature binds the response but proves neither completeness nor absence. Baseline authenticated per-mailbox fetch has the same malicious-omission availability limit. No cryptographic storage-honesty proof is added as a gate.",
+    "Monotonic local watermark detects simple rollback. Cold/restart clients can use ordinary full fallback without witnesses; witnesses would be a separate stronger design. Honest snapshot coverage and mutation journal atomicity are new correctness obligations.",
+    "Periodic-page cadence and padding must cover idle periods and global writes. On-demand pages avoid periodic idle refresh but pay per-reader encryption; mutation journal/cursor persistence I/O and global load are unmeasured."
+  ],
+  "separateControlMeasured": {
+    "freshSmallEncryptedStreamBytes": 82244,
+    "matchedAllDataBytes": 56830,
+    "freshNonApplicationScenario": 32218
+  },
+  "costs": [
+    {
+      "capacity": 16,
+      "rawSlotBytes": 128,
+      "base64SlotBytes": 172,
+      "pagePlaintextBytes": 3071,
+      "currentFormatOnePage": {
+        "entryRequest": 15495,
+        "destinationRequest": 12105,
+        "responseEachHop": 11213,
+        "bothHopDataBytes": 50026
+      },
+      "fiveRelayPageDataBytes": 250130,
+      "defaultTopology": {
+        "entries": 3,
+        "destinations": 5,
+        "sourceIpBucketsShared": true,
+        "hintReadDiscoveryCharges": {
+          "entryAggregate": 15,
+          "destinationAggregate": 10
+        },
+        "fallbackAt17IncludingHintReads": {
+          "privateRpcDemand": 90,
+          "entryAggregate": 270,
+          "minimumBusiestEntry": 90,
+          "destinationEach": 36
+        },
+        "emptyEntryWindowAggregateCapacity": 180,
+        "qualification": "Demand cannot fit one empty unchanged window atN17 under full fallback; reset boundary and other work are not modeled."
+      },
+      "onDemandGenerationScenario": {
+        "slotEncryptionsPerGlobalStatus": 80,
+        "slotEncryptionsFor334RequesterStatuses": 26720,
+        "idlePeriodicSlotEncryptions": 0,
+        "condition": "A common unfiltered logical snapshot made at/after request start, with fresh randomized slots and signed nonce binding; no personalized publication list. No periodic push or witness assumed."
+      },
+      "fiveFreshPagesEncryptedStreamScenario": 411220,
+      "requesters": [
+        {
+          "residentPublications": 1,
+          "trialDecryptionsPerStatus": 80,
+          "baselineEmptyScanDataScenario": 250130,
+          "noCandidatesDataScenario": 250130,
+          "oneCandidateDataScenario": 500260,
+          "fullFallbackDataScenario": 500260
+        },
+        {
+          "residentPublications": 5,
+          "trialDecryptionsPerStatus": 400,
+          "baselineEmptyScanDataScenario": 1250650,
+          "noCandidatesDataScenario": 250130,
+          "oneCandidateDataScenario": 500260,
+          "fullFallbackDataScenario": 1500780
+        },
+        {
+          "residentPublications": 17,
+          "trialDecryptionsPerStatus": 1360,
+          "baselineEmptyScanDataScenario": 4252210,
+          "noCandidatesDataScenario": 250130,
+          "oneCandidateDataScenario": 500260,
+          "fullFallbackDataScenario": 4502340
+        }
+      ],
+      "globalRefreshScenario": [
+        {
+          "cadenceSeconds": 0.1,
+          "relays": 5,
+          "seconds": 1800,
+          "randomizedSlotEncryptions": 1440000,
+          "rawPageMaterialBytes": 184320000,
+          "signedJsonPageMaterialBytes": 276390000,
+          "meaning": "If every fixed epoch rematerializes/re-randomizes every real+cover slot; disk/network cost only if pages are persisted/published. Not measured RSS, latency or I/O."
+        },
+        {
+          "cadenceSeconds": 1,
+          "relays": 5,
+          "seconds": 1800,
+          "randomizedSlotEncryptions": 144000,
+          "rawPageMaterialBytes": 18432000,
+          "signedJsonPageMaterialBytes": 27639000,
+          "meaning": "If every fixed epoch rematerializes/re-randomizes every real+cover slot; disk/network cost only if pages are persisted/published. Not measured RSS, latency or I/O."
+        },
+        {
+          "cadenceSeconds": 10,
+          "relays": 5,
+          "seconds": 1800,
+          "randomizedSlotEncryptions": 14400,
+          "rawPageMaterialBytes": 1843200,
+          "signedJsonPageMaterialBytes": 2763900,
+          "meaning": "If every fixed epoch rematerializes/re-randomizes every real+cover slot; disk/network cost only if pages are persisted/published. Not measured RSS, latency or I/O."
+        }
+      ],
+      "retentionCondition": "Capacity must cover all global mailbox mutation hints within the reader coverage interval; otherwise full fallback. No global mutation bound established."
+    },
+    {
+      "capacity": 64,
+      "rawSlotBytes": 128,
+      "base64SlotBytes": 172,
+      "pagePlaintextBytes": 11471,
+      "currentFormatOnePage": {
+        "entryRequest": 15495,
+        "destinationRequest": 12105,
+        "responseEachHop": 22137,
+        "bothHopDataBytes": 71874
+      },
+      "fiveRelayPageDataBytes": 359370,
+      "defaultTopology": {
+        "entries": 3,
+        "destinations": 5,
+        "sourceIpBucketsShared": true,
+        "hintReadDiscoveryCharges": {
+          "entryAggregate": 15,
+          "destinationAggregate": 10
+        },
+        "fallbackAt17IncludingHintReads": {
+          "privateRpcDemand": 90,
+          "entryAggregate": 270,
+          "minimumBusiestEntry": 90,
+          "destinationEach": 36
+        },
+        "emptyEntryWindowAggregateCapacity": 180,
+        "qualification": "Demand cannot fit one empty unchanged window atN17 under full fallback; reset boundary and other work are not modeled."
+      },
+      "onDemandGenerationScenario": {
+        "slotEncryptionsPerGlobalStatus": 320,
+        "slotEncryptionsFor334RequesterStatuses": 106880,
+        "idlePeriodicSlotEncryptions": 0,
+        "condition": "A common unfiltered logical snapshot made at/after request start, with fresh randomized slots and signed nonce binding; no personalized publication list. No periodic push or witness assumed."
+      },
+      "fiveFreshPagesEncryptedStreamScenario": 520460,
+      "requesters": [
+        {
+          "residentPublications": 1,
+          "trialDecryptionsPerStatus": 320,
+          "baselineEmptyScanDataScenario": 250130,
+          "noCandidatesDataScenario": 359370,
+          "oneCandidateDataScenario": 609500,
+          "fullFallbackDataScenario": 609500
+        },
+        {
+          "residentPublications": 5,
+          "trialDecryptionsPerStatus": 1600,
+          "baselineEmptyScanDataScenario": 1250650,
+          "noCandidatesDataScenario": 359370,
+          "oneCandidateDataScenario": 609500,
+          "fullFallbackDataScenario": 1610020
+        },
+        {
+          "residentPublications": 17,
+          "trialDecryptionsPerStatus": 5440,
+          "baselineEmptyScanDataScenario": 4252210,
+          "noCandidatesDataScenario": 359370,
+          "oneCandidateDataScenario": 609500,
+          "fullFallbackDataScenario": 4611580
+        }
+      ],
+      "globalRefreshScenario": [
+        {
+          "cadenceSeconds": 0.1,
+          "relays": 5,
+          "seconds": 1800,
+          "randomizedSlotEncryptions": 5760000,
+          "rawPageMaterialBytes": 737280000,
+          "signedJsonPageMaterialBytes": 1032390000,
+          "meaning": "If every fixed epoch rematerializes/re-randomizes every real+cover slot; disk/network cost only if pages are persisted/published. Not measured RSS, latency or I/O."
+        },
+        {
+          "cadenceSeconds": 1,
+          "relays": 5,
+          "seconds": 1800,
+          "randomizedSlotEncryptions": 576000,
+          "rawPageMaterialBytes": 73728000,
+          "signedJsonPageMaterialBytes": 103239000,
+          "meaning": "If every fixed epoch rematerializes/re-randomizes every real+cover slot; disk/network cost only if pages are persisted/published. Not measured RSS, latency or I/O."
+        },
+        {
+          "cadenceSeconds": 10,
+          "relays": 5,
+          "seconds": 1800,
+          "randomizedSlotEncryptions": 57600,
+          "rawPageMaterialBytes": 7372800,
+          "signedJsonPageMaterialBytes": 10323900,
+          "meaning": "If every fixed epoch rematerializes/re-randomizes every real+cover slot; disk/network cost only if pages are persisted/published. Not measured RSS, latency or I/O."
+        }
+      ],
+      "retentionCondition": "Capacity must cover all global mailbox mutation hints within the reader coverage interval; otherwise full fallback. No global mutation bound established."
+    },
+    {
+      "capacity": 256,
+      "rawSlotBytes": 128,
+      "base64SlotBytes": 172,
+      "pagePlaintextBytes": 45072,
+      "currentFormatOnePage": {
+        "entryRequest": 15495,
+        "destinationRequest": 12105,
+        "responseEachHop": 87673,
+        "bothHopDataBytes": 202946
+      },
+      "fiveRelayPageDataBytes": 1014730,
+      "defaultTopology": {
+        "entries": 3,
+        "destinations": 5,
+        "sourceIpBucketsShared": true,
+        "hintReadDiscoveryCharges": {
+          "entryAggregate": 15,
+          "destinationAggregate": 10
+        },
+        "fallbackAt17IncludingHintReads": {
+          "privateRpcDemand": 90,
+          "entryAggregate": 270,
+          "minimumBusiestEntry": 90,
+          "destinationEach": 36
+        },
+        "emptyEntryWindowAggregateCapacity": 180,
+        "qualification": "Demand cannot fit one empty unchanged window atN17 under full fallback; reset boundary and other work are not modeled."
+      },
+      "onDemandGenerationScenario": {
+        "slotEncryptionsPerGlobalStatus": 1280,
+        "slotEncryptionsFor334RequesterStatuses": 427520,
+        "idlePeriodicSlotEncryptions": 0,
+        "condition": "A common unfiltered logical snapshot made at/after request start, with fresh randomized slots and signed nonce binding; no personalized publication list. No periodic push or witness assumed."
+      },
+      "fiveFreshPagesEncryptedStreamScenario": 1175820,
+      "requesters": [
+        {
+          "residentPublications": 1,
+          "trialDecryptionsPerStatus": 1280,
+          "baselineEmptyScanDataScenario": 250130,
+          "noCandidatesDataScenario": 1014730,
+          "oneCandidateDataScenario": 1264860,
+          "fullFallbackDataScenario": 1264860
+        },
+        {
+          "residentPublications": 5,
+          "trialDecryptionsPerStatus": 6400,
+          "baselineEmptyScanDataScenario": 1250650,
+          "noCandidatesDataScenario": 1014730,
+          "oneCandidateDataScenario": 1264860,
+          "fullFallbackDataScenario": 2265380
+        },
+        {
+          "residentPublications": 17,
+          "trialDecryptionsPerStatus": 21760,
+          "baselineEmptyScanDataScenario": 4252210,
+          "noCandidatesDataScenario": 1014730,
+          "oneCandidateDataScenario": 1264860,
+          "fullFallbackDataScenario": 5266940
+        }
+      ],
+      "globalRefreshScenario": [
+        {
+          "cadenceSeconds": 0.1,
+          "relays": 5,
+          "seconds": 1800,
+          "randomizedSlotEncryptions": 23040000,
+          "rawPageMaterialBytes": 2949120000,
+          "signedJsonPageMaterialBytes": 4056480000,
+          "meaning": "If every fixed epoch rematerializes/re-randomizes every real+cover slot; disk/network cost only if pages are persisted/published. Not measured RSS, latency or I/O."
+        },
+        {
+          "cadenceSeconds": 1,
+          "relays": 5,
+          "seconds": 1800,
+          "randomizedSlotEncryptions": 2304000,
+          "rawPageMaterialBytes": 294912000,
+          "signedJsonPageMaterialBytes": 405648000,
+          "meaning": "If every fixed epoch rematerializes/re-randomizes every real+cover slot; disk/network cost only if pages are persisted/published. Not measured RSS, latency or I/O."
+        },
+        {
+          "cadenceSeconds": 10,
+          "relays": 5,
+          "seconds": 1800,
+          "randomizedSlotEncryptions": 230400,
+          "rawPageMaterialBytes": 29491200,
+          "signedJsonPageMaterialBytes": 40564800,
+          "meaning": "If every fixed epoch rematerializes/re-randomizes every real+cover slot; disk/network cost only if pages are persisted/published. Not measured RSS, latency or I/O."
+        }
+      ],
+      "retentionCondition": "Capacity must cover all global mailbox mutation hints within the reader coverage interval; otherwise full fallback. No global mutation bound established."
+    }
+  ],
+  "source": [
+    {
+      "path": "scripts/dec026-change-page-model.ts",
+      "sha256": "218bc7aaad9652c5c3c23cdd48b2b9f0ec2cf35da45cecdcbaaa2c8696869778"
+    },
+    {
+      "path": "packages/core/src/private-envelope.ts",
+      "sha256": "880eb3fb712322b14248ea2eacef57cf159d16e49e8ff98a4ebeb930ce622a78"
+    },
+    {
+      "path": "packages/core/src/private-forward.ts",
+      "sha256": "e7566635d291b5abe1dd995ebf19f8199ad8984e46ed940d72d1666b8f7611b5"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "dd0c98cd79b9e7266c618498e2ab15289cac460da7829c87c8cede9f1a454041"
+    }
+  ],
+  "qualified": false,
+  "k6Approved": false,
+  "implementationProposed": false
+}

@@ -1,0 +1,143 @@
+{
+  "kind": "two-independent-wss-leg-control-frames",
+  "qualified": false,
+  "setupIncludingFirstPing": [
+    {
+      "clientToServerBytes": 1852,
+      "serverToClientBytes": 2678
+    },
+    {
+      "clientToServerBytes": 1852,
+      "serverToClientBytes": 2679
+    }
+  ],
+  "idleObservationMs": 500,
+  "idle": [
+    {
+      "up": 0,
+      "down": 0
+    },
+    {
+      "up": 0,
+      "down": 0
+    }
+  ],
+  "rounds": [
+    {
+      "hops": [
+        {
+          "up": 28,
+          "down": 24
+        },
+        {
+          "up": 28,
+          "down": 24
+        }
+      ],
+      "bytes": 104
+    },
+    {
+      "hops": [
+        {
+          "up": 28,
+          "down": 24
+        },
+        {
+          "up": 28,
+          "down": 24
+        }
+      ],
+      "bytes": 104
+    },
+    {
+      "hops": [
+        {
+          "up": 28,
+          "down": 24
+        },
+        {
+          "up": 28,
+          "down": 24
+        }
+      ],
+      "bytes": 104
+    },
+    {
+      "hops": [
+        {
+          "up": 28,
+          "down": 24
+        },
+        {
+          "up": 28,
+          "down": 24
+        }
+      ],
+      "bytes": 104
+    },
+    {
+      "hops": [
+        {
+          "up": 28,
+          "down": 24
+        },
+        {
+          "up": 28,
+          "down": 24
+        }
+      ],
+      "bytes": 104
+    },
+    {
+      "hops": [
+        {
+          "up": 28,
+          "down": 24
+        },
+        {
+          "up": 28,
+          "down": 24
+        }
+      ],
+      "bytes": 104
+    },
+    {
+      "hops": [
+        {
+          "up": 28,
+          "down": 24
+        },
+        {
+          "up": 28,
+          "down": 24
+        }
+      ],
+      "bytes": 104
+    },
+    {
+      "hops": [
+        {
+          "up": 28,
+          "down": 24
+        },
+        {
+          "up": 28,
+          "down": 24
+        }
+      ],
+      "bytes": 104
+    }
+  ],
+  "maxBytesPerTwoLegHeartbeat": 104,
+  "throughWebSocketClose": [
+    {
+      "clientToServerBytes": 2104,
+      "serverToClientBytes": 2918
+    },
+    {
+      "clientToServerBytes": 2104,
+      "serverToClientBytes": 2919
+    }
+  ],
+  "boundary": "TCP payload as observed by independent loopback proxies. Empty client ping and automatic pong per TLS leg. No routing, packet headers, OS keepalive, NAT, cover traffic or mailbox reads."
+}

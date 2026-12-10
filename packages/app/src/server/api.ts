@@ -51,6 +51,16 @@ import {
   searchRelay,
   holdSearch, holdMailboxCheck, listHeldRequests, releaseHeldRequest, cancelHeldRequest, removeHeldRequest, setAutomaticMailboxChecks,
   initiateChannel,
+  refreshClientHeldMailboxes,
+  waitForClientHeldContentPolls,
+  requestClientHeldOffline,
+  listClientHeldMatches,
+  listClientHeldChannels,
+  closeClientHeldChannel,
+  requestClientHeldContent,
+  listClientHeldContentRequests,
+  grantClientHeldContent,
+  denyClientHeldContent,
 } from './session.js';
 
 type Req = IncomingMessage;
@@ -286,6 +296,7 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
     json(res, items.map(i => ({
       id: i.id, type: i.type, rawText: i.rawText, privacyLevel: i.privacyLevel,
       epsilon: i.epsilon, status: i.status, createdAt: utcTimestamp(i.createdAt), delivery: i.delivery,
+      propagationPending: i.propagationPending,
     })));
     return true;
   }
@@ -329,8 +340,8 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
     if (!requireAuth(req, res)) return true;
     const id = url.slice('/api/items/'.length);
     try {
-      await withdrawItem(id);
-      json(res, { withdrawn: true });
+      const propagation = await withdrawItem(id);
+      json(res, { withdrawn: true, ...propagation });
     } catch (err) {
       error(res, err instanceof Error ? err.message : 'Withdrawal failed', 503);
     }
@@ -342,6 +353,7 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
   if (url === '/api/matches' && method === 'GET') {
     if (!requireAuth(req, res)) return true;
     await syncMatchMailboxes();
+    await refreshClientHeldMailboxes();
     const s = getSession()!;
     const mailboxMatches = listExternalMailboxMatches().map(match => ({
       id: match.matchId,
@@ -351,7 +363,19 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
       protocolVersion: 2,
       channelStatus: s.pairwiseChannelMgr.getByMatchId(match.matchId)?.status ?? null,
     }));
-    json(res, mailboxMatches);
+    json(res, [...mailboxMatches, ...listClientHeldMatches()]);
+    return true;
+  }
+
+  if (url === '/api/client-held/requests' && method === 'POST') {
+    if (!requireAuth(req, res)) return true;
+    const body = await readBody(req);
+    if (Object.keys(body).sort().join(',') !== 'sourcePublicationId,targetPublicationId'
+      || typeof body.sourcePublicationId !== 'string' || typeof body.targetPublicationId !== 'string') {
+      error(res, 'Provide source and target publication IDs'); return true;
+    }
+    try { json(res, await requestClientHeldOffline(body.sourcePublicationId, body.targetPublicationId)); }
+    catch (err) { error(res, err instanceof Error ? err.message : 'Offline discovery request failed', 503); }
     return true;
   }
 
@@ -400,11 +424,44 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
     if (body.delivery !== undefined && body.delivery !== 'send' && body.delivery !== 'hold') { error(res, 'Delivery must be send or hold'); return true; }
     try {
       if (body.delivery === 'hold') { const held = await holdSearch(text, type as any, localApiLifetime(req).signal); json(res, { saved: held.id }); return true; }
-      const results = await searchRelay(text, type as any, localApiLifetime(req).signal);
-      json(res, { results });
+      const result = await searchRelay(text, type as any, localApiLifetime(req).signal);
+      json(res, result);
     } catch (err) {
       error(res, err instanceof Error ? err.message : 'Search failed', err instanceof EmbeddingInputError ? 400 : 503);
     }
+    return true;
+  }
+
+  // --- Explicit client-held content authorization ---
+
+  if (url === '/api/content-requests' && method === 'GET') {
+    if (!requireAuth(req, res)) return true;
+    await waitForClientHeldContentPolls();
+    localApiLifetime(req).assertCurrent();
+    json(res, listClientHeldContentRequests());
+    return true;
+  }
+
+  if (url === '/api/content-requests' && method === 'POST') {
+    if (!requireAuth(req, res)) return true;
+    const body = await readBody(req);
+    if (Object.keys(body).sort().join(',') !== 'channelId' || typeof body.channelId !== 'string'
+      || !/^chn_[A-Za-z0-9_-]{43}$/.test(body.channelId)) { error(res, 'Provide a client-held channel ID'); return true; }
+    try { json(res, await requestClientHeldContent(body.channelId)); }
+    catch (err) { error(res, err instanceof Error ? err.message : 'Content request failed', 503); }
+    return true;
+  }
+
+  const contentAction = /^\/api\/content-requests\/(creq_[A-Za-z0-9_-]{43})\/(grant|deny)$/.exec(url);
+  if (contentAction && method === 'POST') {
+    if (!requireAuth(req, res)) return true;
+    const body = await readBody(req);
+    if (Object.keys(body).length) { error(res, 'Content authorization accepts no extra fields'); return true; }
+    try {
+      const [, requestId, action] = contentAction;
+      if (action === 'grant') json(res, await grantClientHeldContent(requestId));
+      else { await denyClientHeldContent(requestId); json(res, { denied: true }); }
+    } catch (err) { error(res, err instanceof Error ? err.message : 'Content authorization failed', 409); }
     return true;
   }
 
@@ -413,6 +470,7 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
   if (url === '/api/channels' && method === 'GET') {
     if (!requireAuth(req, res)) return true;
     await syncMatchMailboxes();
+    await refreshClientHeldMailboxes('channels');
     const s = getSession()!;
     const pairwiseChannels = s.pairwiseChannelMgr.list().map(channel => ({
       id: channel.channelId ?? channel.localKeys.relationshipId,
@@ -422,7 +480,7 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
       createdAt: channel.createdAt,
       protocolVersion: 2,
     }));
-    json(res, pairwiseChannels);
+    json(res, [...pairwiseChannels, ...listClientHeldChannels()]);
     return true;
   }
 
@@ -477,6 +535,11 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
   if (url.match(/^\/api\/channels\/[^/]+$/) && method === 'DELETE') {
     if (!requireAuth(req, res)) return true;
     const channelId = url.slice('/api/channels/'.length);
+    if (listClientHeldChannels().some(channel => channel.id === channelId)) {
+      try { await closeClientHeldChannel(channelId); json(res, { closed: true }); }
+      catch (err) { error(res, err instanceof Error ? err.message : 'Channel close failed', 503); }
+      return true;
+    }
     const pairwise = getSession()!.pairwiseChannelMgr.list().find(
       (candidate) => (candidate.channelId ?? candidate.localKeys.relationshipId) === channelId,
     );
@@ -496,7 +559,10 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
   if (url.match(/^\/api\/channels\/[^/]+$/) && method === 'GET') {
     if (!requireAuth(req, res)) return true;
     await syncMatchMailboxes();
+    await refreshClientHeldMailboxes();
     const channelId = url.slice('/api/channels/'.length);
+    const clientHeld = listClientHeldChannels().find(channel => channel.id === channelId);
+    if (clientHeld) { json(res, clientHeld); return true; }
     const s = getSession()!;
     const pairwise = s.pairwiseChannelMgr.list().find(
       (candidate) => (candidate.channelId ?? candidate.localKeys.relationshipId) === channelId,

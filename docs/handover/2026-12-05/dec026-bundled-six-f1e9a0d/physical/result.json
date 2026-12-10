@@ -1,0 +1,10 @@
+{
+  "scope": "sanitized-physical-replay-input",
+  "capture": {
+    "records": 145265,
+    "kernelDrops": 0,
+    "bufferKiB": 4096,
+    "timestamps": "libpcap-kernel"
+  },
+  "evaluatorExit": 124
+}

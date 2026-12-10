@@ -1,0 +1,11 @@
+--- a/packages/app/src/server/__tests__/client-held-lifecycle.integration.test.ts
++++ b/packages/app/src/server/__tests__/client-held-lifecycle.integration.test.ts
+@@ -183,7 +183,7 @@
+   Date.now = () => relaySystemNow() + relayClockOffset;
+   directory = mkdtempSync(join(tmpdir(), 'desktop-client-held-vertical-'));
+   endpoints.push(...await createRelayTestEndpoints(2, '127.0.0.1'));
+-  endpoints.push(...await createRelayTestEndpoints(1, '::1'));
++  endpoints.push(...await createRelayTestEndpoints(3, '::1'));
+   entryUrl = `ws://127.0.0.1:${endpoints[0].port}/`;
+   requesterEntryUrl = `ws://127.0.0.1:${endpoints[1].port}/`;
+   entryUrls = endpoints.slice(0, 2).map(endpoint => `ws://127.0.0.1:${endpoint.port}/`);

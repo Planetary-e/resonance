@@ -1,0 +1,12 @@
+{
+  "kind": "deferred-ack-startup-diagnostic",
+  "qualified": false,
+  "sourceRevision": "7cb7238",
+  "phase": "setup-before-any-offer",
+  "failure": "calibration had no observed original RateLimiter instance",
+  "offeredPairs": 0,
+  "receiptWritten": false,
+  "tcpByteCost": null,
+  "diagnosis": "Temporary server.ts without a type:module package was loaded as CommonJS, splitting class identities; an ESM import probe additionally exposed require-vs-import ws export conditions. Final source uses a temporary type:module package, ESM bare-package resolution and pre-start reference equality checks for RateLimiter, MailboxGenerationStore, WebSocket and the exact controller. No observer/gate bypass was introduced.",
+  "limits": "The failed startup did not export proxy counters; no zero-cost or physical upper bound is inferred."
+}

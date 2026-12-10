@@ -276,14 +276,12 @@ export async function runIndependentRso5LabSmoke(options: { runId: string; seed:
     const cleanStops = await stopAll(); if (sampler) clearInterval(sampler);
     if (!failed) assert.equal(cleanStops, workers.size, 'Laboratory workers did not stop cleanly');
     const preTraffic = new Map([...workers.values()].map(worker => [worker.role, worker.metrics?.traffic ?? []]));
-    const finalTraffic = [...labTrafficSnapshot()];
-    for (const worker of workers.values()) {
-      appendLabTraffic(finalTraffic, preTraffic.get(worker.role) ?? []);
-      appendLabTraffic(finalTraffic, worker.finalMetrics?.traffic ?? []);
-    }
+    const trafficGroups = [labTrafficSnapshot(), ...[...workers.values()].flatMap(worker => [
+      preTraffic.get(worker.role) ?? [], worker.finalMetrics?.traffic ?? [],
+    ])];
     for (const worker of workers.values()) if (worker.finalMetrics) worker.metrics = worker.finalMetrics;
     finalizationPhase = 'network-evidence'; writeProgress('in_progress');
-    const network = networkEvidence(mergeLabTraffic(finalTraffic));
+    const network = networkEvidence(mergeLabTraffic(trafficGroups));
     if (!network.reconciliation.exact) {
       writeJson(`econ-network-reconciliation-failure-${Date.now()}.json`, { run_id: runId, status: 'invalid', ...network,
         worker_traffic_counts: [...workers.values()].map(worker => ({ role: worker.role,
@@ -681,15 +679,37 @@ export function appendLabTraffic(target: LabTrafficRecord[], source: LabTrafficR
   for (const record of source) target.push(record);
 }
 
-function mergeLabTraffic(records: LabTrafficRecord[]): LabTrafficRecord[] {
-  const unique = new Map<string, LabTrafficRecord>();
-  for (const record of records) unique.set(`${record.messageId}\n${record.outcome}\n${record.direction}\n${record.source}\n${record.destination}\n${record.purpose}`, record);
-  return [...unique.values()];
+export function* mergeLabTraffic(groups: Iterable<Iterable<LabTrafficRecord>>): Generator<LabTrafficRecord> {
+  // Long baseline windows can contain millions of records. Keep references to
+  // existing IDs/records instead of concatenating six strings for every key.
+  // Consume the input groups directly, without a combined traffic array, and
+  // release the deduplication index before network reconciliation allocates maps.
+  const indexes = new Map<string, number | number[]>(), selected: LabTrafficRecord[] = [];
+  for (const records of groups) for (const record of records) {
+    const bucket = indexes.get(record.messageId);
+    const matches = (index: number) => {
+      const previous = selected[index];
+      return previous.outcome === record.outcome && previous.direction === record.direction
+        && previous.source === record.source && previous.destination === record.destination && previous.purpose === record.purpose;
+    };
+    const previousIndex = typeof bucket === 'number' ? (matches(bucket) ? bucket : undefined) : bucket?.find(matches);
+    if (previousIndex !== undefined) selected[previousIndex] = record;
+    else {
+      const index = selected.push(record) - 1;
+      if (bucket === undefined) indexes.set(record.messageId, index);
+      else if (typeof bucket === 'number') indexes.set(record.messageId, [bucket, index]);
+      else bucket.push(index);
+    }
+  }
+  indexes.clear();
+  yield* selected;
 }
 
-export function networkEvidence(records: LabTrafficRecord[]) {
+export function networkEvidence(records: Iterable<LabTrafficRecord>) {
   const requests = new Map<string, LabTrafficRecord>(), responses = new Map<string, LabTrafficRecord>(), refused = new Set<string>(), edges = new Map<string, any>();
+  let serverSnapshotRecords = 0;
   for (const record of records) {
+    if (record.outcome === 'received' && !record.responseTo) serverSnapshotRecords++;
     if (record.outcome === 'sent' && !record.responseTo) requests.set(record.messageId, record);
     if (record.outcome === 'received' && record.responseTo) responses.set(record.responseTo, record);
     if (record.outcome === 'received-refused') refused.add(record.messageId);
@@ -699,12 +719,13 @@ export function networkEvidence(records: LabTrafficRecord[]) {
       transport: record.transport, messages: 0, payload_bytes: 0, websocket_frame_bytes: 0 };
     edge.messages++; edge.payload_bytes += record.payloadBytes; edge.websocket_frame_bytes += record.frameBytes; edges.set(key, edge);
   }
-  const missingReceived = [...requests.keys()].filter(id => !responses.has(id) && !refused.has(id));
-  const unexpectedReceived = [...responses.keys()].filter(id => !requests.has(id));
-  const mismatched = [...responses].flatMap(([id, response]) => {
+  const missingReceived: string[] = [], unexpectedReceived: string[] = [], mismatched: string[] = [];
+  for (const id of requests.keys()) if (!responses.has(id) && !refused.has(id)) missingReceived.push(id);
+  for (const [id, response] of responses) {
+    if (!requests.has(id)) unexpectedReceived.push(id);
     const request = requests.get(id);
-    return request && (response.source !== request.destination || response.destination !== request.source || response.purpose !== request.purpose) ? [id] : [];
-  });
+    if (request && (response.source !== request.destination || response.destination !== request.source || response.purpose !== request.purpose)) mismatched.push(id);
+  }
   const edgeRows = [...edges.values()].sort((a, b) => `${a.source}${a.destination}${a.purpose}`.localeCompare(`${b.source}${b.destination}${b.purpose}`));
   const messageCount = requests.size + responses.size;
   const payloadBytes = edgeRows.reduce((sum, edge) => sum + edge.payload_bytes, 0);
@@ -721,7 +742,7 @@ export function networkEvidence(records: LabTrafficRecord[]) {
       sent_messages: requests.size, received_messages: responses.size,
       refused_messages: refused.size, missing_received: missingReceived,
       unexpected_received: unexpectedReceived, mismatched,
-      server_snapshot_records: records.filter(record => record.outcome === 'received' && !record.responseTo).length,
+      server_snapshot_records: serverSnapshotRecords,
       missing_received_details: missingReceived.map(id => requests.get(id)),
       unexpected_received_details: unexpectedReceived.map(id => responses.get(id)) } };
 }

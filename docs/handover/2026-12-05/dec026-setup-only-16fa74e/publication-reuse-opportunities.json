@@ -1,0 +1,208 @@
+{
+  "scope": "Frozen four successful initial publications; offline idle-pair scheduling only",
+  "privateEdgesSha256": "7104bd5048816b7414b9feec7e6822399618579f9001fc7866d24ce4021e6712",
+  "observedExchanges": 80,
+  "excludedBackgroundMailbox": 20,
+  "authenticatedPublicationRpcs": 60,
+  "distinctDesktopAndDestinationGroups": 20,
+  "consecutiveComparisons": 40,
+  "sameEntry": 7,
+  "sameEntryAuthenticatedToSendGapsMs": [
+    390.232,
+    410.533,
+    444.507,
+    468.017,
+    528.867,
+    624.179,
+    629.788
+  ],
+  "setupBytesInSeparateTwoHopControl": 9847,
+  "cases": [
+    {
+      "idleLimit": 0,
+      "ageLimitMs": 0,
+      "hits": 0,
+      "maxIdle": 0
+    },
+    {
+      "idleLimit": 1,
+      "ageLimitMs": 0,
+      "hits": 0,
+      "maxIdle": 1
+    },
+    {
+      "idleLimit": 2,
+      "ageLimitMs": 0,
+      "hits": 0,
+      "maxIdle": 1
+    },
+    {
+      "idleLimit": 4,
+      "ageLimitMs": 0,
+      "hits": 0,
+      "maxIdle": 1
+    },
+    {
+      "idleLimit": 5,
+      "ageLimitMs": 0,
+      "hits": 0,
+      "maxIdle": 1
+    },
+    {
+      "idleLimit": 10,
+      "ageLimitMs": 0,
+      "hits": 0,
+      "maxIdle": 1
+    },
+    {
+      "idleLimit": 0,
+      "ageLimitMs": 100,
+      "hits": 0,
+      "maxIdle": 0
+    },
+    {
+      "idleLimit": 1,
+      "ageLimitMs": 100,
+      "hits": 0,
+      "maxIdle": 1
+    },
+    {
+      "idleLimit": 2,
+      "ageLimitMs": 100,
+      "hits": 0,
+      "maxIdle": 2
+    },
+    {
+      "idleLimit": 4,
+      "ageLimitMs": 100,
+      "hits": 0,
+      "maxIdle": 4
+    },
+    {
+      "idleLimit": 5,
+      "ageLimitMs": 100,
+      "hits": 0,
+      "maxIdle": 5
+    },
+    {
+      "idleLimit": 10,
+      "ageLimitMs": 100,
+      "hits": 0,
+      "maxIdle": 5
+    },
+    {
+      "idleLimit": 0,
+      "ageLimitMs": 500,
+      "hits": 0,
+      "maxIdle": 0
+    },
+    {
+      "idleLimit": 1,
+      "ageLimitMs": 500,
+      "hits": 2,
+      "maxIdle": 1
+    },
+    {
+      "idleLimit": 2,
+      "ageLimitMs": 500,
+      "hits": 2,
+      "maxIdle": 2
+    },
+    {
+      "idleLimit": 4,
+      "ageLimitMs": 500,
+      "hits": 3,
+      "maxIdle": 4
+    },
+    {
+      "idleLimit": 5,
+      "ageLimitMs": 500,
+      "hits": 4,
+      "maxIdle": 5
+    },
+    {
+      "idleLimit": 10,
+      "ageLimitMs": 500,
+      "hits": 4,
+      "maxIdle": 5
+    },
+    {
+      "idleLimit": 0,
+      "ageLimitMs": 2000,
+      "hits": 0,
+      "maxIdle": 0
+    },
+    {
+      "idleLimit": 1,
+      "ageLimitMs": 2000,
+      "hits": 2,
+      "maxIdle": 1
+    },
+    {
+      "idleLimit": 2,
+      "ageLimitMs": 2000,
+      "hits": 2,
+      "maxIdle": 2
+    },
+    {
+      "idleLimit": 4,
+      "ageLimitMs": 2000,
+      "hits": 5,
+      "maxIdle": 4
+    },
+    {
+      "idleLimit": 5,
+      "ageLimitMs": 2000,
+      "hits": 7,
+      "maxIdle": 5
+    },
+    {
+      "idleLimit": 10,
+      "ageLimitMs": 2000,
+      "hits": 7,
+      "maxIdle": 5
+    },
+    {
+      "idleLimit": 0,
+      "ageLimitMs": 10000,
+      "hits": 0,
+      "maxIdle": 0
+    },
+    {
+      "idleLimit": 1,
+      "ageLimitMs": 10000,
+      "hits": 2,
+      "maxIdle": 1
+    },
+    {
+      "idleLimit": 2,
+      "ageLimitMs": 10000,
+      "hits": 2,
+      "maxIdle": 2
+    },
+    {
+      "idleLimit": 4,
+      "ageLimitMs": 10000,
+      "hits": 5,
+      "maxIdle": 4
+    },
+    {
+      "idleLimit": 5,
+      "ageLimitMs": 10000,
+      "hits": 7,
+      "maxIdle": 5
+    },
+    {
+      "idleLimit": 10,
+      "ageLimitMs": 10000,
+      "hits": 7,
+      "maxIdle": 5
+    }
+  ],
+  "limits": [
+    "The original workload opened fresh sockets. No saved bytes, latency, preserved consent or successful session measured.",
+    "Only consecutive lookup, submission and readback within each named initial publication are eligible; no cross-publication or cross-client reuse.",
+    "Idle cap excludes active sockets. Age is idle age. Whole lifetime, rekey, consent, quota, address/role changes and privacy remain independent constraints.",
+    "Observed joins are complete for these private RPCs; the run-wide strict semantic ledger still failed."
+  ]
+}

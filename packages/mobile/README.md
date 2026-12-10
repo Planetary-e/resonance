@@ -1,0 +1,54 @@
+# Resonance mobile pilot
+
+The iOS and Android projects share a local composer, the desktop embedding model, and the protocol v2 publication and consent formats. Each installation keeps its post text and signing keys encrypted with a device-protected storage key. The relay receives signed fingerprints. Reopening the app or tapping Refresh retrieves matches. This build requires a reachable pilot relay and supports explicit connection requests and acceptance.
+
+## Build
+
+From the repository root, install the locked dependencies with `npm ci`. To package a pilot invitation with the app, set `VITE_PILOT_RELAY` to the relay’s `wss://` address when building. Without it, enter the address under Settings. Use a valid TLS certificate trusted by both phones.
+
+```sh
+npm run sync -w @resonance/mobile
+cd packages/mobile
+npx cap open ios
+# or
+npx cap open android
+```
+
+Xcode builds the iOS app. The Android Gradle project uses the SDK declared in `android/variables.gradle`. The build fetches the pinned FP32 weights and tokenizer once and verifies their SHA-256 digests. The verified build cache is reusable offline. iOS bundles the model in the app. Android moves the weights to the matching_model install-time AI pack during Capacitor sync. Build an Android App Bundle and install its generated splits together when testing Play delivery. Both clients prepare the first post with local assets. A relay connection is needed to publish it.
+
+## Verify the exchange
+
+Use two separate installations with the same relay. Ask for a bike pump on one, wait for “Looking for matches”, and close the app. Offer a bike pump on the other. Reopen the first, request a connection, accept on the second, and reopen the first again. Both should show “Connected”. The same flow works when the offer arrives first. Stop matching withdraws the signed publication. Posts otherwise expire after seven days.
+
+Run the relay integration check with `npx vitest run packages/mobile/src/__tests__/exchange.test.ts`. It covers both arrival orders, persistence before mailbox acknowledgement, mutual consent, and withdrawal. This test uses fixed fingerprints to isolate delivery behavior. Native push delivery and physical-device performance remain pilot milestones.
+
+For the on-device inference and recovery check, boot two iPhone simulators and run `npm run test:ios -w @resonance/mobile -- <requester-simulator-id> <helper-simulator-id>` after syncing. It installs fresh test bundles that block internet fetches, verifies the first device saves a post before the relay starts, and then relaunches that device to publish the saved post. It terminates the requester before the offer arrives and verifies both installations recover the same connection. It uses a temporary loopback relay and needs no push credentials.
+
+## Volunteer phones
+
+With a pilot relay configured, open Settings and enable **Help run Resonance**. This creates a separate volunteer identity for that relay. The first volunteer connection is spread over a 30-minute window. A pending slot survives reactivation, and a busy relay can request a cooldown. Posting and reading start immediately while the volunteer link waits. The phone opens an outbound authenticated connection during an eligible foreground session or a native background grant. It can hold up to 128 signed publication records and answer scoped searches; publication withdrawals take precedence over earlier copies. Turning helping off closes the link. Existing copies stay encrypted on the device so they can be verified again when helping resumes.
+
+The pilot relay must advertise its reachable WSS endpoint and support relay links and publication replication. To authorize placement, include the phone’s volunteer ID from Settings in the controller’s existing `RELAY_INBOUND_REPLICA_TARGET_IDS` configuration. The originating relay keeps its own copy when a phone goes offline. Mailboxes and notifications continue to be handled by the existing relay infrastructure.
+
+### Overnight repair
+
+When helping is on, iOS requests a BGProcessingTask and Android schedules a persisted JobService. Each opportunity lasts up to 90 seconds. Background volunteering requires external power and Wi-Fi even when the user allows battery or cellular use in the foreground. Android also requires unmetered Wi-Fi. The operating system controls timing. The app does not load the matching model to repair copies.
+
+The iOS worker uses URLSession and JavaScriptCore with the shared signing and replication code. Foreground and background sessions use the same encrypted, atomic volunteer file. Android runs a packaged worker separately from the activity. A Web Lock protects its encrypted volunteer store when execution changes hands.
+
+After syncing, run `python3 packages/mobile/e2e/ios-overnight.py <disposable-booted-simulator-id>` to test the iOS worker. The fixture installs a temporary loopback CA and requests a UIKit background assertion after the scene goes to the background. It verifies a signed repair and reopens the app to check the stored record. A physical charging iPhone is required to qualify the overnight BGProcessing scheduler.
+
+### Charging and battery measurement
+
+Helping is opt-in and uses Wi-Fi by default. Switching to cellular pauses volunteering until Wi-Fi returns, unless **Allow cellular data** is enabled in the volunteer settings. Offline or unknown connections pause volunteering in either mode. The default **Only while plugged in** preference starts volunteering on external power while the app is active and closes the link on unplug or app deactivation. A full battery on external power qualifies. Unknown power state keeps the relay paused. Clear the preference to explicitly allow volunteering on battery.
+
+Measure the additional drain on a physical handset using paired runs. Keep the same screen open, brightness, Wi-Fi signal, app build, temperature, and workload. Finish model preparation before recording. Use wireless debugging and unplug the handset. Temporarily allow volunteering on battery for the enabled runs; restore the charging-only preference afterward.
+
+1. Record a 30-minute baseline with helping off.
+2. Repeat with helping enabled and the relay connected but idle.
+3. Repeat with an approved volunteer under representative traffic. Record the successful placements, searches, and bytes transferred alongside the trace. Verify the controller actually uses the phone.
+4. Repeat the comparisons in reverse order. Report the mean paired differences and the spread across runs, separately for idle and active traffic.
+
+On iPhone, use Instruments Power Profiler’s overall system battery consumption per hour. Subtract the baseline rate from each enabled rate to obtain additional percentage points per hour. On supported Android devices, use Android Studio Power Profiler’s device energy readings over the same intervals: divide total mWh by elapsed hours and subtract baseline mW. Record the device model, OS and radio alongside each result. A simulator can verify transitions but cannot measure handset battery drain.
+
+The Android pilot workflow builds a debug App Bundle, checks the FP32 model inside its install-time pack, installs the device-specific splits on an emulator, and exercises the composer with Wi-Fi and cellular data disabled. It checks that the first post survives a process restart. A second test enables helping, returns to Home, kills the pilot process, publishes to a local TLS relay, and asks JobScheduler to run the persisted job. The relay checks the signed receipt against the enrolled ID and the original publication signature.

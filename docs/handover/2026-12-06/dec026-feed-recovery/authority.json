@@ -1,0 +1,163 @@
+{
+  "kind": "fixture-only-exact-lease-q16-authority",
+  "qualified": false,
+  "assertions": 51,
+  "checks": [
+    "one genuine blind inbox coupon verifies before original grant",
+    "inbox grant is bound to exact original lease signature, expiry, front and direction",
+    "exact original grant can reopen without re-funding",
+    "fresh signed wrong front fails exact authority without extra coupon spend",
+    "fresh signed wrong generation fails exact authority without extra coupon spend",
+    "fresh signed wrong direction fails exact authority without extra coupon spend",
+    "fresh signed wrong leaseExpiresAt fails exact authority without extra coupon spend",
+    "fresh signed wrong emissions fails exact authority without extra coupon spend",
+    "fresh signed wrong route fails exact authority without extra coupon spend",
+    "six-hour simulated idle performs no renewals, emissions or empty reads",
+    "original exact grant remains current after six-hour logical jump and closed-state reopen",
+    "fresh original configured funding is installed after the logical idle",
+    "newly funded deposit is durably admitted under still-current original lease",
+    "real deposit journal survives reopen after simulated idle",
+    "distinct sender receipt direction pays its own genuine blind coupon",
+    "valid sender signature cannot create active receipt permission before original deposit exists",
+    "sender permission created only after original request exists and bound to its exact expiry",
+    "fresh signed request-expiry extension is refused",
+    "owner cannot sign the independent sender receipt permission",
+    "original grant authorizes first finite ticket only after durable deposit",
+    "wrong-front copy and duplicate consumed ticket cannot trigger a fresh read",
+    "durable pending receive obligation survives closed-state restart before read",
+    "fresh owner read returns exact real deposited original",
+    "original encrypted recipient inbox commits once",
+    "original exact owner ACK is durably committed before sender wake",
+    "distinct authenticated receipt ticket follows original durable ACK",
+    "consumed exact sender receipt ticket is idempotent",
+    "fresh paid sender read obtains exact original durable ACK",
+    "reopened original inbox/outbox/mailbox preserve exact complete delivery",
+    "finite original grant permits emission ordinal 2",
+    "finite original grant permits emission ordinal 3",
+    "finite original grant permits emission ordinal 4",
+    "finite original grant permits emission ordinal 5",
+    "finite original grant permits emission ordinal 6",
+    "finite original grant permits emission ordinal 7",
+    "finite original grant permits emission ordinal 8",
+    "finite original grant permits emission ordinal 9",
+    "finite original grant permits emission ordinal 10",
+    "finite original grant permits emission ordinal 11",
+    "finite original grant permits emission ordinal 12",
+    "finite original grant permits emission ordinal 13",
+    "finite original grant permits emission ordinal 14",
+    "finite original grant permits emission ordinal 15",
+    "finite original grant permits emission ordinal 16",
+    "original sixteen-emission cap persists across reopen without re-funding",
+    "local consent withdrawal fences both independent directions",
+    "new current signed semantic binding cannot inherit original grant",
+    "request receipt permission expires at original request boundary while lease grant remains live",
+    "exact signed lease expiry boundary fails closed without extension",
+    "actual signed withdrawal invalidates both permissions without a new read",
+    "all real fresh owner/sender allocations conserved: one read, one deposit and one ACK read"
+  ],
+  "counts": {
+    "inboxCoupons": 1,
+    "senderReceiptCoupons": 1,
+    "grantRenewalsDuringIdle": 0,
+    "emptyReadsDuringIdle": 0,
+    "emissionsDuringIdle": 0,
+    "ownerFreshPaidReads": 1,
+    "senderFreshPaidAckReads": 1,
+    "newlyFundedDeposits": 1,
+    "actualInboxTicketsDelivered": 1,
+    "actualReceiptTicketsDelivered": 1,
+    "inboxEmissionsIncludingCapProbes": 16,
+    "receiptEmissions": 1,
+    "durableACKs": 1,
+    "globalPeriodicInboxScans": 0
+  },
+  "inventory": [
+    {
+      "available": 3,
+      "reserved": 1,
+      "total": 4
+    },
+    {
+      "available": 2,
+      "reserved": 2,
+      "total": 4
+    }
+  ],
+  "admission": {
+    "mailbox-deposit:accepted": 1,
+    "mailbox-fetch:accepted": 2
+  },
+  "clock": {
+    "leaseDurationMs": 43200000,
+    "simulatedIdleMs": 21600000,
+    "actualElapsedMs": 3061.464,
+    "freshConfiguredFundingAfterIdle": true,
+    "elapsedSixHourObservation": false
+  },
+  "authority": {
+    "originalSignedLeaseHours": 12,
+    "grantExpiryExactlyOriginal": true,
+    "inboxGrantCoupons": 1,
+    "independentRequestReceiptCoupons": 1,
+    "requestPermissionCreatedAfterOriginalStored": true,
+    "originalRequestLifetimeMs": 60000,
+    "renewalsDuringIdle": 0,
+    "singleGrantLedgerOnly": true
+  },
+  "limits": [
+    "New fixture-only authority; no product grant issuance, live subscription or protocol qualification.",
+    "Logical clock jumps only. No observation of six elapsed hours, continuous transport, NAT, idle heartbeat or TLS bytes.",
+    "Fresh ordinary funding is issued after idle; initial fixture admission policy is not assumed to last six hours.",
+    "One owner coupon and one independent sender coupon; no sharing of coupon across directions/fronts/grants.",
+    "Single-grant ledger, not proof of global coupon double-spend prevention.",
+    "Original signed index locally installed; publication setup is not exercised or priced.",
+    "Additional fifteen inbox emissions are bounded cap probes, not deliveries or real wire frames.",
+    "One front; no five-front completeness, unattended receiving or privacy qualification."
+  ],
+  "idleCounterSnapshot": {
+    "inboxCoupons": 1,
+    "senderReceiptCoupons": 0,
+    "grantRenewalsDuringIdle": 0,
+    "emptyReadsDuringIdle": 0,
+    "emissionsDuringIdle": 0,
+    "ownerFreshPaidReads": 0,
+    "senderFreshPaidAckReads": 0,
+    "newlyFundedDeposits": 0,
+    "actualInboxTicketsDelivered": 0,
+    "actualReceiptTicketsDelivered": 0,
+    "inboxEmissionsIncludingCapProbes": 0,
+    "receiptEmissions": 0,
+    "durableACKs": 0,
+    "globalPeriodicInboxScans": 0
+  },
+  "source": [
+    {
+      "path": "scripts/dec026-feed-recovery-authority-control.ts",
+      "sha256": "feacc390e7be19153c6fbd1eda0c0f2071f3357c1d842d70d3d5203b959bbe26"
+    },
+    {
+      "path": "scripts/dec026-feed-tickets.ts",
+      "sha256": "e264d50764cc098d1cad7d71339cbafb163f5602b39d7a3f43e2149b84c38b41"
+    },
+    {
+      "path": "scripts/dec026-fixture-wake-coupon.ts",
+      "sha256": "bab25d563c8a95f31c9a01148c66715aab28201279deaf3a4fc57dcbd0a29769"
+    },
+    {
+      "path": "packages/node/src/__tests__/fixtures/dec026-configured-admission.ts",
+      "sha256": "5ebae14e5e6ff02235f4367b16866fec06d108458f64a01458a772675fb06c49"
+    },
+    {
+      "path": "packages/relay/src/mailbox-generation-store.ts",
+      "sha256": "a1f512b7e95925e3e1d09307bb8275991bd2b20f0332bc4713bfc9698963ef23"
+    },
+    {
+      "path": "packages/node/src/offline-request-store.ts",
+      "sha256": "0bb369454be19aaace7c6502f7f4cd47fbda991646db18faeeea1abe191ab9d0"
+    },
+    {
+      "path": "packages/core/src/local-encrypted-state.ts",
+      "sha256": "0cd76b05e415788bdf9113458ae7ff60d8ef19d40dce0ba2238ad0b1fc37c5a2"
+    }
+  ]
+}
