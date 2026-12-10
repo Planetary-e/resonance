@@ -14,9 +14,16 @@ adb("shell", "dumpsys", "battery", "set", "ac", "1")
 adb("reverse", "tcp:43728", "tcp:43728")
 tap(wait(lambda _, label: label == "Settings"))
 tap(wait(lambda _, label: "Help run Resonance" in label))
-tap(wait(lambda _, label: "Volunteer ID for the pilot organizer" in label))
-node = wait(lambda _, label: "did:" in label)
-did = re.search(r'did:[^\s]+', node.get("text") or node.get("content-desc")).group()
+# Read the organizer ID from the rendered debug WebView. Accessibility
+# snapshots can omit a code element below the emulator's keyboard/viewport.
+pid = adb("shell", "pidof", app).strip()
+port = adb("forward", "tcp:0", "localabstract:webview_devtools_remote_" + pid).strip()
+try:
+    did = subprocess.check_output(["node", str(here / "android-volunteer-id.mjs"), port], text=True).strip()
+finally:
+    adb("forward", "--remove", "tcp:" + port)
+if not re.fullmatch(r"did:key:z[1-9A-HJ-NP-Za-km-z]+", did):
+    raise RuntimeError("Missing organizer ID")
 adb("shell", "input", "keyevent", "KEYCODE_HOME")
 for _ in range(20):
     adb("shell", "am", "kill", app)
