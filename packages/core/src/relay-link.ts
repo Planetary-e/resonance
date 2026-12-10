@@ -25,7 +25,7 @@ export const RELAY_LINK_ACCEPT_FRAME_TYPE = 'relay_link_accept' as const;
 export const RELAY_LINK_CHALLENGE_REQUEST_FRAME_TYPE = 'relay_link_challenge_request' as const;
 export const RELAY_LINK_CHALLENGE_FRAME_TYPE = 'relay_link_challenge' as const;
 export const MAX_RELAY_LINK_HANDSHAKE_LIFETIME_MS = 60_000;
-const MAX_LINK_CHALLENGE_LIFETIME_MS = 10_000;
+export const MAX_LINK_CHALLENGE_LIFETIME_MS = 10_000;
 
 const LINK_OPEN_DOMAIN = 'resonance:relay-link:v1:open';
 const LINK_ACCEPT_DOMAIN = 'resonance:relay-link:v1:accept';

@@ -1,5 +1,6 @@
 // JavaScriptCore has ECMAScript built-ins. These host operations supply the
 // small browser surface used by the shared, signed volunteer protocol.
+globalThis.performance = {now: () => nativeUptime()};
 globalThis.self = globalThis;
 globalThis.window = globalThis;
 globalThis.crypto = {getRandomValues(array) { const bytes = nativeRandom(array.length);

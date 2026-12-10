@@ -1,3 +1,4 @@
+import { volunteerClock } from './volunteer-clock';
 import { loadVolunteerSchedule, volunteerRetry, VOLUNTEER_START_WINDOW_MS } from './volunteer-schedule';
 import { decodeBase64, generateIdentity, type Identity } from '../../core/src/crypto';
 import { createRelayContactHintV1, createRelayDescriptorV1, MAX_RELAY_DISCOVERY_FRAME_BYTES } from '../../core/src/relay-discovery';
@@ -20,11 +21,10 @@ export function volunteerStore(vault: Pick<Awaited<ReturnType<typeof openVault>>
     vault.saveVolunteer(endpoint, state);
   }
   const store = state;
-  function put(operation: PublicationOperation): {status: replica.RelayReplicaReceiptStatusV1; reason?: replica.RelayReplicaRejectionReasonV1} {
-    const now = Date.now();
+  function put(operation: PublicationOperation, now = Date.now(), latest = now): {status: replica.RelayReplicaReceiptStatusV1; reason?: replica.RelayReplicaRejectionReasonV1} {
     const current = store.records.find(r => r.publicationId === operation.publicationId);
     if (operation.kind === 'publication') {
-      if (!isPublicationActive(operation, now)) return {status:'rejected', reason:'expired'};
+      if (!isPublicationActive(operation, now) || operation.expiresAt <= latest) return {status:'rejected', reason:'expired'};
       if (operation.groupId !== 'public') return {status:'rejected', reason:'unsupported-group'};
     }
     if (current?.signature === operation.signature) return {status:'already-stored'};
@@ -45,48 +45,52 @@ export function volunteerStore(vault: Pick<Awaited<ReturnType<typeof openVault>>
 }
 
 type Store = ReturnType<typeof volunteerStore> & { commit?: () => Promise<void> };
-function respond(raw: string, peer: string, store: Store) {
+function respond(raw: string, peer: string, store: Store, now: number, earliest: number) {
   const { identity, records } = store.state;
-  const now = Date.now();
-  function present(receipt: replica.RelayReplicaReceiptV1) {
-    return records.some(r => r.signature === receipt.operationSignature && (r.kind === 'publication-tombstone' || r.expiresAt > now));
-  }
   const { type, request } = JSON.parse(raw);
   if (request?.senderRelayId !== peer || (type !== replica.RELAY_REPLICA_PUT_FRAME_TYPE && request.targetRelayId !== identity.did))
     throw new Error('Unbound request');
+  const signedAt = Math.max(earliest, request.createdAt);
+  function active(record: PublicationOperation) {
+    return record.kind === 'publication-tombstone' ||
+      (isPublicationActive(record, signedAt) && record.expiresAt > now);
+  }
+  function present(receipt: replica.RelayReplicaReceiptV1) {
+    return records.some(record => record.signature === receipt.operationSignature && active(record));
+  }
   switch (type) {
     case replica.RELAY_REPLICA_PUT_FRAME_TYPE:
       if (!replica.isRelayReplicaPutActiveV1(request, now)) break;
-      return replica.createRelayReplicaReceiptFrameV1(replica.createRelayReplicaReceiptV1(request, identity, store.put(request.operation), now));
+      return replica.createRelayReplicaReceiptFrameV1(replica.createRelayReplicaReceiptV1(request, identity, store.put(request.operation, signedAt, now), signedAt));
     case replica.RELAY_REPLICA_INVENTORY_BATCH_REQUEST_FRAME_TYPE:
       if (!replica.isRelayReplicaInventoryBatchRequestActiveV1(request, now)) break;
       return replica.createRelayReplicaInventoryBatchResponseFrameV1(replica.createRelayReplicaInventoryBatchResponseV1(request, identity, {
         status:'inventory', present:request.receipts.map(present),
-      }, now));
+      }, signedAt));
     case replica.RELAY_REPLICA_INVENTORY_REQUEST_FRAME_TYPE:
       if (!replica.isRelayReplicaInventoryRequestActiveV1(request, now)) break;
       return replica.createRelayReplicaInventoryResponseFrameV1(replica.createRelayReplicaInventoryResponseV1(request, identity, {
         status:present(request.receipt) ? 'present' : 'missing',
-      }, now));
+      }, signedAt));
     case replica.RELAY_REPLICA_RECONCILIATION_REQUEST_FRAME_TYPE: {
       if (!replica.isRelayReplicaReconciliationRequestActiveV1(request, now)) break;
       const operation = records.find(r => r.publicationId === request.receipt.publicationId &&
-        (r.kind === 'publication-tombstone' || isPublicationActive(r, now)));
+        active(r));
       return replica.createRelayReplicaReconciliationResponseFrameV1(replica.createRelayReplicaReconciliationResponseV1(request, identity,
-        operation ? {status:'operation', operation} : {status:'missing'}, now));
+        operation ? {status:'operation', operation} : {status:'missing'}, signedAt));
     }
     case query.RELAY_QUERY_REQUEST_FRAME_TYPE: {
       if (!query.isRelayQueryRequestActiveV1(request, now)) break;
       const search = request.search;
       const fingerprint = decodeBase64(search.fingerprint.value);
       const results = records.flatMap(r => {
-        if (r.kind !== 'publication' || !isPublicationActive(r, now) || r.groupId !== search.groupId ||
+        if (r.kind !== 'publication' || !active(r) || r.groupId !== search.groupId ||
             r.itemType === search.itemType || r.fingerprint.bits !== search.fingerprint.bits ||
             r.fingerprint.epoch !== search.fingerprint.epoch || r.fingerprint.algorithm !== search.fingerprint.algorithm) return [];
         const similarity = hammingSimilarity(fingerprint, decodeBase64(r.fingerprint.value));
         return similarity < Math.max(.70, search.threshold) ? [] : [{publicationId:r.publicationId, itemType:r.itemType, similarity}];
       }).sort((a,b) => b.similarity - a.similarity || a.publicationId.localeCompare(b.publicationId)).slice(0, search.k);
-      return query.createRelayQueryResponseFrameV1(query.createRelayQueryResponseV1(request, identity, 'ok', results, now));
+      return query.createRelayQueryResponseFrameV1(query.createRelayQueryResponseV1(request, identity, 'ok', results, signedAt));
     }
   }
   throw new Error('Unsupported or invalid relay request');
@@ -120,8 +124,8 @@ export function runVolunteer(address: string, store: Store, status: (message: st
     if (stopped) return;
     const now = Date.now();
     const {identity, records} = store.state;
-    const descriptor = createRelayDescriptorV1({
-      sequence:now, issuedAt:now, expiresAt:now + 300000, endpoints:[], reachability:'outbound-only', supportedGroups:['public'],
+    const describe = (issued: number) => createRelayDescriptorV1({
+      sequence:issued, issuedAt:issued, expiresAt:issued + 300000, endpoints:[], reachability:'outbound-only', supportedGroups:['public'],
       storage:{capacityBytes:slots * slotBytes, availableBytes:(slots - records.filter(r=>r.kind === 'publication-tombstone' || r.expiresAt > now).length)*slotBytes},
       capabilities:{storesPublications:true, storesMailboxes:false, answersQueries:true, forwardsQueries:false, replicaExchange:true},
     }, identity);
@@ -136,26 +140,32 @@ export function runVolunteer(address: string, store: Store, status: (message: st
     let count = 0;
     status('Connecting');
     timer = setTimeout(() => ws.close(), 15000);
-    ws.onopen = () => { if (!stopped) ws.send(link.serializeRelayLinkChallengeRequestV1()); };
+    const tick = () => globalThis.performance?.now() ?? Date.now();
+    let sent = tick();
+    let clock: ReturnType<typeof volunteerClock> | undefined;
+    ws.onopen = () => {
+      if (!stopped) { sent = tick(); ws.send(link.serializeRelayLinkChallengeRequestV1()); }
+    };
     ws.onmessage = event => {
       if (stopped || ws.readyState !== WebSocket.OPEN) return;
       try {
         if (Date.now() >= deadline || typeof event.data !== 'string' || event.data.length > MAX_RELAY_DISCOVERY_FRAME_BYTES) throw new Error();
         if (!open) {
-          const issuedAt = Date.now();
-          const challenge = link.parseRelayLinkChallengeV1(event.data, issuedAt);
-          deadline = Math.min(deadline, challenge.expiresAt);
-          open = link.createRelayLinkOpenV1(descriptor, identity, challenge.nonce, issuedAt, deadline, endpoint);
+          const received = tick();
+          clock = volunteerClock(event.data, sent, received, Date.now());
+          const issuedAt = clock.earliest(received);
+          const challenge = clock.challenge;
+          open = link.createRelayLinkOpenV1(describe(issuedAt), identity, challenge.nonce, issuedAt, challenge.expiresAt, endpoint);
           ws.send(link.serializeRelayLinkOpenFrameV1(link.createRelayLinkOpenFrameV1(open)));
           return;
         }
         if (!peer) {
           const {response} = link.parseRelayLinkAcceptFrameV1(event.data);
           const remote = response.responderDescriptor;
-          if (!link.isRelayLinkAcceptActiveV1(response, open, Date.now()) || remote.reachability !== 'direct' ||
+          if (!link.isRelayLinkAcceptActiveV1(response, open, Math.max(Date.now(), clock!.latest(tick()))) || remote.reachability !== 'direct' ||
               !remote.endpoints.includes(endpoint) || !remote.capabilities.replicaExchange) throw new Error();
           peer = remote.relayId;
-          deadline = Math.min(descriptor.expiresAt, remote.expiresAt);
+          deadline = Date.now() + Math.min(open.descriptor.expiresAt, remote.expiresAt) - Math.max(Date.now(), clock!.latest(tick()));
           clearTimeout(timer);
           timer = setTimeout(() => ws.close(), deadline - Date.now());
           schedule = { nextAt: 0, failures: 0 };
@@ -172,7 +182,8 @@ export function runVolunteer(address: string, store: Store, status: (message: st
           let reply: ReturnType<typeof respond>;
           try {
             if (Date.now() >= deadline) throw new Error();
-            reply = respond(raw, peer, store);
+            const instant = tick();
+            reply = respond(raw, peer, store, Math.max(Date.now(), clock!.latest(instant)), clock!.earliest(instant));
             if (store.commit) await store.commit();
           } catch {
             store.state.records = previous;

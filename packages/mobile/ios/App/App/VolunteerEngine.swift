@@ -63,6 +63,7 @@ final class VolunteerEngine: NSObject, URLSessionWebSocketDelegate, @unchecked S
         config.httpShouldSetCookies = false
         session = URLSession(configuration: config, delegate: self, delegateQueue: .main)
         let files = VolunteerFiles(endpoint: endpoint)
+        bind("nativeUptime", { ProcessInfo.processInfo.systemUptime * 1000 } as @convention(block) () -> Double)
         bind("nativeRead", { (name: String) -> String? in try? files.read(name) } as @convention(block) (String) -> String?)
         bind("nativeWrite", { (name: String, value: String) -> Bool in
             do { try files.write(name, value); return true } catch { return false }
