@@ -1,0 +1,278 @@
+{
+  "source": "53bec64f66e0e0360dd0fa0d4232a39e019b49df",
+  "runner": "Vitest 4.1.11, Node 24, macOS",
+  "suiteResults": [
+    {
+      "path": "packages/core/src/__tests__/blind-admission-v2.test.ts",
+      "status": "passed",
+      "cases": [
+        {
+          "name": "publicly verifiable blind admission issues a blinded token and accepts only its scope and bound presentation",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "path": "packages/eval/src/__tests__/client-held-disk-accounting.test.ts",
+      "status": "passed",
+      "cases": [
+        {
+          "name": "client-held synchronous disk accounting captures the real atomic writer temporary-file and replacement peak",
+          "status": "passed"
+        },
+        {
+          "name": "client-held synchronous disk accounting records descriptor writes that do not extend a file and truncate reductions",
+          "status": "passed"
+        },
+        {
+          "name": "client-held synchronous disk accounting accounts for rename replacement and deletion without losing the earlier peak",
+          "status": "passed"
+        },
+        {
+          "name": "client-held synchronous disk accounting bounds cross-process same-timestamp ordering and detects uncovered final changes",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "path": "packages/eval/src/__tests__/fingerprint-corpus-prepare.test.ts",
+      "status": "passed",
+      "cases": [
+        {
+          "name": "bounded MIRACL diagnostic corpus preparation preserves every positive/negative and namespaced IDs deterministically",
+          "status": "passed"
+        },
+        {
+          "name": "bounded MIRACL diagnostic corpus preparation keeps article siblings and qrel-linked queries in one component",
+          "status": "passed"
+        },
+        {
+          "name": "bounded MIRACL diagnostic corpus preparation joins normalized exact text across languages conservatively",
+          "status": "passed"
+        },
+        {
+          "name": "bounded MIRACL diagnostic corpus preparation rejects missing annotated judgment",
+          "status": "passed"
+        },
+        {
+          "name": "bounded MIRACL diagnostic corpus preparation rejects duplicate annotated judgment",
+          "status": "passed"
+        },
+        {
+          "name": "bounded MIRACL diagnostic corpus preparation rejects conflict annotated judgment",
+          "status": "passed"
+        },
+        {
+          "name": "bounded MIRACL diagnostic corpus preparation rejects unknown annotated judgment",
+          "status": "passed"
+        },
+        {
+          "name": "bounded MIRACL diagnostic corpus preparation rejects conflicting text/title on repeated document",
+          "status": "passed"
+        },
+        {
+          "name": "bounded MIRACL diagnostic corpus preparation rejects duplicate qrels and nonbinary grades",
+          "status": "passed"
+        },
+        {
+          "name": "bounded MIRACL diagnostic corpus preparation rejects substituted bytes, oversized source, missing source",
+          "status": "passed"
+        },
+        {
+          "name": "bounded MIRACL diagnostic corpus preparation rejects invalid planned opening and threshold",
+          "status": "passed"
+        },
+        {
+          "name": "bounded MIRACL diagnostic corpus preparation CLI helper refuses existing output without modifying it",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "path": "packages/eval/src/__tests__/history-checkpoint-model.test.ts",
+      "status": "passed",
+      "cases": [
+        {
+          "name": "finite checkpoint recovery model enumerates all quorums and exposes why three writes plus three reads can lose an accepted spend",
+          "status": "passed"
+        },
+        {
+          "name": "finite checkpoint recovery model preserves all completed writes and every returned recovery value after four-member write-back",
+          "status": "passed"
+        },
+        {
+          "name": "finite checkpoint recovery model preserves every certified old write across all modeled write/freeze orderings",
+          "status": "passed"
+        },
+        {
+          "name": "finite checkpoint recovery model does not count replayed, unauthenticated, foreign, missing-payload or invented-version evidence",
+          "status": "passed"
+        },
+        {
+          "name": "finite checkpoint recovery model counts a replica once and excludes contradictory replies without giving one replica a veto",
+          "status": "passed"
+        },
+        {
+          "name": "finite checkpoint recovery model retains observed authentic partial tails instead of trusting only a local completion certificate",
+          "status": "passed"
+        },
+        {
+          "name": "finite checkpoint recovery model reports payload-only costs without confusing replication with free capacity",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "path": "packages/eval/src/__tests__/service-availability-feasibility.test.ts",
+      "status": "passed",
+      "cases": [
+        {
+          "name": "matches counted equiprobable states: six of 32 single-cohort states and 36 of 1024 independent pairs",
+          "status": "passed"
+        },
+        {
+          "name": "does not invent independent failure events for identical-member co-hosted histories",
+          "status": "passed"
+        },
+        {
+          "name": "applies a common outage and conditional success once to the joint event, including identical membership",
+          "status": "passed"
+        },
+        {
+          "name": "has the correct degenerate endpoints and zero conditional-success ceiling",
+          "status": "passed"
+        },
+        {
+          "name": "is monotone in volunteer availability and worsens with independent requirements or withheld votes",
+          "status": "passed"
+        },
+        {
+          "name": "finds analytical target roots with a permanently withheld member and applies conditional factors outside the exponent",
+          "status": "passed"
+        },
+        {
+          "name": "brackets the no-withholder 99% root and raises the requirement for independent cohorts",
+          "status": "passed"
+        },
+        {
+          "name": "reports infeasible targets explicitly and handles exact model ceilings without a rounding-created p below one",
+          "status": "passed"
+        },
+        {
+          "name": "computes expected total unavailable minutes over 14 days without a simulated time series",
+          "status": "passed"
+        },
+        {
+          "name": "returns the complete deterministic JSON-ready grid with explicit optimistic fixture limitations",
+          "status": "passed"
+        },
+        {
+          "name": "rejects malformed probabilities, cohort assumptions, targets and observation windows",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "path": "packages/eval/src/__tests__/timing-correlation.test.ts",
+      "status": "passed",
+      "cases": [
+        {
+          "name": "timestamp-only observer matches preserved temporal order even when input arrays arrive in another order",
+          "status": "passed"
+        },
+        {
+          "name": "timestamp-only observer loses matches when transit reorders events; truth labels do not change its guesses",
+          "status": "passed"
+        },
+        {
+          "name": "timestamp-only observer rejects incomplete traces instead of excluding failed observations from the denominator",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "path": "packages/eval/src/__tests__/witness-availability.test.ts",
+      "status": "passed",
+      "cases": [
+        {
+          "name": "matches exhaustive enumeration of five independent witnesses and a withheld witness",
+          "status": "passed"
+        },
+        {
+          "name": "is reproducible and distinguishes no quorum from cached-certificate semantics",
+          "status": "passed"
+        },
+        {
+          "name": "requires simultaneous votes, includes the retry deadline, and retains failures in denominators",
+          "status": "passed"
+        },
+        {
+          "name": "exposes correlated schedules and the lack of four-way overlap across staggered desktops",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "path": "packages/node/src/__tests__/offline-request-store.test.ts",
+      "status": "passed",
+      "cases": [
+        {
+          "name": "encrypted offline outbox durability persists exact encrypted deposit/admission and reopens an interrupted send as unknown",
+          "status": "passed"
+        },
+        {
+          "name": "encrypted offline outbox durability persists exact recovery plans before reservations and replays identical bytes after restart",
+          "status": "passed"
+        },
+        {
+          "name": "encrypted offline outbox durability resumes destination failures and interrupted redeposit without recreating logical requests",
+          "status": "passed"
+        },
+        {
+          "name": "encrypted offline outbox durability reuses a wallet reservation committed before an outbox persistence failure",
+          "status": "passed"
+        },
+        {
+          "name": "encrypted offline outbox durability refuses expired reservation recovery after restart without further allocation",
+          "status": "passed"
+        },
+        {
+          "name": "stored and queued receipt evidence requires three distinct selected signed receipts for queued",
+          "status": "passed"
+        },
+        {
+          "name": "stored and queued receipt evidence keeps outcome-unknown without evidence and validates receipt bindings",
+          "status": "passed"
+        },
+        {
+          "name": "recipient dedup and generation drain commits one inbox item across generations and ACKs each exact generation",
+          "status": "passed"
+        },
+        {
+          "name": "recipient dedup and generation drain reopens an inbox commit without an ACK and retries deduplicated delivery",
+          "status": "passed"
+        },
+        {
+          "name": "recipient dedup and generation drain enforces two local generations and permits a third only after old ACK evidence",
+          "status": "passed"
+        },
+        {
+          "name": "recipient dedup and generation drain rejects forged publication keys without draining old generations or falsely acknowledging the latest",
+          "status": "passed"
+        },
+        {
+          "name": "recipient dedup and generation drain opens legacy snapshots without indexes but refuses to record their ACKs",
+          "status": "passed"
+        },
+        {
+          "name": "closed clients and immutable expiry drops delivered recipient signatures at expiry during maintenance without reopening the store",
+          "status": "passed"
+        },
+        {
+          "name": "closed clients and immutable expiry performs no work after close and refuses new sends at request expiry",
+          "status": "passed"
+        }
+      ]
+    }
+  ]
+}

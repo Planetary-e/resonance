@@ -441,22 +441,36 @@ describe.sequential('configured client-held desktop crash barriers', () => {
     expectPending(interruptedUnlock);
     await requester.confirm(bound.binding);
     const death = await requester.kill('content-response-receipt', false);
-    await granted.settled;
+    const grantedAtDeath = expectPendingOrUnsuccessful(granted);
     await interruptedUnlock.settled;
-    expectNoSuccessfulResponse(granted);
     expectRejected(interruptedUnlock);
+    const grantedBeforeRestart = expectPendingOrUnsuccessful(granted);
 
+    // The relay can retain this sender until the recovered recipient durably
+    // commits and ACKs the exact response. Do not spend the original signed
+    // response lifetime waiting for that remote HTTP request before restarting.
     await requester.start();
+    const grantedBeforeUnlock = expectPendingOrUnsuccessful(granted);
     await requester.unlock();
     let recovered: any;
     await vi.waitFor(async () => {
       await requester.request('/api/content-requests');
       recovered = await requester.snapshot();
       const outbound = recovered.content.find((request: any) => request.requestId === requestId);
-      expect(outbound.state).toBe('completed');
+      expect(outbound.state, JSON.stringify({
+        now: Date.now(), expiresAt: outbound.expiresAt, errors: recovered.errors,
+        wallet: { available: recovered.wallet.available, reserved: recovered.wallet.reserved, total: recovered.wallet.total },
+      })).toBe('completed');
       expect(outbound.responseReceived).toBe(true);
       expect(recovered.receivedOperations).toContain(operation.operationId);
     }, { timeout: 30_000, interval: 500 });
+    await granted.settled;
+    if (granted.state() === 'fulfilled' && granted.response().status === 200) {
+      const outbound = recovered.content.find((request: any) => request.requestId === requestId);
+      expect(outbound.state).toBe('completed');
+      expect(outbound.responseReceived).toBe(true);
+      expect(recovered.receivedOperations).toContain(operation.operationId);
+    }
     expect(recovered.content.filter((request: any) => request.direction === 'outbound')).toHaveLength(1);
     const content = await requester.request('/api/content-requests');
     expect(content.body.filter((request: any) => request.requestId === requestId)).toHaveLength(1);
@@ -466,7 +480,8 @@ describe.sequential('configured client-held desktop crash barriers', () => {
     const acceptedAdmissionDecisions = replicaDecisions.reduce((total, stats) => total + expectUniqueAcceptedBindings(stats), 0);
     evidence('content-response-receive-before-commit', [death], {
       exactReplay: true,
-      senderHttp: granted.evidence(grantedBeforeKill),
+      senderHttp: { ...granted.evidence(grantedBeforeKill), atDeath: grantedAtDeath,
+        beforeRestart: grantedBeforeRestart, beforeUnlock: grantedBeforeUnlock },
       receiverHttp: interruptedUnlock.evidence('pending'),
       duplicateResponse: false,
       logicalRequests: 1,
