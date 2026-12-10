@@ -38,3 +38,37 @@ it('retains a native cleanup failure and never reopens the closed model', async 
   expect(engine.dispose()).toBe(closing); await expect(engine.initialize()).rejects.toThrow('disposed');
   expect(dispose).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+  { platform: 'darwin', arch: 'arm64', cpus: 2, bounded: true },
+  { platform: 'darwin', arch: 'arm64', cpus: 3, bounded: true },
+  { platform: 'darwin', arch: 'arm64', cpus: 1 },
+  { platform: 'darwin', arch: 'arm64', cpus: 4 },
+  { platform: 'darwin', arch: 'arm64', cpus: 5 },
+  { platform: 'darwin', arch: 'x64', cpus: 3 },
+  { platform: 'linux', arch: 'arm64', cpus: 3 },
+  { platform: 'ios', arch: 'arm64', cpus: 3 },
+  { platform: 'darwin', arch: 'arm64', cpus: 3, customModel: true },
+  { platform: 'darwin', arch: 'arm64', cpus: 3, hasBuiltin: false },
+  { platform: 'browser', arch: 'arm64', cpus: 3 },
+  { platform: 'darwin', arch: 'arm64', cpus: 3, otherRuntime: 'window' },
+  { platform: 'darwin', arch: 'arm64', cpus: 3, otherRuntime: 'Bun' },
+  { platform: 'darwin', arch: 'arm64', cpus: 3, otherRuntime: 'Deno' },
+])('selects FP32 session options for %j', async settings => {
+  const { platform, arch, cpus } = settings;
+  const actualProcess = process;
+  const getBuiltinModule = vi.fn((id: string) => id === 'node:os'
+    ? { availableParallelism: () => cpus } : actualProcess.getBuiltinModule(id));
+  const target = Object.create(actualProcess, {
+    platform: { value: platform }, arch: { value: arch },
+    getBuiltinModule: { value: 'hasBuiltin' in settings ? undefined : getBuiltinModule },
+  });
+  const model = 'customModel' in settings ? 'another/model' : undefined;
+  const engine = new EmbeddingEngine(model);
+  vi.mocked(pipeline).mockResolvedValue(Object.assign(vi.fn(), { dispose: vi.fn() }) as any);
+  if (settings.otherRuntime) vi.stubGlobal(settings.otherRuntime, {});
+  vi.stubGlobal('process', platform === 'browser' ? undefined : target);
+  try { await engine.initialize(); } finally { vi.unstubAllGlobals(); await engine.dispose(); }
+  expect(pipeline).toHaveBeenCalledWith('feature-extraction', model ?? 'nomic-ai/nomic-embed-text-v1',
+    'bounded' in settings ? { dtype: 'fp32', session_options: { intraOpNumThreads: 2 } } : { dtype: 'fp32' });
+});
