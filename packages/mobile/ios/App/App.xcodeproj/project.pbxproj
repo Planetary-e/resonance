@@ -19,6 +19,7 @@
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
 		FD2357013230000000000001 /* RelayPowerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD2357013230000000000002 /* RelayPowerPlugin.swift */; };
 		FD2357013230000000000011 /* Overnight.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD2357013230000000000012 /* Overnight.swift */; };
+		FD2357013230000000000021 /* VolunteerEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD2357013230000000000022 /* VolunteerEngine.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -35,6 +36,7 @@
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		FD2357013230000000000002 /* RelayPowerPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelayPowerPlugin.swift; sourceTree = "<group>"; };
 		FD2357013230000000000012 /* Overnight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Overnight.swift; sourceTree = "<group>"; };
+		FD2357013230000000000022 /* VolunteerEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolunteerEngine.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -75,6 +77,7 @@
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
 				FD2357013230000000000002 /* RelayPowerPlugin.swift */,
 				FD2357013230000000000012 /* Overnight.swift */,
+				FD2357013230000000000022 /* VolunteerEngine.swift */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
@@ -170,6 +173,7 @@
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 				FD2357013230000000000001 /* RelayPowerPlugin.swift in Sources */,
 				FD2357013230000000000011 /* Overnight.swift in Sources */,
+				FD2357013230000000000021 /* VolunteerEngine.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

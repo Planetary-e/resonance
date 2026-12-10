@@ -1,5 +1,6 @@
 {
   "appId": "earth.planetary.resonance.pilot",
   "appName": "Resonance",
+  "loggingBehavior": "none",
   "webDir": "dist"
 }

@@ -3,6 +3,7 @@
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createRelayServer } from '@resonance/relay';
 import { makePost, recover } from '../src/exchange';
 
@@ -10,11 +11,11 @@ const [id] = process.argv.slice(2);
 if (!id?.startsWith('did:')) throw new Error('Provide the enrolled volunteer DID');
 const port = 43728;
 const endpoint = 'wss://127.0.0.1:' + port + '/';
-const certs = new URL('../../relay/src/__tests__/fixtures/tls/', import.meta.url);
+const certs = process.env.OVERNIGHT_TLS_FIXTURE ?? fileURLToPath(new URL('../../relay/src/__tests__/fixtures/tls/', import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), 'overnight-relay-'));
 const relay = createRelayServer({ host:'127.0.0.1', port, persistDir:dir, inboundReplicaTargetIds:[id],
   identityPassphrase:'local-fixture-passphrase', replicaRepairIntervalMs:250,
-  tls:{ cert:readFileSync(new URL('localhost.crt',certs)), key:readFileSync(new URL('localhost.key',certs)) },
+  tls:{ cert:readFileSync(join(certs,'localhost.crt')), key:readFileSync(join(certs,'localhost.key')) },
   relayDiscovery:{endpoints:[endpoint], reachability:'direct', supportedGroups:['public'],
     storage:{capacityBytes:1000000, availableBytes:800000}},
 });

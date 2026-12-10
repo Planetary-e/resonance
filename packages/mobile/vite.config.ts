@@ -24,6 +24,7 @@ export default defineConfig({
           build.onResolve({ filter: /signatures-node\.js$/ }, () => ({ path: join(import.meta.dirname, 'src/signatures-browser.ts') }));
         } }],
       });
+      this.emitFile({type:'asset', fileName:'ios-runtime.js', source:readFileSync(join(import.meta.dirname, 'src/ios-runtime.js'))});
       this.emitFile({ type:'asset', fileName:'overnight.js', source:worker.outputFiles[0].text });
       for (const ext of ['wasm', 'mjs']) {
         const name = 'ort-wasm-simd-threaded.' + ext;

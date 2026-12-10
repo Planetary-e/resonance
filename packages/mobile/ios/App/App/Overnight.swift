@@ -3,9 +3,9 @@ import Capacitor
 import Network
 import Security
 import UIKit
-import WebKit
 
-private struct Enrollment: Codable {
+
+fileprivate struct Enrollment: Codable {
     let endpoint: String
     let key: String
 
@@ -38,26 +38,12 @@ private struct Enrollment: Codable {
     }
 }
 
-// Serve just the signed application asset in the pilot's existing storage origin.
-private final class WorkerAssets: NSObject, WKURLSchemeHandler {
-    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
-        guard let url = task.request.url, url.host == "localhost", url.path == "/overnight.js",
-              let file = Bundle.main.url(forResource: "overnight", withExtension: "js", subdirectory: "public"),
-              let data = try? Data(contentsOf: file) else {
-            task.didFailWithError(URLError(.fileDoesNotExist)); return
-        }
-        task.didReceive(URLResponse(url: url, mimeType: "application/javascript", expectedContentLength: data.count, textEncodingName: "utf-8"))
-        task.didReceive(data)
-        task.didFinish()
-    }
-    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
-}
-
-final class OvernightRunner: NSObject, WKNavigationDelegate {
+final class OvernightRunner: NSObject {
     static let shared = OvernightRunner()
     private let identifier = (Bundle.main.bundleIdentifier ?? "") + ".overnight"
     private var grant: BGProcessingTask?
-    private var worker: WKWebView?
+    private var worker: VolunteerEngine?
+    private var foregroundWorker = false
     private var network: NWPathMonitor?
     private var deadline: Timer?
     private var powerObserver: NSObjectProtocol?
@@ -65,6 +51,9 @@ final class OvernightRunner: NSObject, WKNavigationDelegate {
     private var priorPowerMonitoring = false
 
     func register() {
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            if self.foregroundWorker { self.stopWorker() }
+        }
         BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { task in
             guard let processing = task as? BGProcessingTask else { task.setTaskCompleted(success: false); return }
             self.run(processing)
@@ -79,23 +68,34 @@ final class OvernightRunner: NSObject, WKNavigationDelegate {
         try BGTaskScheduler.shared.submit(request)
     }
 
-    func configure(endpoint: String, key: String?) throws {
+    func configure(endpoint: String, key: String?, initial: String?) throws -> Bool {
+        stopWorker()
         if let key {
             guard let url = URL(string: endpoint), url.scheme == "wss", url.host != nil, url.user == nil,
                   url.password == nil, Data(base64Encoded: key)?.count == 32 else { throw URLError(.badURL) }
+            let files = VolunteerFiles(endpoint: endpoint)
+            if try files.read(files.stateKey) == nil {
+                guard let initial else { throw URLError(.cannotDecodeContentData) }
+                try files.write(files.stateKey, initial)
+            }
             try Enrollment.save(Enrollment(endpoint: endpoint, key: key))
         } else { try Enrollment.save(nil) }
         finish(false)
         BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)
-        if key != nil { try schedule() }
+        if key != nil { do { try schedule() } catch { return false } }
+        return true
     }
 
     private func run(_ task: BGProcessingTask) {
         guard grant == nil, let enrollment = Enrollment.read() else { task.setTaskCompleted(success: false); return }
-        grant = task
         try? schedule()
+        let visible = UIApplication.shared.connectedScenes.contains { scene in
+            scene.activationState == .foregroundActive || scene.activationState == .foregroundInactive
+        }
+        guard !visible else { task.setTaskCompleted(success: false); return }
+        stopWorker()
+        grant = task
         task.expirationHandler = { DispatchQueue.main.async { if self.grant === task { self.finish(false) } } }
-        guard UIApplication.shared.applicationState == .background else { finish(false); return }
         priorPowerMonitoring = UIDevice.current.isBatteryMonitoringEnabled
         UIDevice.current.isBatteryMonitoringEnabled = true
         powerObserver = NotificationCenter.default.addObserver(forName: UIDevice.batteryStateDidChangeNotification, object: nil, queue: .main) { _ in
@@ -119,23 +119,26 @@ final class OvernightRunner: NSObject, WKNavigationDelegate {
         return state == .charging || state == .full
     }
 
-    private func startWorker(_ enrollment: Enrollment) {
-        let config = WKWebViewConfiguration()
-        config.setURLSchemeHandler(WorkerAssets(), forURLScheme: "capacitor")
-        if #available(iOS 17.0, *) { config.preferences.inactiveSchedulingPolicy = .none }
-        let view = WKWebView(frame: .zero, configuration: config)
-        view.navigationDelegate = self
-        worker = view
-        let args = try! JSONEncoder().encode(enrollment)
-        let script = "const c=" + String(decoding: args, as: UTF8.self) + "; window.startOvernight(c.endpoint,c.key)"
-        config.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
-        view.loadHTMLString("""
-            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src capacitor://localhost; connect-src wss:">
-            <script src="capacitor://localhost/overnight.js"></script>
-            """, baseURL: URL(string: "capacitor://localhost/"))
+    fileprivate func startWorker(_ enrollment: Enrollment) {
+        do { worker = try VolunteerEngine(endpoint: enrollment.endpoint, key: enrollment.key, background: true,
+                                          allowCellular: false, status: { _ in }) }
+        catch { finish(false) }
     }
 
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { if webView === worker { finish(false) } }
+    func foreground(_ endpoint: String, enabled: Bool, cellular: Bool, status: @escaping (String) -> Void) throws {
+        if enabled {
+            guard UIApplication.shared.applicationState == .active, let enrollment = Enrollment.read(),
+                  enrollment.endpoint == endpoint else { throw URLError(.cancelled) }
+            finish(false)
+            stopWorker()
+            foregroundWorker = true
+            worker = try VolunteerEngine(endpoint: endpoint, key: enrollment.key, background: false,
+                                         allowCellular: cellular, status: status)
+        } else if foregroundWorker { stopWorker() }
+    }
+
+    func stopWorker() { foregroundWorker = false; worker?.stop(); worker = nil }
+
     private func finish(_ success: Bool) {
         guard let task = grant else { return }
         grant = nil
@@ -148,7 +151,7 @@ final class OvernightRunner: NSObject, WKNavigationDelegate {
         if let observer = foregroundObserver { NotificationCenter.default.removeObserver(observer) }
         powerObserver = nil
         foregroundObserver = nil
-        worker?.stopLoading(); worker = nil
+        stopWorker()
         task.setTaskCompleted(success: success)
     }
 }
@@ -157,12 +160,30 @@ final class OvernightRunner: NSObject, WKNavigationDelegate {
 final class OvernightPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "OvernightPlugin"
     let jsName = "Overnight"
-    let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "configure", returnType: CAPPluginReturnPromise)]
+    let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "configure", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "foreground", returnType: CAPPluginReturnPromise)]
+    @objc func foreground(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            do {
+                try OvernightRunner.shared.foreground(call.getString("endpoint") ?? "", enabled: call.getBool("enabled") ?? false,
+                    cellular: call.getBool("cellular") ?? false) { [weak self] value in
+                        self?.notifyListeners("status", data: ["value": value])
+                    }
+                call.resolve()
+            } catch { call.reject("Could not start volunteering") }
+        }
+    }
     @objc func configure(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             do {
-                try OvernightRunner.shared.configure(endpoint: call.getString("endpoint") ?? "", key: call.getString("key"))
-                call.resolve()
+                let endpoint = call.getString("endpoint") ?? ""
+                let key = call.getString("key")
+                let scheduled = try OvernightRunner.shared.configure(endpoint: endpoint, key: key, initial: call.getString("initial"))
+                var result: JSObject = ["scheduled": scheduled]
+                if key != nil, let state = try VolunteerFiles(endpoint: endpoint).read("resonance-overnight:" + endpoint) {
+                    result["state"] = state
+                }
+                call.resolve(result)
             } catch { call.reject("Could not schedule volunteer work", nil, error) }
         }
     }

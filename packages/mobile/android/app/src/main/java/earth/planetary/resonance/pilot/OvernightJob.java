@@ -2,6 +2,8 @@ package earth.planetary.resonance.pilot;
 
 import android.app.job.JobParameters;
 import android.app.job.JobService;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.ConnectivityManager;
@@ -20,6 +22,7 @@ public class OvernightJob extends JobService {
     static boolean foreground;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private JobParameters grant;
+    private BroadcastReceiver power;
     private WebView worker;
     private ConnectivityManager.NetworkCallback observer;
 
@@ -41,6 +44,10 @@ public class OvernightJob extends JobService {
             JSONObject enrollment = new JSONObject(OvernightPlugin.storage(this)._get(OvernightPlugin.ENROLLMENT).getString("value"));
             grant = params;
             current = this;
+            power = new BroadcastReceiver() {
+                @Override public void onReceive(Context context, Intent intent) { if (!eligible()) finish(); }
+            };
+            registerReceiver(power, new IntentFilter(Intent.ACTION_POWER_DISCONNECTED));
             worker = new WebView(this);
             worker.getSettings().setJavaScriptEnabled(true);
             worker.getSettings().setDomStorageEnabled(true);
@@ -88,6 +95,7 @@ public class OvernightJob extends JobService {
         current = null;
         grant = null;
         handler.removeCallbacksAndMessages(null);
+        if (power != null) { unregisterReceiver(power); power = null; }
         if (observer != null) {
             getSystemService(ConnectivityManager.class).unregisterNetworkCallback(observer);
             observer = null;

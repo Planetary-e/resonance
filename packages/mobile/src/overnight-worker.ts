@@ -9,3 +9,11 @@ Object.assign(window, {
     return volunteerLease(endpoint, key, () => {}, 5000);
   },
 });
+
+import { overnightStore } from './overnight';
+import { runVolunteer } from './volunteer';
+Object.assign(window, {
+  startNativeVolunteer(endpoint: string, key: string, grant: boolean, status: (s: string) => void) {
+    return runVolunteer(endpoint, overnightStore(endpoint, key), status, grant ? 5000 : undefined, grant);
+  },
+});

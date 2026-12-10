@@ -29,7 +29,9 @@ jobs:
           # Trust the repository fixture CA only in this disposable emulator build.
           debug=packages/mobile/android/app/src/debug
           mkdir -p "$debug/res/xml" "$debug/res/raw"
-          cp packages/relay/src/__tests__/fixtures/tls/test-ca.crt "$debug/res/raw/overnight_test_ca.crt"
+          sh packages/mobile/e2e/overnight-tls.sh "$RUNNER_TEMP/overnight-tls"
+          echo "OVERNIGHT_TLS_FIXTURE=$RUNNER_TEMP/overnight-tls" >> "$GITHUB_ENV"
+          cp "$RUNNER_TEMP/overnight-tls/test-ca.crt" "$debug/res/raw/overnight_test_ca.crt"
           echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:networkSecurityConfig="@xml/overnight_fixture"/></manifest>' > "$debug/AndroidManifest.xml"
           echo '<network-security-config><domain-config><domain>127.0.0.1</domain><trust-anchors><certificates src="@raw/overnight_test_ca"/></trust-anchors></domain-config></network-security-config>' > "$debug/res/xml/overnight_fixture.xml"
           cd packages/mobile

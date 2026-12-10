@@ -33,7 +33,7 @@ for _ in range(20):
 else:
     raise RuntimeError("Pilot process still alive before job")
 print("Confirmed pilot process exited before starting JobService", flush=True)
-cert = here.parents[1] / "relay/src/__tests__/fixtures/tls/test-ca.crt"
+cert = Path(os.environ["OVERNIGHT_TLS_FIXTURE"]) / "test-ca.crt"
 with subprocess.Popen(["npx", "--no-install", "tsx", str(here / "overnight-relay.ts"), did],
                       env={**os.environ, "NODE_EXTRA_CA_CERTS": str(cert)},
                       stdout=subprocess.PIPE, text=True) as relay:
