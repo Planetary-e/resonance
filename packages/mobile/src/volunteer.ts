@@ -1,3 +1,4 @@
+import { loadVolunteerSchedule, volunteerRetry, VOLUNTEER_START_WINDOW_MS } from './volunteer-schedule';
 import { decodeBase64, generateIdentity, type Identity } from '../../core/src/crypto';
 import { createRelayContactHintV1, createRelayDescriptorV1, MAX_RELAY_DISCOVERY_FRAME_BYTES } from '../../core/src/relay-discovery';
 import * as link from '../../core/src/relay-link';
@@ -93,12 +94,27 @@ function respond(raw: string, peer: string, store: Store) {
 
 // A phone opens an outbound link; the controller can place records and query
 // the signed copies over this same socket without dialing the handset.
-export function runVolunteer(address: string, store: Store, status: (message: string) => void) {
+export function runVolunteer(address: string, store: Store, status: (message: string) => void,
+  startWindowMs = VOLUNTEER_START_WINDOW_MS) {
   const { endpoint } = createRelayContactHintV1('configured', address);
   let stopped = false;
   let socket: WebSocket | undefined;
   let timer: ReturnType<typeof setTimeout>;
-  let retry = 1000;
+  const key = 'resonance-volunteer-schedule:' + endpoint;
+  let schedule = loadVolunteerSchedule(key);
+  function persist() {
+    try { localStorage.setItem(key, JSON.stringify(schedule)); } catch { /* Still enforce it for this session. */ }
+  }
+  function arm() {
+    timer = setTimeout(start, Math.max(0, schedule.nextAt - Date.now()));
+  }
+  function reconnect(event: Pick<CloseEvent, 'code' | 'reason'>) {
+    if (stopped) return;
+    schedule = volunteerRetry(schedule.failures, event);
+    persist();
+    status('Waiting to reconnect');
+    arm();
+  }
   function start() {
     if (stopped) return;
     const now = Date.now();
@@ -109,7 +125,9 @@ export function runVolunteer(address: string, store: Store, status: (message: st
       capabilities:{storesPublications:true, storesMailboxes:false, answersQueries:true, forwardsQueries:false, replicaExchange:true},
     }, identity);
     let open: ReturnType<typeof link.createRelayLinkOpenV1> | undefined;
-    const ws = new WebSocket(endpoint);
+    let ws: WebSocket;
+    try { ws = new WebSocket(endpoint); }
+    catch { reconnect({ code: 0, reason: '' }); return; }
     socket = ws;
     let peer = '';
     let deadline = now + 15000;
@@ -139,7 +157,8 @@ export function runVolunteer(address: string, store: Store, status: (message: st
           deadline = Math.min(descriptor.expiresAt, remote.expiresAt);
           clearTimeout(timer);
           timer = setTimeout(() => ws.close(), deadline - Date.now());
-          retry = 1000;
+          schedule = { nextAt: 0, failures: 0 };
+          persist();
           status('Available to help');
           return;
         }
@@ -148,14 +167,20 @@ export function runVolunteer(address: string, store: Store, status: (message: st
         ws.send(JSON.stringify(respond(event.data, peer, store)));
       } catch { ws.close(4000, 'invalid_or_unavailable'); }
     };
-    ws.onclose = () => {
+    ws.onclose = event => {
       clearTimeout(timer);
-      if (stopped) return;
-      status('Waiting to reconnect');
-      timer = setTimeout(start, retry);
-      retry = Math.min(retry * 2, 60000);
+      reconnect(event);
     };
   }
-  start();
+  if (!schedule.nextAt) {
+    schedule.nextAt = Date.now() + Math.floor(Math.random() * startWindowMs);
+    persist();
+  } else if (schedule.nextAt <= Date.now()) {
+    // When many phones resume after a missed slot, disperse the catch-up wave.
+    schedule.nextAt = Date.now() + Math.floor(Math.random() * Math.min(5000, startWindowMs));
+    persist();
+  }
+  status('Waiting for a volunteer slot');
+  arm();
   return () => { stopped = true; clearTimeout(timer); socket?.close(); };
 }

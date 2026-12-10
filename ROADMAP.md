@@ -481,6 +481,8 @@ decisions recorded in that study, not an unbounded series of tuning PRs.
 - [ ] Store root, publication, mailbox, and channel keys in Keychain or Keystore
 - [ ] Synchronize replicated mailboxes whenever the application wakes or receives background execution time
 - [ ] Support opt-in relay participation when operating-system and power conditions permit
+  - [x] Stagger eligible volunteer starts and back off background repair per peer while posts and reads dispatch immediately ([DEC-028](delivery/decisions/DEC-028.md)).
+  - [ ] Run bounded volunteer batches during native OS-granted background execution and qualify overnight behavior on physical devices.
 - [ ] Share the desktop relay's resource-governor policy model across supported mobile platforms
 - [ ] Measure background duty cycle, energy consumption, data use, thermal impact, and delivery latency on real devices
 - [ ] Support encrypted multi-device recovery and delegation without publishing links between devices

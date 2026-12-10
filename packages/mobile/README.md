@@ -26,7 +26,7 @@ For the on-device inference and recovery check, boot two iPhone simulators and r
 
 ## Volunteer phones
 
-With a pilot relay configured, open Settings and enable **Help run Resonance**. This creates a separate volunteer identity for that relay. The phone opens an outbound authenticated connection while the app is active. It can hold up to 128 signed publication records and answer scoped searches; publication withdrawals take precedence over earlier copies. Turning helping off closes the link. Existing copies stay encrypted on the device so they can be verified again when helping resumes.
+With a pilot relay configured, open Settings and enable **Help run Resonance**. This creates a separate volunteer identity for that relay. The first volunteer connection is spread over a 30-minute window. A pending slot survives reactivation, and a busy relay can request a cooldown. Posting and reading start immediately while the volunteer link waits. The phone opens an outbound authenticated connection while the app is active. It can hold up to 128 signed publication records and answer scoped searches; publication withdrawals take precedence over earlier copies. Turning helping off closes the link. Existing copies stay encrypted on the device so they can be verified again when helping resumes.
 
 The pilot relay must advertise its reachable WSS endpoint and support relay links and publication replication. To authorize placement, include the phone’s volunteer ID from Settings in the controller’s existing `RELAY_INBOUND_REPLICA_TARGET_IDS` configuration. The originating relay keeps its own copy when a phone goes offline. Mailboxes and notifications continue to be handled by the existing relay infrastructure.
 

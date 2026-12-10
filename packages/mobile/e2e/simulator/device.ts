@@ -25,7 +25,7 @@ async function run() {
         return;
       }
     }
-    if (volunteer) runVolunteer(relay, volunteer, () => {});
+    if (volunteer) runVolunteer(relay, volunteer, () => {}, 0);
     publicationId = post.record.publicationId;
     await recover(post, vault.save);
     const match = post.matches[0];

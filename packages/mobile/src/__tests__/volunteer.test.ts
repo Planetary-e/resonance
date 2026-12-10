@@ -32,7 +32,7 @@ it('places a signed publication on an approved phone, retains it offline and rep
     const fingerprint = new Uint8Array(64).fill(13);
     const phoneOnly = makePost('Volunteer search fixture', 'offer', fingerprint, endpoint);
     expect(firstStore.put(phoneOnly.record).status).toBe('stored');
-    stop = runVolunteer(endpoint, firstStore, () => {});
+    stop = runVolunteer(endpoint, firstStore, () => {}, 0);
     await wait(() => expect(server.getRelayLinkStatus().inboundRelayIds).toContain(id));
     const searcher = createRelayClient({ relayUrl:endpoint, identity:generateIdentity() });
     const result = await searcher.searchV2({
@@ -49,10 +49,40 @@ it('places a signed publication on an approved phone, retains it offline and rep
     const offer = makePost('Bicycle', 'offer', new Uint8Array(64).fill(42), endpoint);
     await recover(offer, save);
     expect(offer.matches).toHaveLength(1);
-    stop = runVolunteer(endpoint, load(), () => {});
+    stop = runVolunteer(endpoint, load(), () => {}, 0);
     await wait(() => expect(server.getRelayLinkStatus().inboundRelayIds).toContain(id));
     await stopMatching(post, save);
     await wait(() => expect(load().state.records.find(r => r.publicationId === post.record.publicationId)?.kind).toBe('publication-tombstone'));
     expect(load().put(post.record).reason).toBe('terminal');
   } finally { stop?.(); await server.stop(); await rm(dir, {recursive:true, force:true}); }
 }, 35000);
+
+it('publishes and reads matches while the volunteer link is still waiting for its slot', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'mobile-pending-volunteer-'));
+  const server = createRelayServer({ host: '127.0.0.1', port: 0, persistDir: dir });
+  let stop: (() => void) | undefined;
+  try {
+    await server.start();
+    const endpoint = 'ws://127.0.0.1:' + server.getListeningPort() + '/';
+    const store = volunteerStore({ readVolunteer: () => null, saveVolunteer: () => {} }, endpoint);
+    const status = vi.fn();
+    const draw = vi.spyOn(Math, 'random').mockReturnValue(.5);
+    try { stop = runVolunteer(endpoint, store, status); }
+    finally { draw.mockRestore(); }
+
+    const bits = new Uint8Array(64).fill(42);
+    const need = makePost('Bike pump', 'need', bits, endpoint);
+    const offer = makePost('Bike pump', 'offer', bits, endpoint);
+    const saved = vi.fn();
+    await recover(need, saved);
+    await recover(offer, saved);
+    await recover(need, saved);
+    expect(need.published).toBe(true);
+    expect(need.matches).toHaveLength(1);
+    expect(status.mock.calls).toEqual([['Waiting for a volunteer slot']]);
+  } finally {
+    stop?.();
+    await server.stop();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
