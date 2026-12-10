@@ -27,7 +27,7 @@ python3 eval-corpus/catalog.py list route-visibility --location checkout
 python3 eval-corpus/catalog.py show FULL_BLOB_ID > /tmp/original-receipt.json
 ```
 
-The smoke panel runs eight bounded existing suites, one per capability. [Baseline at 53bec64f](smoke-baseline.json) records all 56 test outcomes. Run heavy campaigns individually using the prerequisites and stop rules in their evidence reports. No historical campaign is automatically replayed.
+The smoke panel runs eight bounded existing suites, one per capability. [Baseline at 53bec64f](smoke-baseline.json) records all 56 test outcomes. The [development baseline](development-smoke-baseline.json) records 56 passing cases on development commit `de51a006` with the restored harness. Run heavy campaigns individually using the prerequisites and stop rules in their evidence reports. No historical campaign is automatically replayed.
 
 Compare a new receipt with a compatible saved result. For example, with the same quality schema, record order, units and population:
 
