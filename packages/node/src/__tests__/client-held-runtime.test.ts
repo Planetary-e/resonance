@@ -38,7 +38,7 @@ import { OfflineRequestStore } from '../offline-request-store.js';
 import { deriveClientHeldOfflineStoreKey, deriveClientHeldRegistryKey } from '../config.js';
 import { LeasedIndexLocalStore } from '../leased-index-store.js';
 import type { AdmissionCapabilityRequestContextV2 } from '../relay-client.js';
-import { RelayOperationError } from '../relay-response.js';
+import { PublicationOwnerRefusal, RelayOperationError } from '../relay-response.js';
 import { MemoryClientHeldNetwork, TEST_ADMISSION } from './fixtures/client-held-runtime-transport.js';
 
 const NOW = 1_800_000_000_000;
@@ -196,6 +196,31 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     mode = 'healthy'; await runtime.runOnce();
     expect(scheduler.delays.at(-1)).toBe(DAY);
     expect(runtime.listOfflineInbox()).toHaveLength(1);
+  });
+
+  it('rejects a valid deposit from a different owned mailbox before learning an ACK source', async () => {
+    const network = new MemoryClientHeldNetwork(directory('fetch-scope-network'), () => NOW, 1);
+    let misplaced = '', target = '';
+    const owner = await start(directory('fetch-scope-owner'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async fetchOfflineDiscovery(request) {
+          if (!misplaced) return client.fetchOfflineDiscovery(request);
+          return request.publicationId === target ? [misplaced] : [];
+        } };
+      },
+    });
+    const first = await owner.publish(publicationInput(network));
+    target = (await owner.publish(publicationInput(network))).publicationId;
+    const sender = await start(directory('fetch-scope-sender'), generateIdentity(), network);
+    await sender.requestOfflineDiscovery({ index: currentIndex(network, first.publicationId),
+      destinations: network.destinations, payload: 'first only', replyCapability: 'reply', createdAt: NOW, expiresAt: NOW + DAY });
+    misplaced = network.deposits[0].bytes;
+    expect((await owner.refreshMailboxes()).errors.join(' ')).toContain('Invalid deposit');
+    expect(owner.listOfflineInbox()).toHaveLength(0);
+    misplaced = '';
+    await owner.refreshMailboxes();
+    expect(owner.listOfflineInbox()).toHaveLength(1);
   });
 
   it('retires a recovered content-poll retry without clearing another channel failure', async () => {
@@ -578,6 +603,304 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect((await runtime.runOnce()).publications[0].state).toBe('ready');
   });
 
+  it.each(['unanimous', 'unknown', 'rotated'])('defers readback only for unanimous pre-apply genesis refusals (%s)', async mode => {
+    const network = new MemoryClientHeldNetwork(directory('refused-genesis'), () => NOW, 3);
+    let refuse = true;
+    const runtime = await start(directory('genesis-owner'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async submitLeasedIndexOperation(bytes) {
+          if (!refuse) return client.submitLeasedIndexOperation(bytes);
+          if (mode === 'unknown' && destination.relayId === network.destinations[0].relayId) throw new Error('owner_limited');
+          throw new PublicationOwnerRefusal(JSON.parse(bytes).publicationId, mode === 'rotated' ? 'other-relay' : destination.relayId);
+        } };
+      },
+    });
+    const publication = await runtime.publish({ ...publicationInput(network), selectedRelays: [] });
+    await runtime.bindInitialPublication(publication.publicationId, network.destinations);
+    expect((await runtime.resumePublication(publication.publicationId)).state).toBe('waiting');
+    expect(network.lookupCalls).toBe(mode === 'unanimous' ? 0 : 3);
+    refuse = false;
+    const before = network.lookupCalls;
+    expect((await runtime.resumePublication(publication.publicationId)).state).toBe('ready');
+    expect(network.lookupCalls - before).toBe(6);
+  });
+
+  it.each(['legacy', 'local-only', 'started'] as const)('recovers an unbound send on the first startup pass (%s)', async mode => {
+    const network = new MemoryClientHeldNetwork(directory('reopen-roster-network'), () => NOW, 3);
+    const root = directory('reopen-roster-client'), identity = generateIdentity();
+    const runtime = await start(root, identity, network, { networkEnabled: mode === 'legacy' });
+    const pending = await runtime.publish({ ...publicationInput(network), selectedRelays: [] });
+    await runtime.stop();
+    if (mode === 'started') {
+      const { store } = localKeys(identity, root, pending.publicationId);
+      store.beginInitialDispatch(store.read().currentBytes);
+      store.close();
+    }
+    const restored = await start(root, identity, network, { restoredPrivateDestinations: network.destinations });
+    expect(restored.listPublications()[0]).toMatchObject({ publicationId: pending.publicationId, state: 'ready' });
+    // Legacy and uncertain writes retain all three pre-write reads and readbacks.
+    // Only explicit policy-offline provenance permits omitting the first wave.
+    expect(network.lookupCalls).toBe(mode === 'local-only' ? 3 : 6);
+    expect(network.submitCalls).toBe(3);
+  });
+
+  it.each([true, false])('uses only fresh verified owner fetches for renewal and retains the returned mail (%s)', async completeEvidence => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('owner-fetch-renewal'), () => now, 3);
+    let observedFetches = 0, ordinaryFetches = 0;
+    let onRenewal: (() => Promise<void>) | undefined;
+    let successorWrites = 0;
+    const owner = await start(directory('owner-fetch-client'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client,
+          async submitLeasedIndexOperation(bytes) {
+            const response = await client.submitLeasedIndexOperation(bytes);
+            if (JSON.parse(bytes).leaseSequence === 1 && ++successorWrites === 3) await onRenewal?.();
+            return response;
+          },
+          async fetchOfflineDiscovery(request) {
+            ordinaryFetches++;
+            return client.fetchOfflineDiscovery(request);
+          },
+          async fetchOfflineDiscoveryObserved(request, expectedRelayId) {
+            observedFetches++;
+            const ordinal = network.destinations.findIndex(row => row.relayId === expectedRelayId);
+            const bytes = network.leased[ordinal].getExactBytes(request.publicationId)!;
+            const depositBytes = await client.fetchOfflineDiscovery(request);
+            const operationDigest = 'sha256:' + createHash('sha256').update(bytes).digest('hex');
+            return { depositBytes, currentObservation: completeEvidence || ordinal !== 0 ? {
+              version: 1, clientLeaseId: request.clientLeaseId, relayId: expectedRelayId, publicationId: request.publicationId, mailboxId: request.mailboxId,
+              requestId: request.requestId, generationId: request.generationId, operationDigest,
+            } : undefined };
+          },
+        };
+      },
+    });
+    const publication = await owner.publish(publicationInput(network));
+    const sender = await start(directory('owner-fetch-sender'), generateIdentity(), network);
+    const sent = await sender.requestOfflineDiscovery({ index: currentIndex(network, publication.publicationId),
+      destinations: network.destinations, payload: 'before renewal', replyCapability: 'reply', createdAt: now, expiresAt: now + 5 * DAY });
+    let duringRenewal = '';
+    onRenewal = async () => {
+      const next = await sender.requestOfflineDiscovery({ index: currentIndex(network, publication.publicationId),
+        destinations: network.destinations, payload: 'after successor commit', replyCapability: 'reply',
+        createdAt: now, expiresAt: now + DAY });
+      duringRenewal = next.requestId;
+    };
+    const before = network.lookupCalls;
+    now += DAY;
+    await owner.refreshMailboxes();
+    expect(duringRenewal).toBeTruthy();
+    expect(new Set(owner.listOfflineInbox().map(entry => entry.requestId))).toEqual(new Set([sent.requestId, duringRenewal]));
+    expect(currentIndex(network, publication.publicationId).leaseSequence).toBe(1);
+    expect(observedFetches).toBe(3);
+    // The test transport still requires all three independent post-write readbacks.
+    expect(network.lookupCalls - before).toBe(completeEvidence ? 3 : 4);
+    expect(ordinaryFetches).toBe(3);
+    await owner.refreshMailboxes();
+    expect(ordinaryFetches).toBe(6);
+  });
+
+  it.each(['status', 'maintenance'] as const)('shares one post-renewal inbox wave when %s starts first', async firstKind => {
+    let now = NOW, observed = 0, fetched = 0, writes = 0;
+    const network = new MemoryClientHeldNetwork(directory('shared-renewal-network'), () => now, 3);
+    const entered = testGate<void>(), release = testGate<void>();
+    let hold = false, onRenewal: (() => Promise<void>) | undefined;
+    const owner = await start(directory('shared-renewal-owner'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client,
+          async submitLeasedIndexOperation(bytes) {
+            const result = await client.submitLeasedIndexOperation(bytes);
+            if (JSON.parse(bytes).leaseSequence === 1 && ++writes === 3) await onRenewal?.();
+            return result;
+          },
+          async fetchOfflineDiscovery(request) { fetched++; return client.fetchOfflineDiscovery(request); },
+          async fetchOfflineDiscoveryObserved(request, expectedRelayId) {
+            const ordinal = network.destinations.findIndex(row => row.relayId === expectedRelayId);
+            const bytes = network.leased[ordinal].getExactBytes(request.publicationId)!;
+            const depositBytes = await client.fetchOfflineDiscovery(request);
+            if (hold) { if (++observed === 3) entered.resolve(); await release.promise; }
+            return { depositBytes, currentObservation: {
+              version: 1, clientLeaseId: request.clientLeaseId, relayId: expectedRelayId,
+              publicationId: request.publicationId, mailboxId: request.mailboxId,
+              requestId: request.requestId, generationId: request.generationId,
+              operationDigest: 'sha256:' + createHash('sha256').update(bytes).digest('hex'),
+            } };
+          },
+        };
+      },
+    });
+    const publication = await owner.publish(publicationInput(network));
+    const sender = await start(directory('shared-renewal-sender'), generateIdentity(), network);
+    const send = (payload: string) => sender.requestOfflineDiscovery({ index: currentIndex(network, publication.publicationId),
+      destinations: network.destinations, payload, replyCapability: 'reply', createdAt: now, expiresAt: now + 5 * DAY });
+    const before = await send('before renewal');
+    let afterId = '';
+    onRenewal = async () => { afterId = (await send('after successor commit')).requestId; };
+    now += DAY; hold = true;
+    const first = firstKind === 'status' ? owner.refreshMailboxes() : owner.runOnce({ scheduled: true });
+    try {
+      await entered.promise;
+      const second = firstKind === 'status' ? owner.runOnce({ scheduled: true }) : owner.refreshMailboxes();
+      await new Promise(resolve => setImmediate(resolve));
+      release.resolve();
+      await Promise.all([first, second]);
+      expect(observed).toBe(3);
+      expect(writes).toBe(3);
+      expect(fetched).toBe(3);
+      expect(new Set(owner.listOfflineInbox().map(entry => entry.requestId))).toEqual(new Set([before.requestId, afterId]));
+    } finally { release.resolve(); }
+  });
+
+  it.each(['unchanged', 'successor', 'withdrawal'] as const)('reconciles %s publication state before reusing a joined inbox observation', async change => {
+    let now = NOW, fetched = 0, held = 0;
+    const fetchedGenerations: string[] = [];
+    const network = new MemoryClientHeldNetwork(directory('joined-inbox-state-network'), () => now, 3);
+    const root = directory('joined-inbox-state-owner'), identity = generateIdentity();
+    const initial = await start(root, identity, network);
+    const publication = await initial.publish(publicationInput(network));
+    const predecessor = currentIndex(network, publication.publicationId);
+    await initial.stop();
+    const local = localKeys(identity, root, publication.publicationId);
+    local.store.close();
+    const entered = testGate<void>(), release = testGate<void>();
+    let hold = false;
+    const owner = await start(root, identity, network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async fetchOfflineDiscovery(request) {
+          const result = await client.fetchOfflineDiscovery(request);
+          if (hold) {
+            fetched++;
+            fetchedGenerations.push(request.generationId);
+            if (++held <= 3) { if (held === 3) entered.resolve(); await release.promise; }
+          }
+          return result;
+        } };
+      },
+    });
+    const lookups = network.lookupCalls;
+    hold = true;
+    const status = owner.refreshMailboxes();
+    try {
+      await entered.promise;
+      const maintenance = owner.runOnce();
+      await new Promise(resolve => setImmediate(resolve));
+      let expected = JSON.stringify(predecessor);
+      if (change !== 'unchanged') {
+        now++;
+        const operation = change === 'withdrawal' ? createLeasedIndexWithdrawalV1(predecessor, local.keys, now)
+          : createLeasedIndexV1({ groupId: predecessor.groupId, itemType: predecessor.itemType,
+            derivationId: predecessor.derivationId, fingerprintEpoch: predecessor.fingerprint.epoch,
+            fingerprint: decode(predecessor.fingerprint.value), originalCommitment: predecessor.original.commitment,
+            leaseSequence: predecessor.leaseSequence + 1, semanticRevision: predecessor.semanticRevision + 1,
+            createdAt: now, expiresAt: now + 7 * DAY }, local.keys);
+        expected = JSON.stringify(operation);
+        for (const relay of change === 'withdrawal' ? network.leased.slice(0, 1) : network.leased) {
+          expect(relay.apply(expected, now).status).toBe('accepted');
+        }
+      }
+      release.resolve();
+      await Promise.all([status, maintenance]);
+      expect(network.lookupCalls - lookups).toBeGreaterThanOrEqual(3);
+      expect(fetched).toBe(change === 'withdrawal' ? 3 : 6);
+      for (const relay of network.leased) expect(relay.getExactBytes(publication.publicationId)).toBe(expected);
+      expect(owner.listPublications()[0].state).toBe(change === 'withdrawal' ? 'withdrawn' : 'ready');
+      if (change === 'successor') expect(fetchedGenerations.slice(-3))
+        .toEqual(Array(3).fill(createLeasedIndexGenerationIdV1(JSON.parse(expected))));
+    } finally { release.resolve(); }
+  });
+
+  it('invalidates transferred inbox coverage for a later reader during maintenance reconciliation', async () => {
+    const network = new MemoryClientHeldNetwork(directory('late-transfer-network'), () => NOW, 1);
+    const readEntered = testGate<void>(), readRelease = testGate<void>();
+    const lookupEntered = testGate<void>(), lookupRelease = testGate<void>();
+    let holdRead = false, holdLookup = false, fetches = 0;
+    const owner = await start(directory('late-transfer-owner'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client,
+          async fetchOfflineDiscovery(request) {
+            const result = await client.fetchOfflineDiscovery(request);
+            fetches++;
+            if (holdRead) { holdRead = false; readEntered.resolve(); await readRelease.promise; }
+            return result;
+          },
+          async lookupLeasedIndex(request) {
+            if (holdLookup) { lookupEntered.resolve(); await lookupRelease.promise; }
+            return client.lookupLeasedIndex(request);
+          },
+        };
+      },
+    });
+    const publication = await owner.publish(publicationInput(network));
+    const sender = await start(directory('late-transfer-sender'), generateIdentity(), network);
+    fetches = 0; holdRead = true;
+    const status = owner.refreshMailboxes();
+    // Both callers join before ordinary inbox dispatch, so its later evidence
+    // is eligible for the full continuation until another foreground read joins.
+    holdLookup = true;
+    const maintenance = owner.runOnce();
+    try {
+      await readEntered.promise;
+      readRelease.resolve();
+      await lookupEntered.promise;
+      const mail = await sender.requestOfflineDiscovery({ index: currentIndex(network, publication.publicationId),
+        destinations: network.destinations, payload: 'after transferred observation', replyCapability: 'reply',
+        createdAt: NOW, expiresAt: NOW + DAY });
+      const later = owner.refreshMailboxes();
+      lookupRelease.resolve();
+      await Promise.all([status, maintenance, later]);
+      expect(fetches).toBe(2);
+      expect(owner.listOfflineInbox().some(entry => entry.requestId === mail.requestId)).toBe(true);
+    } finally { readRelease.resolve(); lookupRelease.resolve(); }
+  });
+
+  it.each(['status', 'forced-maintenance', 'routine-maintenance'] as const)('handles a partially sampled inbox when %s joins', async kind => {
+    const network = new MemoryClientHeldNetwork(directory('partial-cutoff-network'), () => NOW, 3);
+    const sampled = testGate<void>(), release = testGate<void>();
+    let hold = false, started = 0, fetches = 0;
+    const owner = await start(directory('partial-cutoff-owner'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async fetchOfflineDiscovery(request) {
+          const result = await client.fetchOfflineDiscovery(request);
+          if (hold) {
+            fetches++;
+            if (++started <= 3) {
+              if (started === 3) sampled.resolve();
+              // Front A has actually returned its empty result. The other
+              // fronts keep the aggregate read pending across the new caller.
+              if (destination.relayId !== network.destinations[0].relayId) await release.promise;
+            }
+          }
+          return result;
+        } };
+      },
+    });
+    const publication = await owner.publish(publicationInput(network));
+    const sender = await start(directory('partial-cutoff-sender'), generateIdentity(), network);
+    hold = true;
+    const first = owner.refreshMailboxes();
+    try {
+      await sampled.promise;
+      const mail = await sender.requestOfflineDiscovery({ index: currentIndex(network, publication.publicationId),
+        destinations: [network.destinations[0]], payload: 'after front A sampled', replyCapability: 'reply',
+        createdAt: NOW, expiresAt: NOW + DAY });
+      const second = kind === 'status' ? owner.refreshMailboxes()
+        : owner.runOnce({ scheduled: kind === 'routine-maintenance' });
+      await new Promise(resolve => setImmediate(resolve));
+      release.resolve();
+      await Promise.all([first, second]);
+      const forced = kind !== 'routine-maintenance';
+      expect(fetches).toBe(forced ? 6 : 3);
+      expect(owner.listOfflineInbox().some(entry => entry.requestId === mail.requestId)).toBe(forced);
+    } finally { release.resolve(); }
+  });
+
   it('joins a pending sparse publication before a fired timer scans its mailbox', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-sparse-timer'), () => now, 5);
@@ -604,14 +927,40 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     const timer = runtime.runOnce({ scheduled: true }); // joins the real timer's single flight
     await new Promise(resolve => setImmediate(resolve));
     expect(fetches).toBe(0);
-    expect(network.lookupCalls).toBe(5);
+    expect(network.lookupCalls).toBe(0);
     expect(network.submitCalls).toBe(5);
     gate.release();
     expect((await foreground).state).toBe('ready');
     await timer;
-    expect(network.lookupCalls).toBe(10); // initial lookup + actual readback, no duplicate timer lookup
+    expect(network.lookupCalls).toBe(5); // exact readback on every selected relay
     expect(network.submitCalls).toBe(5);
     expect(fetches).toBe(5); // ordinary independent maintenance remains chargeable
+  });
+
+  it('checks a newly published inbox without prematurely rescanning an older one', async () => {
+    const network = new MemoryClientHeldNetwork(directory('new-inbox-network'), () => NOW, 3);
+    const fetched: string[] = [];
+    const runtime = await start(directory('new-inbox-owner'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async fetchOfflineDiscovery(request) {
+          fetched.push(request.mailboxId);
+          return client.fetchOfflineDiscovery(request);
+        } };
+      },
+    });
+    await runtime.publish(publicationInput(network));
+    await runtime.refreshMailboxes();
+    const older = fetched[0];
+    fetched.length = 0;
+    await runtime.publish({ ...publicationInput(network), derivationId: 'second' });
+    await runtime.runOnce({ scheduled: true });
+    expect(fetched).toHaveLength(3);
+    expect(fetched).not.toContain(older);
+    fetched.length = 0;
+    await runtime.refreshMailboxes();
+    expect(fetched).toHaveLength(6);
+    expect(fetched).toContain(older);
   });
 
   it('retains independently started mailbox work while a new publication is pending', async () => {
@@ -744,7 +1093,7 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     const lookups = network.lookupCalls;
     expect((await runtime.resumePublication(second.publicationId)).state).toBe('ready');
     expect(runtime.listPublications().find(publication => publication.publicationId === first.publicationId)?.state).toBe('ready');
-    expect(network.lookupCalls - lookups).toBe(network.destinations.length * 2);
+    expect(network.lookupCalls - lookups).toBe(network.destinations.length);
     expect(network.submitCalls - before).toBe(network.destinations.length);
     expect(network.submits.filter(submit => submit.bytes === JSON.stringify(currentIndex(network, first.publicationId)))).toHaveLength(network.destinations.length);
   });
@@ -785,7 +1134,8 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     const repairs = mode === 'withdrawn' ? network.destinations.slice(1)
       : mode === 'missing' ? network.destinations.slice(2) : [];
     expect(network.submits.slice(before)).toEqual(repairs.map(d => ({ relayId: d.relayId, bytes: expected })));
-    expect(network.lookupCalls - lookups).toBe(mode === 'complete' ? 3 : 6);
+    // Fresh terminal observations remain valid within this repair pass.
+    expect(network.lookupCalls - lookups).toBe(mode === 'complete' ? 3 : mode === 'withdrawn' ? 5 : 6);
     for (const relay of network.leased) expect(relay.getExactBytes(publication.publicationId)).toBe(expected);
   });
 
@@ -824,6 +1174,119 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     expect(network.lookupCalls).toBe(lookups);
   });
 
+  it('reads fresh conflict evidence before withdrawing a previously ready writer', async () => {
+    const network = new MemoryClientHeldNetwork(directory('withdraw-conflict-network'), () => NOW, 3);
+    const root = directory('withdraw-conflict'), identity = generateIdentity();
+    let hidden = false;
+    const owner = await start(root, identity, network, { transportFactory(destination, provider) {
+      const client = network.transportFactory(destination, provider);
+      if (destination.relayId !== network.destinations[2].relayId) return client;
+      return { ...client, async lookupLeasedIndex(...args) { if (hidden) throw new Error('third front unavailable'); return client.lookupLeasedIndex(...args); } };
+    } });
+    const publication = await owner.publish(publicationInput(network));
+    const current = currentIndex(network, publication.publicationId);
+    const state = (owner as any).publication(publication.publicationId).store.read();
+    const keys: LeasedIndexKeyMaterialV1 = { publicationId: state.publicationId, clientLeaseId: state.clientLeaseId,
+      signingKeyPair: { publicKey: decode(state.signingPublicKey), secretKey: decode(state.signingSecretKey) },
+      mailboxKeyPair: { publicKey: decode(state.mailboxPublicKey), secretKey: decode(state.mailboxSecretKey) }, mailboxId: state.mailboxId };
+    const competing = createLeasedIndexV1({ groupId: current.groupId, itemType: current.itemType,
+      derivationId: current.derivationId, fingerprintEpoch: current.fingerprint.epoch,
+      fingerprint: decode(current.fingerprint.value), originalCommitment: current.original.commitment,
+      leaseSequence: current.leaseSequence, semanticRevision: current.semanticRevision,
+      createdAt: current.createdAt - 1, expiresAt: current.expiresAt - 1 }, keys);
+    network.leased[2] = new LeasedIndexStore();
+    expect(network.leased[2].apply(JSON.stringify(competing), NOW).status).toBe('accepted');
+    const writes = network.submitCalls;
+    hidden = true;
+    await expect(owner.withdraw(publication.publicationId)).rejects.toThrow('Publication must reconcile ready');
+    expect((owner as any).publication(publication.publicationId).store.currentOperation().kind).toBe('leased-discovery-index');
+    expect(owner.listPublications()[0]).toMatchObject({ locallyWithdrawn: true, propagationPending: true });
+    expect(network.submitCalls).toBe(writes);
+    hidden = false;
+    await expect(owner.withdraw(publication.publicationId)).rejects.toThrow('Publication must reconcile ready');
+    expect(owner.listPublications()[0]).toMatchObject({ state: 'conflict', locallyWithdrawn: true });
+    expect(network.submitCalls).toBe(writes);
+  });
+
+  it.each([false, true])('converges a locally denied withdrawal after an identical front returns (restart=%s)', async restart => {
+    const network = new MemoryClientHeldNetwork(directory('withdraw-return-network'), () => NOW, 3);
+    const root = directory('withdraw-return'), identity = generateIdentity();
+    let unavailable = false;
+    const options: Partial<ClientHeldRuntimeOptions> = { transportFactory(destination, provider) {
+      const client = network.transportFactory(destination, provider);
+      return { ...client, async lookupLeasedIndex(...args) {
+        if (unavailable && destination.relayId === network.destinations[2].relayId) throw new Error('temporarily unavailable');
+        return client.lookupLeasedIndex(...args);
+      } };
+    } };
+    let owner = await start(root, identity, network, options);
+    const publication = await owner.publish(publicationInput(network));
+    unavailable = true;
+    await expect(owner.withdraw(publication.publicationId)).rejects.toThrow('Publication must reconcile ready');
+    expect(owner.isLocallyWithdrawn(publication.publicationId)).toBe(true);
+    if (restart) { await owner.stop(); unavailable = false; owner = await start(root, identity, network, options); }
+    else { unavailable = false; await owner.runOnce(); }
+    expect(owner.listPublications()[0]).toMatchObject({ state: 'withdrawn', propagationPending: false, pending: false });
+    expect(network.leased.every(relay => JSON.parse(relay.getExactBytes(publication.publicationId)!).kind === 'leased-discovery-withdrawal')).toBe(true);
+  });
+
+  it('sends only terminal bytes for a never-dispatched locally cancelled publication', async () => {
+    const network = new MemoryClientHeldNetwork(directory('withdraw-local-network'), () => NOW, 3);
+    let enabled = false;
+    const owner = await start(directory('withdraw-local'), generateIdentity(), network, { networkEnabled: () => enabled });
+    const publication = await owner.publish(publicationInput(network));
+    await expect(owner.withdraw(publication.publicationId)).rejects.toThrow('Publication must reconcile ready');
+    expect(network.submits).toEqual([]);
+    enabled = true; owner.networkConfigurationChanged(); await owner.runOnce();
+    expect(owner.listPublications()[0]).toMatchObject({ state: 'withdrawn', propagationPending: false });
+    expect(network.submits).toHaveLength(3);
+    expect(network.submits.every(submission => JSON.parse(submission.bytes).kind === 'leased-discovery-withdrawal')).toBe(true);
+  });
+
+  it.each(['missing', 'older'] as const)('converges a pending local withdrawal when every front answers with a %s placement', async mode => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('withdraw-stale-network'), () => now, 3);
+    const owner = await start(directory('withdraw-stale'), generateIdentity(), network);
+    const publication = await owner.publish(publicationInput(network));
+    const predecessor = network.leased[2].getExactBytes(publication.publicationId)!;
+    now += DAY; await owner.runOnce();
+    const successor = network.leased[0].getExactBytes(publication.publicationId)!;
+    network.leased[2] = new LeasedIndexStore();
+    if (mode === 'older') expect(network.leased[2].apply(predecessor, now).status).toBe('accepted');
+    const before = network.submits.length;
+    const result = await owner.withdraw(publication.publicationId);
+    expect(result).toMatchObject({ state: 'withdrawn', locallyWithdrawn: true, propagationPending: false });
+    expect(network.submits.slice(before)).toHaveLength(3);
+    expect(network.submits.slice(before).every(submission => JSON.parse(submission.bytes).kind === 'leased-discovery-withdrawal')).toBe(true);
+    expect(network.leased.every(relay => JSON.parse(relay.getExactBytes(publication.publicationId)!).kind === 'leased-discovery-withdrawal')).toBe(true);
+  });
+
+  it('does not reuse terminal placement after a same-identity endpoint change and offline restart', async () => {
+    const network = new MemoryClientHeldNetwork(directory('withdraw-roster-network'), () => NOW, 3);
+    const root = directory('withdraw-roster'), identity = generateIdentity();
+    const owner = await start(root, identity, network);
+    const publication = await owner.publish(publicationInput(network));
+    expect((await owner.withdraw(publication.publicationId)).propagationPending).toBe(false);
+    await owner.rebind(network.destinations.map(front => ({ ...front, relayUrl: front.relayUrl.replace('2000', '2100') })));
+    await owner.stop();
+    const reopened = await start(root, identity, network, { networkEnabled: false });
+    expect(reopened.listPublications()[0]).toMatchObject({ locallyWithdrawn: true, propagationPending: true, pending: true });
+  });
+
+  it('treats a legacy cleared withdrawal as unverified when reopening offline', async () => {
+    const network = new MemoryClientHeldNetwork(directory('legacy-withdraw-network'), () => NOW, 3);
+    const root = directory('legacy-withdraw'), identity = generateIdentity(), owner = await start(root, identity, network);
+    const publication = await owner.publish(publicationInput(network));
+    await owner.withdraw(publication.publicationId); await owner.stop();
+    const local = localKeys(identity, root, publication.publicationId);
+    const { withdrawalPlacement, ...legacy } = local.store.read();
+    (local.store as any).snapshot.write({ ...legacy, pendingBytes: null }); local.store.close();
+    const lookups = network.lookupCalls;
+    const reopened = await start(root, identity, network, { networkEnabled: false });
+    expect(reopened.listPublications()[0]).toMatchObject({ locallyWithdrawn: true, propagationPending: true, pending: true });
+    expect(network.lookupCalls).toBe(lookups);
+  });
+
   it('clears a partial withdrawal error when its signed bytes are already on all selected relays', async () => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-withdraw-repair'), () => now, 5);
@@ -850,9 +1313,21 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
     await runtime.runOnce({ scheduled: true });
     expect(runtime.listPublications()[0]).toMatchObject({ state: 'withdrawn', errors: [] });
     expect(network.submits).toHaveLength(previous);
+    const settledLookups = network.lookupCalls;
+    now += 5_000;
+    await runtime.runOnce({ scheduled: true });
+    expect(network.lookupCalls).toBe(settledLookups);
+    now += 55_000;
+    await runtime.runOnce({ scheduled: true });
+    expect(network.lookupCalls).toBe(settledLookups + 5);
+    await runtime.runOnce();
+    expect(network.lookupCalls).toBe(settledLookups + 10);
   });
 
-  it('returns partial search operations with exact rejected-route diagnostics', async () => {
+  it.each([
+    { refusal: 'rate_limited', elapsed: 60_000 },
+    { refusal: 'private_destination_unavailable', elapsed: 0 },
+  ])('recovers partial searches after $refusal', async ({ refusal, elapsed }) => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-search-diagnostics'), () => now);
     let reject = true;
@@ -861,7 +1336,7 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
       return {
         ...client,
         async searchLeasedIndexes(request: Parameters<typeof client.searchLeasedIndexes>[0]) {
-          if (reject && destination.relayId === network.destinations[0].relayId) throw new Error('rate_limited');
+          if (reject && destination.relayId === network.destinations[0].relayId) throw new Error(refusal);
           return client.searchLeasedIndexes(request);
         },
       };
@@ -873,9 +1348,9 @@ describe('ClientHeldRuntime durable lease orchestration', () => {
       fingerprint: new Uint8Array(64).fill(7), destinations: network.destinations,
     });
     expect(result.operations.map(operation => operation.publicationId)).toEqual([published.publicationId]);
-    expect(result.rejectedRoutes).toEqual([{ relayId: network.destinations[0].relayId, error: 'rate_limited' }]);
+    expect(result.rejectedRoutes).toEqual([{ relayId: network.destinations[0].relayId, error: refusal }]);
     reject = false;
-    now += 60_000;
+    now += elapsed;
     expect(await runtime.search({
       groupId: 'public', itemType: 'offer', fingerprintEpoch: 'epoch-1',
       fingerprint: new Uint8Array(64).fill(7), destinations: network.destinations,
@@ -1638,10 +2113,10 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     await Promise.all(reads.flatMap(read => [read.contentPolled, read.completion]));
   });
 
-  it.each([false, true])('preserves due and explicit mailbox reads under scoped content status %s', async scoped => {
+  it.each([false, true])('keeps content status free of mailbox traffic and preserves explicit maintenance (legacy option %s)', async scoped => {
     let now = NOW;
     const network = new MemoryClientHeldNetwork(directory('network-scoped-content-status'), () => now, 5);
-    let fetches = 0;
+    let fetches = 0, lookups = 0;
     const runtime = await start(directory('scoped-content-status'), generateIdentity(), network, {
       experimentalScopedContentStatus: scoped,
       transportFactory(destination, provider) {
@@ -1649,20 +2124,269 @@ describe('ClientHeldRuntime content and lifecycle', () => {
         return { ...client, async fetchOfflineDiscovery(request) {
           fetches++;
           return client.fetchOfflineDiscovery(request);
+        }, async lookupLeasedIndex(request) {
+          lookups++;
+          return client.lookupLeasedIndex(request);
         } };
       },
     });
     await runtime.publish(publicationInput(network));
     await runtime.refreshMailboxes();
     expect(fetches).toBe(5);
+    const lookupsBeforeStatus = lookups;
     now += 5_001;
     await runtime.runThroughContentPolls().completion;
-    expect(fetches).toBe(scoped ? 5 : 10);
+    expect(fetches).toBe(5);
     await runtime.refreshMailboxes();
-    expect(fetches).toBe(scoped ? 10 : 15);
-    now += 60_001;
+    expect(fetches).toBe(10);
+    now += DAY;
     await runtime.runThroughContentPolls().completion;
-    expect(fetches).toBe(scoped ? 15 : 20);
+    expect(fetches).toBe(10);
+    expect(lookups).toBe(lookupsBeforeStatus);
+    expect(runtime.listPublications()[0].createdAt).toBe(NOW);
+    await runtime.runOnce({ scheduled: true });
+    expect(fetches).toBe(15);
+    expect(lookups).toBeGreaterThan(lookupsBeforeStatus);
+    expect(runtime.listPublications()[0].createdAt).toBe(now);
+  });
+
+  it.each([false, true])('preserves a committed response when the original send acknowledgement settles late (lost: %s)', async lost => {
+    const network = new MemoryClientHeldNetwork(directory('network-late-request-ack'), () => NOW, 1);
+    const owner = await start(directory('late-request-ack-owner'), generateIdentity(), network);
+    const entered = testGate<void>(), release = testGate<void>();
+    const requester = await start(directory('late-request-ack-requester'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async sendContentOperation(...args) {
+          const result = await client.sendContentOperation(...args);
+          entered.resolve(); await release.promise;
+          if (lost) throw new Error('injected late sender acknowledgement loss');
+          return result;
+        } };
+      },
+    });
+    const own = await owner.publish(publicationInput(network));
+    const peer = await requester.publish({ ...publicationInput(network), itemType: 'offer' });
+    const a = generateRelationshipKeyMaterial(), b = generateRelationshipKeyMaterial();
+    const channelId = createPairwiseChannelId(`match_${'L'.repeat(43)}`, a.relationshipId, b.relationshipId);
+    await owner.registerContentChannel({ channelId, localPublicationId: own.publicationId,
+      partnerPublicationId: peer.publicationId, localRelationshipKeys: a,
+      partnerRelationshipId: b.relationshipId, partnerRelationshipKey: Buffer.from(b.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(a.channelKeyPair.secretKey, b.channelKeyPair.publicKey) });
+    await requester.registerContentChannel({ channelId, localPublicationId: peer.publicationId,
+      partnerPublicationId: own.publicationId, localRelationshipKeys: b,
+      partnerRelationshipId: a.relationshipId, partnerRelationshipKey: Buffer.from(a.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(b.channelKeyPair.secretKey, a.channelKeyPair.publicKey) });
+    const creating = requester.requestContent({ channelId, index: currentIndex(network, own.publicationId), createdAt: NOW, expiresAt: NOW + 60_000 });
+    void creating.catch(() => undefined);
+    let read: ReturnType<typeof requester.runThroughContentPolls> | undefined;
+    try {
+      await entered.promise;
+      const requestId = requester.listContentRequests()[0].requestId;
+      await owner.runOnce();
+      await owner.grantContent({ requestId, createdAt: NOW, expiresAt: NOW + 60_000 });
+      read = requester.runThroughContentPolls();
+      await read.contentPolled;
+      expect(requester.listContentRequests()[0].state).toBe('completed');
+      release.resolve();
+      await expect(creating).resolves.toBe(requestId);
+      await read.completion;
+      expect(requester.listContentPendingOperations()).toEqual([]);
+      expect(new TextDecoder().decode(requester.receivedContent(requestId))).toBe('runtime exact original');
+    } finally { release.resolve(); await creating.catch(() => undefined); await read?.completion.catch(() => undefined); }
+  });
+
+  async function startupContentPair(name: string) {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory(`network-${name}`), () => now, 1);
+    const ownerRoot = directory(`${name}-owner`), requesterRoot = directory(`${name}-requester`);
+    const ownerIdentity = generateIdentity(), requesterIdentity = generateIdentity();
+    const owner = await start(ownerRoot, ownerIdentity, network), requester = await start(requesterRoot, requesterIdentity, network);
+    const own = await owner.publish(publicationInput(network));
+    const peer = await requester.publish({ ...publicationInput(network), itemType: 'offer' });
+    const a = generateRelationshipKeyMaterial(), b = generateRelationshipKeyMaterial();
+    const channelId = createPairwiseChannelId(`match_${'P'.repeat(43)}`, a.relationshipId, b.relationshipId);
+    await owner.registerContentChannel({ channelId, localPublicationId: own.publicationId,
+      partnerPublicationId: peer.publicationId, localRelationshipKeys: a,
+      partnerRelationshipId: b.relationshipId, partnerRelationshipKey: Buffer.from(b.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(a.channelKeyPair.secretKey, b.channelKeyPair.publicKey) });
+    await requester.registerContentChannel({ channelId, localPublicationId: peer.publicationId,
+      partnerPublicationId: own.publicationId, localRelationshipKeys: b,
+      partnerRelationshipId: a.relationshipId, partnerRelationshipKey: Buffer.from(a.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(b.channelKeyPair.secretKey, a.channelKeyPair.publicKey) });
+    const requestId = await requester.requestContent({ channelId, index: currentIndex(network, own.publicationId), createdAt: now, expiresAt: now + 60_000 });
+    await owner.runOnce();
+    return { network, ownerRoot, requesterRoot, ownerIdentity, requesterIdentity, owner, requester, own, requestId, tick: () => { now++; return now; } };
+  }
+
+  it('commits restored incoming content before starting the single publication and inbox wave', async () => {
+    const f = await startupContentPair('receive-first-startup');
+    await f.owner.grantContent({ requestId: f.requestId, createdAt: NOW, expiresAt: NOW + 60_000 });
+    await f.requester.stop(); runtimes.splice(runtimes.indexOf(f.requester), 1);
+    const entered = testGate<void>(), release = testGate<void>(), events: string[] = [];
+    const opening = start(f.requesterRoot, f.requesterIdentity, f.network, {
+      transportFactory(destination, provider) {
+        const client = f.network.transportFactory(destination, provider);
+        return { ...client, async pollContent(request) {
+          entered.resolve(); await release.promise; return client.pollContent(request);
+        }, async acknowledgeContentOperation(request) {
+          events.push('content-ack'); return client.acknowledgeContentOperation(request);
+        }, async lookupLeasedIndex(request) {
+          events.push('publication-read'); return client.lookupLeasedIndex(request);
+        }, async fetchOfflineDiscovery(request) {
+          events.push('inbox-read'); return client.fetchOfflineDiscovery(request);
+        } };
+      },
+    });
+    try {
+      await entered.promise;
+      await new Promise(resolve => setImmediate(resolve));
+      expect(events).toEqual([]);
+    } finally { release.resolve(); }
+    const reopened = await opening;
+    expect(events).toEqual(['content-ack', 'publication-read', 'inbox-read']);
+    expect(reopened.listPublications()[0].state).toBe('ready');
+    expect(new TextDecoder().decode(reopened.receivedContent(f.requestId))).toBe('runtime exact original');
+  });
+
+  it('durably revokes granted pending content when an outage refuses terminal signing', async () => {
+    const f = await startupContentPair('refused-withdraw-consent');
+    f.network.failNextContentSend = true;
+    await expect(f.owner.grantContent({ requestId: f.requestId, createdAt: NOW, expiresAt: NOW + 60_000 })).rejects.toThrow('injected content send failure');
+    expect(f.owner.listContentPendingOperations()).toHaveLength(1);
+    f.network.failLookups = true;
+    await expect(f.owner.withdraw(f.own.publicationId)).rejects.toThrow('Publication must reconcile ready');
+    const lookups = f.network.lookupCalls, writes = f.network.submitCalls;
+    await f.owner.revise(f.own.publicationId, { originalBytes: new TextEncoder().encode('must not republish') });
+    expect(f.network.lookupCalls).toBe(lookups); expect(f.network.submitCalls).toBe(writes);
+    expect(f.owner.listContentPendingOperations()).toEqual([]);
+    expect(f.owner.listContentGrants()[0].state).toBe('denied');
+    await f.owner.stop();
+    const sends = f.network.contentSendWhilePollWaiting.length;
+    const reopened = await start(f.ownerRoot, f.ownerIdentity, f.network);
+    expect(reopened.listContentPendingOperations()).toEqual([]);
+    expect(reopened.listContentGrants()[0].state).toBe('denied');
+    expect(reopened.isLocallyWithdrawn(f.own.publicationId)).toBe(true);
+    expect(f.network.contentSendWhilePollWaiting.length).toBe(sends);
+  });
+
+  it('still reconciles a remote withdrawal before retrying any restored content response', async () => {
+    const f = await startupContentPair('withdrawal-before-response');
+    f.network.failNextContentSend = true;
+    await expect(f.owner.grantContent({ requestId: f.requestId, createdAt: NOW, expiresAt: NOW + 60_000 })).rejects.toThrow('injected content send failure');
+    expect(f.owner.listContentPendingOperations()).toHaveLength(1);
+    await f.owner.stop(); runtimes.splice(runtimes.indexOf(f.owner), 1);
+    const local = localKeys(f.ownerIdentity, f.ownerRoot, f.own.publicationId);
+    const withdrawal = createLeasedIndexWithdrawalV1(currentIndex(f.network, f.own.publicationId), local.keys, f.tick());
+    local.store.close();
+    expect(f.network.leased[0].apply(JSON.stringify(withdrawal), f.network.now()).status).toBe('accepted');
+    let sends = 0;
+    const reopened = await start(f.ownerRoot, f.ownerIdentity, f.network, {
+      transportFactory(destination, provider) {
+        const client = f.network.transportFactory(destination, provider);
+        return { ...client, async sendContentOperation(...args) { sends++; return client.sendContentOperation(...args); } };
+      },
+    });
+    expect(reopened.listPublications()[0].state).toBe('withdrawn');
+    expect(reopened.listContentPendingOperations()).toEqual([]);
+    expect(reopened.listContentGrants()[0].state).toBe('denied');
+    expect(sends).toBe(0);
+  });
+
+  it('starts the next due content poll without adding another interval after a long empty poll', async () => {
+    let now = NOW, polls = 0;
+    const network = new MemoryClientHeldNetwork(directory('network-poll-start-interval'), () => now, 1);
+    const scheduler = new ManualScheduler();
+    const runtime = await start(directory('poll-start-interval'), generateIdentity(), network, {
+      scheduler, autoSchedule: true, random: () => 0, contentPollMs: 8_000,
+      transportFactory(destination, provider) {
+        return { ...network.transportFactory(destination, provider), async pollContent() {
+          polls++; now += 8_000; throw new Error('poll_expired');
+        } };
+      },
+    });
+    const publication = await runtime.publish(publicationInput(network));
+    const local = generateRelationshipKeyMaterial(), peer = generateRelationshipKeyMaterial();
+    await runtime.registerContentChannel({
+      channelId: createPairwiseChannelId(`match_${'I'.repeat(43)}`, local.relationshipId, peer.relationshipId),
+      localPublicationId: publication.publicationId, partnerPublicationId: publication.publicationId,
+      localRelationshipKeys: local, partnerRelationshipId: peer.relationshipId,
+      partnerRelationshipKey: Buffer.from(peer.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(local.channelKeyPair.secretKey, peer.channelKeyPair.publicKey),
+    });
+    await runtime.runThroughContentPolls().completion;
+    expect(polls).toBe(1);
+    expect(scheduler.delays.at(-1)).toBe(0);
+    scheduler.fire();
+    await vi.waitFor(() => expect(polls).toBe(2));
+  });
+
+  it('keeps an existing retry deadline under frequent content status reads', async () => {
+    let now = NOW;
+    const network = new MemoryClientHeldNetwork(directory('network-status-timer'), () => now, 1);
+    const scheduler = new ManualScheduler();
+    const runtime = await start(directory('status-timer'), generateIdentity(), network, {
+      scheduler, autoSchedule: true, random: () => 0,
+    });
+    const publication = await runtime.publish(publicationInput(network));
+    const local = generateRelationshipKeyMaterial(), peer = generateRelationshipKeyMaterial();
+    await runtime.registerContentChannel({
+      channelId: createPairwiseChannelId(`match_${'T'.repeat(43)}`, local.relationshipId, peer.relationshipId),
+      localPublicationId: publication.publicationId, partnerPublicationId: publication.publicationId,
+      localRelationshipKeys: local, partnerRelationshipId: peer.relationshipId,
+      partnerRelationshipKey: Buffer.from(peer.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(local.channelKeyPair.secretKey, peer.channelKeyPair.publicKey),
+    });
+    await runtime.runThroughContentPolls().completion;
+    expect(scheduler.delays.at(-1)).toBe(1_000);
+    const armed = scheduler.delays.length;
+    for (let read = 0; read < 5; read++) {
+      now += 100;
+      await runtime.runThroughContentPolls().completion;
+    }
+    expect(scheduler.hasPending()).toBe(true);
+    expect(scheduler.delays).toHaveLength(armed);
+  });
+
+  it('performs due full maintenance after its timer fires during a held content status poll', async () => {
+    let now = NOW, fetches = 0, polls = 0;
+    const network = new MemoryClientHeldNetwork(directory('network-held-status-timer'), () => now, 1);
+    const scheduler = new ManualScheduler(), entered = testGate<void>(), release = testGate<void>();
+    const runtime = await start(directory('held-status-timer'), generateIdentity(), network, {
+      scheduler, autoSchedule: true, random: () => 0,
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client, async pollContent(request) {
+          polls++; entered.resolve(); await release.promise;
+          return client.pollContent(request);
+        }, async fetchOfflineDiscovery(request) {
+          fetches++; return client.fetchOfflineDiscovery(request);
+        } };
+      },
+    });
+    const publication = await runtime.publish(publicationInput(network));
+    const local = generateRelationshipKeyMaterial(), peer = generateRelationshipKeyMaterial();
+    await runtime.registerContentChannel({
+      channelId: createPairwiseChannelId(`match_${'S'.repeat(43)}`, local.relationshipId, peer.relationshipId),
+      localPublicationId: publication.publicationId, partnerPublicationId: publication.publicationId,
+      localRelationshipKeys: local, partnerRelationshipId: peer.relationshipId,
+      partnerRelationshipKey: Buffer.from(peer.signingKeyPair.publicKey).toString('base64'),
+      sharedKey: deriveSharedSecret(local.channelKeyPair.secretKey, peer.channelKeyPair.publicKey),
+    });
+    now += DAY;
+    const status = runtime.runThroughContentPolls();
+    try {
+      await entered.promise;
+      scheduler.fire();
+      expect(runtime.listPublications()[0].createdAt).toBe(NOW);
+      expect(fetches).toBe(0);
+      release.resolve();
+      await status.completion;
+      await vi.waitFor(() => expect(runtime.listPublications()[0].createdAt).toBe(now));
+      await vi.waitFor(() => expect(fetches).toBe(1));
+      expect(polls).toBe(1);
+      expect(currentIndex(network, publication.publicationId).leaseSequence).toBe(1);
+    } finally { release.resolve(); await status.completion; }
   });
 
   it.each([8_000, 10_000])('signs the configured %ims receive window without bypassing consent or retrying expiry', async contentPollMs => {
@@ -1694,7 +2418,7 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     expect(polls).toHaveLength(1);
   });
 
-  it('refreshes mailbox status while a content poll is outstanding and shares one fresh inbox read', async () => {
+  it('refreshes mailbox status during a content poll and starts another read after inbox dispatch', async () => {
     const network = new MemoryClientHeldNetwork(directory('network-mailbox-read'), () => NOW, 1);
     const pollStarted = testGate<void>(), releasePoll = testGate<void>();
     const inboxStarted = testGate<void>(), releaseInbox = testGate<void>();
@@ -1740,12 +2464,67 @@ describe('ClientHeldRuntime content and lifecycle', () => {
       releaseInbox.resolve();
       expect((await first).errors).toEqual([]);
       expect((await second).errors).toEqual([]);
-      expect(inboxReads).toBe(2);
+      // Runtime cannot prove when a dispatched transport sampled its mailbox.
+      expect(inboxReads).toBe(3);
       expect(polls).toBe(1);
       expect(network.lookupCalls).toBe(lookups);
       releasePoll.resolve();
       await maintenance;
     } finally { releaseInbox.resolve(); releasePoll.resolve(); }
+  });
+
+  it.each([false, true])('reads new mail after joining an ACK tail without unsolicited maintenance (%s)', async joinMaintenance => {
+    const network = new MemoryClientHeldNetwork(directory('mailbox-ack-tail'), () => NOW, 1);
+    const ackStarted = testGate<void>(), releaseAck = testGate<void>();
+    let holdAck = false, inboxReads = 0, targetLookups = 0, targetPublication = '';
+    const owner = await start(directory('ack-tail-owner'), generateIdentity(), network, {
+      transportFactory(destination, provider) {
+        const client = network.transportFactory(destination, provider);
+        return { ...client,
+          async lookupLeasedIndex(request) {
+            if (request.publicationId === targetPublication) targetLookups++;
+            return client.lookupLeasedIndex(request);
+          },
+          async fetchOfflineDiscovery(request) {
+            inboxReads++;
+            return client.fetchOfflineDiscovery(request);
+          },
+          async acknowledgeOfflineDiscovery(bytes) {
+            if (holdAck) { ackStarted.resolve(); await releaseAck.promise; }
+            return client.acknowledgeOfflineDiscovery(bytes);
+          },
+        };
+      },
+    });
+    const publication = await owner.publish(publicationInput(network));
+    const peer = await start(directory('ack-tail-peer'), generateIdentity(), network);
+    const target = await peer.publish({ ...publicationInput(network), derivationId: 'peer' });
+    targetPublication = target.publicationId;
+    await owner.requestOfflineDiscovery({ index: currentIndex(network, target.publicationId),
+      destinations: network.destinations, payload: 'settled outgoing', replyCapability: 'reply',
+      createdAt: NOW, expiresAt: NOW + DAY });
+    await peer.refreshMailboxes();
+    await owner.refreshMailboxes();
+    expect(owner.listOfflineRequests()[0].generations[0].acknowledged).toBe(true);
+    const send = (payload: string) => peer.requestOfflineDiscovery({ index: currentIndex(network, publication.publicationId),
+      destinations: network.destinations, payload, replyCapability: 'reply', createdAt: NOW, expiresAt: NOW + DAY });
+    const firstMail = await send('first inbox item');
+    inboxReads = 0; targetLookups = 0; holdAck = true;
+    const first = owner.refreshMailboxes();
+    try {
+      await ackStarted.promise;
+      expect(inboxReads).toBe(1);
+      const newMail = await send('arrived during ACK');
+      const second = owner.refreshMailboxes();
+      const third = owner.refreshMailboxes();
+      const maintenance = joinMaintenance ? owner.runOnce() : undefined;
+      releaseAck.resolve();
+      await Promise.all([first, second, third, maintenance]);
+      expect(new Set(owner.listOfflineInbox().map(entry => entry.requestId)))
+        .toEqual(new Set([firstMail.requestId, newMail.requestId]));
+      expect(inboxReads).toBe(2);
+      expect(targetLookups).toBe(joinMaintenance ? 1 : 0);
+    } finally { releaseAck.resolve(); }
   });
 
   it('renews a due publication during a mailbox read with no extra lookup for a healthy lease', async () => {
@@ -1847,6 +2626,7 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     const network = new MemoryClientHeldNetwork(directory('network-discovery-cooldown'), () => now);
     const scheduler = new ManualScheduler();
     let routeCalls = 0;
+    const lookedUp: string[] = [];
     let failDiscovery = true;
     const factory: NonNullable<ClientHeldRuntimeOptions['transportFactory']> = (destination, provider) => {
       const client = network.transportFactory(destination, provider);
@@ -1859,6 +2639,7 @@ describe('ClientHeldRuntime content and lifecycle', () => {
         },
         async lookupLeasedIndex(request: Parameters<typeof client.lookupLeasedIndex>[0]) {
           routeCalls++;
+          lookedUp.push(request.publicationId);
           return client.lookupLeasedIndex(request);
         },
         async submitLeasedIndexOperation(bytes: string) {
@@ -1909,6 +2690,7 @@ describe('ClientHeldRuntime content and lifecycle', () => {
       ...publicationInput(network), derivationId: 'cooldown-pending-publication', selectedRelays: [],
     });
     await runtime.rebind(network.destinations);
+    expect((await runtime.resumePublication(pending.publicationId)).state).toBe('waiting');
     schedules = scheduler.delays.length;
     scheduler.fire();
     await vi.waitFor(() => expect(scheduler.delays.length).toBeGreaterThan(schedules));
@@ -1927,6 +2709,8 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     scheduler.fire();
     await vi.waitFor(() => expect(runtime.listPublications().find(publication => publication.publicationId === pending.publicationId)?.state).toBe('ready'));
     expect(routeCalls).toBeGreaterThan(failedCalls);
+    // Only the post-write readback ran after the capacity fence lifted.
+    expect(lookedUp.filter(id => id === pending.publicationId)).toHaveLength(network.destinations.length);
   });
 
   it.each([
@@ -2133,22 +2917,29 @@ describe('ClientHeldRuntime content and lifecycle', () => {
     void first.completion.catch(() => undefined);
     let statusReady = false, fullRunDone = false;
     const statuses = Promise.all([first.contentPolled, second.contentPolled]).then(() => { statusReady = true; });
+    let maintenance: ReturnType<typeof requester.runOnce> | undefined;
     void statuses.catch(() => undefined);
     void first.completion.then(() => { fullRunDone = true; }, () => { fullRunDone = true; });
     try {
-      await Promise.all([gates.ackEntered.promise, gates.inboxEntered.promise]);
+      await gates.ackEntered.promise;
+      maintenance = requester.runOnce({ manual: true });
+      const joinedMaintenance = requester.runOnce({ manual: true });
+      expect(joinedMaintenance).toBe(maintenance);
       if (handoff) await vi.waitFor(() => expect(statusReady).toBe(true), { timeout: 500, interval: 10 });
       expect(statusReady).toBe(handoff);
       expect(fullRunDone).toBe(false);
+      expect(controlledPolls).toBe(1);
       expect(requester.receivedContent(grantedId)).toBeDefined();
       gates.ack.resolve();
       await statuses;
-      expect(fullRunDone).toBe(false);
-      expect(controlledPolls).toBe(1);
+      await gates.inboxEntered.promise;
+      expect(fullRunDone).toBe(true);
+      expect(controlledPolls).toBe(2); // The explicit full follow-up performs its own poll.
     } finally {
       gates.ack.resolve();
       gates.inbox.resolve();
       await first.completion;
+      await maintenance;
       pauses = undefined;
     }
     expect(statesAtAck).toEqual(['completed']);
@@ -2399,6 +3190,15 @@ describe('settled-generation mailbox status routes', () => {
     expect(rows.at(-1)!.methods.lookupLeasedIndex??0).toBe(baseline?5:0);
     await phase('full-maintenance',()=>sender.runOnce());
     expect(rows.at(-1)!.methods.lookupLeasedIndex).toBe(5);
+    for (let tick = 0; tick < 11; tick++) {
+      now += 5_000;
+      await sender.refreshMailboxes();
+      await phase('scheduled-before-due', () => sender.runOnce({ scheduled: true }));
+      expect(rows.at(-1)!.methods.lookupLeasedIndex ?? 0).toBe(0);
+    }
+    now += 5_000;
+    await phase('scheduled-due', () => sender.runOnce({ scheduled: true }));
+    expect(rows.at(-1)!.methods.lookupLeasedIndex).toBe(5);
     await sender.stop();
     let restarted!:ClientHeldRuntime;
     await phase('restart-full-open',async()=>{restarted=await start(root,identity,network,{transportFactory:factory});});
@@ -2449,6 +3249,9 @@ it.each([false,true])('keeps target generation maintenance when a full pass join
   expect(sender.listOfflineRequests()[0].generations).toHaveLength(2);
   expect(sender.listOfflineRequests()[0].generations[0].acknowledged).toBe(true);
   expect(targetLookups).toBe(5);expect(network.deposits).toHaveLength(10);
+  // Routine maintenance may share this observation. A forced full caller
+  // arrives after dispatch and requires a later observation on every front.
+  expect(inboxCalls).toBe(scheduled ? 5 : 10);
 });
 
 
@@ -2485,4 +3288,88 @@ it('bounds explicit publication contacts to one public runtime process call and 
   expect(calls).toHaveLength(5);
   expect(new Set(scopes).size).toBe(1);
   expect(scopes[0]).not.toBe(first); expect(scopes[0].signal.aborted).toBe(true);
+});
+
+it('retires only application-bound completed introductions after every generation and retry settles', async () => {
+  let now = NOW, completed = false, missingFront = false, targetLookups = 0;
+  const network = new MemoryClientHeldNetwork(directory('completed-introduction-network'), () => now, 5);
+  const owner = await start(directory('completed-introduction-owner'), generateIdentity(), network);
+  const published = await owner.publish(publicationInput(network));
+  const root = directory('completed-introduction-sender'), identity = generateIdentity();
+  const localKeys = generateRelationshipKeyMaterial(), peerKeys = generateRelationshipKeyMaterial();
+  const channelId = createPairwiseChannelId(`match_${'I'.repeat(43)}`, localKeys.relationshipId, peerKeys.relationshipId);
+  const options: Partial<ClientHeldRuntimeOptions> = {
+    offlineReplayGuard: () => completed ? { consentChannelId: channelId, completedIntroduction: true } : undefined,
+    transportFactory(destination, provider) {
+      const client = network.transportFactory(destination, provider);
+      return { ...client, async lookupLeasedIndex(request) {
+        if (request.publicationId === published.publicationId) {
+          targetLookups++;
+          if (missingFront && destination.relayId === network.destinations[0].relayId) return null;
+        }
+        return client.lookupLeasedIndex(request);
+      } };
+    },
+  };
+  let sender = await start(root, identity, network, options);
+  const ownPublication = await sender.publish(publicationInput(network));
+  await sender.registerContentChannel({ channelId, localPublicationId: ownPublication.publicationId,
+    partnerPublicationId: published.publicationId, localRelationshipKeys: localKeys,
+    partnerRelationshipId: peerKeys.relationshipId, partnerRelationshipKey: Buffer.from(peerKeys.signingKeyPair.publicKey).toString('base64'),
+    sharedKey: deriveSharedSecret(localKeys.channelKeyPair.secretKey, peerKeys.channelKeyPair.publicKey) });
+  const request = await sender.requestOfflineDiscovery({ index: currentIndex(network, published.publicationId), destinations: network.destinations,
+    payload: 'application introduction', replyCapability: 'reply', createdAt: now, expiresAt: now + 6 * DAY });
+  await owner.refreshMailboxes(); await sender.refreshMailboxes();
+  targetLookups = 0; await sender.runOnce();
+  expect(targetLookups).toBe(5); // Registered channel plus ACK is insufficient.
+  missingFront = true;
+  await sender.retryOfflineDiscovery(request.requestId);
+  completed = true;
+  await sender.stop();
+  targetLookups = 0;
+  sender = await start(root, identity, network, options);
+  expect(targetLookups).toBe(5);
+  missingFront = false;
+  await sender.runOnce();
+  targetLookups = 0;
+  await sender.runOnce();
+  expect(targetLookups).toBe(0);
+  completed = false;
+  const failedTarget = vi.spyOn(sender as any, 'currentTargetIndex').mockRejectedValueOnce(new Error('conflicting current targets'));
+  await expect(sender.retryOfflineDiscovery(request.requestId)).rejects.toThrow('conflicting');
+  failedTarget.mockRestore();
+  expect((sender as any).offline.listOutbox()[0].maintenanceUncertain).toBe(true);
+  await sender.runOnce();
+  now += DAY; await owner.runOnce(); await sender.runOnce();
+  expect(sender.listOfflineRequests()[0].generations).toHaveLength(2);
+  completed = true; targetLookups = 0; await sender.runOnce();
+  expect(targetLookups).toBe(5); // A later retained generation remains unresolved.
+  await owner.refreshMailboxes(); await sender.runOnce();
+  expect(sender.listOfflineRequests()[0].generations.every(generation => generation.acknowledged)).toBe(true);
+  targetLookups = 0; await sender.runOnce(); expect(targetLookups).toBe(0);
+  for (const key of [request.requestId, `sender-ack:${request.requestId}`]) {
+    (sender as any).rememberError(key, 'unresolved conflict/replay/drain');
+    targetLookups = 0; await sender.runOnce(); expect(targetLookups).toBe(5);
+    targetLookups = 0; await sender.runOnce(); expect(targetLookups).toBe(0);
+  }
+  // Recorded uncertainty survives restart, even though retryCounts itself is volatile.
+  (sender as any).rememberError(`sender-ack:${request.requestId}`, 'lost reply before restart');
+  await sender.stop(); targetLookups = 0;
+  sender = await start(root, identity, network, options);
+  expect(targetLookups).toBe(5);
+  targetLookups = 0; await sender.runOnce(); expect(targetLookups).toBe(0);
+  // Historical rows without an uncertainty record take one normal recovery pass.
+  const snapshot = (sender as any).offline.snapshot;
+  const legacy = snapshot.read();
+  delete legacy.outbox[0].maintenanceUncertain; snapshot.write(legacy);
+  await sender.stop(); targetLookups = 0;
+  sender = await start(root, identity, network, options);
+  expect(targetLookups).toBe(5);
+  // A genuinely settled accepted introduction stays retired after a target refresh/restart.
+  await sender.stop(); now += DAY; await owner.runOnce();
+  targetLookups = 0; sender = await start(root, identity, network, options);
+  await sender.runOnce(); expect(targetLookups).toBe(0);
+  expect(sender.listOfflineRequests()[0].generations).toHaveLength(2);
+  await sender.setContentConsent(channelId, false);
+  await expect(sender.retryOfflineDiscovery(request.requestId)).rejects.toThrow('consent');
 });

@@ -7,14 +7,14 @@ import { assertClosedStream, type ClosedStream } from './dec026-closed-stream-pr
 export async function openFixtureRpcProxy(host: '127.0.0.1' | '::1') {
   let target = 0, phase = 'setup', forced = false;
   const sockets = new Set<Socket>();
-  const records: { phase: string; state: ClosedStream }[] = [];
+  const records: { phase: string; state: ClosedStream; acceptedAtMonotonicMs: number; closedAtMonotonicMs: number | null }[] = [];
   const listener = tcpServer({ allowHalfOpen: true }, front => {
     assert(target > 0);
     const back = connect({ host, port: target, allowHalfOpen: true });
     const side = () => ({ dataBytes: 0, endObserved: false, closed: false, closeHadError: false,
       apiRead: 0, apiWritten: 0, readableResidue: -1, writableResidue: -1 });
     const state: ClosedStream = { connections: 1, forcedCleanup: false, errors: 0, frontend: side(), backend: side() };
-    records.push({ phase, state });
+    const record = { phase, state, acceptedAtMonotonicMs: performance.now(), closedAtMonotonicMs: null as number | null }; records.push(record);
     for (const [socket, other, stats] of [[front, back, state.frontend], [back, front, state.backend]] as const) {
       sockets.add(socket); socket.setNoDelay(true);
       socket.on('data', bytes => { stats.dataBytes += bytes.length; });
@@ -24,6 +24,7 @@ export async function openFixtureRpcProxy(host: '127.0.0.1' | '::1') {
         Object.assign(stats, { closed: true, closeHadError: hadError, apiRead: socket.bytesRead,
           apiWritten: socket.bytesWritten, readableResidue: socket.readableLength, writableResidue: socket.writableLength });
         sockets.delete(socket);
+        if (state.frontend.closed && state.backend.closed) record.closedAtMonotonicMs = performance.now();
       });
     }
     front.pipe(back); back.pipe(front);
@@ -41,7 +42,8 @@ export async function openFixtureRpcProxy(host: '127.0.0.1' | '::1') {
         let naturalClosePass = true;
         try { assertClosedStream(row.state); } catch { naturalClosePass = false; }
         if (requireNatural) assert(naturalClosePass, 'held feed must pass strict natural-close accounting');
-        return { phase: row.phase, naturalClosePass, state: structuredClone(row.state), up: row.state.frontend.dataBytes, down: row.state.backend.dataBytes,
+        assert(row.closedAtMonotonicMs !== null && row.closedAtMonotonicMs >= row.acceptedAtMonotonicMs);
+        return { phase: row.phase, acceptedAtMonotonicMs: row.acceptedAtMonotonicMs, closedAtMonotonicMs: row.closedAtMonotonicMs, connectionDurationMs: row.closedAtMonotonicMs - row.acceptedAtMonotonicMs, naturalClosePass, state: structuredClone(row.state), up: row.state.frontend.dataBytes, down: row.state.backend.dataBytes,
           independentlyClosed: row.state.frontend.closed && row.state.backend.closed, errorCount: row.state.errors };
       });
     },

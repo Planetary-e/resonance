@@ -46,6 +46,7 @@ import {
   deriveAdmissionWalletKey,
   openManagedAdmissionWallet,
   ClientHeldRuntime,
+  WithdrawalPreflightError,
   ExperimentalPublicationDispatchPlan,
   type ClientHeldChannelRegistration,
   type ClientHeldRejectedRoute,
@@ -75,6 +76,7 @@ import {
 } from '@resonance/node';
 import {
   CLIENT_HELD_DESKTOP_REPLY_KIND,
+  completedDesktopIntroduction,
   CLIENT_HELD_DESKTOP_REQUEST_KIND,
   decodeDesktopOriginal,
   desktopChannelMatchSimilarity,
@@ -173,11 +175,14 @@ function configuredPrivateRoute(): PrivatePublicationRoute | undefined {
 }
 
 function createSessionRelayClient(urls: string[], identity: Identity,
-  route = session?.privatePublicationRoute ?? configuredPrivateRoute(), wallet = session?.admissionWallet): ClientHeldRelayClient {
+  route: PrivatePublicationRoute | null | undefined = session?.privatePublicationRoute ?? configuredPrivateRoute(), wallet = session?.admissionWallet, privateDestinationRelayId?: string): ClientHeldRelayClient {
   const provider = wallet?.provider();
   return createRelayClient({
     ...(route ?? { relayUrl: urls[0] ?? '', fallbackUrls: urls.slice(1) }),
-    identity, autoReconnect: true,
+    identity, autoReconnect: true, privateDestinationRelayId,
+    assertDirectExchangeAllowed() {
+      if (wallet?.configured()) throw new Error('Access tokens require a private route; direct delivery is disabled');
+    },
     experimentalContentHandoff: process.env.RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF === '1',
     admissionCapabilityProvider: provider ? Object.assign((context: Parameters<typeof provider>[0]) => {
       if (!route && wallet!.configured()) throw new Error('Access tokens require a private route; direct delivery is disabled');
@@ -327,7 +332,7 @@ function createClientHeldTransportFactory(identity: Identity, route: PrivatePubl
   wallet: ManagedAdmissionWallet): ClientHeldRuntimeOptions['transportFactory'] {
   return destination => {
     const exactRoute = route ? { ...route, relayUrl: destination.relayUrl, fallbackUrls: [] } : undefined;
-    return createSessionRelayClient([destination.relayUrl], identity, exactRoute, wallet);
+    return createSessionRelayClient([destination.relayUrl], identity, exactRoute ?? null, wallet, destination.relayId);
   };
 }
 
@@ -1134,6 +1139,13 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
     try {
       currentUnlock();
       if (session !== current || verified.did !== current.identity.did) throw new Error('Session changed during unlock');
+      if (JSON.stringify(configuredPrivateRoute()) !== JSON.stringify(current.privatePublicationRoute)) {
+        // A verified settings refresh must replace clients captured under the
+        // previous route. Drain them before constructing the new session.
+        await closeSession();
+        signal?.throwIfAborted();
+        return unlockSessionOnce(password, relayUrl, signal, ownEngine);
+      }
       return { did: current.identity.did };
     } finally { verified.secretKey.fill(0); }
   }
@@ -1230,16 +1242,21 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
         path: join(getDataDir(), 'client-held-session.json'),
         encryptionKey: deriveStoreKey(identity),
       });
+      const restored = clientHeldState.destinations();
+      const configured = privatePublicationRoute ? [privatePublicationRoute.relayUrl, ...privatePublicationRoute.fallbackUrls] : [];
+      const restoreBindings = configured.length === restored.length && configured.length > 0
+        && configured.every((url, index) => url === restored[index].relayUrl);
       clientHeldRuntime = await ClientHeldRuntime.start({
         directory: join(getDataDir(), 'client-held'),
         identity,
         admissionWallet,
         transportFactory: createClientHeldTransportFactory(identity, privatePublicationRoute, admissionWallet),
+        restoredPrivateDestinations: restoreBindings ? restored : undefined,
+        networkEnabled: () => Boolean(privatePublicationRoute) || !admissionWallet!.configured(),
         experimentalPublicationContactReuse: Boolean(privatePublicationRoute)
           && process.env.RESONANCE_EXPERIMENTAL_PUBLICATION_CONTACT_REUSE === '1',
         offlineReplayGuard: desktopReplyReplayGuard(clientHeldState),
-        contentPollMs: clientHeldContentPollMs(Boolean(privatePublicationRoute),
-          process.env.RESONANCE_EXPERIMENTAL_CONTENT_POLL_HEADROOM === '1'),
+        contentPollMs: clientHeldContentPollMs(Boolean(privatePublicationRoute)),
         contentPollIntervalMs: 5_000,
         experimentalScopedContentStatus: process.env.RESONANCE_EXPERIMENTAL_SCOPED_CONTENT_STATUS === '1',
         experimentalContentHandoff: process.env.RESONANCE_EXPERIMENTAL_CONTENT_HANDOFF === '1',
@@ -1545,13 +1562,15 @@ export function listSessionItems() {
       privacyLevel: original.privacyLevel,
       epsilon: original.epsilon,
       createdAt: new Date(publication.createdAt).toISOString(),
-      status: publication.state === 'ready' ? 'published' : publication.state === 'waiting' ? 'pending' : publication.state,
+      status: publication.locallyWithdrawn ? 'withdrawn' : publication.state === 'ready' ? 'published' : publication.state === 'waiting' ? 'pending' : publication.state,
+      propagationPending: publication.propagationPending,
       delivery: undefined,
     };
   });
   return [...clientHeld, ...held, ...s.store.listItems()].map(item => ({
     id: item.id, type: item.type, rawText: item.rawText, privacyLevel: item.privacyLevel,
     epsilon: item.epsilon, createdAt: item.createdAt, status: item.status, delivery: deliveries.get(item.id),
+    propagationPending: 'propagationPending' in item ? item.propagationPending : undefined,
   }));
 }
 
@@ -1570,13 +1589,23 @@ export function removeHeldPublication(id: string): void {
   session!.publicationOutbox.remove(id);
 }
 
-export async function withdrawItem(itemId: string): Promise<void> {
+export async function withdrawItem(itemId: string): Promise<{ propagationPending: boolean; conflict?: boolean }> {
   const s = session!;
   if (s.clientHeldRuntime.listPublications().some(publication => publication.publicationId === itemId)) {
-    const withdrawn = await s.clientHeldRuntime.withdraw(itemId);
-    if (session !== s) throw new Error('Session locked during client-held withdrawal');
-    relayActivity = withdrawn.state === 'withdrawn' ? 'succeeded' : 'failed';
-    return;
+    try {
+      const withdrawn = await s.clientHeldRuntime.withdraw(itemId);
+      if (session !== s) throw new Error('Session locked during client-held withdrawal');
+      relayActivity = withdrawn.propagationPending ? 'failed' : 'succeeded';
+      return { propagationPending: withdrawn.propagationPending };
+    } catch (error) {
+      if (error instanceof WithdrawalPreflightError && session === s && s.clientHeldRuntime.isLocallyWithdrawn(itemId)) {
+        relayActivity = 'failed';
+        return { propagationPending: true, ...(error.conflict ? { conflict: true } : {}) };
+      }
+      throw error;
+    } finally {
+      if (session === s && s.clientHeldRuntime.isLocallyWithdrawn(itemId)) s.clientHeldSearchIndexes.delete(itemId);
+    }
   }
   const publication = s.store.getPublicationForItem(itemId);
   if (!publication) throw new Error(`No protocol v2 publication found for item ${itemId}`);
@@ -1596,6 +1625,7 @@ export async function withdrawItem(itemId: string): Promise<void> {
     relayActivity = 'failed';
     throw error;
   }
+  return { propagationPending: false };
 }
 
 function stopAutomaticMailboxSync(s: Session): void {
@@ -1721,6 +1751,7 @@ export async function configureAdmissionWallet(profile: unknown): Promise<void> 
   stopAutomaticMailboxSync(s);
   await s.admissionWallet.configure(profile);
   if (session !== s) throw new Error('Session locked during wallet setup');
+  s.clientHeldRuntime.networkConfigurationChanged({ refreshTransports: false });
 }
 
 export async function installAdmissionPolicy(policy: unknown, authority: string, observers?: unknown): Promise<void> {
@@ -1729,6 +1760,7 @@ export async function installAdmissionPolicy(policy: unknown, authority: string,
   s.requestOutbox.setAutomaticMailboxes(false); stopAutomaticMailboxSync(s);
   await s.admissionWallet.installPolicy(policy, authority, observers);
   if (session !== s) throw new Error('Session locked during policy update');
+  s.clientHeldRuntime.networkConfigurationChanged({ refreshTransports: false });
 }
 
 /** One explicit catch-up step, with no token allocation or periodic polling. */
@@ -1774,6 +1806,7 @@ export async function importAdmissionTokens(tokens: readonly string[]): Promise<
   const s = session!;
   const count = await s.admissionWallet.importTokens(tokens);
   if (session !== s) throw new Error('Session locked during token import');
+  s.clientHeldRuntime.networkConfigurationChanged({ refreshTransports: false });
   return count;
 }
 
@@ -1787,6 +1820,7 @@ export async function completeAdmissionIssuance(response: unknown) {
   const s = session!;
   const imported = await s.admissionWallet.completeIssuance(response);
   if (session !== s) throw new Error('Session locked during token issuance');
+  s.clientHeldRuntime.networkConfigurationChanged({ refreshTransports: false });
   return imported;
 }
 export function cancelAdmissionIssuance() { session!.admissionWallet.cancelIssuance(); }
@@ -1816,9 +1850,13 @@ export async function searchRelay(text: string, type: ItemType, signal?: AbortSi
       });
       signal?.throwIfAborted();
       if (session !== s) throw new Error('Session locked during client-held search');
-      const activeOperations = operations.filter(operation => isLeasedIndexActiveV1(operation, Date.now())
+      const activeOperations = operations.filter(operation => !s.clientHeldRuntime.isLocallyWithdrawn(operation.publicationId)
+        && isLeasedIndexActiveV1(operation, Date.now())
         && operation.groupId === 'public' && operation.fingerprint.epoch === 'pilot-static-v1'
         && operation.itemType === (type === 'need' ? 'offer' : 'need'));
+      for (const id of s.clientHeldSearchIndexes.keys()) {
+        if (s.clientHeldRuntime.isLocallyWithdrawn(id)) s.clientHeldSearchIndexes.delete(id);
+      }
       for (const operation of activeOperations.slice(0, 10)) s.clientHeldSearchIndexes.set(operation.publicationId, operation);
       if (s.clientHeldSearchIndexes.size > 10) {
         for (const publicationId of s.clientHeldSearchIndexes.keys()) {
@@ -1875,6 +1913,10 @@ async function currentClientHeldIndex(s: Session, publicationId: string): Promis
 
 async function findClientHeldIndex(s: Session, fingerprint: string, itemType: ItemType,
   publicationId: string, signal?: AbortSignal): Promise<LeasedIndexV1> {
+  if (s.clientHeldRuntime.isLocallyWithdrawn(publicationId)) {
+    s.clientHeldSearchIndexes.delete(publicationId);
+    throw new Error(`Active client-held publication generation is unavailable for ${publicationId}`);
+  }
   const retained = s.clientHeldSearchIndexes.get(publicationId);
   if (retained && retained.fingerprint.value === fingerprint
     && retained.itemType === (itemType === 'need' ? 'offer' : 'need')
@@ -1889,7 +1931,7 @@ async function findClientHeldIndex(s: Session, fingerprint: string, itemType: It
     throw error;
   });
   const operation = operations.find(candidate => candidate.publicationId === publicationId
-    && isLeasedIndexActiveV1(candidate, Date.now()));
+    && !s.clientHeldRuntime.isLocallyWithdrawn(publicationId) && isLeasedIndexActiveV1(candidate, Date.now()));
   if (!operation) {
     throw new Error(`Active client-held publication generation is unavailable for ${publicationId}: ${JSON.stringify({ operation, operations, itemType })}`);
   }
@@ -2083,10 +2125,14 @@ export async function runClientHeldOnce(): Promise<void> {
   await finishClientHeldRun(s, s.clientHeldRuntime.runOnce());
 }
 
-export async function refreshClientHeldMailboxes(): Promise<void> {
+export async function refreshClientHeldMailboxes(purpose: 'matches' | 'channels' = 'matches'): Promise<void> {
   const s = session!;
   await refreshClientHeldPublicationBindings(s, s.remoteRelayUrls);
-  await finishClientHeldRun(s, s.clientHeldRuntime.refreshMailboxes());
+  // An inbound offer never creates a channel without explicit acceptance. Only
+  // unresolved outbound introductions need fresh inbox coverage to add one.
+  // Pending state is durable even when the introduction outcome is uncertain.
+  const forceInbox = purpose === 'matches' || s.clientHeldState.listPending().length > 0;
+  await finishClientHeldRun(s, s.clientHeldRuntime.refreshMailboxes({ forceInbox }));
 }
 
 export async function waitForClientHeldContentPolls(): Promise<void> {
@@ -2117,6 +2163,17 @@ async function processClientHeldInbox(s: Session): Promise<void> {
       pending.localRelationshipKeys.relationshipId,
       payload.relationship.relationshipId,
     );
+    const previouslySaved = s.clientHeldState.channelByMatch(pending.matchId);
+    if (previouslySaved) {
+      // Older versions saved the accepted channel before clearing the pending
+      // request. Its durable consent and original reply evidence are authoritative.
+      if (previouslySaved.channelId === channelId && previouslySaved.replyPayload === null
+        && previouslySaved.localPublicationId === pending.localPublicationId
+        && previouslySaved.partnerPublicationId === pending.partnerPublicationId) {
+        s.clientHeldState.removePending(pending.matchId);
+      }
+      continue;
+    }
     const registration: ClientHeldChannelRegistration = {
       channelId,
       localPublicationId: pending.localPublicationId,
@@ -2137,6 +2194,8 @@ async function processClientHeldInbox(s: Session): Promise<void> {
       localPublicationId: pending.localPublicationId,
       partnerPublicationId: pending.partnerPublicationId,
       partnerIndex: payload.responderIndex,
+      completedIntroduction: completedDesktopIntroduction(pending, request,
+        s.clientHeldRuntime.listOfflineRequests().map(entry => s.clientHeldRuntime.offlineRequestIdentity(entry.requestId))),
       similarity: pending.similarity,
       replyPayload: null,
       replyIndex: null,
@@ -2144,7 +2203,6 @@ async function processClientHeldInbox(s: Session): Promise<void> {
       active: true,
       createdAt: pending.createdAt,
     });
-    s.clientHeldState.removePending(pending.matchId);
   }
 }
 
@@ -2305,7 +2363,6 @@ export async function initiateChannel(matchId: string): Promise<{ channelId: str
     active: true,
     createdAt: pending?.createdAt ?? Date.now(),
   });
-  s.clientHeldState.removePending(matchId);
   await sendDesktopReplyOnce(s, matchId);
   assertReplyConsent(s, matchId);
   s.clientHeldState.markReplySent(matchId);

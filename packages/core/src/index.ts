@@ -757,6 +757,7 @@ export {
   type LeasedIndexLookupRequestV1,
   type LeasedIndexSearchRequestV1,
   type OfflineFetchRequestV1,
+  type OfflineFetchCurrentObservationV1,
   type OfflineAckFetchRequestV1,
   type ContentPollRequestV1,
   type ContentDeliveryAckV1,
@@ -768,6 +769,7 @@ export {
   type ClientHeldFrameV1,
   type ClientHeldResponsePayloadV1,
 } from './client-held-rpc-v1.js';
+export { createLeasedWriteObservationV1, verifyLeasedWriteObservationV1 } from './leased-write-observation-v1.js';
 
 export * from './client-held-wire-diagnostics.js';
 

@@ -1,0 +1,486 @@
+{
+  "schema": "dec026-blind-forward-return-v1",
+  "base": "263285d",
+  "checks": 17,
+  "rows": [
+    {
+      "name": "stock sixteen opaque remote holds block a releasing forward",
+      "expectedFailure": "queue wait expired",
+      "releaseStarted": false,
+      "releaseWaitMs": 3004.826959,
+      "observedMs": 3512.226667
+    },
+    {
+      "name": "small class sixteen holds",
+      "releaseDispatchWaitMs": 502.57683399999996,
+      "releaseCompleteMs": 1507.2154590000005,
+      "completed": 17,
+      "snapshot": {
+        "total": 0,
+        "reservedBytes": 0,
+        "live": 0,
+        "parked": 0,
+        "dispatching": 0,
+        "returning": 0,
+        "quarantined": 0,
+        "peaks": {
+          "total": 17,
+          "reservedBytes": 2419593,
+          "live": 17,
+          "parked": 16,
+          "dispatching": 16,
+          "returning": 16,
+          "quarantined": 0
+        },
+        "caps": {
+          "capacity": 64,
+          "maxBytes": 8388608,
+          "maxLive": 48,
+          "replyClassBytes": 131072
+        }
+      },
+      "observedMs": 2011.3362500000003
+    },
+    {
+      "name": "full class six holds plus one release",
+      "releaseDispatchWaitMs": 502.4920830000001,
+      "releaseCompleteMs": 1004.827542,
+      "completed": 7,
+      "snapshot": {
+        "total": 0,
+        "reservedBytes": 0,
+        "live": 0,
+        "parked": 0,
+        "dispatching": 0,
+        "returning": 0,
+        "quarantined": 0,
+        "peaks": {
+          "total": 7,
+          "reservedBytes": 7418831,
+          "live": 7,
+          "parked": 6,
+          "dispatching": 6,
+          "returning": 7,
+          "quarantined": 0
+        },
+        "caps": {
+          "capacity": 64,
+          "maxBytes": 8388608,
+          "maxLive": 48,
+          "replyClassBytes": 1048576
+        }
+      },
+      "observedMs": 1508.3661250000005
+    },
+    {
+      "name": "full class seven unrelated holds exhaust advance byte reservation",
+      "expectedFailure": "reservation capacity",
+      "releaseStarted": false,
+      "releaseWaitMs": 0.4533339999998134,
+      "snapshot": {
+        "total": 7,
+        "reservedBytes": 7418831,
+        "live": 7,
+        "parked": 7,
+        "dispatching": 0,
+        "returning": 0,
+        "quarantined": 0,
+        "peaks": {
+          "total": 7,
+          "reservedBytes": 7418831,
+          "live": 7,
+          "parked": 7,
+          "dispatching": 7,
+          "returning": 0,
+          "quarantined": 0
+        },
+        "caps": {
+          "capacity": 64,
+          "maxBytes": 8388608,
+          "maxLive": 48,
+          "replyClassBytes": 1048576
+        }
+      },
+      "reservedForSeven": 7418831,
+      "neededForEight": 8478664,
+      "observedMs": 504.28299999999945
+    },
+    {
+      "name": "forty-eight unrelated parked exchanges defeat unconditional progress",
+      "expectedFailure": "live transport capacity",
+      "snapshot": {
+        "total": 48,
+        "reservedBytes": 6831792,
+        "live": 48,
+        "parked": 48,
+        "dispatching": 0,
+        "returning": 0,
+        "quarantined": 0,
+        "peaks": {
+          "total": 49,
+          "reservedBytes": 6974121,
+          "live": 48,
+          "parked": 48,
+          "dispatching": 16,
+          "returning": 0,
+          "quarantined": 0
+        },
+        "caps": {
+          "capacity": 64,
+          "maxBytes": 8388608,
+          "maxLive": 48,
+          "replyClassBytes": 131072
+        }
+      },
+      "observedMs": 2014.889083
+    },
+    {
+      "name": "sixteen unrelated stalled writes still block separated dispatch",
+      "expectedFailure": "queue wait expired",
+      "releaseStarted": false,
+      "releaseWaitMs": 3002.716375,
+      "snapshot": {
+        "total": 16,
+        "reservedBytes": 2277264,
+        "live": 16,
+        "parked": 0,
+        "dispatching": 16,
+        "returning": 0,
+        "quarantined": 0,
+        "peaks": {
+          "total": 17,
+          "reservedBytes": 2419593,
+          "live": 16,
+          "parked": 0,
+          "dispatching": 16,
+          "returning": 0,
+          "quarantined": 0
+        },
+        "caps": {
+          "capacity": 64,
+          "maxBytes": 8388608,
+          "maxLive": 48,
+          "replyClassBytes": 131072
+        }
+      },
+      "observedMs": 3508.2182090000006
+    },
+    {
+      "name": "total sixty-four admitted jobs remain bounded before dispatch",
+      "snapshot": {
+        "total": 64,
+        "reservedBytes": 128,
+        "live": 0,
+        "parked": 0,
+        "dispatching": 0,
+        "returning": 0,
+        "quarantined": 0,
+        "peaks": {
+          "total": 64,
+          "reservedBytes": 128,
+          "live": 0,
+          "parked": 0,
+          "dispatching": 0,
+          "returning": 0,
+          "quarantined": 0
+        },
+        "caps": {
+          "capacity": 64,
+          "maxBytes": 8388608,
+          "maxLive": 64,
+          "replyClassBytes": 1
+        }
+      },
+      "observedMs": 3.5085410000010597
+    },
+    {
+      "name": "full-size response remains supported with prior reservation",
+      "completed": 1,
+      "snapshot": {
+        "total": 0,
+        "reservedBytes": 0,
+        "live": 0,
+        "parked": 0,
+        "dispatching": 0,
+        "returning": 0,
+        "quarantined": 0,
+        "peaks": {
+          "total": 1,
+          "reservedBytes": 1059833,
+          "live": 1,
+          "parked": 1,
+          "dispatching": 1,
+          "returning": 1,
+          "quarantined": 0
+        },
+        "caps": {
+          "capacity": 64,
+          "maxBytes": 8388608,
+          "maxLive": 48,
+          "replyClassBytes": 1048576
+        }
+      },
+      "observedMs": 1004.3164159999997
+    },
+    {
+      "name": "small uniform class rejects otherwise-valid larger response",
+      "expectedFailure": "uniform class",
+      "validProtocolMaximum": 1048576,
+      "snapshot": {
+        "total": 0,
+        "reservedBytes": 0,
+        "live": 0,
+        "parked": 0,
+        "dispatching": 0,
+        "returning": 0,
+        "quarantined": 0,
+        "peaks": {
+          "total": 1,
+          "reservedBytes": 142329,
+          "live": 1,
+          "parked": 1,
+          "dispatching": 1,
+          "returning": 0,
+          "quarantined": 0
+        },
+        "caps": {
+          "capacity": 64,
+          "maxBytes": 8388608,
+          "maxLive": 48,
+          "replyClassBytes": 131072
+        }
+      },
+      "observedMs": 503.66462499999943
+    },
+    {
+      "name": "original expiry cannot be renewed in queued forward",
+      "releaseStarted": false,
+      "observedMs": 0.6490830000002461
+    },
+    {
+      "name": "cancel parked exchange releases declared reservations",
+      "snapshot": {
+        "total": 0,
+        "reservedBytes": 0,
+        "live": 0,
+        "parked": 0,
+        "dispatching": 0,
+        "returning": 0,
+        "quarantined": 0,
+        "peaks": {
+          "total": 1,
+          "reservedBytes": 142329,
+          "live": 1,
+          "parked": 1,
+          "dispatching": 1,
+          "returning": 0,
+          "quarantined": 0
+        },
+        "caps": {
+          "capacity": 64,
+          "maxBytes": 8388608,
+          "maxLive": 48,
+          "replyClassBytes": 131072
+        }
+      },
+      "observedMs": 503.88133299999936
+    },
+    {
+      "name": "stalled forward consumes original deadline only",
+      "originalBudgetMs": 2300,
+      "snapshot": {
+        "total": 0,
+        "reservedBytes": 0,
+        "live": 0,
+        "parked": 0,
+        "dispatching": 0,
+        "returning": 0,
+        "quarantined": 0,
+        "peaks": {
+          "total": 1,
+          "reservedBytes": 142329,
+          "live": 1,
+          "parked": 0,
+          "dispatching": 1,
+          "returning": 0,
+          "quarantined": 0
+        },
+        "caps": {
+          "capacity": 64,
+          "maxBytes": 8388608,
+          "maxLive": 48,
+          "replyClassBytes": 131072
+        }
+      },
+      "observedMs": 2302.378458000001
+    },
+    {
+      "name": "stalled return consumes original deadline only",
+      "originalBudgetMs": 2300,
+      "snapshot": {
+        "total": 0,
+        "reservedBytes": 0,
+        "live": 0,
+        "parked": 0,
+        "dispatching": 0,
+        "returning": 0,
+        "quarantined": 0,
+        "peaks": {
+          "total": 1,
+          "reservedBytes": 142329,
+          "live": 1,
+          "parked": 1,
+          "dispatching": 1,
+          "returning": 1,
+          "quarantined": 0
+        },
+        "caps": {
+          "capacity": 64,
+          "maxBytes": 8388608,
+          "maxLive": 48,
+          "replyClassBytes": 131072
+        }
+      },
+      "observedMs": 2300.033958
+    },
+    {
+      "name": "response arrival before transport write callback is retained once",
+      "writes": 1,
+      "snapshot": {
+        "total": 0,
+        "reservedBytes": 0,
+        "live": 0,
+        "parked": 0,
+        "dispatching": 0,
+        "returning": 0,
+        "quarantined": 0,
+        "peaks": {
+          "total": 1,
+          "reservedBytes": 142329,
+          "live": 1,
+          "parked": 1,
+          "dispatching": 1,
+          "returning": 1,
+          "quarantined": 0
+        },
+        "caps": {
+          "capacity": 64,
+          "maxBytes": 8388608,
+          "maxLive": 48,
+          "replyClassBytes": 131072
+        }
+      },
+      "observedMs": 1011.7940000000017
+    },
+    {
+      "name": "non-cooperative transport survives logical cancellation: teardown is unproved",
+      "logicalSnapshot": {
+        "total": 0,
+        "reservedBytes": 0,
+        "live": 0,
+        "parked": 0,
+        "dispatching": 0,
+        "returning": 0,
+        "quarantined": 0,
+        "peaks": {
+          "total": 1,
+          "reservedBytes": 142329,
+          "live": 1,
+          "parked": 1,
+          "dispatching": 1,
+          "returning": 0,
+          "quarantined": 0
+        },
+        "caps": {
+          "capacity": 64,
+          "maxBytes": 8388608,
+          "maxLive": 48,
+          "replyClassBytes": 131072
+        }
+      },
+      "modeledTransportStillOpen": true,
+      "physicalCapacityReusable": false,
+      "observedMs": 503.89824999999837
+    },
+    {
+      "name": "delayed timer cannot accept expired forward write completion",
+      "injectedClockAtCompletionEqualsOriginalExpiry": true,
+      "snapshot": {
+        "total": 0,
+        "reservedBytes": 0,
+        "live": 0,
+        "parked": 0,
+        "dispatching": 0,
+        "returning": 0,
+        "quarantined": 0,
+        "peaks": {
+          "total": 1,
+          "reservedBytes": 142329,
+          "live": 1,
+          "parked": 0,
+          "dispatching": 1,
+          "returning": 0,
+          "quarantined": 0
+        },
+        "caps": {
+          "capacity": 64,
+          "maxBytes": 8388608,
+          "maxLive": 48,
+          "replyClassBytes": 131072
+        }
+      },
+      "observedMs": 503.7209580000017
+    },
+    {
+      "name": "delayed timer cannot accept expired return write completion",
+      "injectedClockAtCompletionEqualsOriginalExpiry": true,
+      "snapshot": {
+        "total": 0,
+        "reservedBytes": 0,
+        "live": 0,
+        "parked": 0,
+        "dispatching": 0,
+        "returning": 0,
+        "quarantined": 0,
+        "peaks": {
+          "total": 1,
+          "reservedBytes": 142329,
+          "live": 1,
+          "parked": 1,
+          "dispatching": 1,
+          "returning": 1,
+          "quarantined": 0
+        },
+        "caps": {
+          "capacity": 64,
+          "maxBytes": 8388608,
+          "maxLive": 48,
+          "replyClassBytes": 131072
+        }
+      },
+      "observedMs": 1005.8498749999999
+    }
+  ],
+  "stock": {
+    "windowMs": 500,
+    "maxConcurrent": 16,
+    "maxBatchSize": 16,
+    "capacity": 64,
+    "maxBytes": 8388608,
+    "maxWaitMs": 3000
+  },
+  "sourceHashes": {
+    "scripts/dec026-blind-forward-return.ts": "94975daf0dc4726de65724b3222bc7add04f662a866028d1cc853135d9860424",
+    "scripts/dec026-blind-forward-return-control.ts": "096f878744d33f24714605b6f6e5b6e609e3e79bcc45db8e8076607757003abf",
+    "packages/relay/src/private-entry-mix.ts": "3fc8540c3c76d840bfadb00adf45e2235bd4edd708f4e6fba179700fcbd57d37"
+  },
+  "scope": "Isolated opaque transport milestone model with actual stock mixers; no network, payment, heap, privacy or qualification claim",
+  "limits": [
+    "Transport callbacks model successful write and response; explicit non-cooperative case retains an open transport after logical capacity is returned. Actual close acknowledgment/quarantine is required before physical reuse.",
+    "Each advance byte reservation covers request plus uniform maximum response; it is not measured heap, allocator, TLS, kernel or full process cost.",
+    "Small class is not all-valid-input support; full class retains1MiB but at most7such exchanges and only6held leave one release slot.",
+    "No scheduling priority or message classification; unknown unrelated holders can exhaust every finite capacity.",
+    "Pre-dispatch refusal occurs before modeled transport, not necessarily before real client admission allocation; no actual token refund is demonstrated.",
+    "Mixing windows/shuffle are unchanged, but split lifecycle changes timing/occupancy and needs observer/privacy review."
+  ]
+}

@@ -17,7 +17,7 @@ export class PrivateOperationError extends Error {
   }
 }
 
-export function createPrivateOperation() {
+export function createPrivateOperation(checkRequestLifetime?: () => void) {
   const controller = new AbortController();
   const expiresAt = performance.now() + PRIVATE_OPERATION_DEADLINE_MS;
   let transmitted = false;
@@ -39,10 +39,12 @@ export function createPrivateOperation() {
     if (performance.now() >= expiresAt) expire();
     controller.signal.throwIfAborted();
     signal?.throwIfAborted();
+    checkRequestLifetime?.();
   }
 
   return {
     signal: controller.signal,
+    checkRequestLifetime,
     check,
     remainingMs(): number { check(); return Math.max(0, expiresAt - performance.now()); },
     cancel,

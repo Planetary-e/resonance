@@ -1,0 +1,283 @@
+{
+  "qualified": false,
+  "setup": {
+    "reverse": 9120,
+    "total": 22390
+  },
+  "lateReceipt": {
+    "originalWindowMs": 10000,
+    "arrivedAtMs": 10022.579417,
+    "extraReverseBytes": 93,
+    "originalSuccess": false
+  },
+  "beforeClose": {
+    "reverse": 15218,
+    "total": 44484
+  },
+  "streams": [
+    {
+      "connections": 1,
+      "forcedCleanup": false,
+      "errors": 0,
+      "frontend": {
+        "dataBytes": 3172,
+        "endObserved": true,
+        "closed": true,
+        "closeHadError": false,
+        "apiRead": 3172,
+        "apiWritten": 6051,
+        "readableResidue": 0,
+        "writableResidue": 0
+      },
+      "backend": {
+        "dataBytes": 6051,
+        "endObserved": true,
+        "closed": true,
+        "closeHadError": false,
+        "apiRead": 6051,
+        "apiWritten": 3172,
+        "readableResidue": 0,
+        "writableResidue": 0
+      }
+    },
+    {
+      "connections": 1,
+      "forcedCleanup": false,
+      "errors": 0,
+      "frontend": {
+        "dataBytes": 3079,
+        "endObserved": true,
+        "closed": true,
+        "closeHadError": false,
+        "apiRead": 3079,
+        "apiWritten": 5866,
+        "readableResidue": 0,
+        "writableResidue": 0
+      },
+      "backend": {
+        "dataBytes": 5866,
+        "endObserved": true,
+        "closed": true,
+        "closeHadError": false,
+        "apiRead": 5866,
+        "apiWritten": 3079,
+        "readableResidue": 0,
+        "writableResidue": 0
+      }
+    },
+    {
+      "connections": 1,
+      "forcedCleanup": false,
+      "errors": 0,
+      "frontend": {
+        "dataBytes": 3079,
+        "endObserved": true,
+        "closed": true,
+        "closeHadError": false,
+        "apiRead": 3079,
+        "apiWritten": 5867,
+        "readableResidue": 0,
+        "writableResidue": 0
+      },
+      "backend": {
+        "dataBytes": 5867,
+        "endObserved": true,
+        "closed": true,
+        "closeHadError": false,
+        "apiRead": 5867,
+        "apiWritten": 3079,
+        "readableResidue": 0,
+        "writableResidue": 0
+      }
+    },
+    {
+      "connections": 1,
+      "forcedCleanup": false,
+      "errors": 0,
+      "frontend": {
+        "dataBytes": 3079,
+        "endObserved": true,
+        "closed": true,
+        "closeHadError": false,
+        "apiRead": 3079,
+        "apiWritten": 5680,
+        "readableResidue": 0,
+        "writableResidue": 0
+      },
+      "backend": {
+        "dataBytes": 5680,
+        "endObserved": true,
+        "closed": true,
+        "closeHadError": false,
+        "apiRead": 5680,
+        "apiWritten": 3079,
+        "readableResidue": 0,
+        "writableResidue": 0
+      }
+    },
+    {
+      "connections": 1,
+      "forcedCleanup": false,
+      "errors": 0,
+      "frontend": {
+        "dataBytes": 3079,
+        "endObserved": true,
+        "closed": true,
+        "closeHadError": false,
+        "apiRead": 3079,
+        "apiWritten": 6052,
+        "readableResidue": 0,
+        "writableResidue": 0
+      },
+      "backend": {
+        "dataBytes": 6052,
+        "endObserved": true,
+        "closed": true,
+        "closeHadError": false,
+        "apiRead": 6052,
+        "apiWritten": 3079,
+        "readableResidue": 0,
+        "writableResidue": 0
+      }
+    }
+  ],
+  "complete": true,
+  "error": null,
+  "lastPhase": "controls",
+  "reports": [
+    {
+      "label": "single-reference",
+      "rows": [
+        {
+          "tick": 1,
+          "reverseBytes": 460,
+          "forwardBytes": 930
+        },
+        {
+          "tick": 2,
+          "reverseBytes": 460,
+          "forwardBytes": 930
+        },
+        {
+          "tick": 3,
+          "reverseBytes": 460,
+          "forwardBytes": 930
+        },
+        {
+          "tick": 4,
+          "reverseBytes": 460,
+          "forwardBytes": 930
+        },
+        {
+          "tick": 5,
+          "reverseBytes": 460,
+          "forwardBytes": 930
+        },
+        {
+          "tick": 6,
+          "reverseBytes": 460,
+          "forwardBytes": 930
+        },
+        {
+          "tick": 7,
+          "reverseBytes": 460,
+          "forwardBytes": 930
+        },
+        {
+          "tick": 8,
+          "reverseBytes": 460,
+          "forwardBytes": 930
+        }
+      ],
+      "elapsedMs": 7042.832417,
+      "reverseBytes": 3680,
+      "forwardBytes": 7440
+    },
+    {
+      "label": "paired-healthy",
+      "rows": [
+        {
+          "tick": 9,
+          "reverseBytes": 0,
+          "forwardBytes": 930
+        },
+        {
+          "tick": 10,
+          "reverseBytes": 465,
+          "forwardBytes": 930
+        },
+        {
+          "tick": 11,
+          "reverseBytes": 0,
+          "forwardBytes": 930
+        },
+        {
+          "tick": 12,
+          "reverseBytes": 465,
+          "forwardBytes": 930
+        },
+        {
+          "tick": 13,
+          "reverseBytes": 0,
+          "forwardBytes": 930
+        },
+        {
+          "tick": 14,
+          "reverseBytes": 465,
+          "forwardBytes": 930
+        },
+        {
+          "tick": 15,
+          "reverseBytes": 0,
+          "forwardBytes": 930
+        },
+        {
+          "tick": 16,
+          "reverseBytes": 465,
+          "forwardBytes": 930
+        }
+      ],
+      "elapsedMs": 7057.246708,
+      "reverseBytes": 1860,
+      "forwardBytes": 7440
+    },
+    {
+      "label": "paired-controlled-gaps",
+      "rows": [
+        {
+          "tick": 17,
+          "reverseBytes": 0,
+          "forwardBytes": 558
+        },
+        {
+          "tick": 18,
+          "reverseBytes": 465,
+          "forwardBytes": 558
+        }
+      ],
+      "elapsedMs": 1068.901167,
+      "reverseBytes": 465,
+      "forwardBytes": 1116
+    }
+  ],
+  "checks": [
+    "exact durable signed row, full source obligation and assigned slot confirmed",
+    "duplicate original row and signed receipt reproduce identical bytes",
+    "same 20-byte prefix with different full obligation cannot inherit custody",
+    "wrong scope, ordinal, slot and signed row refused",
+    "later public cover containing same prefix gives no private obligation",
+    "second source obligation cannot replace recorded emission slot",
+    "delayed authentic duplicate across real WSS rejected after original ten-second cutoff",
+    "wrong source, pinned cache, epoch, sequence and receipt mask rejected",
+    "late row cannot rewrite the pair mask or confirm a missing slot",
+    "validly signed conflicting duplicate row rejected",
+    "source reopen uses durable binding",
+    "restart without original private binding remains unknown despite valid cache signature"
+  ],
+  "sourceSha256": "b235499078f71fdbb4e443f1ad9e9050a541088b6f4ab6572e4d06dcc6e949e4",
+  "limits": [
+    "Five designated established WSS edges, one 20-byte-hint signed row per active source per tick. Other feed and client edges excluded.",
+    "Temporary disk, same host, pinned live in-memory signing keys. No process-kill, system crash, distributed issuer or competing writer control.",
+    "The issuer retains full source bindings. The cache attests row bytes and mask only. One extra tick can delay a first-position confirmation. No joined mailbox timing or retries."
+  ]
+}

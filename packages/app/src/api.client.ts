@@ -45,6 +45,7 @@ export interface PublicationDelivery {
 }
 
 export interface Item {
+  propagationPending?: boolean;
   delivery?: PublicationDelivery;
   id: string;
   type: 'need' | 'offer';

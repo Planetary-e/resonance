@@ -296,6 +296,7 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
     json(res, items.map(i => ({
       id: i.id, type: i.type, rawText: i.rawText, privacyLevel: i.privacyLevel,
       epsilon: i.epsilon, status: i.status, createdAt: utcTimestamp(i.createdAt), delivery: i.delivery,
+      propagationPending: i.propagationPending,
     })));
     return true;
   }
@@ -339,8 +340,8 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
     if (!requireAuth(req, res)) return true;
     const id = url.slice('/api/items/'.length);
     try {
-      await withdrawItem(id);
-      json(res, { withdrawn: true });
+      const propagation = await withdrawItem(id);
+      json(res, { withdrawn: true, ...propagation });
     } catch (err) {
       error(res, err instanceof Error ? err.message : 'Withdrawal failed', 503);
     }
@@ -469,7 +470,7 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
   if (url === '/api/channels' && method === 'GET') {
     if (!requireAuth(req, res)) return true;
     await syncMatchMailboxes();
-    await refreshClientHeldMailboxes();
+    await refreshClientHeldMailboxes('channels');
     const s = getSession()!;
     const pairwiseChannels = s.pairwiseChannelMgr.list().map(channel => ({
       id: channel.channelId ?? channel.localKeys.relationshipId,

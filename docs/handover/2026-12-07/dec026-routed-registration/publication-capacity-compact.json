@@ -1,0 +1,36 @@
+{
+  "qualified": false,
+  "scope": "local one-origin registration storage only",
+  "actualIssuerKeys": 1,
+  "distinctCouponsAtFullOccupancy": 382,
+  "structuralFullOccupancy": {
+    "live": 382,
+    "retired": 1666,
+    "emissionSlots": 6112,
+    "allSlotsSnapshotBytes": 1039837
+  },
+  "stages": [
+    {
+      "overlappingGrants": 144,
+      "encryptedSnapshotBytes": 190747
+    },
+    {
+      "overlappingGrants": 288,
+      "encryptedSnapshotBytes": 381211
+    },
+    {
+      "overlappingGrants": 382,
+      "encryptedSnapshotBytes": 505542
+    }
+  ],
+  "leaseMs": 604800000,
+  "wallMs": 106339,
+  "actualExtraLiveGrantRefused": true,
+  "expiredGrantsReclaimed": true,
+  "retiredCouponRejected": true,
+  "encryptedFileAfterRetirement": 38277,
+  "limits": [
+    "The 382 incoming watches model independent publication scopes across the offered population. Their issuer and relay are local. This does not reassign any owner wallet allowance.",
+    "Registration uses empty, genuinely funded grants. The separate maximum-occupancy copy seeds compact event digests and retired bindings solely to measure storage. The 16-emission and 100/128 owner test is separate. Snapshot size and CPU are not a full mixed-process resource bound."
+  ]
+}

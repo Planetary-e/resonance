@@ -1,0 +1,75 @@
+{
+  "scope": "Desktop lifecycle CI triage, 2026-12-08. Two original-test observations, independent of the DEC-026 qualification campaign.",
+  "ci": {
+    "job": "https://github.com/Planetary-e/resonance/actions/runs/47801815184/job/146569800205",
+    "prHead": "0cec9a8129a44e9908153b88c2cc9650e4a9fe01",
+    "checkoutMerge": "88234686749d110b0a779a99f5203fc11654152d",
+    "failure": "POST /api/channels produced HTTP 503 at client-held-lifecycle.integration.test.ts:322:56. Reply remains pending: three replica receipts are required.",
+    "appliedReceiptStateCandidate": false
+  },
+  "test": "packages/app/src/server/__tests__/client-held-lifecycle.integration.test.ts",
+  "testCase": "runs the configured client-held desktop vertical with restart and explicit authorization",
+  "localEnvironment": {
+    "node": "v24.19.0",
+    "tlsCA": "packages/relay/src/__tests__/fixtures/tls/test-ca.crt",
+    "vitestMaxWorkers": 1,
+    "entriesPerCase": 2,
+    "blindRSACouponsPerDesktop": 64
+  },
+  "source": {
+    "stockFixtureGitBlob": "4be2ea6f61a9f79672f0a0d937ae53c671703876",
+    "threeDestinationFixtureGitBlob": "9da48ff324ccbf0eea201198db8f3a7ff2a8032a",
+    "stockReceiptStoreGitBlob": "c2e8720db1a03b2580d410d91b726561eae6fedf",
+    "stockDesktopSessionGitBlob": "97db454a17ad0195a1a081cbba99c234876a8a08"
+  },
+  "oneDestinationLocal": {
+    "destinationCount": 1,
+    "result": "failed",
+    "durationMs": 35836.851417,
+    "selected": 1,
+    "skipped": 3,
+    "httpStatus": 503,
+    "expectedHttpStatus": 200,
+    "error": "Reply remains pending: three replica receipts are required",
+    "reportSha256": "78ee9b3950508113fd1b19436c551454c1eb022d57364303ef1d1a6f6ffb4efe"
+  },
+  "threeDestinationsLocal": {
+    "fixturePatch": "ci-desktop-three-destinations.patch",
+    "distinctDestinationDidsInStartupLog": 3,
+    "setup": "Pinned PR-head package sources in a disposable tree. Three different IPv6 loopback ports, persisted relay identities, verifier directories and encryption keys. Original signed policy includes all three destination URLs. Original owner and requester wallets import separate blind tokens from the shared test issuer.",
+    "lastCompletedSteps": [
+      "both publications",
+      "search",
+      "offline discovery request returned 200",
+      "owner match found",
+      "unauthenticated content request rejected"
+    ],
+    "failedAssertion": "POST /api/channels, line 322:56",
+    "retriesAdvertisedMs": [
+      24423,
+      24357,
+      24420
+    ],
+    "logSHA256": "6559a105aea4a9f2151ec71092b883a58018bc0ea875af0e9138e35d6cfc3f18",
+    "result": "failed",
+    "durationMs": 37689.305292,
+    "selected": 1,
+    "skipped": 3,
+    "httpStatus": 503,
+    "expectedHttpStatus": 200,
+    "error": "Relay discovery connection closed without a response: 4008 rate_limited:24423; Relay discovery connection closed without a response: 4008 rate_limited:24357; Relay discovery connection closed without a response: 4008 rate_limited:24420",
+    "reportSha256": "0cd73a3a37672bc3d5477a5892002493f227c4eb58ea4ff0b129fb3176b9a14e"
+  },
+  "diagnosis": [
+    "The desktop gate in packages/app/src/server/session.ts checks whether any single retained generation has receiptCount >= 3. ClientHeldRuntime.offlineSummary counts generation.receipts. OfflineRequestStore.recordReceipt verifies the signed selected relay and exact deposit and deduplicates by relay ID. A single destination can supply at most one qualifying receipt.",
+    "The independently tested receipt-state.patch addresses duplicate placement receipts after an ACK. ClientHeldRuntime.sendOfflineGeneration also compares recordReceipt to queued when deciding whether mixed unavailable-index failures can be ignored. Neither operation creates missing signatures. The CI job and both local comparisons used the stock store.",
+    "With three reachable signers, the same desktop channel call instead surfaced three discovery throttles. Stock relay server configuration provides 60 discovery units per 60 seconds per transport IP per relay. The private entry can propagate a destination discovery refusal. This response does not identify which hop exhausted its counter or establish how many reply receipts had already persisted.",
+    "The three-destination run retained the original stock API expectations, operation deadlines, fixed waits, wallet size, relay limits and test body. Its first failing assertion stops the subsequent content transfer, restart, renewal and withdrawal assertions."
+  ],
+  "reproduction": [
+    "In disposable checkouts of the recorded PR head, install the locked dependencies with the repository CI setup. Use the original private desktop fixture and its loopback TLS CA.",
+    "For the three-destination case only, git apply the adjacent ci-desktop-three-destinations.patch to the disposable checkout.",
+    "NODE_EXTRA_CA_CERTS=packages/relay/src/__tests__/fixtures/tls/test-ca.crt node_modules/.bin/vitest run --maxWorkers=1 packages/app/src/server/__tests__/client-held-lifecycle.integration.test.ts -t 'runs the configured client-held desktop vertical' --reporter=json --outputFile=/tmp/desktop-case.json"
+  ],
+  "decision": "Both executions failed. The three-destination control does not qualify the channel or establish a DEC-026 GO."
+}

@@ -14,7 +14,7 @@ import {
 } from '@resonance/core';
 import { admissionKeyFingerprint, signAdmissionPolicy } from '@resonance/core/admission-policy';
 import { createConfiguredAdmissionVerifier, createRelayServer, type RelayServer } from '@resonance/relay';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { createRelayTestEndpoints, type RelayTestEndpoint } from '../../../../relay/src/__tests__/fixtures/relay-test-endpoint.js';
 import { discoverRelayContactV1 } from '../../../../node/src/relay-discovery-client.js';
 
@@ -64,6 +64,7 @@ class Desktop {
         RESONANCE_TEST_ATTRIBUTION_INCARNATION: String(++this.incarnation) } : {}),
       RESONANCE_DATA_DIR: join(directory, this.name),
       RESONANCE_PORT: '0',
+      RESONANCE_TEST_DESTINATION_PORTS: destinationUrls.map(url => new URL(url).port).join(','),
       RESONANCE_RELAY: destinationUrls[0],
       RESONANCE_DESKTOP_IPC: '1',
       RESONANCE_TEST_CLOCK_OFFSET: String(relayClockOffset),
@@ -169,7 +170,7 @@ class Desktop {
   }
 }
 
-beforeEach(async () => {
+async function setup(destinationCount = 1): Promise<void> {
   if (attributionOutput) {
     const { PrivateForwardAttribution } = await import('./fixtures/private-forward-attribution.js');
     attributionKey = randomBytes(32);
@@ -183,7 +184,7 @@ beforeEach(async () => {
   Date.now = () => relaySystemNow() + relayClockOffset;
   directory = mkdtempSync(join(tmpdir(), 'desktop-client-held-vertical-'));
   endpoints.push(...await createRelayTestEndpoints(2, '127.0.0.1'));
-  endpoints.push(...await createRelayTestEndpoints(1, '::1'));
+  endpoints.push(...await createRelayTestEndpoints(destinationCount, '::1'));
   entryUrl = `ws://127.0.0.1:${endpoints[0].port}/`;
   requesterEntryUrl = `ws://127.0.0.1:${endpoints[1].port}/`;
   entryUrls = endpoints.slice(0, 2).map(endpoint => `ws://127.0.0.1:${endpoint.port}/`);
@@ -261,7 +262,7 @@ beforeEach(async () => {
       for (let entry = 0; entry < 2; entry++) relays[entry].observeRelayDescriptor(contact.responder);
     }
   }
-}, 60_000);
+}
 
 afterEach(async () => {
   for (const desktop of desktops.splice(0).reverse()) await desktop.stop();
@@ -285,6 +286,7 @@ afterEach(async () => {
 }, 60_000);
 
 it('runs the configured client-held desktop vertical with restart and explicit authorization', async () => {
+  await setup(3);
   const owner = new Desktop('owner', 'owner');
   const requester = new Desktop('requester', 'requester');
   await Promise.all([owner.start(), requester.start()]);
@@ -321,6 +323,9 @@ it('runs the configured client-held desktop vertical with restart and explicit a
   const channel = await owner.request('/api/channels', { matchId });
   expect(channel.status, JSON.stringify(channel.body)).toBe(200);
   const channelId = channel.body.channelId as string;
+  const replies = (await owner.snapshot()).offline;
+  expect(replies).toHaveLength(1);
+  expect(replies[0].generations.some((generation: any) => generation.receiptCount === 3)).toBe(true);
   await vi.waitFor(async () => {
     await requester.request('/api/matches');
     const requesterChannels = await requester.request('/api/channels');
@@ -428,6 +433,7 @@ it('runs the configured client-held desktop vertical with restart and explicit a
   const direct = await requester.request('/api/items', { text: 'Must not downgrade', type: 'need', privacy: 'medium', delivery: 'send' });
   expect(direct.status).toBe(200);
   expect(direct.body.status).toBe('pending');
+  expect((await requester.snapshot()).routeConnections.destination).toBe(0);
   expect((await requester.request('/api/items')).body.some((item: any) => item.rawText === 'Must not downgrade')).toBe(true);
   await requester.stop();
   await requester.start();
@@ -443,6 +449,7 @@ it('runs the configured client-held desktop vertical with restart and explicit a
 }, 240_000);
 
 it('recovers a killed sender after durable deposit without duplicating the logical request', async () => {
+  await setup();
   const owner = new Desktop('death-owner', 'owner');
   const sender = new Desktop('death-sender', 'requester');
   await Promise.all([owner.start(), sender.start()]);
@@ -486,6 +493,7 @@ it('recovers a killed sender after durable deposit without duplicating the logic
 }, 90_000);
 
 it('shuts down exactly once when the parent closes stdin', async () => {
+  await setup();
   const desktop = new Desktop('stdin-eof', 'requester');
   await desktop.start();
   const child = desktop.child!;
@@ -502,6 +510,9 @@ it('shuts down exactly once when the parent closes stdin', async () => {
 }, 30_000);
 
 it('preserves the original without double-spending after admission exhaustion', async () => {
+  // One admitted current-write response now completes a single replica.
+  // Use the ordinary three-replica roster to exhaust one token during placement.
+  await setup(3);
   const desktop = new Desktop('exhausted', 'requester');
   await desktop.start();
   await desktop.initialize(1);

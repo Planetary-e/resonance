@@ -1,0 +1,1208 @@
+{
+  "mode": "interrupted",
+  "qualified": false,
+  "complete": true,
+  "originalWindowMs": 10000,
+  "sourceOfferMonotonicMs": 10870.394625,
+  "times": {
+    "activationMs": 2568.7286669999994,
+    "firstOwnerAckCreatedMs": 4016.045624999999,
+    "firstDurableAckMs": 4915.819458,
+    "lastReplicaAckMs": 5444.742999999999,
+    "exactSenderProofMs": 6998.813332999998
+  },
+  "error": null,
+  "diagnosticFailures": [
+    "injected-after-durable-deposit"
+  ],
+  "completion": {
+    "activationMs": 2568.7286669999994,
+    "activeMs": 7058.903582999999,
+    "feedMs": 7058.914165999999,
+    "exactRecipientAndSenderReopen": true,
+    "activatedFronts": 1
+  },
+  "interruptedState": {
+    "reservedInactiveOnReopen": true,
+    "clientAcceptedNoActivation": true
+  },
+  "faultInjected": true,
+  "rpcRows": [
+    {
+      "phase": "interrupted-deposit",
+      "front": 4,
+      "ok": false,
+      "elapsedMs": 1029.774625,
+      "failure": "Private route closed: 1011 private_forward_failed; outcome unknown: the destination may have accepted the operation"
+    },
+    {
+      "phase": "exact-retry",
+      "front": 4,
+      "ok": true,
+      "elapsedMs": 1483.8698750000003
+    },
+    {
+      "phase": "recipient-read",
+      "front": 4,
+      "ok": true,
+      "elapsedMs": 1447.2663749999992
+    },
+    {
+      "phase": "recipient-ack",
+      "front": 4,
+      "ok": true,
+      "elapsedMs": 1428.6004589999993
+    },
+    {
+      "phase": "sender-proof",
+      "front": 4,
+      "ok": true,
+      "elapsedMs": 1545.0140410000022
+    }
+  ],
+  "prices": [
+    {
+      "phase": "interrupted-deposit",
+      "calls": 1,
+      "connections": 5,
+      "clientEntryBytes": 79150,
+      "entryDestinationBytes": 54257,
+      "encryptedTcpBytes": 133407,
+      "strictCloseFailures": 0,
+      "independentBothSidesClosed": true
+    },
+    {
+      "phase": "exact-retry",
+      "calls": 1,
+      "connections": 5,
+      "clientEntryBytes": 87673,
+      "entryDestinationBytes": 62766,
+      "encryptedTcpBytes": 150439,
+      "strictCloseFailures": 0,
+      "independentBothSidesClosed": true
+    },
+    {
+      "phase": "recipient-read",
+      "calls": 1,
+      "connections": 5,
+      "clientEntryBytes": 54864,
+      "entryDestinationBytes": 40900,
+      "encryptedTcpBytes": 95764,
+      "strictCloseFailures": 0,
+      "independentBothSidesClosed": true
+    },
+    {
+      "phase": "recipient-ack",
+      "calls": 1,
+      "connections": 5,
+      "clientEntryBytes": 43920,
+      "entryDestinationBytes": 29951,
+      "encryptedTcpBytes": 73871,
+      "strictCloseFailures": 0,
+      "independentBothSidesClosed": true
+    },
+    {
+      "phase": "sender-proof",
+      "calls": 1,
+      "connections": 5,
+      "clientEntryBytes": 43918,
+      "entryDestinationBytes": 29927,
+      "encryptedTcpBytes": 73845,
+      "strictCloseFailures": 1,
+      "independentBothSidesClosed": true
+    }
+  ],
+  "authorityHistory": [
+    {
+      "ordinaryRequests": 0,
+      "standaloneRequests": 0,
+      "bundledRequests": 1,
+      "depositCalls": 1,
+      "couponChecks": 1,
+      "couponReservations": 1,
+      "activations": 0,
+      "signalsQueued": 0
+    }
+  ],
+  "authority": [
+    {
+      "ordinaryRequests": 0,
+      "standaloneRequests": 0,
+      "bundledRequests": 0,
+      "depositCalls": 0,
+      "couponChecks": 0,
+      "couponReservations": 0,
+      "activations": 0,
+      "signalsQueued": 0
+    },
+    {
+      "ordinaryRequests": 0,
+      "standaloneRequests": 0,
+      "bundledRequests": 0,
+      "depositCalls": 0,
+      "couponChecks": 0,
+      "couponReservations": 0,
+      "activations": 0,
+      "signalsQueued": 0
+    },
+    {
+      "ordinaryRequests": 0,
+      "standaloneRequests": 0,
+      "bundledRequests": 0,
+      "depositCalls": 0,
+      "couponChecks": 0,
+      "couponReservations": 0,
+      "activations": 0,
+      "signalsQueued": 0
+    },
+    {
+      "ordinaryRequests": 0,
+      "standaloneRequests": 0,
+      "bundledRequests": 0,
+      "depositCalls": 0,
+      "couponChecks": 0,
+      "couponReservations": 0,
+      "activations": 0,
+      "signalsQueued": 0
+    },
+    {
+      "ordinaryRequests": 0,
+      "standaloneRequests": 0,
+      "bundledRequests": 1,
+      "depositCalls": 1,
+      "couponChecks": 1,
+      "couponReservations": 0,
+      "activations": 1,
+      "signalsQueued": 1
+    }
+  ],
+  "funding": [
+    {},
+    {},
+    {},
+    {},
+    {
+      "mailbox-deposit:accepted": 1,
+      "mailbox-deposit:replay": 1,
+      "mailbox-fetch:accepted": 2
+    }
+  ],
+  "wallets": [
+    [
+      {
+        "available": 3,
+        "reserved": 0,
+        "total": 3
+      },
+      {
+        "available": 3,
+        "reserved": 0,
+        "total": 3
+      }
+    ],
+    [
+      {
+        "available": 3,
+        "reserved": 0,
+        "total": 3
+      },
+      {
+        "available": 3,
+        "reserved": 0,
+        "total": 3
+      }
+    ],
+    [
+      {
+        "available": 3,
+        "reserved": 0,
+        "total": 3
+      },
+      {
+        "available": 3,
+        "reserved": 0,
+        "total": 3
+      }
+    ],
+    [
+      {
+        "available": 3,
+        "reserved": 0,
+        "total": 3
+      },
+      {
+        "available": 3,
+        "reserved": 0,
+        "total": 3
+      }
+    ],
+    [
+      {
+        "available": 1,
+        "reserved": 2,
+        "total": 3
+      },
+      {
+        "available": 2,
+        "reserved": 1,
+        "total": 3
+      }
+    ]
+  ],
+  "readerLog": [
+    "recipient-4",
+    "sender-4"
+  ],
+  "ticks": 6,
+  "feedStats": {
+    "connections": 31,
+    "encryptedTcpBytes": 279291
+  },
+  "restored": {
+    "interrupted-deposit": 2,
+    "exact-retry": 4,
+    "recipient-read": 4,
+    "recipient-ack": 4,
+    "sender-proof": 4
+  },
+  "streams": [
+    {
+      "role": 1,
+      "phase": "interrupted-deposit",
+      "acceptedAtMonotonicMs": 11276.921583,
+      "closedAtMonotonicMs": 11301.632958,
+      "connectionDurationMs": 24.71137500000077,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 2247,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 2247,
+          "apiWritten": 7840,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 7840,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 7840,
+          "apiWritten": 2247,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 2247,
+      "down": 7840,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 1,
+      "phase": "interrupted-deposit",
+      "acceptedAtMonotonicMs": 11300.527708,
+      "closedAtMonotonicMs": 11315.391417,
+      "connectionDurationMs": 14.863709000001109,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 2396,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 2396,
+          "apiWritten": 5038,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 5038,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 5038,
+          "apiWritten": 2396,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 2396,
+      "down": 5038,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 1,
+      "phase": "interrupted-deposit",
+      "acceptedAtMonotonicMs": 11323.07925,
+      "closedAtMonotonicMs": 11955.354917,
+      "connectionDurationMs": 632.2756669999999,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 58457,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 58457,
+          "apiWritten": 3172,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 3172,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 3172,
+          "apiWritten": 58457,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 58457,
+      "down": 3172,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 1,
+      "phase": "exact-retry",
+      "acceptedAtMonotonicMs": 12256.316833,
+      "closedAtMonotonicMs": 12274.458375,
+      "connectionDurationMs": 18.14154199999939,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 2247,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 2247,
+          "apiWritten": 7840,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 7840,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 7840,
+          "apiWritten": 2247,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 2247,
+      "down": 7840,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 1,
+      "phase": "exact-retry",
+      "acceptedAtMonotonicMs": 12274.277792,
+      "closedAtMonotonicMs": 12286.715792,
+      "connectionDurationMs": 12.438000000000102,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 2396,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 2396,
+          "apiWritten": 5039,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 5039,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 5039,
+          "apiWritten": 2396,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 2396,
+      "down": 5039,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 1,
+      "phase": "exact-retry",
+      "acceptedAtMonotonicMs": 12293.153542,
+      "closedAtMonotonicMs": 13420.980958,
+      "connectionDurationMs": 1127.827416,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 58459,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 58459,
+          "apiWritten": 11692,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 11692,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 11692,
+          "apiWritten": 58459,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 58459,
+      "down": 11692,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 1,
+      "phase": "recipient-read",
+      "acceptedAtMonotonicMs": 13737.871333,
+      "closedAtMonotonicMs": 13758.154875,
+      "connectionDurationMs": 20.283542000001034,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 2247,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 2247,
+          "apiWritten": 7840,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 7840,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 7840,
+          "apiWritten": 2247,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 2247,
+      "down": 7840,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 1,
+      "phase": "recipient-read",
+      "acceptedAtMonotonicMs": 13757.967,
+      "closedAtMonotonicMs": 13780.885583,
+      "connectionDurationMs": 22.918582999998762,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 2396,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 2396,
+          "apiWritten": 5038,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 5038,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 5038,
+          "apiWritten": 2396,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 2396,
+      "down": 5038,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 1,
+      "phase": "recipient-read",
+      "acceptedAtMonotonicMs": 13783.594542,
+      "closedAtMonotonicMs": 14856.280125,
+      "connectionDurationMs": 1072.6855829999986,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 14705,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 14705,
+          "apiWritten": 22638,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 22638,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 22638,
+          "apiWritten": 14705,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 14705,
+      "down": 22638,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 1,
+      "phase": "recipient-ack",
+      "acceptedAtMonotonicMs": 15199.738042,
+      "closedAtMonotonicMs": 15226.883167,
+      "connectionDurationMs": 27.145124999999098,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 2247,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 2247,
+          "apiWritten": 7841,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 7841,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 7841,
+          "apiWritten": 2247,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 2247,
+      "down": 7841,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 1,
+      "phase": "recipient-ack",
+      "acceptedAtMonotonicMs": 15226.768708,
+      "closedAtMonotonicMs": 15242.849542,
+      "connectionDurationMs": 16.080834000000323,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 2396,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 2396,
+          "apiWritten": 5038,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 5038,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 5038,
+          "apiWritten": 2396,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 2396,
+      "down": 5038,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 1,
+      "phase": "recipient-ack",
+      "acceptedAtMonotonicMs": 15245.807083,
+      "closedAtMonotonicMs": 16313.574917,
+      "connectionDurationMs": 1067.7678340000002,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 14705,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 14705,
+          "apiWritten": 11693,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 11693,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 11693,
+          "apiWritten": 14705,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 14705,
+      "down": 11693,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 1,
+      "phase": "sender-proof",
+      "acceptedAtMonotonicMs": 16750.671917,
+      "closedAtMonotonicMs": 16778.416667,
+      "connectionDurationMs": 27.74475000000166,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 2247,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 2247,
+          "apiWritten": 7840,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 7840,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 7840,
+          "apiWritten": 2247,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 2247,
+      "down": 7840,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 1,
+      "phase": "sender-proof",
+      "acceptedAtMonotonicMs": 16778.054875,
+      "closedAtMonotonicMs": 16800.950458,
+      "connectionDurationMs": 22.895582999997714,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 2396,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 2396,
+          "apiWritten": 5039,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 5039,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 5039,
+          "apiWritten": 2396,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 2396,
+      "down": 5039,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 1,
+      "phase": "sender-proof",
+      "acceptedAtMonotonicMs": 16803.900875,
+      "closedAtMonotonicMs": 17855.038,
+      "connectionDurationMs": 1051.137125000001,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 14705,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 14705,
+          "apiWritten": 11691,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 11691,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 11691,
+          "apiWritten": 14705,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 14705,
+      "down": 11691,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 7,
+      "phase": "interrupted-deposit",
+      "acceptedAtMonotonicMs": 11304.740042,
+      "closedAtMonotonicMs": 11315.091625,
+      "connectionDurationMs": 10.351582999999664,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 2242,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 2242,
+          "apiWritten": 4695,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 4695,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 4695,
+          "apiWritten": 2242,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 2242,
+      "down": 4695,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 7,
+      "phase": "interrupted-deposit",
+      "acceptedAtMonotonicMs": 11861.294792,
+      "closedAtMonotonicMs": 11940.714667,
+      "connectionDurationMs": 79.41987499999959,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 44142,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 44142,
+          "apiWritten": 3178,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 3178,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 3178,
+          "apiWritten": 44142,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 44142,
+      "down": 3178,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 7,
+      "phase": "exact-retry",
+      "acceptedAtMonotonicMs": 12277.615875,
+      "closedAtMonotonicMs": 12286.654375,
+      "connectionDurationMs": 9.038500000000568,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 2242,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 2242,
+          "apiWritten": 4697,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 4697,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 4697,
+          "apiWritten": 2242,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 2242,
+      "down": 4697,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 7,
+      "phase": "exact-retry",
+      "acceptedAtMonotonicMs": 12825.122333,
+      "closedAtMonotonicMs": 12910.899917,
+      "connectionDurationMs": 85.7775840000013,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 44139,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 44139,
+          "apiWritten": 11688,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 11688,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 11688,
+          "apiWritten": 44139,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 44139,
+      "down": 11688,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 7,
+      "phase": "recipient-read",
+      "acceptedAtMonotonicMs": 13761.530375,
+      "closedAtMonotonicMs": 13780.831917,
+      "connectionDurationMs": 19.301541999999245,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 2242,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 2242,
+          "apiWritten": 4696,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 4696,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 4696,
+          "apiWritten": 2242,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 2242,
+      "down": 4696,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 7,
+      "phase": "recipient-read",
+      "acceptedAtMonotonicMs": 14304.484417,
+      "closedAtMonotonicMs": 14343.07175,
+      "connectionDurationMs": 38.58733299999949,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 11327,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 11327,
+          "apiWritten": 22635,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 22635,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 22635,
+          "apiWritten": 11327,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 11327,
+      "down": 22635,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 7,
+      "phase": "recipient-ack",
+      "acceptedAtMonotonicMs": 15231.02175,
+      "closedAtMonotonicMs": 15242.738542,
+      "connectionDurationMs": 11.71679199999926,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 2242,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 2242,
+          "apiWritten": 4696,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 4696,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 4696,
+          "apiWritten": 2242,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 2242,
+      "down": 4696,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 7,
+      "phase": "recipient-ack",
+      "acceptedAtMonotonicMs": 15767.921417,
+      "closedAtMonotonicMs": 15801.312208,
+      "connectionDurationMs": 33.39079099999981,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 11327,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 11327,
+          "apiWritten": 11686,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 11686,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 11686,
+          "apiWritten": 11327,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 11327,
+      "down": 11686,
+      "independentlyClosed": true,
+      "errorCount": 0
+    },
+    {
+      "role": 7,
+      "phase": "sender-proof",
+      "acceptedAtMonotonicMs": 16782.48,
+      "closedAtMonotonicMs": 16789.7675,
+      "connectionDurationMs": 7.287500000002183,
+      "naturalClosePass": false,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 1,
+        "frontend": {
+          "dataBytes": 2242,
+          "endObserved": false,
+          "closed": true,
+          "closeHadError": true,
+          "apiRead": 2242,
+          "apiWritten": 4671,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 4671,
+          "endObserved": false,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 4671,
+          "apiWritten": 2242,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 2242,
+      "down": 4671,
+      "independentlyClosed": true,
+      "errorCount": 1
+    },
+    {
+      "role": 7,
+      "phase": "sender-proof",
+      "acceptedAtMonotonicMs": 17326.147042,
+      "closedAtMonotonicMs": 17347.12475,
+      "connectionDurationMs": 20.97770799999853,
+      "naturalClosePass": true,
+      "state": {
+        "connections": 1,
+        "forcedCleanup": false,
+        "errors": 0,
+        "frontend": {
+          "dataBytes": 11327,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 11327,
+          "apiWritten": 11687,
+          "readableResidue": 0,
+          "writableResidue": 0
+        },
+        "backend": {
+          "dataBytes": 11687,
+          "endObserved": true,
+          "closed": true,
+          "closeHadError": false,
+          "apiRead": 11687,
+          "apiWritten": 11327,
+          "readableResidue": 0,
+          "writableResidue": 0
+        }
+      },
+      "up": 11327,
+      "down": 11687,
+      "independentlyClosed": true,
+      "errorCount": 0
+    }
+  ],
+  "provenance": {
+    "serverOriginal": "0ae8423002f1e4d5c40df7ca20ba24b72ceb580f806833d38a1a0825167f40f6",
+    "serverAdapted": "1ddd31e55368cc0cd8221d2d7d677c44725008a88e95c11c47e258e532a4d716",
+    "clientOriginal": "5114bd999f27a866d340586ec485fa9a240473f6af1a2e3b607bbd0b9f2da759",
+    "clientAdapted": "65433b16fe606fee94e2ca0b8e2b32a0043cfe372fd5a0282411362fa7e9c75b"
+  },
+  "source": {
+    "scripts/dec026-routed-watch-modules.ts": "9e566634a925dc144c4854afa9a1d497ec24d061c2970c4fecae0bf7759be91b",
+    "scripts/dec026-routed-watch-authority.ts": "c755d546c0702659c7631a51efb568413a369c19144d91db54675ada97d30e58",
+    "scripts/dec026-routed-watch-control.ts": "cac2744165fd5ac657b0d2f975cd13f36c8a05969c29758a5078dd1bd8fc31ff",
+    "scripts/dec026-gap-price-carrier.ts": "515c10177e3e3389b58d77e8192e185a10b0e7a91a36ac68c6fe9e104e8f05da",
+    "scripts/dec026-feed-geometry-wire.ts": "43d70e2da874e1202c1f2bbf4b4d4a69bc60bb09ecdee0b944dabe7ac9998e81"
+  }
+}

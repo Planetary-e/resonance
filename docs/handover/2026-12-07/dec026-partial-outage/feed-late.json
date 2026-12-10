@@ -1,0 +1,79 @@
+{
+  "mode": "late",
+  "losses": {
+    "expiredCustodyRows": 5,
+    "outstandingByOrigin": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "periodicCompact": false,
+  "publicReanchor": true,
+  "designatedEntryDelayedTicks": [
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "actualTicks": 34,
+  "publicCutoffMs": 150,
+  "sourceAnchorEvery": 4,
+  "linkedEncryptedTcpBytes": 806523,
+  "links": 31,
+  "tickBytes": [
+    20232,
+    20834,
+    18760,
+    18760,
+    18952,
+    19554,
+    19196,
+    19414,
+    19638,
+    19430,
+    19414,
+    19724,
+    19746,
+    19506,
+    19506,
+    19506,
+    19746,
+    19506,
+    19506,
+    19506,
+    19746,
+    19506,
+    19506,
+    19506,
+    19746,
+    19506,
+    19506,
+    19506,
+    19746,
+    19506,
+    19506,
+    19506,
+    19746,
+    19506
+  ],
+  "receiptStreamBytes": 14812,
+  "unresolvedByOrigin": [
+    [],
+    [],
+    [],
+    [
+      1
+    ],
+    [
+      3,
+      4,
+      5
+    ]
+  ],
+  "verifiedMarkerDesktops": 16,
+  "receiverVerification": "Each absent row stayed unknown after the original signed new head, including on disk."
+}

@@ -49,14 +49,14 @@ describe('opt-in TLS schedule boundaries', () => {
     const server = createServer({ cert: credentials.cert, key: credentials.key }, socket => { sockets.add(socket); socket.on('error', () => {}); });
     server.on('tlsClientError', () => {});
     await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
-    async function attempt(servername: string, ca?: Buffer) {
+    async function attempt(servername: string, ca: Buffer | Buffer[]) {
       return new Promise<boolean>(resolve => {
         const socket = connect({ host: '127.0.0.1', port: (server.address() as AddressInfo).port, servername, ca, rejectUnauthorized: true }); sockets.add(socket);
         socket.once('secureConnect', () => { resolve(socket.authorized); socket.destroy(); });
         socket.once('error', () => { resolve(false); socket.destroy(); });
       });
     }
-    try { expect(await attempt('localhost', credentials.ca)).toBe(true); expect(await attempt('wrong.invalid', credentials.ca)).toBe(false); expect(await attempt('localhost')).toBe(false); }
+    try { expect(await attempt('localhost', credentials.ca)).toBe(true); expect(await attempt('wrong.invalid', credentials.ca)).toBe(false); expect(await attempt('localhost', [])).toBe(false); }
     finally { for (const socket of sockets) socket.destroy(); await new Promise<void>(resolve => server.close(() => resolve())); }
   }, 5000);
 });

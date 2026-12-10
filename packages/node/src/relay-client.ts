@@ -1,3 +1,4 @@
+import type { PublicationEntryFanout } from './publication-entry-fanout.js';
 import type { ExperimentalPublicationContactScope } from './experimental-publication-contact-scope.js';
 import type { AdmissionPolicyQuery } from '@resonance/core/admission-policy-query';
 /**
@@ -98,6 +99,7 @@ import {
   type LeasedIndexSearchRequestV1,
   type OfflineAckFetchRequestV1,
   type OfflineFetchRequestV1,
+  type OfflineFetchCurrentObservationV1,
   type OfflineSyncRequestV1,
   type ContentDeliveryAckV1,
   type ContentHandoffResultV1,
@@ -114,6 +116,10 @@ export interface RelayClientConfig {
   fallbackUrls?: string[];
   /** Explicit entry relays for private mode; destination URLs stay separate. */
   privateEntryUrls?: string[];
+  /** A selected private replica must still authenticate as this identity before receiving application data. */
+  privateDestinationRelayId?: string;
+  /** Recheck local permission before a direct connection and at send time, including prepaid retries. */
+  assertDirectExchangeAllowed?: () => void;
   /** Bounded batch release and timing jitter for experimental private mode. */
   privateTraffic?: PrivateTrafficScheduleOptions;
   /** Opt-in non-session handoff sender ceiling; old peers should leave this disabled. */
@@ -242,15 +248,22 @@ export type OfflineAckFetchNetworkResult =
 export interface ClientHeldRelayClient extends RelayClient {
   discoverPrivateDestinationId?(endpoint: string, signal?: AbortSignal): Promise<string>;
   submitLeasedIndexOperation(operationBytes: string, contactScope?: ExperimentalPublicationContactScope): Promise<AckPayload>;
-  lookupLeasedIndex(request: LeasedIndexLookupRequestV1, contactScope?: ExperimentalPublicationContactScope): Promise<string | null>;
-  searchLeasedIndexes(request: LeasedIndexSearchRequestV1): Promise<string[]>;
+  /** Fresh private write result only; legacy peers return null and require readback. */
+  submitLeasedIndexOperationObserved?(operationBytes: string, expectedRelayId: string, fanout?: PublicationEntryFanout): Promise<{ ack: AckPayload; currentOperationBytes: string | null; relayId: string }>;
+  lookupLeasedIndex(request: LeasedIndexLookupRequestV1, contactScope?: ExperimentalPublicationContactScope, fanout?: PublicationEntryFanout): Promise<string | null>;
+  searchLeasedIndexes(request: LeasedIndexSearchRequestV1, fanout?: PublicationEntryFanout): Promise<string[]>;
   depositOfflineDiscovery(depositBytes: string): Promise<OfflineDepositNetworkResult>;
   depositOfflineDiscoveryReserved(
     depositBytes: string,
     reservation: OfflineRequestAdmissionReservationV1,
     valid?: () => void,
+    fanout?: PublicationEntryFanout,
   ): Promise<OfflineDepositNetworkResult>;
-  fetchOfflineDiscovery(request: OfflineFetchRequestV1): Promise<string[]>;
+  fetchOfflineDiscovery(request: OfflineFetchRequestV1, fanout?: PublicationEntryFanout): Promise<string[]>;
+  /** One fresh owner fetch; optional observation belongs only to this response. */
+  fetchOfflineDiscoveryObserved?(request: OfflineFetchRequestV1, expectedRelayId: string, fanout?: PublicationEntryFanout): Promise<{
+    depositBytes: string[]; currentObservation?: OfflineFetchCurrentObservationV1;
+  }>;
   fetchOfflineDiscoveryAck(request: OfflineAckFetchRequestV1): Promise<OfflineAckFetchNetworkResult>;
   acknowledgeOfflineDiscovery(ackBytes: string): Promise<AckPayload>;
   repairClientHeld(request: ClientHeldRepairRequestV1): Promise<AckPayload>;
@@ -305,6 +318,7 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
       if (closed) throw new DisconnectedOperation('Direct relay client disconnected');
       if (exchanges.size >= 64) throw new Error('Direct relay client operation capacity exhausted');
       if (performance.now() >= deadline) throw new OperationTimeout();
+      config.assertDirectExchangeAllowed?.();
       valid();
       // Serialization and capability errors belong to the returned promise,
       // never an uncaught WebSocket open callback.
@@ -330,6 +344,7 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
         if (settled) return;
         try {
           if (performance.now() >= deadline) throw new OperationTimeout();
+          config.assertDirectExchangeAllowed?.();
           valid(); socket.send(request);
         } catch (error) { finish(error instanceof Error ? error : new Error(String(error))); }
       });

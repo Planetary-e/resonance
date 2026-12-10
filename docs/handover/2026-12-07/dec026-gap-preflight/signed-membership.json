@@ -1,0 +1,33 @@
+{
+  "qualified": false,
+  "format": "DRS2",
+  "rows": [
+    {
+      "sequence": 1,
+      "sourceTickets": 27,
+      "signedBytes": 1024,
+      "requiresFallback": false,
+      "trueMembersRecognized": 27
+    },
+    {
+      "sequence": 2,
+      "sourceTickets": 128,
+      "signedBytes": 1024,
+      "requiresFallback": false,
+      "trueMembersRecognized": 128
+    },
+    {
+      "sequence": 3,
+      "sourceTickets": 129,
+      "signedBytes": 1024,
+      "requiresFallback": true,
+      "trueMembersRecognized": null
+    }
+  ],
+  "wrongSignerRejected": true,
+  "wrongVersionRejected": true,
+  "chainMismatchRejected": true,
+  "expiredRejected": true,
+  "statusHeaderBodySignatureTamperingRejected": true,
+  "limits": "Independent signed representation with synthetic events. Store publication, remote negotiation and paid reactions were exercised separately only where explicitly recorded."
+}

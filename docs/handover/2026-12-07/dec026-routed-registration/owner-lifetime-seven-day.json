@@ -1,0 +1,63 @@
+{
+  "qualified": false,
+  "signedLeaseMs": 604800000,
+  "issuerSetupMs": 59461,
+  "logicalArrivalSpanMs": 6300105,
+  "elapsedWallMs": 72946,
+  "fronts": 5,
+  "ownerAllocation": 128,
+  "genuineOrdinaryOwnerSpend": 95,
+  "distinctWakeCoupons": 5,
+  "ownerSpendIncludingCoupons": 100,
+  "ownerRenewals": 0,
+  "deposits": 80,
+  "paidOwnerReads": 80,
+  "originalAcks": 80,
+  "receivedAfter120Seconds": 75,
+  "exactTicketsReopenedBeforePush": 80,
+  "inboxAfterReopen": 16,
+  "stats": [
+    {
+      "grants": 1,
+      "emitted": 16
+    },
+    {
+      "grants": 1,
+      "emitted": 16
+    },
+    {
+      "grants": 1,
+      "emitted": 16
+    },
+    {
+      "grants": 1,
+      "emitted": 16
+    },
+    {
+      "grants": 1,
+      "emitted": 16
+    }
+  ],
+  "originalSeventeenthPreflight": [
+    "request_limit",
+    "request_limit",
+    "request_limit",
+    "request_limit",
+    "request_limit"
+  ],
+  "emissionCapRejectedWithControlledPendingInput": true,
+  "expiryAndWithdrawalRejected": true,
+  "wire": {
+    "clientInitiatedConnections": 5,
+    "serverPushFrames": 80,
+    "clientReceivedFrames": 80,
+    "clientApplicationFrames": 0,
+    "serverPushPayloadBytes": 3440,
+    "peakOpenScopes": 5
+  },
+  "assumptions": [
+    "One prepaid fixture coupon authorizes the bounded owner watch until the actual signed lease ends. Issuer pricing policy and deployment are unqualified.",
+    "Ordinary owner setup and paid deposit/fetch/ACK service execute against configured local wallets and original stores in process. Wakes cross five real WSS links. Logical time advances; no six-hour uptime or deadline result.",
+    "The short-lived signed deposits retain their own expiry. The last negative injects a pending record solely to isolate the watch cap from the original front quota. No seventeenth delivery is counted."
+  ]
+}

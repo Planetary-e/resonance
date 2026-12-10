@@ -1,0 +1,16 @@
+{
+  "base": "93aeecb",
+  "purpose": "Same 31-link WSS comparison, four scope-specific HMAC hints per original signed origin record.",
+  "arms": [
+    "32-byte 4-slot original payload at v1 (128B body, 16B header, 64B Ed25519 signature)",
+    "20-byte leading HMAC hints in new v2 (80B body, 16B header, 64B Ed25519 signature). Keys, full HMACs, original mailbox and archive proofs stay 32-byte/full-strength; truncated hints cannot confer delivery or custody."
+  ],
+  "geometry": "Five original independent signing identities, three entry replicas, sixteen clients, 15+16 verified WSS streams, existing public reanchor geometry/cutoff and 5 fixed 64B durable-custody signatures when all sources present. Twelve 1Hz ticks per arm. Full first anchor, normal steady ticks and every-fourth source reanchor evaluated separately.",
+  "schedule": "t3 one true owner hint on source0, t4 one sender hint on source1, t6 same eligible ticket duplicate, t10 and t11 source2 absent; t12 source2 returns. All present payloads have four slots exactly and originate as distinct full HMAC or random cover; missing public slot stays an unresolved origin. Same plan for both widths.",
+  "controls": [
+    "Original signature binds version, origin, epoch, sequence and all four slots. Reject wrong origin/format, valid signature over wrong version, altered bytes, wrong epoch, skipped/duplicate signed record, compact resume without correct full anchor.",
+    "With two explicitly constructed distinct 32-byte test values sharing their first 20 bytes (not a claimed natural HMAC collision), enforce ambiguous pending-only; preserve real authorization or explicit paid reconciliation. All-zero unknown origin slots and synthetic zero-prefix registration must not generate a positive.",
+    "Separate new and duplicate eligible hits, current scope and withdrawn scope. Reopen exact cached signed bytes and verify independent custody receipt; do not complete original operations from hints. Charge all real TLS/WS bytes through strict natural closure. Retain all measured outcomes, no paid reruns or full-workload claims."
+  ],
+  "boundary": "Diagnostic format and bounded WSS healthy/partial arm only. No privacy/cryptographic equivalence approval, native packet inspection, CPU saturation or new paid grants."
+}

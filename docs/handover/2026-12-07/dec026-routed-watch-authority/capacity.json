@@ -1,0 +1,55 @@
+{
+  "kind": "receipt-watch-registry-and-original-journal-capacity",
+  "qualified": false,
+  "assertions": 5,
+  "checks": [
+    "all 334 seeded live row shapes and key material re-open byte exactly",
+    "513th live row refused without modifying durable state",
+    "2049th paid binding refused; live and spent high-water persists below unchanged 1MiB file bound",
+    "original journal continues past 128 pages and finds the exact funded tail deposit and signed recipient ACK",
+    "expired cursor traversal refuses coverage"
+  ],
+  "sizes": [
+    {
+      "live": 334,
+      "spent": 334,
+      "encryptedBytes": 363970,
+      "reopened": true
+    },
+    {
+      "live": 512,
+      "spent": 512,
+      "encryptedBytes": 557871,
+      "reopened": true
+    },
+    {
+      "live": 512,
+      "spent": 2048,
+      "encryptedBytes": 832303,
+      "reopened": true
+    }
+  ],
+  "maxLivePerFront": 512,
+  "maxSpentPerFrontEpoch": 2048,
+  "forecastsMeaning": "Rows are structurally representative synthetic storage; these were not 334 or 512 paid admissions.",
+  "source": {
+    "historicallyWithdrawn": 1017,
+    "actualLogicalEvents": 1019,
+    "readPagesIncludingTerminator": 129,
+    "sourceFileBytes": 1495126,
+    "historySetupMs": 5375.207667,
+    "reopenedScanMs": 20.755291999999827,
+    "originalDecisionLimitMs": 10000,
+    "actualConfiguredFunding": {
+      "mailbox-deposit:accepted": 1
+    }
+  },
+  "safety": "8 records per original cursor page; 8192 emitted history-event cap; fail closed on exhaustion or expired foreground deadline. Snapshot serialized footprint only; fsync write bandwidth, operating-system/process memory and distributed namespace remain separate.",
+  "hashes": {
+    "scripts/dec026-routed-watch-authority.ts": "574250053a1be714440ec5f45eb4f3c7281357a01792156ad8e975d2beda61c9",
+    "scripts/dec026-routed-watch-capacity-control.ts": "d46f9e241089d9286d295d9bf5d41b8d67468846bf09b6489fffcdf8741bee3a",
+    "packages/relay/src/mailbox-generation-store.ts": "a1f512b7e95925e3e1d09307bb8275991bd2b20f0332bc4713bfc9698963ef23",
+    "packages/core/src/local-encrypted-state.ts": "0cd76b05e415788bdf9113458ae7ff60d8ef19d40dce0ba2238ad0b1fc37c5a2",
+    "packages/node/src/offline-request-store.ts": "0bb369454be19aaace7c6502f7f4cd47fbda991646db18faeeea1abe191ab9d0"
+  }
+}

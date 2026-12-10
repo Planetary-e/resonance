@@ -1,0 +1,72 @@
+{
+  "kind": "recovery-progress-immutable-deadline-control",
+  "qualified": false,
+  "checks": 19,
+  "passed": [
+    "unwrapped helper accepts late new query under its own fresh ten-second window",
+    "late query cannot substitute its later deadline for the original pinned deadline",
+    "rejected late query does not advance coverage",
+    "late completion is rejected even when caller echoes the original deadline",
+    "late new query cannot produce original success",
+    "completion exactly at original cutoff is rejected",
+    "query dispatched exactly at original cutoff is rejected",
+    "frontier completion exactly at cutoff is rejected",
+    "timely exact scope proof is recorded without prematurely grading original operation",
+    "complete timely foreground is explicitly original success",
+    "late final completion cannot borrow an earlier scope proof",
+    "final completion cannot be backdated before its accepted scope proof",
+    "mutating caller window after construction cannot extend pinned deadline",
+    "explicit later background recovery can record a new independently bounded query",
+    "completed background recovery is permanently distinct from original success",
+    "background recovery also rejects its exact cutoff",
+    "even no-obligation summary frontier cannot claim original success after deadline",
+    "foreground creation cannot extend the original ten-second maximum",
+    "later background mode cannot overlap and relabel the original foreground window"
+  ],
+  "originalWindow": {
+    "kind": "foreground",
+    "originalStartedAtMs": 1000,
+    "originalDeadlineMs": 11000
+  },
+  "lateQuery": {
+    "authenticated": true,
+    "current": true,
+    "complete": true,
+    "lastPageCount": 0,
+    "queryCreatedAt": 12000,
+    "queryExpiresAt": 22000,
+    "completedAt": 12001,
+    "operationDeadline": 22000
+  },
+  "onTime": {
+    "accepted": true,
+    "mode": "foreground",
+    "reason": "original-foreground-complete",
+    "originalSuccess": true
+  },
+  "backgroundCompletion": {
+    "accepted": true,
+    "mode": "background-recovery",
+    "reason": "later-background-recovery-complete",
+    "originalSuccess": false
+  },
+  "scope": "Pure local evidence-grading wrapper; no new query, authorization, store, network, runtime cancellation or workload. Existing measured store and joined receipts remain unchanged.",
+  "limits": [
+    "Caller must pin the genuine original operation window at creation and provide trustworthy same-clock observed timestamps and protected-service proof.",
+    "The wrapper prevents deadline substitution in grading; it does not cancel in-flight service, prove its timestamps, or turn later recovery into original delivery success."
+  ],
+  "source": [
+    {
+      "path": "scripts/dec026-recovery-progress-deadline.ts",
+      "sha256": "3fd4cb99b6974146e254d79fe7fadbbc37e52c9a3d6523c5e735a1e6e7dc3b9b"
+    },
+    {
+      "path": "scripts/dec026-recovery-progress-deadline-control.ts",
+      "sha256": "5bb9170ea428341be16fd37c181281ebc08f834f37eda8e35a1374806c8128e3"
+    },
+    {
+      "path": "scripts/dec026-recovery-summary.ts",
+      "sha256": "6a596fe97cd15e525ee8db89b7e97ea5918f7072d80e25de98632ee156198ce1"
+    }
+  ]
+}

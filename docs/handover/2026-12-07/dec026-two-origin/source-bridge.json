@@ -1,0 +1,408 @@
+{
+  "liveBridge": {
+    "verified": {
+      "headTick": 3,
+      "headAt": 1796638030479,
+      "bufferedSuccessor": 4,
+      "checkedAt": 1796638031524
+    },
+    "sourceRestartAt": 1796638028919,
+    "actualTickTimes": [
+      1796638029481,
+      1796638030480,
+      1796638031480
+    ],
+    "receiptPageDigest": "d5daf2e3be5888ece5b5aa533774272f5a263b045773ecc42475df4b4802afde",
+    "pinnedOriginalSigner": "did:key:z6MkqMFmWBnjBvqdkoVtibGpAuVpeEwDBJRPaNsntsHQcHqU",
+    "cut": "REdCMQEDAQIAAAGiT/iyvwAAAAEAAAABpxIpDjFjUrf4JgrsvmGEtyKtyJdieXmX1dry475YiOzltapTN3QnL1omOwRXc+zEJHXfS0gCr9569/9HANWrM+r0dBXXCWEUVZvO0QQdxIwFu4fy/42fL3r3/0cA1asz6vR0FdcJYRRVm87RBB3EjAW7h/L/jZ8voebB+bYXej1UFDtiajwsmf+iXE/OusIGcQSBHKiZxCMAAAAAAAAAAAAAAAAAAAAA1JRPv+iaKph+YDYlUsjBo9IkX9jKDV66Ha/ZFKH/k/u9wNVQTG6xmRck+H15F61oenVYFYSf0+imOlfR7e8sDQ==",
+    "cursor": "Iq3Il2J5eZcAAAABAwIBAG+rg8RI0UmERcq4GtcouSvqwuDQcWcT6NfsyFscDSbi4MF14V56wsN3Qw5XG3AzJKsC6FLZ5IMducsvlmJ86F8hpkZ3GWdqTjG+jLEGN1ML1me3+8JmX/xPr07qzvWYQNaCduBa13hm/NorXiXUHDVtPlvBpKxhnoX63xOcWiNC12i6MsOq328cHFW0ZWNR2F+u+b5TPY03RUASCVPll8mTgrKEuxYgJdkWUPB0vQMNXet2rMakuW4+KXhXqErIDg==",
+    "head": "REdCMQIDAQIAAAGiT/i6jwAAAAMAAAABpxIpDjFjUrf4JgrsvmGEtyKtyJdieXmX1dry475YiOzltapTN3QnL1omOwRXc+zEJHXfS0gCr95Ajr1aL2qBsyw6ztTlIT7ujIYs9g9TI2iGBReY6bpPBK9Rwda6D3oyvWbRI4ZaQV6cVpdFwvzOfydLOEGMwmsOoebB+bYXej1UFDtiajwsmf+iXE/OusIGcQSBHKiZxCMAAAAAAAAAAAAAAAAAAAAAvWLaWWhGI7vxIKjqz51guWIqPpuilvPOA4OBKJK9gRoPrQdFaYI3xGfssnm3OmCc6iQ1CTKH0fK73qU94hH/Bg==",
+    "records": [
+      "Iq3Il2J5eZcAAAACAwIBAAIgqHwG1EPq3dqWJej+tIhfCtOm3nNyj3YzHnAQ9NoBkkvvznJB6uzcUrWmo9xgLy/cGElATReBwEIgWCueMsxrLnEPRHgwxSvy04EIDxV464d2iklK/cHqEDWjkIkNTOyzv5qhBIVv9GIJVGMYeyuDtr8wVt1uwqPZ2GYjpR1AEoR8jDqbAHvMhaKuzNYcBUCKJTR/IRwXHWIMTCyQYrL1hZM0pm+WNE7V89S+VbR6OJzVhm84XUiAsZQFExmJBQ==",
+      "Iq3Il2J5eZcAAAADAwIBAKfIEie99OFGfRrh6RPHE3TXKs7c4wTpXWF/L5PT6e0DbbNYWeNSBZgr1QYZz/LEeKGd2OIVRcDJOcMJtU5qlM3uDRbGkJScfm/fxCyGtSwxSRZjTxd+QODm9q+unmOihEdRNAfLIOmrO3tx8OAQ31vazTOHULBVgEMOMHc4Qj2aTLo7PI21BD5rTh/T2ZK1A2VpGnUIH56/lXnm7tSwjJgfrDc7zvgnD4UDj96Zgl0qT0Y//JKj1GR7b469NxWMCQ=="
+    ],
+    "next": "Iq3Il2J5eZcAAAAEAwIBAGa8mC5WITijNHd/QTxESXfQWRm2zCPijvmt7pu8QKyXjqFLF8B5VlsAepPYtEhrRtEgnPndiYLF9NzSyn2C1iHHAPPYMhfrzZc8quyyWXXt+ZWQvUjBiyChaecgO0BKoSG7NDPD/X3IqveUa71TAosWhLPUpi93NqnjcqxDe0Q86th45MhA6Z+mkicUK0MAoT5ZWWWC9DMKBn5xcJNuKh0NiFr8b2imDDNiopmEDMV6NPL3F4PUE1VWdal4x7IRBA==",
+    "sourcePage": "RFJTMQEAAAAAAAAAAAAAAQAAAaJP74r/AAABok/4sr8AAAGiT/iyvwAAAaJRRB5/oebB+bYXej1UFDtiajwsmf+iXE/OusIGcQSBHKiZxCMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKcSKQ4xY1K3+CYK7L5hhLeGq8AM1hO/DAtH8Sf5v2/d5G/imoD/XLrpPJv/FDUfO76CiMZ4c6ZLcP128SdwAGSu0cWcLDnuJA2ld/Uil0+tzXA3WC9/CXzOWw481NRu6rMpC4n5UEr3AekWaV7IBLffyiYbJhhE4BJt24jWfChbAtsWFera+vC6vO45Doptbo8fsUgJXwa4EH2/V1dydP2MEGWKaBLoijV3p2Cltoa1iEN8wJAiSS/wWeAZBOhfMUnjtS6PWOKkfIJTIek1ofCd/6trjftv42tCnbH7NuksEleLu+36BYQaJrodaFl/wEkv9xCNUVcxt6j/hCBZVXCIpn+C5e44m0r3KK1pOhBjGodPZ+T4B6LJWZmZCZkmBEOuHBxwp3zW0C9PAvxBK/8dhMVt+/DB7pfxHBGOysSM44PkcR2duHbX5Aw/P4RiydNL+7J6/4kEskqyqLTmdb2qzTHBoNDh8cW2GUP0xhD9lKFtE6yfoJ+rpSz5XpGdZPLspQBBaQa9K0xNeilLMi4dZptDnd8NAH4Ng2Ze+bdxOL2pUgUcD7UT9T05iksCpArTXs2MK8A2nxOPsbMnrtNdZ/wafySVCwbkD3ghK+YFhahg/XpvhXtC78rTj1Rq/h00H+CDHhoxWfJSx6Noz5mVlbnHwd2ip9Y25nvoOLyRObsZcfjPgQV7Qei0l0d0dqlB+vUegF0dx47XQXsGqvOHehA4EkPNBpZGmyA7patymWNpnYX1FkGFZy30waNrR+TjZ/QrdxVZULr+DOKl6S5MAcVQqeSvKReRJG40PkemwW54xDyNdV8eKMvPrmr2IIj1UtyGhP74cgWS9gs8/m7nnCqDBwq3pEPxk/MNW3w+VjfemjBBbvA6L9wPN1pZSchk3a21xJhqUTADU3gr2zOIiO5EdF86Ak2Wgr3oq3Ox4sE7+DTwKtNsMVGz7IxU3c9FgM2z0eLAalj8CZP/bS8rZAvV6a2jU91khHR6hbiU77kGcnsb3NqVUaqQ6izpTB0CPwg42tJJuTYftng0T1iku9mTr7M3ricPszhQqZbJAOJ50h9tnVh7apJ4fVDevgrUcVJ16t+HBLif1sgeLhAhilW/0hOro8BZ5qmxOf/WV/n3W2hp15Xz+CKxS+L1sd9lmaZaYxcjyxWVZ2ulDeh5O9uCOWdHyzmoey1qFbw+v0SG/ybnwSb09u2MK8abCA==",
+    "freshScope": "through two elapsed 1 Hz successors only at origin 3 with a buffered successor and unmodified original source; origin 4 remains unknown; no current all-origin or long outage proof"
+  },
+  "populations": {
+    "archived": {
+      "owners": [
+        {
+          "owner": 0,
+          "localScopesPerOrigin": 18,
+          "coveredOwnedMatches": 1,
+          "unknownFrontScopes": 18,
+          "ownedMatchesAtRecoveredForeignOrigin": 0
+        },
+        {
+          "owner": 1,
+          "localScopesPerOrigin": 18,
+          "coveredOwnedMatches": 0,
+          "unknownFrontScopes": 18,
+          "ownedMatchesAtRecoveredForeignOrigin": 0
+        },
+        {
+          "owner": 2,
+          "localScopesPerOrigin": 18,
+          "coveredOwnedMatches": 0,
+          "unknownFrontScopes": 18,
+          "ownedMatchesAtRecoveredForeignOrigin": 0
+        },
+        {
+          "owner": 3,
+          "localScopesPerOrigin": 18,
+          "coveredOwnedMatches": 0,
+          "unknownFrontScopes": 18,
+          "ownedMatchesAtRecoveredForeignOrigin": 0
+        },
+        {
+          "owner": 4,
+          "localScopesPerOrigin": 18,
+          "coveredOwnedMatches": 0,
+          "unknownFrontScopes": 18,
+          "ownedMatchesAtRecoveredForeignOrigin": 0
+        },
+        {
+          "owner": 5,
+          "localScopesPerOrigin": 18,
+          "coveredOwnedMatches": 0,
+          "unknownFrontScopes": 18,
+          "ownedMatchesAtRecoveredForeignOrigin": 0
+        },
+        {
+          "owner": 6,
+          "localScopesPerOrigin": 18,
+          "coveredOwnedMatches": 0,
+          "unknownFrontScopes": 18,
+          "ownedMatchesAtRecoveredForeignOrigin": 0
+        },
+        {
+          "owner": 7,
+          "localScopesPerOrigin": 18,
+          "coveredOwnedMatches": 0,
+          "unknownFrontScopes": 18,
+          "ownedMatchesAtRecoveredForeignOrigin": 0
+        }
+      ],
+      "offeredLocalScopesPerOrigin": 144,
+      "realPrepaidKeysPresented": 0,
+      "realPrederivedOwnedTokensPresented": 1,
+      "syntheticUnissuedDistractorKeys": 287,
+      "foreignOwnerKeyOrTokenPresented": false,
+      "perOriginRequiredWhileDown": [
+        1,
+        144
+      ],
+      "perOriginMatchesAfterOriginalSourceRecovery": [
+        1,
+        0
+      ],
+      "localHmacDerivations": 4592,
+      "largestSingleClientDerivedTableEntries": 576,
+      "protectedCallsFromMatching": 0,
+      "throughCutoff": 1796636288462,
+      "limits": [
+        "Eight isolated local views of 18 scopes per origin. 287 unrelated scope keys are synthetic unissued distractors. No 144 simultaneous paid registrations, 144 new owners or issuer spends were exercised.",
+        "The original fixture uses two independent lease signing keys and per-origin wallets but one owner process. The returning matcher receives only the covered publication credential; the other real deposit and its owner proof persist independently."
+      ]
+    },
+    "fresh": {
+      "owners": [
+        {
+          "owner": 0,
+          "localScopesPerOrigin": 18,
+          "coveredOwnedMatches": 1,
+          "unknownFrontScopes": 18,
+          "ownedMatchesAtRecoveredForeignOrigin": 0
+        },
+        {
+          "owner": 1,
+          "localScopesPerOrigin": 18,
+          "coveredOwnedMatches": 0,
+          "unknownFrontScopes": 18,
+          "ownedMatchesAtRecoveredForeignOrigin": 0
+        },
+        {
+          "owner": 2,
+          "localScopesPerOrigin": 18,
+          "coveredOwnedMatches": 0,
+          "unknownFrontScopes": 18,
+          "ownedMatchesAtRecoveredForeignOrigin": 0
+        },
+        {
+          "owner": 3,
+          "localScopesPerOrigin": 18,
+          "coveredOwnedMatches": 0,
+          "unknownFrontScopes": 18,
+          "ownedMatchesAtRecoveredForeignOrigin": 0
+        },
+        {
+          "owner": 4,
+          "localScopesPerOrigin": 18,
+          "coveredOwnedMatches": 0,
+          "unknownFrontScopes": 18,
+          "ownedMatchesAtRecoveredForeignOrigin": 0
+        },
+        {
+          "owner": 5,
+          "localScopesPerOrigin": 18,
+          "coveredOwnedMatches": 0,
+          "unknownFrontScopes": 18,
+          "ownedMatchesAtRecoveredForeignOrigin": 0
+        },
+        {
+          "owner": 6,
+          "localScopesPerOrigin": 18,
+          "coveredOwnedMatches": 0,
+          "unknownFrontScopes": 18,
+          "ownedMatchesAtRecoveredForeignOrigin": 0
+        },
+        {
+          "owner": 7,
+          "localScopesPerOrigin": 18,
+          "coveredOwnedMatches": 0,
+          "unknownFrontScopes": 18,
+          "ownedMatchesAtRecoveredForeignOrigin": 0
+        }
+      ],
+      "offeredLocalScopesPerOrigin": 144,
+      "realPrepaidKeysPresented": 1,
+      "realPrederivedOwnedTokensPresented": 1,
+      "syntheticUnissuedDistractorKeys": 287,
+      "foreignOwnerKeyOrTokenPresented": false,
+      "perOriginRequiredWhileDown": [
+        1,
+        144
+      ],
+      "perOriginMatchesAfterOriginalSourceRecovery": [
+        1,
+        0
+      ],
+      "localHmacDerivations": 4608,
+      "largestSingleClientDerivedTableEntries": 576,
+      "protectedCallsFromMatching": 0,
+      "throughCutoff": 1796638028479,
+      "limits": [
+        "Eight isolated local views of 18 scopes per origin. 287 unrelated scope keys are synthetic unissued distractors. No 144 simultaneous paid registrations, 144 new owners or issuer spends were exercised.",
+        "The original fixture uses two independent lease signing keys and per-origin wallets but one owner process. The returning matcher receives only the covered publication credential; the other real deposit and its owner proof persist independently."
+      ]
+    }
+  },
+  "kind": "two-origin-source-diagnostic",
+  "qualified": false,
+  "checks": [
+    "two original paid durable deposits, with different destination-signed receipts",
+    "gap origin died before signing any summary page",
+    "covered origin verified independent durable cache receipt before SIGKILL",
+    "exact prepaid scoped ticket survives both producer deaths and cache reopen",
+    "same cutoff at second origin remains unknown while both source producers are down",
+    "restarted covered signer reopened exact cut before first successor; two scheduled one-second records and buffered successor verify, while the other signer is down",
+    "missing tick and stale head cannot establish a live frontier",
+    "first targeted paid recovery and original recipient ACK complete independently of second origin",
+    "beyond sealing grace cannot fabricate a missing past interval",
+    "a replacement recovery key cannot borrow the prepaid watch",
+    "exact original lease expiry ends watch eligibility",
+    "short restart reconstructs fresh signed coverage from unchanged original cut while grace remains",
+    "post-cut witnessed ACK changes the journal and forbids retroactive rescan",
+    "signed replay after original withdrawals and at exact page expiry cannot authorize reads",
+    "both original ACKs survive separate encrypted sender and receiver restarts",
+    "late targeted completions retain original foreground expiration"
+  ],
+  "events": [
+    {
+      "front": 4,
+      "kind": "committed"
+    },
+    {
+      "front": 3,
+      "kind": "committed"
+    },
+    {
+      "front": 3,
+      "kind": "copy-ready"
+    },
+    {
+      "front": 3,
+      "kind": "verified-cache-barrier"
+    },
+    {
+      "front": 3,
+      "kind": "live-restored"
+    },
+    {
+      "front": 4,
+      "kind": "recovered-page"
+    }
+  ],
+  "timings": {
+    "produce-gapMs": 269.49,
+    "produce-coveredMs": 2083.86,
+    "live-restartMs": 2765.26,
+    "recoverMs": 254.13
+  },
+  "sequence": 1,
+  "originMs": 1796637428479,
+  "cutoff": 1796638028479,
+  "restartAtMs": 1796638035980,
+  "originalDeadlineMs": 1796638035979,
+  "originalForegroundSuccess": false,
+  "independentCacheReceiptBytes": [
+    112,
+    112
+  ],
+  "sourcePageBytes": [
+    1024,
+    1024
+  ],
+  "publicReplaySHA256": "191784ab13d88b9ba8bb25d9fc41f58c3bd9326917f5282dce37fa6e9b0c9046",
+  "pageSHA256": [
+    "d5daf2e3be5888ece5b5aa533774272f5a263b045773ecc42475df4b4802afde",
+    "c78f1cbdf0567b35ce6a90f607f8a14200f49862204f0a5c78d70b6fc25b77b8"
+  ],
+  "beforeRestart": [
+    {
+      "front": 3,
+      "state": "covered",
+      "obligations": 1
+    },
+    {
+      "front": 4,
+      "state": "unknown",
+      "obligations": "all still-authorized scopes"
+    }
+  ],
+  "afterRestart": [
+    {
+      "front": 3,
+      "state": "covered"
+    },
+    {
+      "front": 4,
+      "state": "covered-from-own-source"
+    }
+  ],
+  "ackProofs": [
+    {
+      "front": 3,
+      "requestDigest": "00ca0e9322ea97a6072129364fb84afc406c38ddd37f49cab5c1164ec5266211",
+      "ackDigest": "3c74a1009aac02b624503c233dd1a7222cf19c07a11c0fd97841de1386a95a32",
+      "depositBytes": 12416,
+      "ackBytes": 759
+    },
+    {
+      "front": 4,
+      "requestDigest": "001825935505ed12082b53101f5938427257bd603146b669f252e64dea882595",
+      "ackDigest": "032c0073090385f7d382f736c9342e55adc7e73f7683e189bdecd8f03087f6af",
+      "depositBytes": 12416,
+      "ackBytes": 759
+    }
+  ],
+  "admission": [
+    {
+      "mailbox-deposit:accepted": 1,
+      "mailbox-fetch:accepted": 2
+    },
+    {
+      "mailbox-deposit:accepted": 1,
+      "mailbox-fetch:accepted": 2
+    }
+  ],
+  "ordinaryFunding": [
+    [
+      {
+        "available": 3,
+        "reserved": 1,
+        "total": 4
+      },
+      {
+        "available": 2,
+        "reserved": 2,
+        "total": 4
+      }
+    ],
+    [
+      {
+        "available": 3,
+        "reserved": 1,
+        "total": 4
+      },
+      {
+        "available": 2,
+        "reserved": 2,
+        "total": 4
+      }
+    ]
+  ],
+  "blindPublicationCoupons": 2,
+  "cacheRegistryBytes": [
+    2317,
+    2317
+  ],
+  "source": [
+    {
+      "path": "scripts/dec026-two-origin-source-state.ts",
+      "sha256": "47f4587d6c2a40ea34be42d82744b34d1bd835e3d9114ed3a397a8b7f3c57b90"
+    },
+    {
+      "path": "scripts/dec026-two-origin-source-child.ts",
+      "sha256": "04c845be64f73464c8202832149be03f3dfe6c5a2e0fc5720d0094b2c7c9d8d9"
+    },
+    {
+      "path": "scripts/dec026-two-origin-source-control.ts",
+      "sha256": "db058d944e396f4b6ef207a5559081c7791fdcef51b1b604da6825fb8cd4baeb"
+    },
+    {
+      "path": "scripts/dec026-two-origin-cache.ts",
+      "sha256": "5323713f444e127d7340acca0a1709f28ee1fa62c70ad3e5f4b998f5ad8fc7a3"
+    },
+    {
+      "path": "scripts/dec026-recovery-summary.ts",
+      "sha256": "6a596fe97cd15e525ee8db89b7e97ea5918f7072d80e25de98632ee156198ce1"
+    },
+    {
+      "path": "scripts/dec026-recovery-witness.ts",
+      "sha256": "6013e582ab67c09616aa0c377d8cfe2313d7c25e709759de4ab4bde404bb4d9f"
+    },
+    {
+      "path": "scripts/dec026-publication-watch.ts",
+      "sha256": "9fab2110a14b922a0ac8fbb3a5d5bab8ebb64d787234f63c72771814f6caa76e"
+    },
+    {
+      "path": "packages/relay/src/mailbox-generation-store.ts",
+      "sha256": "a1f512b7e95925e3e1d09307bb8275991bd2b20f0332bc4713bfc9698963ef23"
+    },
+    {
+      "path": "packages/node/src/offline-request-store.ts",
+      "sha256": "0bb369454be19aaace7c6502f7f4cd47fbda991646db18faeeea1abe191ab9d0"
+    },
+    {
+      "path": "packages/node/src/__tests__/fixtures/dec026-configured-admission.ts",
+      "sha256": "5ebae14e5e6ff02235f4367b16866fec06d108458f64a01458a772675fb06c49"
+    },
+    {
+      "path": "scripts/dec026-two-origin-source-bridge.ts",
+      "sha256": "fa22b5d9cecfb1b55b911ba187f2df3fe2fa5cd0b37a70e0240137b7944e4f49"
+    },
+    {
+      "path": "scripts/dec026-source-bridge-header.ts",
+      "sha256": "e68e572e7d2c071018fa15b8e053458730545776e3e3c016e7ea50d3ea689cd8"
+    },
+    {
+      "path": "scripts/dec026-feed-origin-batch.ts",
+      "sha256": "ce1d39179d41c27f651dabd73f52653250959cd03749a8cd6e893468729ee221"
+    },
+    {
+      "path": "scripts/dec026-two-origin-source-population.ts",
+      "sha256": "d5921b07475f6a0ff0c07d6ce6ed08b752fea4350916bbe92e8342a109e01f10"
+    }
+  ],
+  "limits": [
+    "Two local issuer, store and signer fixtures; cache has independent identity and directory on the same host. Protected reads are in-process.",
+    "Two original paid deposits, two owner-funded fetches, two original recipient-signed ACK commits under the stock service, two sender-funded proof reads. ACK commit itself has no extra admission token.",
+    "Original signed leased indexes installed locally; two distinct prepaid signed watches; one pending event per origin. No cohort, physical transfer, elapsed six-hour interruption, live grant churn or adversarial signer claim.",
+    "The client cutoff is one signed interval. A local signed source fence records exactly one quiescent original durable journal at that cutoff. Reconstruct only within existing seal grace and while this exact fence and grant survive.",
+    "Missing origin stayed pending until a separate restart. Protected actions took place after the pinned original deadline on the fixture clock; no original success. The private sender receipt was not a public range response.",
+    "The two source writer processes are actually killed; recovery service and the independent cache remain on local disk. Checkpoint equality is not defense against coordinated rollback of all private records."
+  ]
+}

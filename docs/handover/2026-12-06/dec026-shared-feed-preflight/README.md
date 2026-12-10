@@ -1,5 +1,7 @@
 # DEC-026 shared-feed preflight
 
+The follow-up paid sender-read comparison is complete. Median confirmation fell by 916.5 ms and all four early deliveries finished within six seconds. The five recipient ACK replies now account for nearly the entire healthy completion time. [Early receipt timing, recovery and budget](../dec026-early-receipt/README.md)
+
 **Keep the two-slot push feed. DEC-026 remains NO-GO for the private-session prototype.** All eight requests reached durable sender confirmation through the original relay client. The slowest took 126.566 seconds from offer, including its wait for discovery capacity. The signed feed comparison kept the original 1.5 MiB/good limit, 128 authorizations per owner, original requester inventory, and ten-second active deadline. The client continues to verify its own publications periodically. Incoming delivery and sender receipts each have a relay-initiated wake and an independently authorized data path.
 
 ## What the two batch sizes bought

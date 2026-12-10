@@ -71,6 +71,7 @@ export async function closedStreamProxy(targetPort: number) {
   });
   return {
     port: (server.address() as AddressInfo).port,
+    clientToServerBytes: () => sides[0]?.dataBytes ?? 0,
     transferred() {
       return (sides[0]?.dataBytes ?? 0) + (sides[1]?.dataBytes ?? 0);
     },

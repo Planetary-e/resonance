@@ -1,3 +1,4 @@
+import { PublicationEntryFanout } from './publication-entry-fanout.js';
 import { OWNER_REPLY_BUDGET_ERROR, type AdmissionCapacityLease } from './admission-capacity-holds.js';
 import type { ExperimentalPublicationDispatchPlan } from './experimental-publication-dispatch-plan.js';
 import { ExperimentalPublicationContactScope } from './experimental-publication-contact-scope.js';
@@ -22,6 +23,7 @@ import {
   parseLeasedIndexOperationV1,
   parseOfflineDiscoveryAckV1,
   parseOfflineDiscoveryDepositV1,
+  type OfflineFetchRequestV1,
   verifyLeasedIndexV1,
   type Identity,
   type LeasedIndexKeyMaterialV1,
@@ -46,6 +48,7 @@ import {
 import { openEncryptedLocalState } from './encrypted-local-state.js';
 import {
   LeasedIndexLocalStore,
+  WithdrawalReplicaEvidenceError,
   type LeaseWriterReconciliationResultV1,
   type ReviseLeasedIndexInputV1,
 } from './leased-index-store.js';
@@ -59,7 +62,7 @@ import {
 import { PRIVATE_OPERATION_DEADLINE_MS } from './private-operation.js';
 import { failDiagnosticObserver } from '@resonance/core';
 import { runWithDiagnosticTrafficClass } from './client-held-diagnostic-socket.js';
-import { relayRetryAfterMs } from './relay-response.js';
+import { PublicationOwnerRefusal, relayRetryAfterMs } from './relay-response.js';
 import {
   createRelayClient,
   type AdmissionCapabilityProviderV2,
@@ -87,6 +90,10 @@ const rejectedDepositStatuses = new Set([
   'admission_rejected', 'admission_required', 'request_limit', 'byte_limit', 'owner_limited',
 ]);
 
+export class WithdrawalPreflightError extends Error {
+  constructor(message: string, readonly conflict = false) { super(message); }
+}
+
 export interface ClientHeldRelayDestination extends OfflineRequestDestinationV1 {}
 
 export interface ClientHeldPublicationInput {
@@ -111,6 +118,8 @@ export interface ClientHeldPublicationSummary {
   expiresAt: number | null;
   selectedRelays: ClientHeldRelayDestination[];
   pending: boolean;
+  locallyWithdrawn: boolean;
+  propagationPending: boolean;
   errors: string[];
 }
 
@@ -191,16 +200,53 @@ interface ContentRecovery {
   errors: string[];
 }
 
+interface OwnerInboxSweep {
+  started: boolean;
+  due: Set<string>;
+  covered: Map<string, { bytes: string; observedAt: number; mailboxId: string; relays: Set<string> }>;
+  ackSources: Map<string, ClientHeldRelayDestination[]>;
+}
+
+interface OwnerInboxPage {
+  bytes: string;
+  observedAt: number;
+  mailboxId: string;
+  observations: Map<string, string>;
+  deposits: Map<string, ClientHeldRelayDestination[]>;
+  coveredRelays: Set<string>;
+}
+
+type MailboxPublicationPreparation = (sweep: OwnerInboxSweep, errors: string[]) => Promise<void>;
+
+interface MailboxInboxObservation {
+  bytes: string;
+  observedAt: number;
+  coverage: Map<string, Set<string>>;
+}
+
 interface MailboxPass {
   maintenance: boolean;
-  inbox: 'undecided' | 'fetching' | 'skipped';
+  inboxTargets?: Set<string>;
+  startedInboxes: Set<string>;
+  completedInboxes: Set<string>;
+  ownerSweep?: OwnerInboxSweep;
+  ignorePrefetchCoverage?: boolean;
+  usedPriorInboxes: Set<string>;
+  inboxObservations: Map<string, MailboxInboxObservation>;
+  inheritedInboxes?: ReadonlyMap<string, MailboxInboxObservation>;
+  preparePublications?: MailboxPublicationPreparation;
   forceInbox: boolean;
   manual: boolean;
   completion: Promise<Pick<ClientHeldRunReport, 'errors'>>;
   next?: Promise<Pick<ClientHeldRunReport, 'errors'>>;
+  nextMaintenance?: boolean;
+  nextPreparation?: MailboxPublicationPreparation;
+  nextExcludedInboxes?: Set<string>;
 }
 
 interface ClientHeldRunFlight {
+  maintenance: boolean;
+  maintenanceNext?: { scheduled: boolean; manual: boolean; completion: Promise<ClientHeldRunReport> };
   recovery: ContentRecovery;
   epoch: number;
   contentPolled: Promise<void>;
@@ -211,7 +257,7 @@ export interface ClientHeldRuntimeOptions {
   /** Diagnostic opt-in: one publication call, public contacts only, ten-second total ceiling. */
   experimentalPublicationContactReuse?: boolean;
   /** Local application replay policy; never changes the signed request or reservations. */
-  offlineReplayGuard?: (request: ClientHeldOfflineRequestIdentity, retained: readonly ClientHeldOfflineRequestIdentity[]) => { consentChannelId: string; freezeOriginalGeneration?: boolean } | void;
+  offlineReplayGuard?: (request: ClientHeldOfflineRequestIdentity, retained: readonly ClientHeldOfflineRequestIdentity[]) => { consentChannelId: string; freezeOriginalGeneration?: boolean; completedIntroduction?: boolean } | void;
   directory: string;
   identity: Identity;
   admissionWallet: Pick<ManagedAdmissionWallet, 'provider'> & Partial<Pick<ManagedAdmissionWallet, 'reserveReplyCapacity'>>;
@@ -220,12 +266,16 @@ export interface ClientHeldRuntimeOptions {
   now?: () => number;
   random?: () => number;
   transportFactory?: ClientHeldTransportFactory;
+  /** Previously authenticated, still-configured private replica identities for unbound send intents. */
+  restoredPrivateDestinations?: readonly ClientHeldRelayDestination[];
+  /** Keep durable work local while the application's required private route is absent. */
+  networkEnabled?: boolean | (() => boolean);
   transport?: Omit<RelayClientConfig, 'relayUrl' | 'identity' | 'admissionCapabilityProvider'>;
   autoSchedule?: boolean;
   contentPollMs?: number;
   contentPollIntervalMs?: number;
   contentPollLimit?: number;
-  /** A content status read still runs due mailbox maintenance; only mailbox reads expedite it. */
+  /** Retained for compatibility; content status reads always exclude mailbox maintenance. */
   experimentalScopedContentStatus?: boolean;
   /** Opt-in one-shot ACK/successor-poll experiment; no persistent session. */
   experimentalContentHandoff?: boolean;
@@ -286,6 +336,7 @@ export class ClientHeldRuntime {
   private registry?: RegistrySnapshot;
   private offline?: OfflineRequestStore;
   private content?: ContentGrantStore;
+  private readonly undispatchedGenesis = new WeakMap<OpenedPublication, string>();
   private readonly publications = new Map<string, OpenedPublication>();
   private readonly clients = new Map<string, ClientHeldRelayClient>();
   private readonly publicationStates = new Map<string, ClientHeldPublicationSummary['state']>();
@@ -297,13 +348,14 @@ export class ClientHeldRuntime {
   private readonly lastPublicationAttempts = new Map<string, number>();
   private readonly forceSubmit = new Set<string>();
   private readonly lookupOutages = new Set<string>();
+  private publicationMaintenancePriority?: string;
   private channelCursor = 0;
   private nextContentPollAt = 0;
   private readonly contentHandoffs = new Map<string, AbortController>();
   private readonly ownerReplyBudgets = new Map<string, AdmissionCapacityLease>();
   private readonly ownerReplyLeases = new Set<AdmissionCapacityLease>();
-  private nextManualOfflineInboxAt = 0;
-  private nextOfflineInboxMaintenanceAt = 0;
+  private readonly settledTargetCheckAt = new Map<string, number>();
+  private readonly inboxCheckAt = new Map<string, { manual: number; scheduled: number }>();
   private discoveryCooldownUntil = 0;
   private epoch = 0;
   private accepting = false;
@@ -315,6 +367,8 @@ export class ClientHeldRuntime {
   private rebindTarget?: string;
   private stopFlight?: Promise<void>;
   private scheduled?: unknown;
+  private scheduledAt?: number;
+  private networkWasAvailable: boolean;
 
   private constructor(private readonly options: ClientHeldRuntimeOptions) {
     this.directory = resolve(options.directory);
@@ -325,10 +379,12 @@ export class ClientHeldRuntime {
     this.transportFactory = options.transportFactory ?? (destination => createRelayClient({
       ...options.transport,
       relayUrl: destination.relayUrl,
+      privateDestinationRelayId: destination.relayId,
       identity: options.identity,
       admissionCapabilityProvider: this.provider,
     }));
     this.autoSchedule = options.autoSchedule ?? true;
+    this.networkWasAvailable = this.networkAvailable();
     this.contentPollMs = boundedInteger(options.contentPollMs ?? DEFAULT_CONTENT_POLL_MS, 1, PRIVATE_OPERATION_DEADLINE_MS, 'content poll');
     this.contentPollIntervalMs = boundedInteger(options.contentPollIntervalMs ?? DEFAULT_CONTENT_POLL_INTERVAL_MS, 1, 60_000, 'content poll interval');
     this.contentPollLimit = boundedInteger(options.contentPollLimit ?? CLIENT_HELD_MAX_CONTENT_POLLS_PER_RUN, 1, 64, 'content poll limit');
@@ -348,13 +404,48 @@ export class ClientHeldRuntime {
     return runtime;
   }
 
+  private networkAvailable(): boolean {
+    return typeof this.options.networkEnabled === 'function' ? this.options.networkEnabled() : this.options.networkEnabled !== false;
+  }
+
+  /** Refresh availability/transport selection, retaining real relay cooldowns. */
+  networkConfigurationChanged(options: { refreshTransports?: boolean } = {}): void {
+    this.assertOpened();
+    const available = this.networkAvailable();
+    if (available === this.networkWasAvailable && options.refreshTransports === false) return;
+    this.networkWasAvailable = available;
+    this.clearSchedule();
+    this.disconnectClients();
+    this.schedule();
+  }
+
   runOnce(options: { scheduled?: boolean; manual?: boolean } = {}): Promise<ClientHeldRunReport> {
-    return this.startRun(options.scheduled ?? false, options.manual ?? false).completion;
+    this.assertUsable();
+    const scheduled = options.scheduled ?? false, manual = options.manual ?? false;
+    const active = this.runFlight;
+    if (active && !active.recovery.closed && !active.maintenance) {
+      if (active.maintenanceNext) {
+        active.maintenanceNext.scheduled &&= scheduled;
+        active.maintenanceNext.manual ||= manual;
+        return active.maintenanceNext.completion;
+      }
+      // A foreground content read cannot satisfy a full maintenance request.
+      // Preserve one owned follow-up, including explicit mailbox-read intent.
+      const next = { scheduled, manual, completion: undefined as unknown as Promise<ClientHeldRunReport> };
+      next.completion = this.track(async epoch => {
+        await active.completion;
+        this.assertActive(epoch);
+        return this.runOnce({ scheduled: next.scheduled, manual: next.manual });
+      });
+      active.maintenanceNext = next;
+      return next.completion;
+    }
+    return this.startRun(scheduled, manual).completion;
   }
 
   runThroughContentPolls(): { contentPolled: Promise<void>; completion: Promise<ClientHeldRunReport> } {
     const joined = this.runFlight;
-    const run = this.startRun(true, !this.options.experimentalScopedContentStatus);
+    const run = this.startRun(true, false, false);
     // A request or an explicitly granted response may have become durable after
     // this run scanned its outbox. Concurrent readers share the same exact retry.
     const recovery = joined === run ? this.track(async epoch => {
@@ -374,19 +465,20 @@ export class ClientHeldRuntime {
     };
   }
 
-  private startRun(scheduled: boolean, manual = false): ClientHeldRunFlight {
+  private startRun(scheduled: boolean, manual = false, maintenance = true, receiveFirst = false): ClientHeldRunFlight {
+    this.assertUsable();
     if (this.runFlight && !this.runFlight.recovery.closed) return this.runFlight;
     const trafficClass = scheduled ? 'background' : 'cold';
     let resolveContentPolls!: () => void;
     const contentPolled = new Promise<void>(resolve => { resolveContentPolls = resolve; });
     const recovery: ContentRecovery = { closed: false, readers: new Set(), attempts: new Map(), errors: [] };
     const completion = this.track(epoch => runWithDiagnosticTrafficClass(trafficClass,
-      () => this.run(epoch, scheduled, manual, resolveContentPolls, recovery)));
-    const flight = { epoch: this.epoch, contentPolled, completion, recovery };
+      () => this.run(epoch, scheduled, manual, resolveContentPolls, recovery, maintenance, receiveFirst)));
+    const flight = { epoch: this.epoch, contentPolled, completion, recovery, maintenance };
     this.runFlight = flight;
     const settled = () => {
       if (this.runFlight === flight) this.runFlight = undefined;
-      this.schedule();
+      this.schedule(!flight.maintenance);
     };
     void completion.then(settled, settled);
     return flight;
@@ -407,6 +499,7 @@ export class ClientHeldRuntime {
         path: storePath,
         encryptionKey: publicationEncryptionKey(this.options.identity, keys.publicationId),
         keys,
+        localOnlyGenesis: selectedRelays.length === 0 && !this.networkAvailable(),
         originalBytes: input.originalBytes,
         input: {
           groupId: input.groupId,
@@ -433,11 +526,13 @@ export class ClientHeldRuntime {
         store.close();
         throw error;
       }
-      this.publications.set(record.publicationId, { record, store });
+      const opened = { record, store };
+      this.publications.set(record.publicationId, opened);
+      // The publication snapshot preserves local-only authority across restart;
+      // its durable dispatch barrier precedes every first transport attempt.
+      if (!selectedRelays.length) this.undispatchedGenesis.set(opened, store.read().currentBytes);
       this.publicationStates.set(record.publicationId, 'waiting');
       this.retainPublication({ record, store });
-      this.nextManualOfflineInboxAt = 0;
-      this.nextOfflineInboxMaintenanceAt = 0;
       if (selectedRelays.length === 0) return this.publicationSummary(record.publicationId);
       return await this.processPublication(record.publicationId, epoch);
     })).finally(() => this.schedule());
@@ -471,6 +566,7 @@ export class ClientHeldRuntime {
   ): Promise<ClientHeldPublicationSummary> {
     return this.track(epoch => this.serial(`publication:${publicationId}`, epoch, async () => {
       const opened = this.publication(publicationId);
+      if (this.isLocallyWithdrawn(publicationId)) return this.publicationSummary(publicationId);
       await this.reconcilePublication(opened, epoch);
       const state = opened.store.read();
       if (this.publicationStates.get(publicationId) !== 'ready' || !state.writerLeaseId) {
@@ -487,27 +583,32 @@ export class ClientHeldRuntime {
   withdraw(publicationId: string): Promise<ClientHeldPublicationSummary> {
     return this.track(epoch => this.serial(`publication:${publicationId}`, epoch, async () => {
       const opened = this.publication(publicationId);
-      const previous = opened.store.read();
-      const previousStatus = this.publicationStates.get(publicationId);
-      if (previousStatus !== 'ready' || !previous.writerLeaseId || previous.pendingBytes !== null) {
-        await this.reconcilePublication(opened, epoch);
-      }
+      opened.store.requestWithdrawal();
       this.offlineStore().withdraw(opened.record.clientLeaseId);
       this.contentStore().withdrawPublication(publicationId);
-      const state = opened.store.read();
-      const writerLeaseId = state.writerLeaseId && (this.publicationStates.get(publicationId) === 'ready'
-        || previousStatus === 'ready' && previous.pendingBytes === null && state.currentBytes === previous.currentBytes)
-        ? state.writerLeaseId
-        : null;
-      if (!state.withdrawn && writerLeaseId) opened.store.withdraw(writerLeaseId, this.now());
-      if (!opened.store.read().withdrawn) throw new Error('Publication must reconcile ready before withdrawal');
       this.reconcileOwnerReplyBudgets();
+      const signed = await this.prepareWithdrawal(opened, epoch);
+      if (signed !== undefined && !this.options.experimentalPublicationContactReuse) {
+        // This call read every front before signing. Send the resulting immutable
+        // tombstone directly and establish its placement from post-write evidence.
+        this.lastPublicationAttempts.set(publicationId, this.now());
+        await this.submitAndVerifyPublication(opened, epoch, signed);
+        if (!this.forceSubmit.has(publicationId) && !this.lookupOutages.has(publicationId)) this.retryCounts.delete(publicationId);
+        return this.publicationSummary(publicationId);
+      }
       return await this.processPublication(publicationId, epoch);
     })).finally(() => this.schedule());
   }
 
+  isLocallyWithdrawn(publicationId: string): boolean {
+    this.assertOpened();
+    const state = this.publications.get(publicationId)?.store.read();
+    return !!state && (state.withdrawn || state.withdrawalRequested === true);
+  }
+
   currentIndex(publicationId: string): LeasedIndexV1 | null {
     this.assertOpened();
+    if (this.isLocallyWithdrawn(publicationId)) return null;
     const operation = this.publication(publicationId).store.currentOperation();
     return operation.kind === 'leased-discovery-index' ? operation : null;
   }
@@ -530,8 +631,9 @@ export class ClientHeldRuntime {
         createdAt: now,
         expiresAt: now + PRIVATE_OPERATION_DEADLINE_MS,
       }, generateSigningKeyPair());
+      const fanout = this.sameRequestEntryFanout(request.requestId, selected);
       const responses = await Promise.allSettled(selected.map(destination => (
-        this.request(destination, epoch, client => client.searchLeasedIndexes(request), `search:${request.requestId}`)
+        this.request(destination, epoch, client => client.searchLeasedIndexes(request, fanout), `search:${request.requestId}`)
       )));
       this.assertActive(epoch);
       const rejectedRoutes = responses.flatMap((response, index) => response.status === 'rejected'
@@ -545,7 +647,8 @@ export class ClientHeldRuntime {
           if (operation.kind !== 'leased-discovery-index' || !verifyLeasedIndexV1(operation)
             || operation.groupId !== input.groupId
             || operation.itemType !== (input.itemType === 'need' ? 'offer' : 'need')
-            || operation.fingerprint.epoch !== input.fingerprintEpoch) continue;
+            || operation.fingerprint.epoch !== input.fingerprintEpoch
+            || this.isLocallyWithdrawn(operation.publicationId)) continue;
           operations.set(bytes, operation);
         }
       }
@@ -612,13 +715,18 @@ export class ClientHeldRuntime {
 
   retryOfflineDiscovery(requestId: string): Promise<ClientHeldOfflineRequestSummary> {
     return this.track(epoch => this.serial(`offline:${requestId}`, epoch, async () => {
-      await this.processOfflineRequest(requestId, epoch);
+      try { await this.processOfflineRequest(requestId, epoch); }
+      catch (error) {
+        this.assertActive(epoch);
+        this.offlineStore().markMaintenanceUncertain(requestId, true);
+        throw error;
+      }
       this.assertActive(epoch);
       return this.offlineSummary(requestId);
     })).finally(() => this.schedule());
   }
 
-  private assertOfflineReplay(request: ClientHeldOfflineRequestIdentity): { consentChannelId: string; freezeOriginalGeneration?: boolean } | void {
+  private assertOfflineReplay(request: ClientHeldOfflineRequestIdentity): { consentChannelId: string; freezeOriginalGeneration?: boolean; completedIntroduction?: boolean } | void {
     const guard = this.options.offlineReplayGuard;
     if (!guard) return;
     const retained = this.offlineStore().listOutbox().map(entry => this.offlineIdentity(entry));
@@ -800,12 +908,12 @@ export class ClientHeldRuntime {
     this.epoch++;
     this.clearSchedule();
     this.disconnectClients();
+    this.settledTargetCheckAt.clear();
     return (async () => {
       try {
         await this.awaitTasks();
         if (this.stopped) return;
-        this.nextManualOfflineInboxAt = 0;
-        this.nextOfflineInboxMaintenanceAt = 0;
+        this.inboxCheckAt.clear();
         const registry = this.registryStore();
         const state = registry.read();
         const records = state.publications.map(record => ({ ...record, selectedRelays: selected }));
@@ -864,16 +972,33 @@ export class ClientHeldRuntime {
         now: this.now,
       });
       this.opened = true;
-      for (const record of this.registry.read().publications) {
+      for (const entry of this.offline.listOutbox()) {
+        if (entry.maintenanceUncertain === true && entry.state !== 'expired') this.retryCounts.set(entry.requestId, 1);
+      }
+      const registryState = this.registry.read();
+      let records = registryState.publications;
+      const saved = this.options.restoredPrivateDestinations;
+      if (saved?.length && records.some(record => !record.selectedRelays.length)) {
+        const selected = destinations(saved);
+        const binding = JSON.stringify(selected);
+        if (records.every(record => !record.selectedRelays.length || JSON.stringify(record.selectedRelays) === binding)) {
+          records = records.map(record => record.selectedRelays.length ? record : { ...record, selectedRelays: selected });
+          this.registry.write({ ...registryState, publications: records });
+        }
+      }
+      for (const record of records) {
         const store = LeasedIndexLocalStore.open({ path: record.storePath, encryptionKey: publicationEncryptionKey(this.options.identity, record.publicationId) });
-        this.publications.set(record.publicationId, { record, store });
-        this.retainPublication({ record, store });
+        const opened = { record, store };
+        this.publications.set(record.publicationId, opened);
+        const genesis = store.undispatchedGenesis();
+        if (genesis !== null) this.undispatchedGenesis.set(opened, genesis);
+        this.retainPublication(opened);
       }
       for (const channel of this.registry.read().channels) {
         this.content.registerChannel(decodeChannelContext(channel.context));
       }
       this.accepting = true;
-      await this.runOnce();
+      if (this.networkAvailable()) await this.startRun(false, false, true, true).completion;
       this.schedule();
     } catch (error) {
       this.stopped = true;
@@ -884,7 +1009,7 @@ export class ClientHeldRuntime {
     }
   }
 
-  private async run(epoch: number, scheduled: boolean, manual: boolean, contentPolled: () => void, recovery: ContentRecovery): Promise<ClientHeldRunReport> {
+  private async run(epoch: number, scheduled: boolean, manual: boolean, contentPolled: () => void, recovery: ContentRecovery, maintenance: boolean, receiveFirst: boolean): Promise<ClientHeldRunReport> {
     const errors: string[] = [...this.reconcileOwnerReplyBudgets()];
     const contentPollDue = !scheduled || this.now() >= this.nextContentPollAt;
     const channels = contentPollDue ? this.contentStore().listChannels().filter(channel => channel.consentActive) : [];
@@ -916,9 +1041,32 @@ export class ClientHeldRuntime {
         this.rememberError(channel.channelId, message);
       } finally { receiptVisible(); }
     }));
-    const publicationReports = await this.processPublications(epoch, scheduled, errors);
-    const mailbox = await this.startMailboxPass(epoch, !scheduled, manual);
-    errors.push(...mailbox.errors);
+    // A restored incoming delivery must not lose its receive/ACK opportunity
+    // to the startup publication and mailbox wave. Reconcile everything once
+    // afterwards; outbound retries still wait for withdrawal/conflict recovery.
+    if (receiveFirst) await polling;
+    if (maintenance) {
+      // Own mailbox work before renewal begins, so foreground readers can join
+      // the upcoming post-renewal scan rather than launch an independent pass.
+      const mailbox = await this.startMailboxPass(epoch, !scheduled, manual, 'maintenance', async (sweep, preparationErrors) => {
+        const ids = Array.from(this.publications.keys()).sort();
+        // Startup receive/ACK still runs first. Keep one offline-saved item's
+        // maintenance priority through failed dispatch and cooldown until every
+        // selected front is ready; consuming dispatch authority is not readiness.
+        const prior = this.publicationMaintenancePriority;
+        if (prior && (!ids.includes(prior) || this.isLocallyWithdrawn(prior)
+          || ['ready', 'withdrawn', 'conflict'].includes(this.publicationSummary(prior).state))) {
+          this.publicationMaintenancePriority = undefined;
+        }
+        this.publicationMaintenancePriority ??= ids.find(id => !this.isLocallyWithdrawn(id)
+          && this.publicationSummary(id).state === 'waiting' && this.publication(id).store.undispatchedGenesis() !== null);
+        const priority = this.publicationMaintenancePriority;
+        const ordered = priority ? [priority, ...ids.filter(id => id !== priority)] : ids;
+        const reports = await this.processPublications(epoch, scheduled, preparationErrors, sweep, ordered);
+        preparationErrors.push(...reports.flatMap(report => report.errors));
+      });
+      errors.push(...mailbox.errors);
+    }
     for (const operation of this.contentStore().listPendingOperations()) {
       await this.retryPendingContent(operation, epoch, recovery);
     }
@@ -932,15 +1080,16 @@ export class ClientHeldRuntime {
       offlineRequests: this.listOfflineRequests(),
       contentRequests: this.contentStore().listRequests(),
       contentGrants: this.contentStore().listGrants(),
-      errors: [...errors, ...recovery.errors, ...publicationReports.flatMap(report => report.errors)],
+      errors: [...errors, ...recovery.errors],
     };
   }
 
-  private async processPublications(epoch: number, scheduled: boolean, errors: string[]): Promise<ClientHeldPublicationSummary[]> {
+  private async processPublications(epoch: number, scheduled: boolean, errors: string[], ownerSweep?: OwnerInboxSweep,
+    publicationIds = Array.from(this.publications.keys()).sort()): Promise<ClientHeldPublicationSummary[]> {
     const publicationReports: ClientHeldPublicationSummary[] = [];
-    for (const publicationId of Array.from(this.publications.keys()).sort()) {
+    for (const publicationId of publicationIds) {
       await this.serial(`publication:${publicationId}`, epoch, async () => {
-        try { publicationReports.push(await this.processPublication(publicationId, epoch, scheduled)); }
+        try { publicationReports.push(await this.processPublication(publicationId, epoch, scheduled, undefined, ownerSweep)); }
         catch (error) {
           const message = errorMessage(error);
           errors.push(`${publicationId}: ${message}`);
@@ -952,34 +1101,59 @@ export class ClientHeldRuntime {
     return publicationReports;
   }
 
-  // Match and channel reads need fresh mailbox receipts and any lease renewal
-  // due now. They do not force healthy lease lookups or start content polls.
-  refreshMailboxes(): Promise<Pick<ClientHeldRunReport, 'errors'>> {
+  // Match reads and unresolved channel introductions require fresh inbox
+  // coverage. A settled channel list still runs due renewal/inbox/ACK work.
+  refreshMailboxes(options: { forceInbox?: boolean } = {}): Promise<Pick<ClientHeldRunReport, 'errors'>> {
     this.assertUsable();
-    return this.startMailboxPass(this.epoch, true, true, 'status');
+    const forceInbox = options.forceInbox ?? true;
+    return this.startMailboxPass(this.epoch, forceInbox, forceInbox, 'status');
   }
 
-  private startMailboxPass(epoch: number, forceInbox: boolean, manual: boolean, purpose: 'status' | 'maintenance' = 'maintenance'): Promise<Pick<ClientHeldRunReport, 'errors'>> {
+  private startMailboxPass(epoch: number, forceInbox: boolean, manual: boolean, purpose: 'status' | 'maintenance' = 'maintenance', preparePublications?: MailboxPublicationPreparation,
+    inheritedInboxes?: ReadonlyMap<string, MailboxInboxObservation>): Promise<Pick<ClientHeldRunReport, 'errors'>> {
     this.assertActive(epoch);
     const current = this.mailboxPass;
     if (current) {
       current.forceInbox ||= forceInbox;
       current.manual ||= manual;
+      const followup = () => {
+        current.nextMaintenance ||= purpose === 'maintenance';
+        current.nextPreparation ??= preparePublications;
+        // Only this shared flight may transfer observations to its continuation.
+        // A dispatched multi-front read may already have sampled some fronts.
+        // A later foreground caller cannot inherit it, even while others wait.
+        const excluded = current.nextExcludedInboxes ??= new Set();
+        if (forceInbox) {
+          for (const id of current.startedInboxes) excluded.add(id);
+          for (const id of current.completedInboxes) excluded.add(id);
+          for (const id of current.usedPriorInboxes) excluded.add(id);
+        }
+        return current.next ??= current.completion.then(() => this.startMailboxPass(
+          epoch, true, true, current.nextMaintenance ? 'maintenance' : 'status', current.nextPreparation,
+          new Map([...current.inboxObservations].filter(([id, observation]) => !excluded.has(id)
+            && [...observation.coverage.values()].some(fronts => fronts.size > 0))),
+        ));
+      };
+      if (forceInbox && (current.ownerSweep?.started || current.inheritedInboxes?.size)) current.ignorePrefetchCoverage = true;
       // A full pass cannot inherit the status-only exemption for already ACKed
       // generations. Its single shared follow-up retains generation maintenance,
       // even if the foreground pass has already finished scanning its outbox.
       if (purpose === 'maintenance' && !current.maintenance) {
-        return current.next ??= current.completion.then(() => this.startMailboxPass(epoch, true, true));
+        return followup();
       }
       // A user read can arrive after a maintenance pass skipped inbox polling.
       // Share a single follow-up after the current ACK writes have settled.
-      if (current.inbox === 'skipped' && (forceInbox || (manual && this.now() >= this.nextManualOfflineInboxAt))) {
-        return current.next ??= current.completion.then(() => this.startMailboxPass(epoch, true, true));
+      // A caller after the prefetch started needs a later observation. The
+      // ordinary inbox scan can supply it without repeating the entire pass.
+      if ((forceInbox && (current.usedPriorInboxes.size > 0 || current.startedInboxes.size > 0)) || (current.inboxTargets
+        && this.dueInboxes(forceInbox, manual).some(id => !current.inboxTargets!.has(id)))) {
+        return followup();
       }
       return current.completion;
     }
     const pass: MailboxPass = {
-      inbox: 'undecided', forceInbox, manual, maintenance: purpose === 'maintenance',
+      forceInbox, manual, maintenance: purpose === 'maintenance', preparePublications, completedInboxes: new Set(),
+      startedInboxes: new Set(), usedPriorInboxes: new Set(), inboxObservations: new Map(), inheritedInboxes,
       completion: this.track(activeEpoch => this.processMailboxes(activeEpoch, pass)),
     };
     this.mailboxPass = pass;
@@ -988,16 +1162,45 @@ export class ClientHeldRuntime {
     return pass.completion;
   }
 
+  private dueInboxes(force: boolean, manual: boolean): string[] {
+    const now = this.now();
+    return [...this.publications.keys()].filter(id => {
+      const due = this.inboxCheckAt.get(id);
+      return force || !due || now >= due.scheduled || (manual && now >= due.manual);
+    }).sort();
+  }
+
+  private ownerInboxSweep(force: boolean, manual: boolean): OwnerInboxSweep {
+    return { started: false, due: new Set(this.dueInboxes(force, manual)), covered: new Map(), ackSources: new Map() };
+  }
+
+  private currentInboxObservation(publicationId: string, observation?: MailboxInboxObservation): MailboxInboxObservation | undefined {
+    if (!observation) return;
+    const age = this.now() - observation.observedAt;
+    if (age >= 0 && age < OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS
+      && this.publication(publicationId).store.read().currentBytes === observation.bytes) return observation;
+  }
+
   private async processMailboxes(epoch: number, pass: MailboxPass): Promise<Pick<ClientHeldRunReport, 'errors'>> {
     const errors: string[] = [];
-    if (!pass.maintenance) {
-      const publications = await this.processPublications(epoch, true, errors);
-      errors.push(...publications.flatMap(publication => publication.errors));
+    if (pass.preparePublications || !pass.maintenance) {
+      pass.ownerSweep = this.ownerInboxSweep(pass.forceInbox, pass.manual);
+      // Inherited mail was already durably received in the preceding portion of
+      // this flight. It supplies no publication evidence: reconciliation still
+      // executes normally, and a changed generation invalidates inbox coverage.
+      if (!pass.ignorePrefetchCoverage) for (const [id, observation] of pass.inheritedInboxes ?? []) {
+        if (this.currentInboxObservation(id, observation)) pass.ownerSweep.due.delete(id);
+      }
+      if (pass.preparePublications) await pass.preparePublications(pass.ownerSweep, errors);
+      else {
+        const publications = await this.processPublications(epoch, true, errors, pass.ownerSweep);
+        errors.push(...publications.flatMap(publication => publication.errors));
+      }
     }
     const requestIds = this.offlineStore().listOutbox().map(entry => entry.requestId).sort();
     for (const requestId of requestIds) {
       await this.serial(`offline:${requestId}`, epoch, async () => {
-        try { await this.processOfflineRequest(requestId, epoch, !pass.maintenance); }
+        try { await this.processOfflineRequest(requestId, epoch, !pass.maintenance, pass.maintenance && !pass.forceInbox); }
         catch (error) {
           this.assertActive(epoch);
           const message = errorMessage(error);
@@ -1006,35 +1209,45 @@ export class ClientHeldRuntime {
         }
       });
     }
-    const now = this.now();
-    const offlineInboxDue = pass.forceInbox || now >= this.nextOfflineInboxMaintenanceAt
-      || (pass.manual && now >= this.nextManualOfflineInboxAt);
-    pass.inbox = offlineInboxDue ? 'fetching' : 'skipped';
-    const observedAckSources = new Map<string, ClientHeldRelayDestination[]>();
-    let offlineInboxFailed = false;
-    if (offlineInboxDue) {
-      for (const publicationId of Array.from(this.publications.keys()).sort()) {
-        await this.serial(`offline:inbox:${publicationId}`, epoch, async () => {
-          try {
-            if (await this.receiveOffline(publicationId, epoch, observedAckSources)) {
-              this.errors.delete(`inbox:${publicationId}`);
-              this.retryCounts.delete(`inbox:${publicationId}`);
-            }
-          }
-          catch (error) {
-            this.assertActive(epoch);
-            offlineInboxFailed = true;
-            const message = errorMessage(error);
-            errors.push(`${publicationId}: ${message}`);
-            this.rememberError(`inbox:${publicationId}`, message);
-          }
+    const targets = this.dueInboxes(pass.forceInbox, pass.manual);
+    pass.inboxTargets = new Set(targets);
+    const observedAckSources = pass.ownerSweep?.ackSources ?? new Map<string, ClientHeldRelayDestination[]>();
+    for (const publicationId of targets) {
+      await this.serial(`offline:inbox:${publicationId}`, epoch, async () => {
+        let failed = false;
+        let observedAt = this.now();
+        try {
+          const bytes = this.publication(publicationId).store.read().currentBytes;
+          const inherited = pass.ignorePrefetchCoverage ? undefined
+            : this.currentInboxObservation(publicationId, pass.inheritedInboxes?.get(publicationId));
+          const covered = pass.ignorePrefetchCoverage ? undefined : pass.ownerSweep?.covered.get(publicationId);
+          const coverage = inherited ? new Map([...inherited.coverage].map(([mailbox, fronts]) => [mailbox, new Set(fronts)]))
+            : covered && observedAt - covered.observedAt < OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS && bytes === covered.bytes
+            ? new Map([[covered.mailboxId, covered.relays]]) : undefined;
+          if (inherited) observedAt = inherited.observedAt;
+          else if (coverage && covered) observedAt = covered.observedAt;
+          if (coverage) pass.usedPriorInboxes.add(publicationId);
+          const scanned = coverage ?? new Map<string, Set<string>>();
+          pass.startedInboxes.add(publicationId);
+          if (await this.receiveOffline(publicationId, epoch, observedAckSources, scanned)) {
+            this.errors.delete(`inbox:${publicationId}`);
+            this.retryCounts.delete(`inbox:${publicationId}`);
+          } else failed = true;
+          pass.inboxObservations.set(publicationId, { bytes, observedAt, coverage: scanned });
+        } catch (error) {
+          this.assertActive(epoch);
+          failed = true;
+          const message = errorMessage(error);
+          errors.push(`${publicationId}: ${message}`);
+          this.rememberError(`inbox:${publicationId}`, message);
+        }
+        this.assertActive(epoch);
+        pass.completedInboxes.add(publicationId);
+        this.inboxCheckAt.set(publicationId, {
+          scheduled: observedAt + (failed ? DEFAULT_RETRY_DELAY_MS : OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS),
+          manual: observedAt + (failed ? DEFAULT_RETRY_DELAY_MS : this.contentPollIntervalMs),
         });
-      }
-      this.assertActive(epoch);
-      this.nextOfflineInboxMaintenanceAt = this.now()
-        + (offlineInboxFailed ? DEFAULT_RETRY_DELAY_MS : OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS);
-      this.nextManualOfflineInboxAt = this.now()
-        + (offlineInboxFailed ? DEFAULT_RETRY_DELAY_MS : this.contentPollIntervalMs);
+      });
     }
     this.assertActive(epoch);
     await this.submitPendingOfflineAcks(epoch, errors, observedAckSources);
@@ -1063,16 +1276,41 @@ export class ClientHeldRuntime {
     return attempt;
   }
 
-  private async processPublication(publicationId: string, epoch: number, scheduled = false, dispatchPlan?: ExperimentalPublicationDispatchPlan): Promise<ClientHeldPublicationSummary> {
+  private async prepareWithdrawal(opened: OpenedPublication, epoch: number): Promise<string | undefined> {
+    if (opened.store.read().withdrawn) return;
+    const observed = new Map<string, string>(), answered = new Set<string>();
+    try {
+      const result = await this.reconcileFromRelays(opened, epoch, observed, undefined, undefined, answered);
+      if (opened.store.read().withdrawn) return;
+      if (answered.size !== opened.record.selectedRelays.length || !answered.size || result.status === 'conflict') {
+        this.forceSubmit.add(opened.record.publicationId);
+        throw new WithdrawalPreflightError('Publication must reconcile ready on every selected relay before withdrawal', result.status === 'conflict');
+      }
+      // Authenticated absence/known predecessors permit a terminal tombstone;
+      // never publish an active index again after local consent was revoked.
+      const signed = opened.store.withdrawAfterReplicaRead(opened.record.selectedRelays.map(relay => {
+        const bytes = observed.get(relay.relayId); return bytes ? [bytes] : [];
+      }), this.now());
+      this.forceSubmit.delete(opened.record.publicationId);
+      return signed;
+    } catch (error) {
+      if (error instanceof WithdrawalReplicaEvidenceError) throw new WithdrawalPreflightError(error.message);
+      throw error;
+    }
+  }
+
+  private async processPublication(publicationId: string, epoch: number, scheduled = false, dispatchPlan?: ExperimentalPublicationDispatchPlan, ownerSweep?: OwnerInboxSweep): Promise<ClientHeldPublicationSummary> {
+    if (!this.networkAvailable()) return this.publicationSummary(publicationId);
     const scope = this.options.experimentalPublicationContactReuse
       ? new ExperimentalPublicationContactScope(publicationId, () => this.assertActive(epoch), dispatchPlan) : undefined;
-    try { return await this.processPublicationWithContacts(publicationId, epoch, scheduled, scope); }
+    try { return await this.processPublicationWithContacts(publicationId, epoch, scheduled, scope, ownerSweep); }
     finally { scope?.close(); }
   }
 
   private async processPublicationWithContacts(publicationId: string, epoch: number, scheduled: boolean,
-    scope?: ExperimentalPublicationContactScope): Promise<ClientHeldPublicationSummary> {
+    scope?: ExperimentalPublicationContactScope, ownerSweep?: OwnerInboxSweep): Promise<ClientHeldPublicationSummary> {
     const opened = this.publication(publicationId);
+    if (opened.store.read().withdrawalRequested && !opened.store.read().withdrawn) await this.prepareWithdrawal(opened, epoch);
     const state = opened.store.read();
     const current = opened.store.currentOperation();
     const failures = this.retryCounts.get(publicationId) ?? 0;
@@ -1080,6 +1318,12 @@ export class ClientHeldRuntime {
       : Math.min(MAX_RETRY_DELAY_MS, DEFAULT_RETRY_DELAY_MS * 2 ** Math.min(failures - 1, 5));
     const lastAttempt = this.lastPublicationAttempts.get(publicationId);
     if (scheduled && lastAttempt !== undefined && this.now() - lastAttempt < backoff) {
+      return this.publicationSummary(publicationId);
+    }
+    if (scheduled && current.kind === 'leased-discovery-withdrawal' && state.pendingBytes === null
+      && this.publicationStates.get(publicationId) === 'withdrawn' && lastAttempt !== undefined
+      && !failures && !this.lookupOutages.has(publicationId) && !this.forceSubmit.has(publicationId)
+      && this.now() - lastAttempt < OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS) {
       return this.publicationSummary(publicationId);
     }
     if (scheduled && state.pendingBytes === null && this.publicationStates.get(publicationId) === 'ready'
@@ -1090,7 +1334,10 @@ export class ClientHeldRuntime {
     }
     this.lastPublicationAttempts.set(publicationId, this.now());
     this.retainPublication(opened);
-    let result = await this.reconcilePublication(opened, epoch, scope);
+    const page = ownerSweep?.due.has(publicationId) && !scope && !this.options.experimentalOwnerReplyBudget
+      && current.kind === 'leased-discovery-index' && state.pendingBytes === null && current.createdAt <= this.now() && this.now() < current.expiresAt
+      ? await this.readOwnedInbox(opened, current, epoch, ownerSweep) : undefined;
+    let result = await this.reconcilePublication(opened, epoch, scope, true, page?.observations);
     if (result.status === 'withdrawn') {
       this.offlineStore().withdraw(opened.record.clientLeaseId);
       this.contentStore().withdrawPublication(publicationId);
@@ -1110,10 +1357,18 @@ export class ClientHeldRuntime {
         }
       }
     }
+    if (page && ownerSweep && result.status === 'ready' && !this.lookupOutages.has(publicationId) && !this.forceSubmit.has(publicationId)) {
+      this.assertActive(epoch);
+      for (const [bytes, sources] of page.deposits) {
+        const received = this.offlineStore().receive(bytes, this.now(), sources);
+        ownerSweep.ackSources.set(received.ackBytes, sources);
+      }
+      ownerSweep.covered.set(publicationId, { bytes: page.bytes, observedAt: page.observedAt, mailboxId: page.mailboxId, relays: page.coveredRelays });
+    }
     if ((result.status === 'ready' || result.status === 'withdrawn')
       && !this.lookupOutages.has(publicationId) && !this.forceSubmit.has(publicationId)) {
       this.retryCounts.delete(publicationId);
-      this.lastPublicationAttempts.delete(publicationId);
+      if (result.status === 'ready') this.lastPublicationAttempts.delete(publicationId);
     }
     return this.publicationSummary(publicationId);
   }
@@ -1122,16 +1377,34 @@ export class ClientHeldRuntime {
     opened: OpenedPublication,
     epoch: number,
     scope?: ExperimentalPublicationContactScope,
+    initialDispatch = false,
+    observations?: ReadonlyMap<string, string>,
   ): Promise<LeaseWriterReconciliationResultV1> {
+    if (opened.store.read().withdrawalRequested && !opened.store.read().withdrawn) await this.prepareWithdrawal(opened, epoch);
+    const genesis = this.undispatchedGenesis.get(opened);
+    if (opened.record.selectedRelays.length && genesis !== undefined) {
+      // A local capacity fence prevented even a transport attempt. Preserve
+      // the first-dispatch barrier until a write can actually be scheduled.
+      if (this.now() < this.discoveryCooldownUntil) {
+        return { status: 'waiting', observedGenerationIds: opened.store.read().observedGenerationIds };
+      }
+      if (opened.store.undispatchedGenesis() === genesis) opened.store.beginInitialDispatch(genesis);
+      this.undispatchedGenesis.delete(opened);
+      const state = opened.store.read();
+      if (initialDispatch && !scope && state.pendingBytes === genesis && state.currentBytes === genesis) {
+        return this.submitAndVerifyPublication(opened, epoch, genesis, opened.record.selectedRelays, undefined, true);
+      }
+    }
     const observed = new Map<string, string>();
-    const before = await this.reconcileFromRelays(opened, epoch, observed, scope);
+    const before = await this.reconcileFromRelays(opened, epoch, observed, scope, observations);
     if (this.lookupOutages.has(opened.record.publicationId)) return before;
     if (before.status !== 'conflict') {
       // Reconciliation can adopt a terminal withdrawal. Never replay a
       // superseded pending index after observing that signed terminal state.
       const bytes = opened.store.read().currentBytes;
       const missing = opened.record.selectedRelays.filter(destination => observed.get(destination.relayId) !== bytes);
-      if (missing.length) return this.submitAndVerifyPublication(opened, epoch, bytes, missing, scope);
+      if (missing.length) return this.submitAndVerifyPublication(opened, epoch, bytes, missing, scope, false,
+        opened.store.read().withdrawn ? observed : undefined);
     }
     if (before.status !== 'waiting') this.forceSubmit.delete(opened.record.publicationId);
     if (before.status === 'ready' || before.status === 'withdrawn') this.errors.delete(opened.record.publicationId);
@@ -1140,12 +1413,28 @@ export class ClientHeldRuntime {
 
   private async submitAndVerifyPublication(
     opened: OpenedPublication, epoch: number, exactBytes: string, destinations = opened.record.selectedRelays, scope?: ExperimentalPublicationContactScope,
+    firstDispatch = false, terminalObservations?: ReadonlyMap<string, string>,
   ): Promise<LeaseWriterReconciliationResultV1> {
+    // One pass may combine its freshly authenticated unchanged terminal fronts
+    // with the repair's fresh write proof. No active index or contact is reused.
+    const written = new Set(destinations.map(destination => destination.relayId));
+    const writeObservations = new Map([...terminalObservations ?? []].filter(([id, bytes]) =>
+      !written.has(id) && bytes === exactBytes && parseLeasedIndexOperationV1(bytes).kind === 'leased-discovery-withdrawal'));
+    const fanout = !scope && !this.options.experimentalOwnerReplyBudget && destinations.length > 1 ? new PublicationEntryFanout(this.options.identity.did, exactBytes, destinations) : undefined;
     const submissions = await Promise.allSettled(destinations.map(async destination => {
-      const ack = await this.request(destination, epoch, client => client.submitLeasedIndexOperation(exactBytes, scope), `publication-submit:${opened.record.publicationId}`);
+      const submitted = await this.request(destination, epoch, async client => {
+        if (!scope && client.submitLeasedIndexOperationObserved) return client.submitLeasedIndexOperationObserved(exactBytes, destination.relayId, fanout);
+        return { ack: await client.submitLeasedIndexOperation(exactBytes, scope), currentOperationBytes: null, relayId: destination.relayId };
+      }, `publication-submit:${opened.record.publicationId}`);
+      const { ack, currentOperationBytes } = submitted;
       this.assertActive(epoch);
       if (ack.status !== 'ok' || ack.ref !== opened.record.publicationId) {
         throw new Error(ack.message ?? 'Selected relay rejected the exact leased operation');
+      }
+      if (currentOperationBytes !== null) {
+        if (submitted.relayId !== destination.relayId) throw new Error('Write observation relay identity changed');
+        if (currentOperationBytes !== exactBytes) throw new Error('Write observation does not match submitted publication');
+        writeObservations.set(destination.relayId, currentOperationBytes);
       }
     }));
     const messages = submissions.flatMap((result, index) => result.status === 'rejected'
@@ -1155,8 +1444,23 @@ export class ClientHeldRuntime {
       this.errors.set(opened.record.publicationId, messages);
       this.retryCounts.set(opened.record.publicationId, Math.min(6, (this.retryCounts.get(opened.record.publicationId) ?? 0) + 1));
     }
+    this.assertActive(epoch);
+    if (firstDispatch && submissions.length && submissions.every((result, index) => result.status === 'rejected'
+      && result.reason instanceof PublicationOwnerRefusal && result.reason.publicationId === opened.record.publicationId
+      && result.reason.relayId === destinations[index].relayId)) {
+      // Every destination refused before applying this new operation. Keep its exact bytes
+      // pending. A retry or restart must still reconcile the independently observed state.
+      // No selected relay admitted this new inbox. Keep ordinary polling on
+      // its maintenance cadence; an explicit owner refresh still reads it now.
+      const now = this.now();
+      this.inboxCheckAt.set(opened.record.publicationId, {
+        scheduled: now + OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS, manual: now + this.contentPollIntervalMs,
+      });
+      this.forceSubmit.add(opened.record.publicationId);
+      return { status: 'waiting', observedGenerationIds: opened.store.read().observedGenerationIds };
+    }
     const observed = new Map<string, string>();
-    const result = await this.reconcileFromRelays(opened, epoch, observed, scope);
+    const result = await this.reconcileFromRelays(opened, epoch, observed, scope, writeObservations);
     const publicationId = opened.record.publicationId;
     this.publicationStates.set(publicationId, result.status);
     const currentBytes = opened.store.read().currentBytes;
@@ -1174,21 +1478,26 @@ export class ClientHeldRuntime {
     return result;
   }
 
-  private async reconcileFromRelays(opened: OpenedPublication, epoch: number, observed?: Map<string, string>, scope?: ExperimentalPublicationContactScope): Promise<LeaseWriterReconciliationResultV1> {
+  private async reconcileFromRelays(opened: OpenedPublication, epoch: number, observed?: Map<string, string>, scope?: ExperimentalPublicationContactScope,
+    writeObservations?: ReadonlyMap<string, string>, answered?: Set<string>): Promise<LeaseWriterReconciliationResultV1> {
     const now = this.now();
     const request = createLeasedIndexLookupRequestV1({
       publicationId: opened.record.publicationId,
       createdAt: now,
       expiresAt: now + PRIVATE_OPERATION_DEADLINE_MS,
     }, generateSigningKeyPair());
+    const missing = opened.record.selectedRelays.filter(destination => !writeObservations?.has(destination.relayId));
+    const fanout = !scope && !this.options.experimentalOwnerReplyBudget && missing.length > 1 ? new PublicationEntryFanout(this.options.identity.did, request.requestId, missing) : undefined;
     const lookups = await Promise.allSettled(opened.record.selectedRelays.map(destination => (
-      this.request(destination, epoch, client => client.lookupLeasedIndex(request, scope), `publication-lookup:${opened.record.publicationId}`)
+      writeObservations?.has(destination.relayId) ? Promise.resolve(writeObservations.get(destination.relayId)!)
+        : this.request(destination, epoch, client => client.lookupLeasedIndex(request, scope, fanout), `publication-lookup:${opened.record.publicationId}`)
     )));
     this.assertActive(epoch);
     const evidence: string[][] = [];
     const messages: string[] = [];
     for (const [index, lookup] of lookups.entries()) {
       if (lookup.status === 'fulfilled') {
+        answered?.add(opened.record.selectedRelays[index].relayId);
         evidence.push(lookup.value ? [lookup.value] : []);
         if (lookup.value) observed?.set(opened.record.selectedRelays[index].relayId, lookup.value);
       } else {
@@ -1214,6 +1523,9 @@ export class ClientHeldRuntime {
     }
     this.lookupOutages.delete(opened.record.publicationId);
     const result = opened.store.reconcile(evidence);
+    const state = opened.store.read();
+    if (state.withdrawn) opened.store.recordWithdrawalPlacement(opened.record.selectedRelays.map(relay => JSON.stringify([relay.relayId, normalizeAdmissionRelay(relay.relayUrl)])),
+      evidence.every(replica => replica.length === 1 && replica[0] === state.currentBytes));
     this.publicationStates.set(opened.record.publicationId, result.status);
     return result;
   }
@@ -1233,13 +1545,13 @@ export class ClientHeldRuntime {
         decodeUrlBytes(original.commitmentKey),
       );
     }
-    if (state.withdrawn) {
+    if (state.withdrawn || state.withdrawalRequested) {
       this.offlineStore().withdraw(state.clientLeaseId);
       this.contentStore().withdrawPublication(state.publicationId);
     }
   }
 
-  private async processOfflineRequest(requestId: string, epoch: number, statusOnly = false): Promise<void> {
+  private async processOfflineRequest(requestId: string, epoch: number, statusOnly = false, routine = false): Promise<void> {
     const identity = this.options.offlineReplayGuard ? this.offlineRequestIdentity(requestId) : undefined;
     // Expired requests start no transport, including local policy-error retry work.
     if (identity && identity.expiresAt <= this.now()) {
@@ -1248,6 +1560,13 @@ export class ClientHeldRuntime {
       return;
     }
     const replayScope = identity ? this.assertOfflineReplay(identity) : undefined;
+    const retained = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId);
+    // Only application-bound accepted reply evidence can retire an introduction.
+    // Generic channels or ACKs alone still reconcile the current target generation.
+    if (replayScope?.completedIntroduction && retained?.state === 'acknowledged'
+      && retained.maintenanceUncertain === false
+      && retained.generations.length > 0 && retained.generations.every(generation => Boolean(generation.ackBytes))
+      && !this.retryCounts.has(requestId) && !this.retryCounts.has(`sender-ack:${requestId}`)) return;
     await this.fetchSenderAcks(requestId, epoch);
     let entry = this.offlineStore().listOutbox().find(candidate => candidate.requestId === requestId);
     if (!entry) throw new Error('Offline request not found');
@@ -1260,8 +1579,11 @@ export class ClientHeldRuntime {
     // Status displays an authenticated durable receipt, not current placement.
     // Never use an older generation's ACK to skip unresolved newer/older work.
     // Full maintenance still checks target refresh/withdrawal and redeposit/drain.
-    if (statusOnly && entry.state === 'acknowledged'
-      && entry.generations.length > 0 && entry.generations.every(generation => Boolean(generation.ackBytes))) return;
+    const fullyAcknowledged = entry.state === 'acknowledged' && entry.generations.length > 0
+      && entry.generations.every(generation => Boolean(generation.ackBytes));
+    if (fullyAcknowledged && (statusOnly || (routine && !this.retryCounts.has(requestId)
+      && entry.maintenanceUncertain === false && this.now() < (this.settledTargetCheckAt.get(requestId) ?? 0)))) return;
+    this.settledTargetCheckAt.delete(requestId);
     const latest = entry.generations.at(-1)!;
     if (latest.admission === null && latest.reservations.length < latest.destinations.length) {
       this.offlineStore().resumeReservations(requestId, latest.generationId, reservation => this.provider({
@@ -1285,12 +1607,16 @@ export class ClientHeldRuntime {
     if (replayScope?.freezeOriginalGeneration) return;
     const target = await this.currentTargetIndex(original, entry.generations.at(-1)!.reservations, epoch);
     const current = target.index;
+    if (!target.complete) this.offlineStore().markMaintenanceUncertain(requestId, true);
     if (!current || createLeasedIndexGenerationIdV1(current) === entry.generations.at(-1)!.generationId) {
       // A settled ACK does not prove a previous target/replay/drain problem has
       // recovered. Require the full selected front set to agree on this exact
       // current generation, with every older/newer retained generation ACKed.
       if (current && target.complete && entry.generations.length > 0
-        && entry.generations.every(generation => Boolean(generation.ackBytes))) this.clearRetry(requestId);
+        && entry.generations.every(generation => Boolean(generation.ackBytes))) {
+        this.clearRetry(requestId);
+        this.settledTargetCheckAt.set(requestId, Math.min(current.expiresAt, this.now() + OFFLINE_INBOX_MAINTENANCE_INTERVAL_MS));
+      }
       return;
     }
     const active = entry.generations.filter(generation => !generation.ackBytes
@@ -1317,13 +1643,14 @@ export class ClientHeldRuntime {
     const prepared = this.offlineStore().beginSend(requestId, generationId);
     if (prepared.reservations.length === 0) throw new Error('Exact destination reservations are required');
     const outstanding = prepared.reservations.filter(reservation => !receipted?.has(reservation.relayId));
+    const fanout = this.sameRequestEntryFanout(prepared.depositBytes, outstanding);
     const results = await Promise.allSettled(outstanding.map(async reservation => {
       const valid = () => { this.assertActive(epoch); if (this.options.offlineReplayGuard) this.assertOfflineReplay(this.offlineRequestIdentity(requestId)); };
       const result = await this.request(reservation, epoch, client => {
         valid();
         return client.depositOfflineDiscoveryReserved(
           prepared.depositBytes,
-          this.offlineStore().reservationFor(requestId, generationId, reservation.relayId, reservation.relayUrl), valid,
+          this.offlineStore().reservationFor(requestId, generationId, reservation.relayId, reservation.relayUrl), valid, fanout,
         );
       }, `offline-deposit:${requestId}:${generationId}`);
       this.assertActive(epoch);
@@ -1412,8 +1739,9 @@ export class ClientHeldRuntime {
       createdAt: now,
       expiresAt: Math.min(original.expiresAt, now + PRIVATE_OPERATION_DEADLINE_MS),
     }, generateSigningKeyPair());
+    const fanout = this.sameRequestEntryFanout(request.requestId, selected);
     const responses = await Promise.allSettled(selected.map(destination => (
-      this.request(destination, epoch, client => client.lookupLeasedIndex(request), `offline-target:${original.requestId}`)
+      this.request(destination, epoch, client => client.lookupLeasedIndex(request, undefined, fanout), `offline-target:${original.requestId}`)
     )));
     this.assertActive(epoch);
     const operations = new Map<string, LeasedIndexV1>();
@@ -1433,9 +1761,9 @@ export class ClientHeldRuntime {
       throw new Error('Conflicting current generations for offline request');
     }
     const index = highest[0];
-    // Preserve target selection above. This stronger evidence is only for retry
-    // retirement, never a shortcut for maintenance or generation reconciliation.
-    const complete = this.retryCounts.has(original.requestId) && selected.length > 0 && operations.size === 1 && Boolean(index
+    // Only unanimous fresh evidence can retire a retry and schedule the next
+    // routine target check for a fully acknowledged generation.
+    const complete = selected.length > 0 && operations.size === 1 && Boolean(index
       && index.publicationId === original.publicationId
       && index.createdAt <= this.now() && index.expiresAt > this.now())
       && responses.every(response => response.status === 'fulfilled'
@@ -1443,9 +1771,54 @@ export class ClientHeldRuntime {
     return { index, complete };
   }
 
-  private async receiveOffline(publicationId: string, epoch: number, observedAckSources: Map<string, ClientHeldRelayDestination[]>): Promise<boolean> {
+  private sameRequestEntryFanout(binding: string, selected: readonly ClientHeldRelayDestination[]): PublicationEntryFanout | undefined {
+    if (selected.length < 2 || this.options.experimentalOwnerReplyBudget || this.options.experimentalPublicationContactReuse) return;
+    return new PublicationEntryFanout(this.options.identity.did, binding, selected);
+  }
+
+  private ownerFetchFanout(request: OfflineFetchRequestV1, selected: readonly ClientHeldRelayDestination[]): PublicationEntryFanout | undefined {
+    if (selected.length < 2 || this.options.experimentalOwnerReplyBudget || this.options.experimentalPublicationContactReuse) return;
+    return new PublicationEntryFanout(this.options.identity.did, request.signature, selected);
+  }
+
+  private async readOwnedInbox(opened: OpenedPublication, index: LeasedIndexV1, epoch: number, sweep: OwnerInboxSweep): Promise<OwnerInboxPage | undefined> {
+    const selected = opened.record.selectedRelays;
+    if (!selected.length || selected.some(destination => !this.transport(destination, epoch).fetchOfflineDiscoveryObserved)) return;
+    const now = this.now();
+    const request = createOfflineFetchRequestV1({ index, createdAt: now,
+      expiresAt: Math.min(index.expiresAt, now + PRIVATE_OPERATION_DEADLINE_MS) }, keysFromStore(opened.store));
+    const exact = opened.store.read().currentBytes;
+    const digest = 'sha256:' + createHash('sha256').update(exact).digest('hex');
+    const fanout = this.ownerFetchFanout(request, selected);
+    sweep.started = true;
+    const pages = await Promise.allSettled(selected.map(destination => this.request(destination, epoch,
+      client => client.fetchOfflineDiscoveryObserved!(request, destination.relayId, fanout), `offline-fetch:${request.mailboxId}`)));
+    this.assertActive(epoch);
+    const page: OwnerInboxPage = { bytes: exact, observedAt: now, mailboxId: request.mailboxId, observations: new Map(), deposits: new Map(), coveredRelays: new Set() };
+    for (const [i, response] of pages.entries()) {
+      if (response.status !== 'fulfilled') continue;
+      const destination = selected[i];
+      const { depositBytes, currentObservation } = response.value;
+      if (!depositBytes.every(bytes => matchesFetchScope(bytes, request))) continue;
+      if (currentObservation?.version === 1 && currentObservation.clientLeaseId === request.clientLeaseId && currentObservation.relayId === destination.relayId && currentObservation.operationDigest === digest
+        && currentObservation.requestId === request.requestId && currentObservation.generationId === request.generationId
+        && currentObservation.mailboxId === request.mailboxId && currentObservation.publicationId === index.publicationId) {
+        page.observations.set(destination.relayId, exact);
+      }
+      if (depositBytes.length < OFFLINE_FETCH_PAGE_LIMIT) page.coveredRelays.add(destination.relayId);
+      for (const bytes of new Set(depositBytes)) {
+        const sources = page.deposits.get(bytes) ?? [];
+        sources.push(destination);
+        page.deposits.set(bytes, sources);
+      }
+    }
+    return page;
+  }
+
+  private async receiveOffline(publicationId: string, epoch: number, observedAckSources: Map<string, ClientHeldRelayDestination[]>,
+    scanned = new Map<string, Set<string>>()): Promise<boolean> {
     const opened = this.publication(publicationId);
-    if (opened.store.read().withdrawn) return true;
+    if (this.isLocallyWithdrawn(publicationId)) return true;
     const now = this.now();
     const operations = opened.store.read().operationBytes.map(bytes => parseLeasedIndexOperationV1(bytes))
       .filter((operation): operation is LeasedIndexV1 => operation.kind === 'leased-discovery-index'
@@ -1453,7 +1826,6 @@ export class ClientHeldRuntime {
       .sort((a, b) => b.leaseSequence - a.leaseSequence).slice(0, 8);
     const deposits = new Map<string, ClientHeldRelayDestination[]>();
     let replyBudgetRefused = false;
-    const scanned = new Map<string, Set<string>>();
     for (const operation of operations) {
       // The relay authorizes the generation, then reads by mailbox ID across
       // generations. A lagging replica can accept an older signed fetch.
@@ -1467,13 +1839,15 @@ export class ClientHeldRuntime {
         createdAt: now,
         expiresAt: Math.min(operation.expiresAt, now + PRIVATE_OPERATION_DEADLINE_MS),
       }, keysFromStore(opened.store));
+      const fanout = this.ownerFetchFanout(request, destinations);
       const responses = await Promise.allSettled(destinations.map(destination => (
-        this.request(destination, epoch, client => client.fetchOfflineDiscovery(request), `offline-fetch:${request.mailboxId}`)
+        this.request(destination, epoch, client => client.fetchOfflineDiscovery(request, fanout), `offline-fetch:${request.mailboxId}`)
       )));
       this.assertActive(epoch);
       for (const [index, response] of responses.entries()) {
         if (response.status === 'rejected' && errorMessage(response.reason).includes(OWNER_REPLY_BUDGET_ERROR)) replyBudgetRefused = true;
         if (response.status === 'fulfilled') {
+          if (!response.value.every(bytes => matchesFetchScope(bytes, request))) throw new Error('Invalid deposit in owner mailbox response');
           const destination = destinations[index];
           if (response.value.length < OFFLINE_FETCH_PAGE_LIMIT) complete.add(destination.relayId);
           for (const bytes of response.value) {
@@ -1546,16 +1920,27 @@ export class ClientHeldRuntime {
     const destination = this.contentDestinationForRequest(requestId);
     this.assertContentConsent(this.contentStore().listRequests().find(request => request.requestId === requestId)!.channelId);
     const prepared = this.contentStore().prepareRequest(requestId);
+    const completed = () => this.contentStore().listRequests().some(request => request.requestId === requestId
+      && request.direction === 'outbound' && request.state === 'completed' && request.responseReceived);
     try {
       const result = await this.request(destination, epoch, client => client.sendContentOperation(prepared.operationBytes, () => this.assertPendingContentDispatch(prepared.operationBytes, epoch)), `content-request:${requestId}`);
       this.assertActive(epoch);
       const operation = parseContentChannelOperationV2(prepared.operationBytes);
       if (result.status !== 'ok' || result.ref !== operation.channelId) throw new Error(result.message ?? 'Content request was not accepted');
-      this.contentStore().markRequestSent(requestId);
+      // The authenticated response may have committed while this sender was
+      // still awaiting its M1 acknowledgement. Never demote that durable fact.
+      if (!completed()) this.contentStore().markRequestSent(requestId);
       this.errors.delete(`content:channel:${operation.channelId}`);
       this.retryCounts.delete(`content:channel:${operation.channelId}`);
     } catch (error) {
-      this.contentStore().markRequestOutcomeUnknown(requestId);
+      this.assertActive(epoch);
+      if (completed()) {
+        this.errors.delete(`content:channel:${parseContentChannelOperationV2(prepared.operationBytes).channelId}`);
+        this.retryCounts.delete(`content:channel:${parseContentChannelOperationV2(prepared.operationBytes).channelId}`);
+        return;
+      }
+      if (this.contentStore().listRequests().some(request => request.requestId === requestId
+        && ['sending', 'outcome-unknown'].includes(request.state))) this.contentStore().markRequestOutcomeUnknown(requestId);
       throw error;
     }
   }
@@ -1607,7 +1992,7 @@ export class ClientHeldRuntime {
     const channels = new Set(this.content.listChannels().filter(channel => channel.consentActive).map(channel => channel.channelId));
     const grants = this.content.listGrants(), now = this.now();
     const eligible = this.content.listRequests().filter(request => request.direction === 'inbound' && request.state !== 'denied'
-      && this.publications.get(request.publicationId)?.store.read().withdrawn !== true
+      && !this.isLocallyWithdrawn(request.publicationId)
       && now < request.expiresAt && channels.has(request.channelId) && !grants.some(grant => grant.requestId === request.requestId
         && (['used', 'denied'].includes(grant.state) || now >= grant.expiresAt)));
     const ids = new Set(eligible.map(request => request.requestId));
@@ -1749,16 +2134,22 @@ export class ClientHeldRuntime {
     const state = opened.store.read();
     const operation = opened.store.currentOperation();
     const writerState = this.publicationStates.get(publicationId) ?? 'waiting';
+    const locallyWithdrawn = state.withdrawn || state.withdrawalRequested === true;
+    const propagationPending = locallyWithdrawn && (!opened.store.withdrawalPlaced(opened.record.selectedRelays.map(relay => JSON.stringify([relay.relayId, normalizeAdmissionRelay(relay.relayUrl)])))
+      || this.forceSubmit.has(publicationId) || this.lookupOutages.has(publicationId));
     return {
       publicationId,
       clientLeaseId: opened.record.clientLeaseId,
-      state: writerState === 'ready' && this.forceSubmit.has(publicationId) ? 'waiting' : writerState,
+      state: (writerState === 'ready' && this.forceSubmit.has(publicationId)
+        || locallyWithdrawn && propagationPending && writerState !== 'conflict') ? 'waiting' : writerState,
       generationId: operation.kind === 'leased-discovery-index' ? createLeasedIndexGenerationIdV1(operation) : null,
       semanticRevision: state.semanticRevision,
       createdAt: operation.createdAt,
       expiresAt: operation.kind === 'leased-discovery-index' ? operation.expiresAt : null,
       selectedRelays: opened.record.selectedRelays.map(destination => ({ ...destination })),
-      pending: state.pendingBytes !== null,
+      pending: state.pendingBytes !== null || propagationPending,
+      locallyWithdrawn,
+      propagationPending,
       errors: [...(this.errors.get(publicationId) ?? [])],
     };
   }
@@ -1810,6 +2201,7 @@ export class ClientHeldRuntime {
     diagnosticOperation: string,
   ): Promise<T> {
     this.assertActive(epoch);
+    if (!this.networkAvailable()) throw new Error('Private routing is unavailable; saved work remains local');
     if (this.now() < this.discoveryCooldownUntil) throw new Error('Relay discovery capacity cooldown active');
     const key = `${diagnosticOperation}:${destination.relayId}:${normalizeAdmissionRelay(destination.relayUrl)}`;
     try {
@@ -1863,9 +2255,8 @@ export class ClientHeldRuntime {
     this.clients.clear();
   }
 
-  private schedule(): void {
-    if (!this.autoSchedule || !this.accepting || this.stopped || this.runFlight) return;
-    this.clearSchedule();
+  private schedule(preserveDeadline = false): void {
+    if (!this.networkAvailable() || !this.autoSchedule || !this.accepting || this.stopped || this.runFlight) return;
     const now = this.now();
     let delay = Number.POSITIVE_INFINITY;
     const hasRetries = Array.from(this.retryCounts.values()).some(count => count > 0);
@@ -1879,36 +2270,50 @@ export class ClientHeldRuntime {
     }
     if (!hasRetries && (this.offlineStore().listOutbox().some(entry => !['acknowledged', 'expired'].includes(entry.state))
       || this.offlineStore().pendingAcks().length)) delay = Math.min(delay, DEFAULT_RETRY_DELAY_MS);
-    if (this.contentStore().listChannels().some(channel => channel.consentActive)) delay = Math.min(delay, this.contentPollIntervalMs);
+    if (this.contentStore().listChannels().some(channel => channel.consentActive)) {
+      delay = Math.min(delay, Math.max(0, this.nextContentPollAt - now));
+    }
     for (const count of this.retryCounts.values()) {
       if (!count) continue;
       const backoff = Math.min(MAX_RETRY_DELAY_MS, DEFAULT_RETRY_DELAY_MS * 2 ** Math.min(count - 1, 5));
       delay = Math.min(delay, backoff + Math.floor(this.random() * Math.min(backoff, DEFAULT_RETRY_DELAY_MS)));
     }
     if (now < this.discoveryCooldownUntil) delay = this.discoveryCooldownUntil - now;
+    const boundedDelay = Math.max(0, Math.min(delay, MAX_LEASE_DURATION_MS));
+    // Status readers may complete repeatedly between maintenance ticks. Keep
+    // an earlier owned deadline rather than restarting its relative backoff.
+    if (preserveDeadline && this.scheduled !== undefined && this.scheduledAt !== undefined
+      && this.scheduledAt <= now + boundedDelay) return;
+    this.clearSchedule();
     if (!Number.isFinite(delay)) return;
+    this.scheduledAt = now + boundedDelay;
     this.scheduled = this.scheduler.setTimeout(() => {
       this.scheduled = undefined;
+      this.scheduledAt = undefined;
       if (!this.accepting || this.stopped) return;
       if (this.now() < this.discoveryCooldownUntil) {
         this.schedule();
         return;
       }
-      void this.startRun(true).completion.catch(() => undefined);
-    }, Math.max(0, Math.min(delay, MAX_LEASE_DURATION_MS)));
+      void this.runOnce({ scheduled: true }).catch(() => undefined);
+    }, boundedDelay);
   }
 
   private clearSchedule(): void {
     if (this.scheduled !== undefined) this.scheduler.clearTimeout(this.scheduled);
     this.scheduled = undefined;
+    this.scheduledAt = undefined;
   }
 
   private clearRetry(key: string): void {
+    if (key.startsWith('oreq_')) this.offline?.markMaintenanceUncertain(key, false);
     this.retryCounts.delete(key);
     this.errors.delete(key);
   }
 
   private rememberError(key: string, message: string): void {
+    const requestId = key.startsWith('sender-ack:') ? key.slice('sender-ack:'.length) : key;
+    if (requestId.startsWith('oreq_')) this.offline?.markMaintenanceUncertain(requestId, true);
     this.errors.set(key, [message]);
     this.retryCounts.set(key, Math.min(6, (this.retryCounts.get(key) ?? 0) + 1));
   }
@@ -2161,9 +2566,19 @@ function decodeUrlBytes(value: string): Uint8Array {
 }
 
 function isDiscoveryCapacityFailure(error: unknown): boolean {
-  return /\b(rate_limited|private_destination_unavailable)\b/.test(errorMessage(error));
+  return /\brate_limited\b/.test(errorMessage(error));
 }
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+function matchesFetchScope(bytes: string, request: OfflineFetchRequestV1): boolean {
+  try {
+    const deposit = parseOfflineDiscoveryDepositV1(bytes);
+    return deposit.mailboxId === request.mailboxId && deposit.clientLeaseId === request.clientLeaseId
+      && deposit.publicationId === request.publicationId;
+  } catch {
+    return false;
+  }
 }

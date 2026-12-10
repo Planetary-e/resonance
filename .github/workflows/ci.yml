@@ -318,6 +318,8 @@ jobs:
         run: npm run build
 
       - name: Run tests
+        env:
+          NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/packages/relay/src/__tests__/fixtures/tls/test-ca.crt
         run: >-
           npx vitest run --maxWorkers=1
           --exclude packages/relay/src/__tests__/policy-observer-65-rotations.integration.test.ts
@@ -325,6 +327,7 @@ jobs:
           --exclude packages/relay/src/__tests__/sustainable-rso5-dec11-baseline.integration.test.ts
           --exclude packages/relay/src/__tests__/sustainable-rso5-production-baseline.integration.test.ts
           --exclude packages/relay/src/__tests__/sustainable-rso5-matrix-execution.integration.test.ts
+          --exclude packages/relay/src/__tests__/sustainable-rso5-power-lab.integration.test.ts
 
       - name: Report owner-loss collection timing
         if: always()

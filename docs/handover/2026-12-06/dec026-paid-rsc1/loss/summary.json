@@ -1,0 +1,177 @@
+{
+  "kind": "bounded-compact-paid-primary-loss-versus-fresh-healthy",
+  "qualified": false,
+  "originalPrimaryABBAChanged": false,
+  "freshTrials": 2,
+  "driverSourceSha256": "5229b3dcf44aa002bbe5ff9b53d5decd383eccfe4d7045ab1fd019c32cfbf013",
+  "rootFallbackLogicCommit": "da70943",
+  "observedOfferedRpcIncrementBytes": 56865,
+  "observedAllRpcIncrementBytes": 56864,
+  "actualCompactDATAIncrementBytes": 22172,
+  "observedFeedIncrementBytes": 20559,
+  "observedAllRpcPlusFeedIncrementBytes": 77423,
+  "strictClosedPairedWireEstablished": false,
+  "truePhysicalUpperCostEstablished": false,
+  "rows": [
+    {
+      "receipt": "alternate.json",
+      "sha256": "6c71a7287d43f4944b41742c9a70561167516d8f4ed091374d26a91321f63d54",
+      "originalOutcomeVerified": true,
+      "SDKCalls": 17,
+      "successfulSDKCalls": 16,
+      "expectedFailedPrimaryCalls": 1,
+      "paidAdmissions": {
+        "mailbox-deposit:accepted": 5,
+        "mailbox-fetch:accepted": 7
+      },
+      "actualOfferedRateDebits": {
+        "entry-discovery": 51,
+        "destination-discovery": 34,
+        "destination-search": 2
+      },
+      "actualCompactDATABytes": 1140156,
+      "actualDATAFramesRestored": 66,
+      "activeMs": 6674,
+      "offeredRPC": {
+        "connections": 85,
+        "encryptedTcpPayloadBytes": 1731047,
+        "strictNaturalCloseFailures": 1,
+        "independentlyClosed": true
+      },
+      "allRPC": {
+        "connections": 93,
+        "encryptedTcpPayloadBytes": 1787065,
+        "strictNaturalCloseFailures": 1,
+        "independentlyClosed": true
+      },
+      "feed": {
+        "ticks": 6,
+        "remainingQueuedTickets": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "connections": 31,
+        "encryptedTcpBytes": 279294
+      },
+      "allRPCPlusFeedBytes": 2066359,
+      "senderReadAttempts": [
+        {
+          "pair": 0,
+          "front": 1,
+          "entry": 1,
+          "method": "sender-ack-fetch",
+          "startedMs": 10816,
+          "finishedMs": 11965,
+          "ok": false,
+          "failureKind": "other"
+        },
+        {
+          "pair": 0,
+          "front": 0,
+          "entry": 0,
+          "method": "sender-ack-fetch",
+          "startedMs": 14136,
+          "finishedMs": 15753,
+          "ok": true,
+          "status": "acknowledged"
+        }
+      ],
+      "lossDiagnostic": {
+        "mode": "alternate",
+        "rootIntegrationCommit": "da70943",
+        "fallbackSourceSha256": "02a8d90c805b572b39f6311318a60cd001068afb241177d3d45fa04246875dff",
+        "interruptedFront": 1,
+        "selectedFront": 0,
+        "verifiedWakeFronts": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "fallbackRequests": 1,
+        "checks": {
+          "firstPendingReadInterrupted": true,
+          "recoveryRequestedOnce": true,
+          "originalPaidDeposits": true,
+          "allFiveOriginalACKs": true,
+          "firstPaidReadFailed": true,
+          "exactAuthenticatedDifferentAlternate": true,
+          "bothFreshPaidReadsCharged": true,
+          "originalAdmissionDeadline": true,
+          "completed": true,
+          "exactSenderProofReopened": true,
+          "releasedWaitResources": true
+        }
+      }
+    },
+    {
+      "receipt": "healthy.json",
+      "sha256": "fe1abc375559d035e089e6b514932a3dd08f8d83dd8dc0e2b6b8cd887a1225ad",
+      "originalOutcomeVerified": true,
+      "SDKCalls": 16,
+      "successfulSDKCalls": 16,
+      "expectedFailedPrimaryCalls": 0,
+      "paidAdmissions": {
+        "mailbox-deposit:accepted": 5,
+        "mailbox-fetch:accepted": 6
+      },
+      "actualOfferedRateDebits": {
+        "entry-discovery": 48,
+        "destination-discovery": 32,
+        "destination-search": 1
+      },
+      "actualCompactDATABytes": 1117984,
+      "actualDATAFramesRestored": 64,
+      "activeMs": 5209,
+      "offeredRPC": {
+        "connections": 80,
+        "encryptedTcpPayloadBytes": 1674182,
+        "strictNaturalCloseFailures": 1,
+        "independentlyClosed": true
+      },
+      "allRPC": {
+        "connections": 88,
+        "encryptedTcpPayloadBytes": 1730201,
+        "strictNaturalCloseFailures": 1,
+        "independentlyClosed": true
+      },
+      "feed": {
+        "ticks": 5,
+        "remainingQueuedTickets": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "connections": 31,
+        "encryptedTcpBytes": 258735
+      },
+      "allRPCPlusFeedBytes": 1988936,
+      "senderReadAttempts": [
+        {
+          "pair": 0,
+          "front": 0,
+          "entry": 0,
+          "method": "sender-ack-fetch",
+          "startedMs": 10866,
+          "finishedMs": 13975,
+          "ok": true,
+          "status": "acknowledged"
+        }
+      ],
+      "lossDiagnostic": null
+    }
+  ],
+  "limits": [
+    "Exactly one fresh interrupted-primary+authenticated-alternate case and one fresh healthy comparator; no replacement samples.",
+    "Both fresh paid sender reads charged in loss; first failure retained. No paid token refund or reuse.",
+    "One strict transient-close failure in each arm remains red. Observed proxy delta is not a native packet/physical upper bound.",
+    "Feed tick difference separate from offered RPC delta; do not double-charge feed dwell in a workload forecast.",
+    "No product/session, privacy, capacity, full funding or DEC026 qualification."
+  ]
+}

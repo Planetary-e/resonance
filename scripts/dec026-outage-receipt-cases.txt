@@ -1,0 +1,71 @@
+// Appended only to the disposable copy of the stock spec so both variants use its original fixtures.
+import { OfflineRequestStore as OriginalStore } from '../original-offline-request-store.js';
+
+describe('DEC-026 late selected replica receipt', () => {
+  const candidate = process.env.DEC026_RECEIPT_CANDIDATE === '1';
+
+  it('records a new or repeated replica after verified delivery without changing its durable outcome', () => {
+    const env = fixture(), made = create(env), d = parseDeposit(made.depositBytes);
+    const ack = env.recipient.receive(made.depositBytes, NOW + 1).ackBytes;
+    env.setNow(NOW + 100);
+    env.sender.recordGenerationAck(made.requestId, ack);
+    for (const [i, relay] of env.selectedRelays.entries()) {
+      const receipt = createOfflineDiscoveryReceiptV1(d, 'stored', relay, NOW + 2);
+      expect(env.sender.recordReceipt(made.requestId, receipt)).toBe(candidate ? 'acknowledged' : i < 2 ? 'stored' : 'queued');
+    }
+    const duplicate = createOfflineDiscoveryReceiptV1(d, 'already-stored', env.relayIdentity, NOW + 3);
+    const last = env.sender.recordReceipt(made.requestId, duplicate);
+    expect(last).toBe(candidate ? 'acknowledged' : 'queued');
+    const before = env.sender.listOutbox();
+    expect(before[0].generations[0].receipts).toHaveLength(3);
+    expect(before[0].generations[0].ackBytes).toBe(ack);
+    expect(() => env.sender.recordReceipt(made.requestId, { ...duplicate, signature: 'A'.repeat(86)+'==' })).toThrow('Invalid');
+    expect(() => env.sender.recordReceipt(made.requestId, createOfflineDiscoveryReceiptV1(d, 'stored', generateIdentity(), NOW + 3))).toThrow('not selected');
+    env.setNow(NOW + DAY);
+    expect(() => env.sender.recordReceipt(made.requestId, duplicate)).toThrow('not selected');
+    expect(env.sender.listOutbox()).toEqual(before);
+    env.sender.markOutcomeUnknown(made.requestId);
+    expect(env.sender.listOutbox()[0].state).toBe(candidate ? 'acknowledged' : 'outcome-unknown');
+    env.sender.close();
+    const restarted=open(OfflineRequestStore.open({path:join(env.directory,'sender.json'),encryptionKey:env.senderKey,now:env.now}));
+    expect(restarted.listOutbox()[0].state).toBe(candidate ? 'acknowledged' : 'expired');
+    expect(restarted.listOutbox()[0].generations[0].ackBytes).toBe(ack);
+  });
+
+  it('keeps the active replacement generation while retaining a selected historical placement', () => {
+    const env = fixture(), first = create(env), old = parseDeposit(first.depositBytes);
+    const oldAck = env.recipient.receive(first.depositBytes, NOW+1).ackBytes;
+    env.setNow(NOW+2000);env.setCurrent(env.indexes[1]);
+    const next=env.sender.redeposit({requestId:first.requestId,index:env.indexes[1],admission:ADMISSION});
+    env.sender.recordGenerationAck(first.requestId,oldAck);
+    env.sender.beginSend(first.requestId,next.generationId);
+    const r=createOfflineDiscoveryReceiptV1(old,'already-stored',env.relayIdentity,NOW+1000);
+    expect(env.sender.recordReceipt(first.requestId,r)).toBe(candidate?'sending':'stored');
+    const row=env.sender.listOutbox()[0];
+    expect(row.activeGenerationId).toBe(candidate?next.generationId:null);
+    expect(row.generations[0].receipts).toHaveLength(1);
+    expect(row.generations[1].receipts).toHaveLength(0);
+    expect(row.generations[1].ackBytes).toBeNull();
+    const other=fixture(),foreign=create(other);
+    const mismatch=createOfflineDiscoveryReceiptV1(parseDeposit(foreign.depositBytes),'stored',env.relayIdentity,NOW+1000);
+    expect(()=>env.sender.recordReceipt(first.requestId,mismatch)).toThrow();
+    expect(env.sender.listOutbox()[0]).toEqual(row);
+  });
+
+  it('reopens an actual regressed stock snapshot using its original authenticated ACK', () => {
+    const env=fixture(),made=create(env),d=parseDeposit(made.depositBytes);
+    const ack=env.recipient.receive(made.depositBytes,NOW+1).ackBytes,options={path:join(env.directory,'sender.json'),encryptionKey:env.senderKey,now:env.now};
+    env.setNow(NOW+100);env.sender.close();
+    const stock=OriginalStore.open(options);
+    try {
+      stock.recordGenerationAck(made.requestId,ack);
+      expect(stock.recordReceipt(made.requestId,createOfflineDiscoveryReceiptV1(d,'already-stored',env.relayIdentity,NOW+2))).toBe('stored');
+    } finally {stock.close();}
+    const reopened=open(OfflineRequestStore.open(options)),row=reopened.listOutbox()[0];
+    expect(row.state).toBe(candidate?'acknowledged':'stored');
+    expect(row.generations[0].receipts).toHaveLength(1);
+    expect(row.generations[0].ackBytes).toBe(ack);
+    reopened.close();
+    const again=open(OfflineRequestStore.open(options));expect(again.listOutbox()[0]).toEqual(row);
+  });
+});

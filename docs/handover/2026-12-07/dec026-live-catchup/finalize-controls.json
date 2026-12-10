@@ -1,0 +1,18 @@
+{
+  "kind": "fixture-live-catchup-final-commit-controls",
+  "complete": true,
+  "assertions": 10,
+  "checks": [
+    "exact suffix advances after closed ingestion",
+    "late extra tick during close rejects without cursor advance or dropping existing pending work",
+    "missing first boundary tick rejects without cursor advance or dropping existing pending work",
+    "duplicate boundary tick rejects without cursor advance or dropping existing pending work",
+    "head aged during close rejects without cursor advance or dropping existing pending work",
+    "deadline reached during close rejects without cursor advance or dropping existing pending work",
+    "live close failed rejects without cursor advance or dropping existing pending work",
+    "late live failure rejects without cursor advance or dropping existing pending work",
+    "wall clock behind proof rejects without cursor advance or dropping existing pending work",
+    "bounded queue exceeded rejects without cursor advance or dropping existing pending work"
+  ],
+  "networkExecuted": false
+}

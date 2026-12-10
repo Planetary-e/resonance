@@ -95,6 +95,17 @@ export interface OfflineFetchRequestV1 {
   signature: string;
 }
 
+export interface OfflineFetchCurrentObservationV1 {
+  version: 1;
+  relayId: string;
+  requestId: string;
+  publicationId: string;
+  clientLeaseId: string;
+  generationId: string;
+  mailboxId: string;
+  operationDigest: string;
+}
+
 export interface OfflineAckFetchRequestV1 {
   version: 1;
   kind: 'offline-discovery-ack-fetch';
@@ -179,7 +190,7 @@ export type ClientHeldFrameV1 =
   | { type: typeof LEASED_INDEX_LOOKUP_FRAME_TYPE; request: LeasedIndexLookupRequestV1; admission?: AdmissionCapabilityV2 }
   | { type: typeof LEASED_INDEX_SEARCH_FRAME_TYPE; request: LeasedIndexSearchRequestV1; admission?: AdmissionCapabilityV2 }
   | { type: typeof OFFLINE_DEPOSIT_FRAME_TYPE; depositBytes: string; admission?: AdmissionCapabilityV2 }
-  | { type: typeof OFFLINE_FETCH_FRAME_TYPE; request: OfflineFetchRequestV1; admission?: AdmissionCapabilityV2 }
+  | { type: typeof OFFLINE_FETCH_FRAME_TYPE; request: OfflineFetchRequestV1; admission?: AdmissionCapabilityV2; observeCurrent?: true }
   | { type: typeof OFFLINE_ACK_FRAME_TYPE; ackBytes: string }
   | { type: typeof OFFLINE_ACK_FETCH_FRAME_TYPE; request: OfflineAckFetchRequestV1; admission?: AdmissionCapabilityV2 }
   | { type: typeof CLIENT_HELD_REPAIR_FRAME_TYPE; request: ClientHeldRepairRequestV1 }
@@ -192,7 +203,7 @@ export type ClientHeldFrameV1 =
 export type ClientHeldResponsePayloadV1 =
   | { requestId: string; kind: 'lookup'; operationBytes: string | null }
   | { requestId: string; kind: 'search'; operationBytes: string[] }
-  | { requestId: string; kind: 'offline-fetch'; depositBytes: string[] }
+  | { requestId: string; kind: 'offline-fetch'; depositBytes: string[]; currentObservation?: OfflineFetchCurrentObservationV1 }
   | { requestId: string; kind: 'offline-deposit'; status: string; receipt?: unknown }
   | { requestId: string; kind: 'offline-ack-fetch'; status: 'acknowledged' | 'pending' | 'not_found'; ackBytes?: string }
   | { requestId: string; kind: 'sync'; events: OfflineDiscoverySyncEventV1[]; nextCursor: number }
@@ -564,10 +575,12 @@ export function parseClientHeldFrameV1(raw: string): ClientHeldFrameV1 {
       if (value.admission && !verifyAdmissionCapabilityV2(value.admission)) throw new Error('Invalid admission');
       return { type: value.type, depositBytes: value.depositBytes, ...(value.admission ? { admission: value.admission as AdmissionCapabilityV2 } : {}) };
     case OFFLINE_FETCH_FRAME_TYPE:
-      if (!hasOnlyKeys(value, ['request', 'type', ...('admission' in value ? ['admission'] : [])])
+      if (!hasOnlyKeys(value, ['request', 'type', ...('admission' in value ? ['admission'] : []), ...('observeCurrent' in value ? ['observeCurrent'] : [])])
+        || ('observeCurrent' in value && value.observeCurrent !== true)
         || !verifyOfflineFetchRequestV1(value.request)
         || (value.admission && !verifyAdmissionCapabilityV2(value.admission))) throw new Error('Invalid offline fetch');
       return { type: value.type, request: value.request,
+        ...(value.observeCurrent === true ? { observeCurrent: true as const } : {}),
         ...(value.admission ? { admission: value.admission as AdmissionCapabilityV2 } : {}) };
     case OFFLINE_ACK_FRAME_TYPE:
       if (!hasOnlyKeys(value, ['ackBytes', 'type']) || typeof value.ackBytes !== 'string') throw new Error('Invalid offline ACK');
@@ -634,9 +647,20 @@ export function parseClientHeldResponsePayloadV1(
       || value.operationBytes.length > 10) throw new Error('Invalid search response');
     value.operationBytes.forEach(bytes => parseLeasedIndexOperationV1(bytes));
   } else if (kind === 'offline-fetch') {
-    if (!hasOnlyKeys(value, ['depositBytes', 'kind', 'requestId']) || !Array.isArray(value.depositBytes)
+    if (!hasOnlyKeys(value, ['depositBytes', 'kind', 'requestId', ...('currentObservation' in value ? ['currentObservation'] : [])]) || !Array.isArray(value.depositBytes)
       || value.depositBytes.length > OFFLINE_FETCH_PAGE_LIMIT) throw new Error('Invalid offline fetch response');
     value.depositBytes.forEach(bytes => parseOfflineDiscoveryDepositV1(bytes));
+    if ('currentObservation' in value) {
+      const observation = value.currentObservation;
+      if (!isObject(observation) || !hasOnlyKeys(observation, ['version', 'relayId', 'requestId', 'publicationId', 'clientLeaseId', 'generationId', 'mailboxId', 'operationDigest'])
+        || observation.version !== 1 || observation.requestId !== requestId
+        || !isRelayId(observation.relayId)
+        || !isOpaque(observation.publicationId, 'pub') || !isOpaque(observation.clientLeaseId, 'lease')
+        || !isOpaque(observation.generationId, 'gen') || !isOpaque(observation.mailboxId, 'mbx')
+        || typeof observation.operationDigest !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(observation.operationDigest)) {
+        throw new Error('Invalid current owner fetch observation');
+      }
+    }
   } else if (kind === 'offline-ack-fetch') {
     const hasAck = 'ackBytes' in value;
     if (!hasOnlyKeys(value, ['kind', 'requestId', 'status', ...(hasAck ? ['ackBytes'] : [])])
