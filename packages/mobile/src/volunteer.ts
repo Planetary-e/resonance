@@ -199,6 +199,7 @@ export function runVolunteer(address: string, store: Store, status: (message: st
     persist();
   }
   status('Waiting for a volunteer slot');
-  arm();
+  if (scheduledGrant && schedule.nextAt <= Date.now()) start();
+  else arm();
   return () => { stopped = true; clearTimeout(timer); socket?.close(); return pending; };
 }

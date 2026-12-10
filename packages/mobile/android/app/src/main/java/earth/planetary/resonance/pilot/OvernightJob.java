@@ -25,6 +25,7 @@ public class OvernightJob extends JobService {
     private JobParameters grant;
     private BroadcastReceiver power;
     private WebView worker;
+    private VolunteerSocket transport;
     private ConnectivityManager.NetworkCallback observer;
 
     static void interrupt() { if (current != null) current.finish(); }
@@ -42,7 +43,7 @@ public class OvernightJob extends JobService {
     @Override public boolean onStartJob(JobParameters params) {
         if (!eligible()) { Log.i("ResonanceJob", "Grant skipped by power or network policy"); return false; }
         try {
-            JSONObject enrollment = new JSONObject(OvernightPlugin.storage(this)._get(OvernightPlugin.ENROLLMENT).getString("value"));
+            JSONObject enrollment = new OvernightEnrollment(this).read();
             grant = params;
             current = this;
             power = new BroadcastReceiver() {
@@ -50,6 +51,10 @@ public class OvernightJob extends JobService {
             };
             registerReceiver(power, new IntentFilter(Intent.ACTION_POWER_DISCONNECTED));
             worker = new WebView(this);
+            Network wifi = getSystemService(ConnectivityManager.class).getActiveNetwork();
+            if (wifi == null || !eligible()) { clear(); return false; }
+            transport = new VolunteerSocket(worker, wifi, enrollment.getString("endpoint"));
+            worker.addJavascriptInterface(transport, "VolunteerTransport");
             worker.getSettings().setJavaScriptEnabled(true);
             worker.getSettings().setDomStorageEnabled(true);
             worker.getSettings().setAllowFileAccess(false);
@@ -89,7 +94,7 @@ public class OvernightJob extends JobService {
                 @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities caps) { if (!eligible()) finish(); }
             };
             getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(observer, handler);
-            String html = "<meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; script-src https://localhost; connect-src wss:\"><script src='/overnight.js'></script>";
+            String html = "<meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; script-src https://localhost; connect-src 'none'\"><script src='/overnight.js'></script>";
             worker.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
             handler.postDelayed(this::finish, 90_000);
             return true;
@@ -112,7 +117,9 @@ public class OvernightJob extends JobService {
             getSystemService(ConnectivityManager.class).unregisterNetworkCallback(observer);
             observer = null;
         }
+        if (transport != null) { transport.stop(); transport = null; }
         if (worker != null) {
+            worker.removeJavascriptInterface("VolunteerTransport");
             worker.stopLoading();
             worker.destroy();
             worker = null;
