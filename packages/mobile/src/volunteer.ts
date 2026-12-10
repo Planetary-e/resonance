@@ -21,10 +21,10 @@ export function volunteerStore(vault: Pick<Awaited<ReturnType<typeof openVault>>
     vault.saveVolunteer(endpoint, state);
   }
   const store = state;
-  function put(operation: PublicationOperation, now = Date.now(), latest = now): {status: replica.RelayReplicaReceiptStatusV1; reason?: replica.RelayReplicaRejectionReasonV1} {
+  function put(operation: PublicationOperation, earliest = Date.now(), latest = earliest, signedAt = earliest): {status: replica.RelayReplicaReceiptStatusV1; reason?: replica.RelayReplicaRejectionReasonV1} {
     const current = store.records.find(r => r.publicationId === operation.publicationId);
     if (operation.kind === 'publication') {
-      if (!isPublicationActive(operation, now) || operation.expiresAt <= latest) return {status:'rejected', reason:'expired'};
+      if (!isPublicationActive(operation, signedAt) || operation.expiresAt <= latest) return {status:'rejected', reason:'expired'};
       if (operation.groupId !== 'public') return {status:'rejected', reason:'unsupported-group'};
     }
     if (current?.signature === operation.signature) return {status:'already-stored'};
@@ -32,7 +32,7 @@ export function volunteerStore(vault: Pick<Awaited<ReturnType<typeof openVault>>
     if (current && operation.kind === 'publication' && current.sequence >= operation.sequence)
       return {status:'rejected', reason:current.sequence === operation.sequence ? 'conflict' : 'stale'};
     const retained = store.records.filter(r => r.publicationId !== operation.publicationId &&
-      (r.kind === 'publication-tombstone' || r.expiresAt > now));
+      (r.kind === 'publication-tombstone' || r.expiresAt > earliest));
     if (retained.length >= slots || new TextEncoder().encode(JSON.stringify(operation)).length > slotBytes)
       return {status:'rejected', reason:'capacity-exhausted'};
     const records = [...retained, operation];
@@ -61,7 +61,7 @@ function respond(raw: string, peer: string, store: Store, now: number, earliest:
   switch (type) {
     case replica.RELAY_REPLICA_PUT_FRAME_TYPE:
       if (!replica.isRelayReplicaPutActiveV1(request, now)) break;
-      return replica.createRelayReplicaReceiptFrameV1(replica.createRelayReplicaReceiptV1(request, identity, store.put(request.operation, signedAt, now), signedAt));
+      return replica.createRelayReplicaReceiptFrameV1(replica.createRelayReplicaReceiptV1(request, identity, store.put(request.operation, earliest, now, signedAt), signedAt));
     case replica.RELAY_REPLICA_INVENTORY_BATCH_REQUEST_FRAME_TYPE:
       if (!replica.isRelayReplicaInventoryBatchRequestActiveV1(request, now)) break;
       return replica.createRelayReplicaInventoryBatchResponseFrameV1(replica.createRelayReplicaInventoryBatchResponseV1(request, identity, {

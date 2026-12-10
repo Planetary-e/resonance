@@ -38,6 +38,6 @@ it('retains existing copies across an uncertain expiry and refuses a future publ
     itemType:'offer', createdAt:at, expiresAt:at + 3600000,
   }, b.keys);
   expect(store.put(record(nearExpiry + 10), nearExpiry, nearExpiry + 200).status).toBe('rejected');
-  expect(store.put(record(nearExpiry), nearExpiry, nearExpiry + 200).status).toBe('stored');
+  expect(store.put(record(nearExpiry), nearExpiry, nearExpiry + 200, nearExpiry + 150).status).toBe('stored');
   expect(store.state.records.some(r => r.signature === a.record.signature)).toBe(true);
 });
