@@ -33,6 +33,10 @@ for _ in range(20):
 else:
     raise RuntimeError("Pilot process still alive before job")
 print("Confirmed pilot process exited before starting JobService", flush=True)
+before = time.time_ns() // 1_000_000
+handset = int(adb("shell", "date", "+%s%3N").strip())
+after = time.time_ns() // 1_000_000
+print("Handset minus host clock interval (milliseconds)", handset - after, handset - before, flush=True)
 cert = Path(os.environ["OVERNIGHT_TLS_FIXTURE"]) / "test-ca.crt"
 with subprocess.Popen(["npx", "--no-install", "tsx", str(here / "overnight-relay.ts"), did, "--restart-check"],
                       env={**os.environ, "NODE_EXTRA_CA_CERTS": str(cert)},

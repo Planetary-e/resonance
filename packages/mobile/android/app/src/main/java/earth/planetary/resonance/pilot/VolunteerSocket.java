@@ -37,13 +37,13 @@ public final class VolunteerSocket {
         if (stopped) return;
         if (socket != null) socket.cancel();
         socket = client.newWebSocket(new Request.Builder().url(endpoint).build(), new WebSocketListener() {
-            @Override public void onOpen(WebSocket ws, Response response) { event(ws, id, "open", "", 0); }
+            @Override public void onOpen(WebSocket ws, Response response) { Log.i("ResonanceJob", "Transport opened"); event(ws, id, "open", "", 0); }
             @Override public void onMessage(WebSocket ws, String text) {
                 if (text.length() <= 1024 * 1024) event(ws, id, "message", text, 0);
                 else ws.close(1009, "");
             }
             @Override public void onMessage(WebSocket ws, ByteString bytes) { ws.close(1003, ""); }
-            @Override public void onClosing(WebSocket ws, int code, String reason) { ws.close(code, reason); }
+            @Override public void onClosing(WebSocket ws, int code, String reason) { Log.i("ResonanceJob", "Peer close code " + code); ws.close(code, reason); }
             @Override public void onClosed(WebSocket ws, int code, String reason) { event(ws, id, "close", reason, code); }
             @Override public void onFailure(WebSocket ws, Throwable error, Response response) {
                 Log.i("ResonanceJob", "Transport closed: " + error.getClass().getSimpleName());

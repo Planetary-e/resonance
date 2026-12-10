@@ -4,10 +4,17 @@ import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
+import WebSocket from 'ws';
 import { fileURLToPath } from 'node:url';
 import { createRelayServer } from '@resonance/relay';
 import { makePost, recover } from '../src/exchange';
 
+// On a failed exchange log protocol stage, close code and clock offset only.
+const close = WebSocket.prototype.close;
+WebSocket.prototype.close = function (code, reason) {
+  console.log('Controller socket close', code, String(reason ?? '').replace(/[^a-z0-9_:]/g, '').slice(0, 60));
+  return close.call(this, code, reason);
+};
 const [id] = process.argv.slice(2);
 if (!id?.startsWith('did:')) throw new Error('Provide the enrolled volunteer DID');
 const port = 43728;
