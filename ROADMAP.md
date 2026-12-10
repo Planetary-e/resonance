@@ -472,7 +472,8 @@ decisions recorded in that study, not an unbounded series of tuning PRs.
 
 **Goal:** Put Resonance on frequently available personal devices while keeping correctness independent of any one phone's background lifetime.
 
-- [ ] Build the mobile client for iOS and Android
+- [ ] Qualify the [iOS and Android pilot](packages/mobile/README.md) on physical devices
+  - [x] Add both native projects, an offline composer, device-protected storage and foreground volunteer controls.
 - [ ] Run embedding inference on-device
 - [ ] Evaluate switching the bundled mobile matching model from FP32 (548 MB) to Q8 (138 MB). Keep FP32 in the pilot until a broader English and Spanish evaluation covers Q8 on both devices and mixed FP32/Q8 pairs in both request and offer roles. Review changed matches and verify offline first-post inference on iOS and Android before switching.
   - Baseline on the 100-pair fixture at the relay’s 0.70 threshold: both same-model configurations found all 50 expected matches. Q8 on both devices produced 17 false matches versus 21 with FP32, with six individual decisions changed.

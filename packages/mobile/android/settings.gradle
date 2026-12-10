@@ -1,0 +1,3 @@
+include ':app', ':matching_model'
+
+apply from: 'capacitor.settings.gradle'

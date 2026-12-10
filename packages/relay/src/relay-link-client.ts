@@ -850,7 +850,7 @@ export function connectRelayLinkV1(
               return Promise.reject(new Error('Relay link is not open'));
             }
             if (!remoteDescriptor.capabilities.answersQueries
-              || !remoteDescriptor.capabilities.forwardsQueries
+              || (remainingHops > 0 && !remoteDescriptor.capabilities.forwardsQueries)
               || !remoteDescriptor.supportedGroups.includes(search.groupId)) {
               return Promise.reject(new Error('Remote relay does not advertise query routing'));
             }

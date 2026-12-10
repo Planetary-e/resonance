@@ -1074,12 +1074,13 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       const timeoutMs = Math.min(MAX_QUERY_WAIT_MS, deadline - Date.now());
       if (timeoutMs < 100) return [];
       try {
+        const hops = peer.forwardsQueries ? remainingHops - 1 : 0;
         const response = peer.outbound
           ? await outboundRelayLinks!.queryRelay(
-            peer.relayId, search, admission, remainingHops - 1, timeoutMs,
+            peer.relayId, search, admission, hops, timeoutMs,
           )
           : await queryInboundRelay(
-            peer.relayId, search, admission, remainingHops - 1, timeoutMs,
+            peer.relayId, search, admission, hops, timeoutMs,
           );
         return response.status === 'ok' ? response.results : [];
       } catch (error) {
@@ -1092,22 +1093,21 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
 
   function eligibleQueryPeers(
     groupId: string, excludeRelayId?: string,
-  ): Map<string, { relayId: string; outbound: boolean }> {
-    const peers = new Map<string, { relayId: string; outbound: boolean }>();
+  ): Map<string, { relayId: string; outbound: boolean; forwardsQueries: boolean }> {
+    const peers = new Map<string, { relayId: string; outbound: boolean; forwardsQueries: boolean }>();
     for (const peer of outboundRelayLinks?.connectedPeers() ?? []) {
       if (peer.relayId === excludeRelayId
         || !peer.descriptor.capabilities.answersQueries
-        || !peer.descriptor.capabilities.forwardsQueries
         || !peer.descriptor.supportedGroups.includes(groupId)) continue;
-      peers.set(peer.relayId, { relayId: peer.relayId, outbound: true });
+      peers.set(peer.relayId, { relayId: peer.relayId, outbound: true, forwardsQueries: peer.descriptor.capabilities.forwardsQueries });
     }
     for (const [relayId, link] of inboundRelayLinks) {
       if (relayId === excludeRelayId || peers.has(relayId)
         || link.socket.readyState !== WebSocket.OPEN
         || !link.descriptor.capabilities.answersQueries
-        || !link.descriptor.capabilities.forwardsQueries
+        || (!link.descriptor.capabilities.forwardsQueries && !approvedInboundTargets.has(relayId))
         || !link.descriptor.supportedGroups.includes(groupId)) continue;
-      peers.set(relayId, { relayId, outbound: false });
+      peers.set(relayId, { relayId, outbound: false, forwardsQueries: link.descriptor.capabilities.forwardsQueries });
     }
     return peers;
   }
@@ -2252,7 +2252,10 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
 
   async function syncReplicaMailboxes(): Promise<void> {
     if (!outboundRelayLinks && approvedInboundTargets.size === 0) return;
-    const connected = new Set(connectedRelayIds());
+    const connected = new Set([
+      ...(outboundRelayLinks?.connectedPeers() ?? []).map(peer => peer.descriptor),
+      ...Array.from(inboundRelayLinks.values(), link => link.descriptor),
+    ].filter(descriptor => descriptor.capabilities.storesMailboxes).map(descriptor => descriptor.relayId));
     const candidates: Array<{ publicationId: string; relayId: string; receipt: RelayReplicaReceiptV1 }> = [];
     for (const intent of placementTracker.listIntents()) {
       const operation = publicationStore.get(intent.publicationId);

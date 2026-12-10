@@ -1,6 +1,5 @@
 /** Signed handshake for long-lived relay-to-relay WebSocket links. */
 
-import { randomBytes } from 'node:crypto';
 import {
   decodeBase64,
   decodeUTF8,
@@ -82,7 +81,7 @@ export function createRelayLinkChallengeV1(now = Date.now()): RelayLinkChallenge
   return {
     type: RELAY_LINK_CHALLENGE_FRAME_TYPE,
     version: RELAY_LINK_VERSION,
-    nonce: randomBytes(24).toString('base64url'),
+    nonce: encodeBase64(crypto.getRandomValues(new Uint8Array(24))).replace(/\+/g, '-').replace(/\//g, '_'),
     expiresAt: now + MAX_LINK_CHALLENGE_LIFETIME_MS,
   };
 }

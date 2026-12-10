@@ -1,0 +1,54 @@
+name: Android pilot
+on:
+  pull_request:
+    paths:
+      - 'packages/mobile/**'
+      - '.github/workflows/mobile-pilot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --ignore-scripts
+      - name: Package the app and install-time model
+        env:
+          VITE_PILOT_RELAY: wss://pilot.invalid
+        run: |
+          cd packages/mobile
+          npm run build
+          npx cap sync android
+          cd android
+          ./gradlew --no-daemon :app:bundleDebug
+      - name: Verify the packaged model
+        run: |
+          aab=packages/mobile/android/app/build/outputs/bundle/debug/app-debug.aab
+          hash=$(node -p "require('./packages/mobile/scripts/model-manifest.json').files['onnx/model.onnx']")
+          unzip -p "$aab" matching_model/assets/public/models/nomic-ai/nomic-embed-text-v1/onnx/model.onnx | sha256sum | grep -Fx "$hash  -"
+          curl -fsSL --retry 3 https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar -o "$RUNNER_TEMP/bundletool.jar"
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 6G
+          script: |
+            java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle=packages/mobile/android/app/build/outputs/bundle/debug/app-debug.aab --output="$RUNNER_TEMP/pilot.apks" --connected-device
+            java -jar "$RUNNER_TEMP/bundletool.jar" install-apks --apks="$RUNNER_TEMP/pilot.apks"
+            python3 packages/mobile/e2e/android-offline.py
