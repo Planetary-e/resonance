@@ -2,7 +2,22 @@
 
 Resonance helps people find someone who needs what they can offer. One person writes “I need a bike pump,” another offers to lend one, and their devices help them find each other. Each person chooses whether to connect. No central account is required.
 
-The `development` branch includes an iOS and Android pilot, a desktop client, a command-line client, and a relay you can run yourself. The mobile pilot needs a reachable relay. Start with two installations and invented posts if you want to try the whole exchange. [Mobile pilot guide](packages/mobile/README.md) · [Desktop releases](https://github.com/Planetary-e/resonance/releases)
+Resonance has three parts. A personal device holds the original words and decides what to share. Volunteer relays help people discover each other and keep signed records available through outages. A set of evaluations exercises matching, privacy, recovery, and operating costs. The desktop, CLI, and mobile pilot share protocol components and support different stages of this design.
+
+## What works on development
+
+| Starting point | What you can do |
+| --- | --- |
+| Desktop | Publish and search, review matches, ask for the original post, and grant or deny a request. The desktop combines results from multiple relays and ranks candidates locally. [Desktop implementation and tests](docs/evals/v04-client-held-application-integration-2026-12-03.md) |
+| iOS and Android | Write a need or offer offline using the bundled embedding model, publish through a configured relay, and connect by mutual consent. An opted-in phone can also host signed publication replicas. [Mobile pilot](packages/mobile/README.md) |
+| CLI | Initialize a personal node, publish, search without adding a post to the index, read the inbox, and manage pairwise channels. The CLI retains its protocol v2 workflow. [Protocol v2](docs/developers/protocol-v2.md) |
+| Relay | Run a standalone relay or contribute from a desktop. Configure trusted contacts, storage limits, and eligible volunteers. Relays forward searches across authenticated links and retain signed records in a journal they replay after restart. [Relay operator guide](docs/developers/relay-discovery-v0.3.md) |
+
+## From a match to the original post
+
+On the current desktop path, publishing puts a **signed, expiring search record** on the network. The author’s device keeps the original text, renews the record while active, and can withdraw it. A match lets someone ask for the original. The encrypted request can wait in a mailbox while the author is offline. When the author returns, they can grant or deny it. A grant delivers the original through the private channel, and the receiving device acknowledges it after saving it. Three signed relay receipts support default desktop channel creation. Those receipts establish storage of the agreed records; the author still has to participate to disclose the original. [Application integration](docs/evals/v04-client-held-application-integration-2026-12-03.md) · [Default channel and crash recovery tests](docs/evals/v04-desktop-channel-discovery-recovery-2026-12-09.md)
+
+The publisher is responsible for periodically checking its own active post. For incoming requests, the approved design instead asks the relay to notify the addressed client when it stores a deposit. This distinction matters for both battery use and network traffic. Recovery of a missed notification during an outage is still under evaluation. [Delivery decision and resource budget](delivery/decisions/DEC-026.md) · [Partial-outage experiments](docs/handover/2026-12-07/dec026-partial-outage/README.md)
 
 ## Try it on two phones
 
@@ -19,6 +34,10 @@ A relay compares fingerprints from complementary posts and delivers encrypted ma
 **Helping from a phone is optional.** In Settings, **Help run Resonance** lets a phone store copies when a relay operator has approved its volunteer ID. Background work requires charging and Wi-Fi, and Android also requires the connection to be unmetered. Eligible starts are spread across a 30-minute window, and a busy peer can ask volunteers to back off. Posts and reads start immediately. iOS and Android choose when to grant background time, so an overnight repair can still be missed. [Background scheduling decision](delivery/decisions/DEC-028.md) · [Overnight simulation and assumptions](docs/evals/dec027-overnight-phones.md)
 
 **Finding the first relay** is a separate problem. Today a phone remembers one relay address. The approved bootstrap design lets a new installation ask a founding seed for verifiable contacts, lets a friend share a contact by link or QR code, and lets a returning phone reuse previously verified contacts. These paths still need implementation and testing with the founding seed offline. [First-contact design and pilot comparison](delivery/decisions/DEC-027.md)
+
+**When a relay leaves**, placement controllers retain signed receipts, check the exact operations covered by those receipts, and can place missing copies on eligible spares. A graceful shutdown can trigger a handoff. After an abrupt outage the controller allows time for reconnection before replacing a target. Operators can cap storage and refuse new placements. A volunteer behind NAT can receive copies through its outbound link once the controller approves its identity. [Placement, quotas, and handoff](docs/developers/relay-discovery-v0.3.md) · [Five-relay churn tests](docs/developers/churn-harness-v0.3.md)
+
+The bootstrap and scheduling simulations answer different questions. During the first 100 simulated installations, new users with only the founding address could no longer join once it disappeared. In the 10,000-user simulation, four surviving relays achieved three placements within five minutes for 99.55% of offered posts with opens spread over an hour, falling to 3.34% when the same traffic arrived over six minutes. In a separate 100-phone simulation, staggering completed all 1,800 placements on each of 500 nights, yet phone copies covered only 66 of 600 publications on average the next afternoon. Peak traffic and the hours volunteers are reachable both matter when sizing a pilot. [First 100 installations](docs/evals/dec027-first-hundred.md) · [10,000-user load study](docs/evals/dec027-ten-thousand.md) · [Overnight data and energy estimates](docs/evals/dec027-overnight-phones.md)
 
 ## Run from source
 
@@ -61,11 +80,23 @@ npm run resonance -- publish --type offer --relay ws://127.0.0.1:9090 \
 
 The device keeps the full embedding and private signing keys locally. The author chooses whether to share the original wording with a match. Publications use separate keys. A relay still sees fingerprints and similarity, and a direct connection reveals a network address and timing. Fingerprints can be correlated across contexts. The project is a research pilot, and its privacy and availability results depend on the client, transport, and workload tested. [Protocol and threat model](docs/developers/protocol-v2.md) · [Fingerprint privacy evaluation](docs/evals/scoped-fingerprint-real-2026-10-18.md)
 
+The experimental private transport divides what relays can observe. The entry sees the client’s address and forwards an encrypted request. The destination processes the operation and sees the entry’s address. Cooperating relays can still correlate traffic, and quiet periods provide little cover. Separate work on admission credentials, replay protection, and recovery of operator state remains subject to resource and privacy qualification. [Private transport design](docs/developers/v0.4-private-transport.md) · [Protected admission](docs/developers/v0.4-protected-admission.md) · [Recovery resource review](docs/evals/v04-dec018-resource-rebaseline-review-2026-11-21.md)
+
+## Reproduce the evaluations
+
+DEC-026 evaluates delivery against **1.5 MiB per successful primary operation** and **128 authorizations per owner lifetime**. The traffic accounting includes retries, failures, and background work. Finishing the default desktop exchange with three receipts and meeting the ten-second recovery deadline across outages are separate checks. [Budget definition](delivery/decisions/DEC-026.md) · [Recovery measurements](docs/handover/2026-12-07/dec026-partial-outage/README.md)
+
+From the repository root, `npm run eval:quick` runs the quick evaluation suite. The [evaluation workspace](packages/eval/package.json) lists focused commands for embedding resources, fingerprint leakage, private timing, and witness availability. The [qualification cases](delivery/evals/cases.json) specify workloads and acceptance criteria. The consolidated capability harness has a separate baseline of 56 passing smoke cases across eight suites on revision `de51a006`. Its restoration to `development` is tracked in [PR #41](https://github.com/Planetary-e/resonance/pull/41).
+
 | Question | Where to check |
 | --- | --- |
 | Can two mobile clients match, reconnect, and consent? | Run `npx vitest run packages/mobile/src/__tests__/exchange.test.ts` from the root. It uses fixed fingerprints. The [mobile guide](packages/mobile/README.md) also covers native inference, process restart, and background execution. |
 | Can the default private desktop create a channel? | The [desktop recovery report](docs/evals/v04-desktop-channel-discovery-recovery-2026-12-09.md) records channel creation with three signed replica receipts and recovery after crashes. The separate ten-second foreground recovery target remains open. |
 | What happens when volunteers disappear? | Run `npm run test:churn` for controlled relay failures. The [churn guide](docs/developers/churn-harness-v0.3.md) explains the measurements. The [10,000-user simulation](docs/evals/dec027-ten-thousand.md) explores network-scale assumptions. |
 | What else has been measured or approved? | Browse the [evaluation reports](docs/evals/), [product decisions](delivery/decisions/), and [roadmap](ROADMAP.md). |
+
+## Contributing
+
+Include the client, platform, revision, and steps to reproduce when reporting a problem. For protocol changes, describe what each participant can observe and what happens if a relay disappears mid-operation. [Contribution guide](docs/developers/contributing.html) · [Open issues](https://github.com/Planetary-e/resonance/issues) · [Desktop releases](https://github.com/Planetary-e/resonance/releases)
 
 Licensed under the [MIT License](LICENSE).
