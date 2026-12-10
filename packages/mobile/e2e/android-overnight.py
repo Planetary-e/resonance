@@ -54,6 +54,7 @@ with subprocess.Popen(["npx", "--no-install", "tsx", str(here / "overnight-relay
             if "READY for background repair" in line:
                 print(adb("shell", "cmd", "jobscheduler", "run", "-f", app, "7828"), flush=True)
         if relay.wait() != 0:
+            print(adb("logcat", "-d", "-s", "ResonanceJob:I"), flush=True)
             raise RuntimeError("Background repair failed")
     finally:
         if relay.poll() is None:

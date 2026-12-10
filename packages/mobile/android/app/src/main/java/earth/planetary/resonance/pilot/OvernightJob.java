@@ -12,6 +12,7 @@ import android.net.NetworkCapabilities;
 import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.webkit.*;
 import java.io.ByteArrayInputStream;
 import org.json.JSONObject;
@@ -39,7 +40,7 @@ public class OvernightJob extends JobService {
     }
 
     @Override public boolean onStartJob(JobParameters params) {
-        if (!eligible()) return false;
+        if (!eligible()) { Log.i("ResonanceJob", "Grant skipped by power or network policy"); return false; }
         try {
             JSONObject enrollment = new JSONObject(OvernightPlugin.storage(this)._get(OvernightPlugin.ENROLLMENT).getString("value"));
             grant = params;
@@ -53,6 +54,16 @@ public class OvernightJob extends JobService {
             worker.getSettings().setDomStorageEnabled(true);
             worker.getSettings().setAllowFileAccess(false);
             worker.getSettings().setAllowContentAccess(false);
+            worker.setWebChromeClient(new WebChromeClient() {
+                @Override public boolean onConsoleMessage(ConsoleMessage message) {
+                    // Report the stage only. Raw script and network errors can contain private data.
+                    if (message.message().startsWith("resonance-worker: ")) {
+                        String stage = message.message().substring(18);
+                        if (stage.matches("[A-Za-z ’-]{1,60}")) Log.i("ResonanceJob", stage);
+                    }
+                    return true;
+                }
+            });
             worker.setWebViewClient(new WebViewClient() {
                 @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) { return true; }
                 @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest r) {
@@ -65,7 +76,8 @@ public class OvernightJob extends JobService {
                 @Override public void onPageFinished(WebView w, String url) {
                     if (w != worker || !eligible()) { finish(); return; }
                     w.evaluateJavascript("window.startOvernight(" + JSONObject.quote(enrollment.optString("endpoint")) +
-                        "," + JSONObject.quote(enrollment.optString("key")) + "); true", null);
+                        "," + JSONObject.quote(enrollment.optString("key")) + "); true",
+                        value -> Log.i("ResonanceJob", "true".equals(value) ? "Worker script started" : "Worker script unavailable"));
                 }
                 @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                     if (worker == view) finish();
@@ -81,7 +93,7 @@ public class OvernightJob extends JobService {
             worker.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
             handler.postDelayed(this::finish, 90_000);
             return true;
-        } catch (Exception e) { clear(); return false; }
+        } catch (Exception e) { Log.w("ResonanceJob", "Unable to initialize: " + e.getClass().getSimpleName()); clear(); return false; }
     }
 
     @Override public boolean onStopJob(JobParameters p) { clear(); return false; }

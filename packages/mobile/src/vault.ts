@@ -37,9 +37,10 @@ export async function openVault() {
   };
 }
 
-export function encryptedStorage(key: Uint8Array) {
+export function encryptedStorage(key: Uint8Array,
+  storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage) {
   function read<T>(id: string): T {
-    const { ciphertext, nonce } = JSON.parse(localStorage.getItem(id)!);
+    const { ciphertext, nonce } = JSON.parse(storage.getItem(id)!);
     const bytes = secretboxDecrypt(decodeBase64(ciphertext), decodeBase64(nonce), key);
     if (!bytes) throw new Error('A saved post could not be unlocked.');
     return JSON.parse(encodeUTF8(bytes), (_, value) =>
@@ -48,7 +49,7 @@ export function encryptedStorage(key: Uint8Array) {
   function write(id: string, value: unknown) {
     const json = JSON.stringify(value, (_, value) => value instanceof Uint8Array ? { bytes: encodeBase64(value) } : value);
     const { nonce, ciphertext } = secretboxEncrypt(decodeUTF8(json), key);
-    localStorage.setItem(id, JSON.stringify({
+    storage.setItem(id, JSON.stringify({
       nonce: encodeBase64(nonce), ciphertext: encodeBase64(ciphertext),
     }));
   }

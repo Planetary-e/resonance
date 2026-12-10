@@ -1,5 +1,6 @@
 import { decodeBase64 } from '../../core/src/crypto';
 import { encryptedStorage, type openVault } from './vault';
+import { openVolunteerDatabase } from './volunteer-database';
 import { runVolunteer, volunteerStore } from './volunteer';
 
 export function overnightStore(endpoint: string, key: string, legacy?: Awaited<ReturnType<typeof openVault>>) {
@@ -21,8 +22,13 @@ export function volunteerLease(endpoint: string, key: string, status: (s: string
   const abort = new AbortController();
   void navigator.locks.request('relay:' + endpoint, {signal: abort.signal}, async () => {
     if (abort.signal.aborted || localStorage.getItem('resonance-volunteer-enabled:' + endpoint) !== 'yes') return;
-    const stop = runVolunteer(endpoint, overnightStore(endpoint, key), status, windowMs, windowMs !== undefined);
-    await new Promise<void>(resolve => abort.signal.addEventListener('abort', () => { stop(); resolve(); }, {once:true}));
+    const database = await openVolunteerDatabase(endpoint, key);
+    try {
+      if (abort.signal.aborted) return;
+      const stop = runVolunteer(endpoint, database.store, status, windowMs, windowMs !== undefined);
+      await new Promise<void>(resolve => abort.signal.addEventListener('abort', () => resolve(), {once:true}));
+      await stop();
+    } finally { database.close(); }
   }).catch(() => { if (!abort.signal.aborted) status('Couldn’t open volunteer storage'); });
   return () => abort.abort();
 }

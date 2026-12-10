@@ -44,7 +44,7 @@ export function volunteerStore(vault: Pick<Awaited<ReturnType<typeof openVault>>
   return {state:store, put};
 }
 
-type Store = ReturnType<typeof volunteerStore>;
+type Store = ReturnType<typeof volunteerStore> & { commit?: () => Promise<void> };
 function respond(raw: string, peer: string, store: Store) {
   const { identity, records } = store.state;
   const now = Date.now();
@@ -98,6 +98,7 @@ export function runVolunteer(address: string, store: Store, status: (message: st
   startWindowMs = VOLUNTEER_START_WINDOW_MS, scheduledGrant = false) {
   const { endpoint } = createRelayContactHintV1('configured', address);
   let stopped = false;
+  let pending = Promise.resolve();
   let socket: WebSocket | undefined;
   let timer: ReturnType<typeof setTimeout>;
   const key = 'resonance-volunteer-schedule:' + endpoint;
@@ -164,7 +165,24 @@ export function runVolunteer(address: string, store: Store, status: (message: st
         }
         if (Date.now() >= windowEnd) { count = 0; windowEnd = Date.now() + 60000; }
         if (++count > 120) throw new Error();
-        ws.send(JSON.stringify(respond(event.data, peer, store)));
+        const raw = event.data;
+        pending = pending.then(async () => {
+          if (stopped || ws !== socket || ws.readyState !== WebSocket.OPEN) return;
+          const previous = store.state.records;
+          let reply: ReturnType<typeof respond>;
+          try {
+            if (Date.now() >= deadline) throw new Error();
+            reply = respond(raw, peer, store);
+            if (store.commit) await store.commit();
+          } catch {
+            store.state.records = previous;
+            ws.close(4000, 'invalid_or_unavailable');
+            return;
+          }
+          if (!stopped && ws.readyState === WebSocket.OPEN) {
+            try { ws.send(JSON.stringify(reply)); } catch { ws.close(); }
+          }
+        });
       } catch { ws.close(4000, 'invalid_or_unavailable'); }
     };
     ws.onclose = event => {
@@ -182,5 +200,5 @@ export function runVolunteer(address: string, store: Store, status: (message: st
   }
   status('Waiting for a volunteer slot');
   arm();
-  return () => { stopped = true; clearTimeout(timer); socket?.close(); };
+  return () => { stopped = true; clearTimeout(timer); socket?.close(); return pending; };
 }
