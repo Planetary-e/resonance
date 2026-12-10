@@ -41,13 +41,17 @@ async function round(expected: 'stored' | 'already-stored') {
       const receipt = relay.getReplicaReceipts(post.record.publicationId).find(r =>
         r.responderRelayId === id && r.operationSignature === post.record.signature);
       if (receipt) {
-        if (receipt.status !== expected) throw new Error('Unexpected receipt status ' + receipt.status);
+        // The operation was generated in this process, after enrollment. A
+        // repair retry may reach the phone after commit but before the first
+        // receipt reached the controller. After restart only a retained copy passes.
+        const firstPlacement = expected === 'stored' && receipt.status === 'already-stored';
+        if (receipt.status !== expected && !firstPlacement) throw new Error('Unexpected receipt status ' + receipt.status);
+        console.log('Verified signed background replica receipt', receipt.status);
         break;
       }
       if (Date.now() >= deadline) throw new Error('Missing signed background replica receipt');
       await new Promise(resolve => setTimeout(resolve, 100));
     }
-    console.log('Verified signed background replica receipt', expected);
   } finally { await relay.stop(); }
 }
 try {
