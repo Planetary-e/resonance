@@ -1,0 +1,63 @@
+name: Android pilot
+on:
+  pull_request:
+    paths:
+      - 'packages/mobile/**'
+      - '.github/workflows/mobile-pilot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --ignore-scripts
+      - name: Package the app and install-time model
+        env:
+          VITE_PILOT_RELAY: wss://127.0.0.1:43728/
+        run: |
+          # Trust the repository fixture CA only in this disposable emulator build.
+          debug=packages/mobile/android/app/src/debug
+          mkdir -p "$debug/res/xml" "$debug/res/raw"
+          sh packages/mobile/e2e/overnight-tls.sh "$RUNNER_TEMP/overnight-tls"
+          echo "OVERNIGHT_TLS_FIXTURE=$RUNNER_TEMP/overnight-tls" >> "$GITHUB_ENV"
+          cp "$RUNNER_TEMP/overnight-tls/test-ca.crt" "$debug/res/raw/overnight_test_ca.crt"
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:networkSecurityConfig="@xml/overnight_fixture"/></manifest>' > "$debug/AndroidManifest.xml"
+          echo '<network-security-config><domain-config><domain>127.0.0.1</domain><trust-anchors><certificates src="@raw/overnight_test_ca"/></trust-anchors></domain-config></network-security-config>' > "$debug/res/xml/overnight_fixture.xml"
+          cd packages/mobile
+          npm run build
+          npx cap sync android
+          cd android
+          ./gradlew --no-daemon :app:bundleDebug
+      - name: Verify the packaged model
+        run: |
+          aab=packages/mobile/android/app/build/outputs/bundle/debug/app-debug.aab
+          hash=$(node -p "require('./packages/mobile/scripts/model-manifest.json').files['onnx/model.onnx']")
+          unzip -p "$aab" matching_model/assets/public/models/nomic-ai/nomic-embed-text-v1/onnx/model.onnx | sha256sum | grep -Fx "$hash  -"
+          curl -fsSL --retry 3 https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar -o "$RUNNER_TEMP/bundletool.jar"
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 6G
+          script: |
+            java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle=packages/mobile/android/app/build/outputs/bundle/debug/app-debug.aab --output="$RUNNER_TEMP/pilot.apks" --connected-device
+            java -jar "$RUNNER_TEMP/bundletool.jar" install-apks --apks="$RUNNER_TEMP/pilot.apks"
+            python3 packages/mobile/e2e/android-offline.py
+            python3 packages/mobile/e2e/android-overnight.py

@@ -472,13 +472,18 @@ decisions recorded in that study, not an unbounded series of tuning PRs.
 
 **Goal:** Put Resonance on frequently available personal devices while keeping correctness independent of any one phone's background lifetime.
 
-- [ ] Build the mobile client for iOS and Android
+- [ ] Qualify the [iOS and Android pilot](packages/mobile/README.md) on physical devices
+  - [x] Add both native projects, an offline composer, device-protected storage and foreground volunteer controls.
+- [ ] Implement [DEC-027 first-contact discovery](delivery/decisions/DEC-027.md) for direct installs, friend invitations and returning phones. Verify all three with the founding seed offline before retiring it.
 - [ ] Run embedding inference on-device
 - [ ] Evaluate switching the bundled mobile matching model from FP32 (548 MB) to Q8 (138 MB). Keep FP32 in the pilot until a broader English and Spanish evaluation covers Q8 on both devices and mixed FP32/Q8 pairs in both request and offer roles. Review changed matches and verify offline first-post inference on iOS and Android before switching.
   - Baseline on the 100-pair fixture at the relay’s 0.70 threshold: both same-model configurations found all 50 expected matches. Q8 on both devices produced 17 false matches versus 21 with FP32, with six individual decisions changed.
 - [ ] Store root, publication, mailbox, and channel keys in Keychain or Keystore
 - [ ] Synchronize replicated mailboxes whenever the application wakes or receives background execution time
 - [ ] Support opt-in relay participation when operating-system and power conditions permit
+  - [x] Stagger eligible volunteer starts and back off background repair per peer while posts and reads dispatch immediately ([DEC-028](delivery/decisions/DEC-028.md)).
+  - [x] Implement bounded charging and Wi-Fi background jobs on iOS and Android.
+  - [ ] Qualify OS-selected overnight grants, replica availability the following afternoon, and energy use on physical devices.
 - [ ] Share the desktop relay's resource-governor policy model across supported mobile platforms
 - [ ] Measure background duty cycle, energy consumption, data use, thermal impact, and delivery latency on real devices
 - [ ] Support encrypted multi-device recovery and delegation without publishing links between devices

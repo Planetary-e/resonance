@@ -1,3 +1,4 @@
+import { ReplicaPeerBackoff } from './replica-peer-backoff.js';
 import { observeServerProtocol } from '@resonance/core';
 /**
  * Relay server: WebSocket + HTTP admin API.
@@ -814,6 +815,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   let relayLinkHeartbeatTimer: ReturnType<typeof setInterval> | null = null;
   let replicaRepairTimer: ReturnType<typeof setInterval> | null = null;
   let replicaRepairWakeupTimer: ReturnType<typeof setTimeout> | null = null;
+  const replicaBackoff = new ReplicaPeerBackoff();
   let replicaRepairQueued = false;
   let replicaRepairRunning = false;
   let stopping = false;
@@ -932,7 +934,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           error: event.error,
         });
         if (event.relayId) {
-          if (event.kind === 'connected') replicaTargetOfflineSince.delete(event.relayId);
+          if (event.kind === 'connected') markReplicaPeerConnected(event.relayId);
           else if (event.kind === 'disconnected' && !replicaTargetOfflineSince.has(event.relayId)) {
             replicaTargetOfflineSince.set(event.relayId, Date.now());
           }
@@ -941,6 +943,18 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       },
     })
     : null;
+
+  function markReplicaPeerConnected(relayId: string): void {
+    replicaTargetOfflineSince.delete(relayId);
+    // The same identity can return with an empty journal. Re-offer its mailbox
+    // pages on the next repair pass, subject to the existing peer cooldown.
+    for (const cursors of [mailboxSyncCursors, relationshipMailboxSyncCursors,
+      mailboxSyncNextAt, relationshipMailboxSyncNextAt]) {
+      for (const key of cursors.keys()) {
+        if (key.endsWith(':' + relayId)) cursors.delete(key);
+      }
+    }
+  }
 
   function connectedRelayIds(): string[] {
     const ids = new Set(inboundRelayLinks.keys());
@@ -1074,12 +1088,13 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       const timeoutMs = Math.min(MAX_QUERY_WAIT_MS, deadline - Date.now());
       if (timeoutMs < 100) return [];
       try {
+        const hops = peer.forwardsQueries ? remainingHops - 1 : 0;
         const response = peer.outbound
           ? await outboundRelayLinks!.queryRelay(
-            peer.relayId, search, admission, remainingHops - 1, timeoutMs,
+            peer.relayId, search, admission, hops, timeoutMs,
           )
           : await queryInboundRelay(
-            peer.relayId, search, admission, remainingHops - 1, timeoutMs,
+            peer.relayId, search, admission, hops, timeoutMs,
           );
         return response.status === 'ok' ? response.results : [];
       } catch (error) {
@@ -1092,22 +1107,21 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
 
   function eligibleQueryPeers(
     groupId: string, excludeRelayId?: string,
-  ): Map<string, { relayId: string; outbound: boolean }> {
-    const peers = new Map<string, { relayId: string; outbound: boolean }>();
+  ): Map<string, { relayId: string; outbound: boolean; forwardsQueries: boolean }> {
+    const peers = new Map<string, { relayId: string; outbound: boolean; forwardsQueries: boolean }>();
     for (const peer of outboundRelayLinks?.connectedPeers() ?? []) {
       if (peer.relayId === excludeRelayId
         || !peer.descriptor.capabilities.answersQueries
-        || !peer.descriptor.capabilities.forwardsQueries
         || !peer.descriptor.supportedGroups.includes(groupId)) continue;
-      peers.set(peer.relayId, { relayId: peer.relayId, outbound: true });
+      peers.set(peer.relayId, { relayId: peer.relayId, outbound: true, forwardsQueries: peer.descriptor.capabilities.forwardsQueries });
     }
     for (const [relayId, link] of inboundRelayLinks) {
       if (relayId === excludeRelayId || peers.has(relayId)
         || link.socket.readyState !== WebSocket.OPEN
         || !link.descriptor.capabilities.answersQueries
-        || !link.descriptor.capabilities.forwardsQueries
+        || (!link.descriptor.capabilities.forwardsQueries && !approvedInboundTargets.has(relayId))
         || !link.descriptor.supportedGroups.includes(groupId)) continue;
-      peers.set(relayId, { relayId, outbound: false });
+      peers.set(relayId, { relayId, outbound: false, forwardsQueries: link.descriptor.capabilities.forwardsQueries });
     }
     return peers;
   }
@@ -1907,6 +1921,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   }
 
   function queueReplicaRepair(): void {
+    if (stopping) return;
     if (!outboundRelayLinks && approvedInboundTargets.size === 0) return;
     replicaRepairQueued = true;
     if (replicaRepairRunning || replicaRepairWakeupTimer) return;
@@ -1915,7 +1930,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       void repairReplicaPlacements().catch(error => {
         log('warn', 'replica_repair_failed', { error: String(error) });
       });
-    }, 0);
+    }, Math.floor(Math.random() * Math.min(250, cfg.replicaRepairIntervalMs)));
     replicaRepairWakeupTimer.unref?.();
   }
 
@@ -2074,12 +2089,11 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       || replicaRepairRunning) return;
     replicaRepairRunning = true;
     try {
-      while (replicaRepairQueued) {
-        replicaRepairQueued = false;
-        await repairReplicaPlacementsOnce();
-      }
+      replicaRepairQueued = false;
+      await repairReplicaPlacementsOnce();
     } finally {
       replicaRepairRunning = false;
+      if (replicaRepairQueued) queueReplicaRepair();
     }
   }
 
@@ -2112,8 +2126,11 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       repairOperations.push(operation);
     }
 
+    const connected = new Set(connectedRelayIds());
+    replicaBackoff.prune(connected);
+    const eligible = (id: string) => connected.has(id) && replicaBackoff.ready(id);
     const reconciliationBatch = reconciliationScheduler.take(
-      reconciliationRequirements,
+      reconciliationRequirements.filter(r => eligible(r.rejection.responderRelayId)),
       MAX_REPLICA_RECONCILIATIONS_PER_REPAIR,
     );
     const outboundIds = new Set(outboundRelayLinks?.status().connectedRelayIds ?? []);
@@ -2129,13 +2146,14 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           receipt.responderRelayId, receipt,
         )))).flatMap(result => result.status === 'fulfilled' ? [result.value] : []),
     ];
+    replicaBackoff.observe(reconciliationReceipts.map(r => r.responderRelayId), reconciliationResponses);
     reconcileReplicaResponses(reconciliationResponses);
 
     const dueInventoryReceipts = repairOperations.flatMap(operation => (
       placementTracker.inventoryDueReceipts(operation.publicationId, cfg.replicaInventoryIntervalMs)
     ));
     const inventoryBatch = inventoryScheduler.take(
-      dueInventoryReceipts,
+      dueInventoryReceipts.filter(r => eligible(r.responderRelayId)),
       MAX_REPLICA_INVENTORY_CHECKS_PER_REPAIR,
     );
     const reverseInventoryBatches = new Map<string, RelayReplicaReceiptV1[]>();
@@ -2161,6 +2179,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         return requests;
       }))).flatMap(result => result.status === 'fulfilled' ? [result.value] : []),
     ];
+    replicaBackoff.observe(inventoryBatch.map(r => r.responderRelayId), inventoryResponses);
     for (const response of inventoryResponses) {
       const recordedCount = placementTracker.recordInventoryBatchResponse(response);
       log(response.status === 'rejected' ? 'warn' : 'info', 'replica_inventory_batch', {
@@ -2192,7 +2211,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         }
         if (refresh.targets.size === 0) replicaRefreshes.delete(operation.publicationId);
       }
-      const targetRelayIds = [...new Set([...status.pendingRelayIds, ...(refresh?.targets ?? [])])];
+      const targetRelayIds = [...new Set([...status.pendingRelayIds, ...(refresh?.targets ?? [])])].filter(eligible);
       if (targetRelayIds.length === 0) continue;
       const receipts = [
         ...(outboundRelayLinks
@@ -2203,6 +2222,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           .map(relayId => reverseReplicaRequests.placeReplica(relayId, operation))))
           .flatMap(result => result.status === 'fulfilled' ? [result.value] : []),
       ];
+      replicaBackoff.observe(targetRelayIds, receipts);
       for (const receipt of receipts) {
         const quarantined = quarantineReplicaPlacement(receipt);
         const replaced = quarantined ? false : replacePermanentlyRejectedReplicaTarget(receipt);
@@ -2252,7 +2272,10 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
 
   async function syncReplicaMailboxes(): Promise<void> {
     if (!outboundRelayLinks && approvedInboundTargets.size === 0) return;
-    const connected = new Set(connectedRelayIds());
+    const connected = new Set([
+      ...(outboundRelayLinks?.connectedPeers() ?? []).map(peer => peer.descriptor),
+      ...Array.from(inboundRelayLinks.values(), link => link.descriptor),
+    ].filter(descriptor => descriptor.capabilities.storesMailboxes).map(descriptor => descriptor.relayId));
     const candidates: Array<{ publicationId: string; relayId: string; receipt: RelayReplicaReceiptV1 }> = [];
     for (const intent of placementTracker.listIntents()) {
       const operation = publicationStore.get(intent.publicationId);
@@ -2289,7 +2312,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     mailboxSyncOffset = (start + selected.length) % candidates.length;
     await Promise.all(selected.map(async ({ publicationId, relayId, receipt }) => {
       const key = `${publicationId}:${relayId}`;
-      if ((mailboxSyncNextAt.get(key) ?? 0) > Date.now()) return;
+      if (!replicaBackoff.ready(relayId) || (mailboxSyncNextAt.get(key) ?? 0) > Date.now()) return;
       mailboxSyncNextAt.set(key, Date.now() + MIN_MAILBOX_SYNC_INTERVAL_MS);
       const record = publicationStore.getRecord(publicationId);
       if (!record) return;
@@ -2301,6 +2324,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         const response = outboundRelayLinks?.status().connectedRelayIds.includes(relayId)
           ? await outboundRelayLinks.syncMailbox(relayId, receipt, cursors.receive, page)
           : await reverseReplicaRequests.syncMailbox(relayId, receipt, cursors.receive, page);
+        replicaBackoff.observe([relayId], response.status === 'ok' ? [{ responderRelayId: relayId, reason: null }] : []);
         const current = publicationStore.get(publicationId);
         const intent = placementTracker.getIntent(publicationId);
         if (response.status !== 'ok' || !current || !intent
@@ -2317,6 +2341,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           receive: response.nextCursor,
         });
       } catch (error) {
+        replicaBackoff.observe([relayId], []);
         log('warn', 'mailbox_sync_failed', { publicationId, relayId, error: String(error) });
       }
     }));
@@ -2386,7 +2411,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     const outboundIds = new Set(outboundRelayLinks?.status().connectedRelayIds ?? []);
     await Promise.all(selected.map(async ({ mailboxId, relayId }) => {
       const key = `${mailboxId}:${relayId}`;
-      if ((relationshipMailboxSyncNextAt.get(key) ?? 0) > Date.now()) return;
+      if (!replicaBackoff.ready(relayId) || (relationshipMailboxSyncNextAt.get(key) ?? 0) > Date.now()) return;
       relationshipMailboxSyncNextAt.set(key, Date.now() + MIN_MAILBOX_SYNC_INTERVAL_MS);
       const events = byMailbox.get(mailboxId) ?? [];
       const cursors = relationshipMailboxSyncCursors.get(key) ?? { send: 0, receive: 0 };
@@ -2396,6 +2421,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         const response = outboundIds.has(relayId)
           ? await outboundRelayLinks!.syncRelationshipMailbox(relayId, mailboxId, cursors.receive, page)
           : await reverseReplicaRequests.syncRelationshipMailbox(relayId, mailboxId, cursors.receive, page);
+        replicaBackoff.observe([relayId], response.status === 'ok' ? [{ responderRelayId: relayId, reason: null }] : []);
         if (response.status !== 'ok') return;
         for (const event of response.events) {
           if (!commitRelationshipMailboxReplicaEvent(mailboxId, event)) {
@@ -2408,6 +2434,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           receive: response.nextCursor,
         });
       } catch (error) {
+        replicaBackoff.observe([relayId], []);
         log('warn', 'relationship_mailbox_sync_failed', { mailboxId, relayId, error: String(error) });
       }
     }));
@@ -4369,7 +4396,8 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           if (error) ws.terminate();
         });
         log('info', 'relay_link_accepted', { relayId: remoteRelayId, reachability: request.descriptor.reachability });
-        replicaTargetOfflineSince.delete(remoteRelayId);
+        if (approvedInboundTargets.has(remoteRelayId)) markReplicaPeerConnected(remoteRelayId);
+        else replicaTargetOfflineSince.delete(remoteRelayId);
         queueReplicaRepair();
         return;
       }
@@ -5094,9 +5122,14 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       relayLinkHeartbeatTimer.unref?.();
       outboundRelayLinks?.start();
       if (outboundRelayLinks || approvedInboundTargets.size > 0) {
-        replicaRepairTimer = setInterval(queueReplicaRepair, cfg.replicaRepairIntervalMs);
+        // Each instance picks its own phase; event-triggered foreground commits are already durable.
+        replicaRepairTimer = setTimeout(() => {
+          if (stopping) return;
+          queueReplicaRepair();
+          replicaRepairTimer = setInterval(queueReplicaRepair, cfg.replicaRepairIntervalMs);
+          replicaRepairTimer.unref?.();
+        }, Math.floor(Math.random() * cfg.replicaRepairIntervalMs));
         replicaRepairTimer.unref?.();
-        queueReplicaRepair();
       }
     },
 
