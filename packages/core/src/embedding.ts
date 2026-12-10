@@ -8,11 +8,27 @@ import type { ItemType } from './types.js';
 import type { FeatureExtractionPipeline } from '@huggingface/transformers';
 import { configureModelFileCache } from './model-file-cache.js';
 
+type FeatureExtractionOptions = { dtype: 'fp32'; session_options?: { intraOpNumThreads: number } };
+
+function featureExtractionOptions(modelId: string): FeatureExtractionOptions {
+  const options: FeatureExtractionOptions = { dtype: 'fp32' };
+  if (modelId === EMBEDDING_CONFIG.modelId && typeof process !== 'undefined' && process.release?.name === 'node'
+    && process.platform === 'darwin' && process.arch === 'arm64' && typeof window === 'undefined'
+    && !('Bun' in globalThis) && !('Deno' in globalThis)) {
+    // Avoid loading a Node builtin in browsers or mobile runtimes. Two native threads reduced median
+    // latency on the three-CPU Apple Silicon VMs in the hosted comparison.
+    const os = process.getBuiltinModule?.('node:os') as typeof import('node:os') | undefined;
+    const parallelism = os?.availableParallelism?.();
+    if (parallelism === 2 || parallelism === 3) options.session_options = { intraOpNumThreads: 2 };
+  }
+  return options;
+}
+
 // Dynamic import to avoid top-level await issues
 type FeatureExtractionFactory = (
   task: 'feature-extraction',
   model?: string,
-  options?: { dtype?: 'fp32' },
+  options?: FeatureExtractionOptions,
 ) => Promise<FeatureExtractionPipeline>;
 
 let transformersPipeline: FeatureExtractionFactory | null = null;
@@ -124,7 +140,7 @@ export class EmbeddingEngine {
     if (!this.initialization) {
       this.initialization = (async () => {
         const pipelineFn = await getTransformers();
-        this.pipe = await pipelineFn('feature-extraction', this.modelId, { dtype: 'fp32' });
+        this.pipe = await pipelineFn('feature-extraction', this.modelId, featureExtractionOptions(this.modelId));
       })();
     }
     try { await this.initialization; }
