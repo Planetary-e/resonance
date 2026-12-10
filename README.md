@@ -1,5 +1,7 @@
 # Planetary Resonance
 
+[Platform evaluation corpus and regression harness](eval-corpus/README.md)
+
 > **Engineering handover (October 24, 2026): [start at HANDOVER](HANDOVER.md).**
 > v0.4 remains incomplete; all K1–K8 are OPEN. The corrected experimental recovery
 > candidate has local passing evidence and still needs independent critical review.
