@@ -6,13 +6,13 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
-    @Override protected void onResume() {
+    @Override public void onResume() {
         OvernightJob.foreground = true;
         OvernightJob.interrupt();
         super.onResume();
     }
 
-    @Override protected void onPause() {
+    @Override public void onPause() {
         OvernightJob.foreground = false;
         super.onPause();
     }
