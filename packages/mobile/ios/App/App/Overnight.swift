@@ -68,12 +68,15 @@ final class OvernightRunner: NSObject {
         try BGTaskScheduler.shared.submit(request)
     }
 
-    func configure(endpoint: String, key: String?, initial: String?) throws -> Bool {
+    func configure(endpoint: String, key: String?, initial: String?, previousSchedule: String?) throws -> Bool {
         stopWorker()
         if let key {
             guard let url = URL(string: endpoint), url.scheme == "wss", url.host != nil, url.user == nil,
                   url.password == nil, Data(base64Encoded: key)?.count == 32 else { throw URLError(.badURL) }
             let files = VolunteerFiles(endpoint: endpoint)
+            if let previousSchedule, previousSchedule.utf8.count <= 256, try files.read(files.scheduleKey) == nil {
+                try files.write(files.scheduleKey, previousSchedule)
+            }
             if try files.read(files.stateKey) == nil {
                 guard let initial else { throw URLError(.cannotDecodeContentData) }
                 try files.write(files.stateKey, initial)
@@ -178,7 +181,7 @@ final class OvernightPlugin: CAPPlugin, CAPBridgedPlugin {
             do {
                 let endpoint = call.getString("endpoint") ?? ""
                 let key = call.getString("key")
-                let scheduled = try OvernightRunner.shared.configure(endpoint: endpoint, key: key, initial: call.getString("initial"))
+                let scheduled = try OvernightRunner.shared.configure(endpoint: endpoint, key: key, initial: call.getString("initial"), previousSchedule: call.getString("schedule"))
                 var result: JSObject = ["scheduled": scheduled]
                 if key != nil, let state = try VolunteerFiles(endpoint: endpoint).read("resonance-overnight:" + endpoint) {
                     result["state"] = state

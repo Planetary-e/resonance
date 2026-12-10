@@ -22,7 +22,7 @@ struct VolunteerFiles {
         let kind: String
         switch key {
         case "resonance-overnight:" + endpoint: kind = "records"
-        case "resonance-volunteer-schedule:" + (relayURLParts(endpoint)?["href"] ?? endpoint): kind = "schedule"
+        case scheduleKey: kind = "schedule"
         default: throw URLError(.noPermissionsToReadFile)
         }
         let hash = SHA256.hash(data: Data(endpoint.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -39,6 +39,7 @@ struct VolunteerFiles {
         guard value.utf8.count <= 2_000_000 else { throw URLError(.dataLengthExceedsMaximum) }
         try Data(value.utf8).write(to: file(key), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
+    var scheduleKey: String { "resonance-volunteer-schedule:" + (relayURLParts(endpoint)?["href"] ?? endpoint) }
     var stateKey: String { "resonance-overnight:" + endpoint }
 }
 

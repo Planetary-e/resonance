@@ -3,6 +3,7 @@
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { createRelayServer } from '@resonance/relay';
 import { makePost, recover } from '../src/exchange';
@@ -13,23 +14,42 @@ const port = 43728;
 const endpoint = 'wss://127.0.0.1:' + port + '/';
 const certs = process.env.OVERNIGHT_TLS_FIXTURE ?? fileURLToPath(new URL('../../relay/src/__tests__/fixtures/tls/', import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), 'overnight-relay-'));
-const relay = createRelayServer({ host:'127.0.0.1', port, persistDir:dir, inboundReplicaTargetIds:[id],
+const createController = (round: string) => createRelayServer({ host:'127.0.0.1', port, persistDir:join(dir, round), inboundReplicaTargetIds:[id],
   identityPassphrase:'local-fixture-passphrase', replicaRepairIntervalMs:250,
   tls:{ cert:readFileSync(join(certs,'localhost.crt')), key:readFileSync(join(certs,'localhost.key')) },
   relayDiscovery:{endpoints:[endpoint], reachability:'direct', supportedGroups:['public'],
     storage:{capacityBytes:1000000, availableBytes:800000}},
 });
+const post = makePost('Overnight repair fixture', 'offer', new Uint8Array(64).fill(42), endpoint);
+async function round(expected: 'stored' | 'already-stored') {
+  const relay = createController(expected);
+  try {
+    await relay.start();
+    post.published = false;
+    await recover(post, () => {});
+    if (!post.published || relay.getRelayLinkStatus().inboundRelayIds.length) throw new Error('Fixture must precede the worker');
+    console.log('READY for background repair');
+    const deadline = Date.now() + 85_000;
+    while (true) {
+      const receipt = relay.getReplicaReceipts(post.record.publicationId).find(r =>
+        r.responderRelayId === id && r.operationSignature === post.record.signature);
+      if (receipt) {
+        if (receipt.status !== expected) throw new Error('Unexpected receipt status ' + receipt.status);
+        break;
+      }
+      if (Date.now() >= deadline) throw new Error('Missing signed background replica receipt');
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    console.log('Verified signed background replica receipt', expected);
+  } finally { await relay.stop(); }
+}
 try {
-  await relay.start();
-  const post = makePost('Overnight repair fixture', 'offer', new Uint8Array(64).fill(42), endpoint);
-  await recover(post, () => {});
-  if (!post.published || relay.getRelayLinkStatus().inboundRelayIds.length) throw new Error('Fixture must precede the worker');
-  console.log('READY for background repair');
-  const deadline = Date.now() + 85_000;
-  while (!relay.getReplicaReceipts(post.record.publicationId).some(receipt =>
-    receipt.responderRelayId === id && receipt.status === 'stored' && receipt.operationSignature === post.record.signature)) {
-    if (Date.now() >= deadline) throw new Error('Missing signed background replica receipt');
-    await new Promise(resolve => setTimeout(resolve, 200));
+  await round('stored');
+  if (process.argv.includes('--restart-check')) {
+    const killed = once(process.stdin, 'data');
+    console.log('RESTART volunteer process');
+    await killed;
+    process.stdin.pause();
+    await round('already-stored');
   }
-  console.log('Verified signed background replica receipt');
-} finally { await relay.stop(); rmSync(dir, {recursive:true, force:true}); }
+} finally { rmSync(dir, {recursive:true, force:true}); }

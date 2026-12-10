@@ -7,7 +7,7 @@ import { overnightStore, volunteerLease } from './overnight';
 
 import type { openVault } from './vault';
 
-const overnight = registerPlugin<{ configure(options: {endpoint: string; key?: string; initial?: string}): Promise<{scheduled?:boolean;state?:string}>;
+const overnight = registerPlugin<{ configure(options: {endpoint: string; key?: string; initial?: string; schedule?: string}): Promise<{scheduled?:boolean;state?:string}>;
   foreground(options:{endpoint:string;enabled:boolean;cellular:boolean}): Promise<void>;
   addListener(event:'status', fn:(s:{value:string})=>void):Promise<PluginListenerHandle> }>('Overnight');
 
@@ -57,7 +57,8 @@ export function VolunteerSettings({ endpoint, vault, visible }: Props) {
       const name = 'resonance-overnight:' + endpoint;
       const migrated = 'resonance-native-store:' + endpoint;
       const initial = nativeEngine && !localStorage.getItem(migrated) ? localStorage.getItem(name)! : undefined;
-      const result = await overnight.configure({endpoint, key: scoped, initial});
+      const schedule = initial ? localStorage.getItem('resonance-volunteer-schedule:' + new URL(endpoint).href) : null;
+      const result = await overnight.configure({endpoint, key: scoped, initial, schedule: schedule ?? undefined});
       if (live) {
         if (result?.state) {
           localStorage.setItem(name, result.state);

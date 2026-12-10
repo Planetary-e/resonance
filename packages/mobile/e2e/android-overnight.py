@@ -34,12 +34,23 @@ else:
     raise RuntimeError("Pilot process still alive before job")
 print("Confirmed pilot process exited before starting JobService", flush=True)
 cert = Path(os.environ["OVERNIGHT_TLS_FIXTURE"]) / "test-ca.crt"
-with subprocess.Popen(["npx", "--no-install", "tsx", str(here / "overnight-relay.ts"), did],
+with subprocess.Popen(["npx", "--no-install", "tsx", str(here / "overnight-relay.ts"), did, "--restart-check"],
                       env={**os.environ, "NODE_EXTRA_CA_CERTS": str(cert)},
-                      stdout=subprocess.PIPE, text=True) as relay:
+                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as relay:
     try:
         for line in relay.stdout:
             print(line, end="", flush=True)
+            if "RESTART volunteer process" in line:
+                old_pid = adb("shell", "pidof", app).strip()
+                adb("shell", "run-as", app, "kill", "-9", old_pid)
+                for _ in range(50):
+                    if old_pid not in adb("shell", "ps", "-A").split():
+                        break
+                    time.sleep(.1)
+                else:
+                    raise RuntimeError("Volunteer process survived teardown")
+                relay.stdin.write("killed\n")
+                relay.stdin.flush()
             if "READY for background repair" in line:
                 print(adb("shell", "cmd", "jobscheduler", "run", "-f", app, "7828"), flush=True)
         if relay.wait() != 0:
