@@ -1,0 +1,34 @@
+// Exits successfully only after an admitted phone signs for a publication
+// published before the phone connects. Both paths use the real TLS listener.
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createRelayServer } from '@resonance/relay';
+import { makePost, recover } from '../src/exchange';
+
+const [id] = process.argv.slice(2);
+if (!id?.startsWith('did:')) throw new Error('Provide the enrolled volunteer DID');
+const port = 43728;
+const endpoint = 'wss://127.0.0.1:' + port + '/';
+const certs = new URL('../../relay/src/__tests__/fixtures/tls/', import.meta.url);
+const dir = mkdtempSync(join(tmpdir(), 'overnight-relay-'));
+const relay = createRelayServer({ host:'127.0.0.1', port, persistDir:dir, inboundReplicaTargetIds:[id],
+  identityPassphrase:'local-fixture-passphrase', replicaRepairIntervalMs:250,
+  tls:{ cert:readFileSync(new URL('localhost.crt',certs)), key:readFileSync(new URL('localhost.key',certs)) },
+  relayDiscovery:{endpoints:[endpoint], reachability:'direct', supportedGroups:['public'],
+    storage:{capacityBytes:1000000, availableBytes:800000}},
+});
+try {
+  await relay.start();
+  const post = makePost('Overnight repair fixture', 'offer', new Uint8Array(64).fill(42), endpoint);
+  await recover(post, () => {});
+  if (!post.published || relay.getRelayLinkStatus().inboundRelayIds.length) throw new Error('Fixture must precede the worker');
+  console.log('READY for background repair');
+  const deadline = Date.now() + 85_000;
+  while (!relay.getReplicaReceipts(post.record.publicationId).some(receipt =>
+    receipt.responderRelayId === id && receipt.status === 'stored' && receipt.operationSignature === post.record.signature)) {
+    if (Date.now() >= deadline) throw new Error('Missing signed background replica receipt');
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+  console.log('Verified signed background replica receipt');
+} finally { await relay.stop(); rmSync(dir, {recursive:true, force:true}); }

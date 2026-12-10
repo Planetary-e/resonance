@@ -1,0 +1,43 @@
+"""A scheduled service must repair a missing copy with the pilot activity dead."""
+import os
+import re
+import runpy
+import subprocess
+import time
+from pathlib import Path
+
+here = Path(__file__).resolve().parent
+ui = runpy.run_path(str(here / "android-offline.py"))
+adb, tap, wait, app = (ui[k] for k in ("adb", "tap", "wait_node", "APP"))
+adb("shell", "svc", "wifi", "enable")
+adb("shell", "dumpsys", "battery", "set", "ac", "1")
+adb("reverse", "tcp:43728", "tcp:43728")
+tap(wait(lambda _, label: label == "Settings"))
+tap(wait(lambda _, label: "Help run Resonance" in label))
+tap(wait(lambda _, label: "Volunteer ID for the pilot organizer" in label))
+node = wait(lambda _, label: "did:" in label)
+did = re.search(r'did:[^\s]+', node.get("text") or node.get("content-desc")).group()
+adb("shell", "input", "keyevent", "KEYCODE_HOME")
+for _ in range(20):
+    adb("shell", "am", "kill", app)
+    if not adb("shell", "ps", "-A").split().count(app):
+        break
+    time.sleep(1)
+else:
+    raise RuntimeError("Pilot process still alive before job")
+print("Confirmed pilot process exited before starting JobService", flush=True)
+cert = here.parents[1] / "relay/src/__tests__/fixtures/tls/test-ca.crt"
+with subprocess.Popen(["npx", "--no-install", "tsx", str(here / "overnight-relay.ts"), did],
+                      env={**os.environ, "NODE_EXTRA_CA_CERTS": str(cert)},
+                      stdout=subprocess.PIPE, text=True) as relay:
+    try:
+        for line in relay.stdout:
+            print(line, end="", flush=True)
+            if "READY for background repair" in line:
+                print(adb("shell", "cmd", "jobscheduler", "run", "-f", app, "7828"), flush=True)
+        if relay.wait() != 0:
+            raise RuntimeError("Background repair failed")
+    finally:
+        if relay.poll() is None:
+            relay.terminate()
+        adb("shell", "dumpsys", "battery", "reset")

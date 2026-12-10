@@ -51,5 +51,6 @@ final class ResonanceBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(RelayPowerPlugin())
+        bridge?.registerPluginInstance(OvernightPlugin())
     }
 }

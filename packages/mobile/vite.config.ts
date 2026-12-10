@@ -1,4 +1,5 @@
 import { bundleModel } from './scripts/bundle-model.mjs';
+import { build as bundle } from 'esbuild';
 import { defineConfig } from 'vite';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -15,7 +16,15 @@ export default defineConfig({
   plugins: [{
     name: 'bundle-local-inference-runtime',
     async writeBundle(options) { await bundleModel(options.dir!); },
-    generateBundle() {
+    async generateBundle() {
+      const worker = await bundle({
+        entryPoints: [join(import.meta.dirname, 'src/overnight-worker.ts')], bundle: true, write: false,
+        format: 'iife', external: ['node:crypto'], target: 'es2022', minify: true,
+        plugins: [{ name: 'browser-signatures', setup(build) {
+          build.onResolve({ filter: /signatures-node\.js$/ }, () => ({ path: join(import.meta.dirname, 'src/signatures-browser.ts') }));
+        } }],
+      });
+      this.emitFile({ type:'asset', fileName:'overnight.js', source:worker.outputFiles[0].text });
       for (const ext of ['wasm', 'mjs']) {
         const name = 'ort-wasm-simd-threaded.' + ext;
         this.emitFile({ type: 'asset', fileName: 'runtime/' + name, source: readFileSync(join(runtime, name)) });

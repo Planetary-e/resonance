@@ -19,6 +19,25 @@ export async function openVault() {
     key = crypto.getRandomValues(new Uint8Array(32));
     await SecureStoragePlugin.set({ key: keyName, value: encodeBase64(key) });
   }
+  const { read, write } = encryptedStorage(key);
+  async function volunteerKey(endpoint: string) {
+    const material = await crypto.subtle.importKey('raw', new Uint8Array(key), {name:'HMAC', hash:'SHA-256'}, false, ['sign']);
+    return encodeBase64(new Uint8Array(await crypto.subtle.sign('HMAC', material,
+      new TextEncoder().encode('resonance-overnight-v1:' + endpoint))));
+  }
+  function save(post: Post) { write(prefix + post.record.publicationId, post); }
+  return {
+    volunteerKey,
+    posts: ids.map(id => read<Post>(id)).sort((a,b) => b.record.createdAt - a.record.createdAt), save,
+    readVolunteer<T>(relay: string): T | null {
+      const id = 'resonance-volunteer:' + relay;
+      return localStorage.getItem(id) === null ? null : read<T>(id);
+    },
+    saveVolunteer(relay: string, value: unknown) { write('resonance-volunteer:' + relay, value); },
+  };
+}
+
+export function encryptedStorage(key: Uint8Array) {
   function read<T>(id: string): T {
     const { ciphertext, nonce } = JSON.parse(localStorage.getItem(id)!);
     const bytes = secretboxDecrypt(decodeBase64(ciphertext), decodeBase64(nonce), key);
@@ -33,13 +52,5 @@ export async function openVault() {
       nonce: encodeBase64(nonce), ciphertext: encodeBase64(ciphertext),
     }));
   }
-  function save(post: Post) { write(prefix + post.record.publicationId, post); }
-  return {
-    posts: ids.map(id => read<Post>(id)).sort((a,b) => b.record.createdAt - a.record.createdAt), save,
-    readVolunteer<T>(relay: string): T | null {
-      const id = 'resonance-volunteer:' + relay;
-      return localStorage.getItem(id) === null ? null : read<T>(id);
-    },
-    saveVolunteer(relay: string, value: unknown) { write('resonance-volunteer:' + relay, value); },
-  };
+  return { read, write };
 }

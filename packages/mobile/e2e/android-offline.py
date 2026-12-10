@@ -40,17 +40,18 @@ def launch():
     adb("shell", "am", "start", "-W", "-n", APP + "/.MainActivity")
 
 
-# Install-time splits are already installed. No relay or model download is available.
-adb("shell", "svc", "wifi", "disable")
-adb("shell", "svc", "data", "disable")
-launch()
-tap(wait_node(lambda node, _: node.get("class") == "android.widget.EditText"))
-adb("shell", "input", "text", POST.replace(" ", "%s"))
-adb("shell", "input", "keyevent", "KEYCODE_BACK")
-tap(wait_node(lambda node, label: label == "Find matches" and node.get("enabled") == "true"))
-wait_node(lambda _, label: label == "Saved on this phone", seconds=180)
-adb("shell", "am", "force-stop", APP)
-launch()
-wait_node(lambda _, label: label == POST)
-wait_node(lambda _, label: label == "Saved on this phone")
-print("First offline post prepared with the bundled model and recovered after relaunch.")
+if __name__ == "__main__":
+    # Install-time splits are already installed. No relay or model download is available.
+    adb("shell", "svc", "wifi", "disable")
+    adb("shell", "svc", "data", "disable")
+    launch()
+    tap(wait_node(lambda node, _: node.get("class") == "android.widget.EditText"))
+    adb("shell", "input", "text", POST.replace(" ", "%s"))
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    tap(wait_node(lambda node, label: label == "Find matches" and node.get("enabled") == "true"))
+    wait_node(lambda _, label: label == "Saved on this phone", seconds=180)
+    adb("shell", "am", "force-stop", APP)
+    launch()
+    wait_node(lambda _, label: label == POST)
+    wait_node(lambda _, label: label == "Saved on this phone")
+    print("First offline post prepared with the bundled model and recovered after relaunch.")

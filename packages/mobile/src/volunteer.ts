@@ -95,7 +95,7 @@ function respond(raw: string, peer: string, store: Store) {
 // A phone opens an outbound link; the controller can place records and query
 // the signed copies over this same socket without dialing the handset.
 export function runVolunteer(address: string, store: Store, status: (message: string) => void,
-  startWindowMs = VOLUNTEER_START_WINDOW_MS) {
+  startWindowMs = VOLUNTEER_START_WINDOW_MS, scheduledGrant = false) {
   const { endpoint } = createRelayContactHintV1('configured', address);
   let stopped = false;
   let socket: WebSocket | undefined;
@@ -172,7 +172,7 @@ export function runVolunteer(address: string, store: Store, status: (message: st
       reconnect(event);
     };
   }
-  if (!schedule.nextAt) {
+  if (!schedule.nextAt || (scheduledGrant && !schedule.failures)) {
     schedule.nextAt = Date.now() + Math.floor(Math.random() * startWindowMs);
     persist();
   } else if (schedule.nextAt <= Date.now()) {
