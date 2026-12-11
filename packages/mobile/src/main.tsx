@@ -74,8 +74,8 @@ function App() {
       <label>Invitation address<input type="url" required autoCapitalize="none" value={relayDraft} onChange={e => setRelayDraft(e.target.value)} placeholder="Paste the address from your invitation" /></label><button className="primary">{relay ? 'Save' : 'Join'}</button>
     </form>}
     {ready && vault.current && relay && <VolunteerSettings key={relay} endpoint={bridgeOrigin(relay) ?? relay} vault={vault.current} visible={editing} />}
-    {editing && recentBridgeInvitation(relay) && <button type="button" onClick={async () => {
-      const invitation = recentBridgeInvitation(relay);
+    {editing && recentBridgeInvitation(relay, true) && <button type="button" onClick={async () => {
+      const invitation = recentBridgeInvitation(relay, true);
       if (!invitation) { setStatus('Refresh to find a reachable invitation.'); return; }
       try {
         if (navigator.share) await navigator.share({ title: 'Resonance', text: invitation });

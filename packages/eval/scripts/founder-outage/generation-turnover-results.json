@@ -1,0 +1,176 @@
+{
+  "date": "2026-12-11",
+  "transport": "WSS loopback, mobile exchange in fresh Node processes",
+  "runs": [
+    {
+      "control": false,
+      "initialReceipts": 3,
+      "initialNodesRetired": 5,
+      "successorNodes": 5,
+      "phases": [
+        {
+          "replacing": "replica-0",
+          "successorTargets": 0,
+          "successorPublications": [
+            0
+          ]
+        },
+        {
+          "replacing": "replica-1",
+          "successorTargets": 2,
+          "successorPublications": [
+            2,
+            2
+          ]
+        },
+        {
+          "replacing": "replica-2",
+          "successorTargets": 3,
+          "successorPublications": [
+            2,
+            2,
+            2
+          ]
+        },
+        {
+          "replacing": "origin",
+          "successorTargets": 4,
+          "successorPublications": [
+            2,
+            2,
+            2,
+            2
+          ]
+        }
+      ],
+      "verifiedInvite": true,
+      "liveSuccessorTargets": 4,
+      "preTurnoverPositive": true,
+      "successorPublicationsBeforeReader": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "successorReceipts": 4,
+      "newPublicationReceipts": 3,
+      "published": true,
+      "matchedOriginal": true,
+      "elapsedMs": 3208,
+      "homeRelayHandoffs": [
+        {
+          "timestamp": "2026-12-11T13:38:58.569Z",
+          "level": "info",
+          "event": "replica_handoff_complete",
+          "hosted": 2,
+          "acknowledged": 2,
+          "safeElsewhere": 0,
+          "unacknowledged": 0
+        },
+        {
+          "timestamp": "2026-12-11T13:39:03.147Z",
+          "level": "info",
+          "event": "replica_handoff_complete",
+          "hosted": 2,
+          "acknowledged": 2,
+          "safeElsewhere": 0,
+          "unacknowledged": 0
+        },
+        {
+          "timestamp": "2026-12-11T13:39:07.721Z",
+          "level": "info",
+          "event": "replica_handoff_complete",
+          "hosted": 2,
+          "acknowledged": 2,
+          "safeElsewhere": 0,
+          "unacknowledged": 0
+        }
+      ]
+    },
+    {
+      "control": false,
+      "initialReceipts": 3,
+      "initialNodesRetired": 5,
+      "successorNodes": 5,
+      "phases": [
+        {
+          "replacing": "replica-0",
+          "successorTargets": 0,
+          "successorPublications": [
+            0
+          ]
+        },
+        {
+          "replacing": "replica-1",
+          "successorTargets": 2,
+          "successorPublications": [
+            2,
+            2
+          ]
+        },
+        {
+          "replacing": "replica-2",
+          "successorTargets": 3,
+          "successorPublications": [
+            2,
+            2,
+            2
+          ]
+        },
+        {
+          "replacing": "origin",
+          "successorTargets": 4,
+          "successorPublications": [
+            2,
+            2,
+            2,
+            2
+          ]
+        }
+      ],
+      "verifiedInvite": true,
+      "liveSuccessorTargets": 4,
+      "preTurnoverPositive": true,
+      "successorPublicationsBeforeReader": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "successorReceipts": 4,
+      "newPublicationReceipts": 3,
+      "published": true,
+      "matchedOriginal": true,
+      "elapsedMs": 3212,
+      "homeRelayHandoffs": [
+        {
+          "timestamp": "2026-12-11T13:38:58.572Z",
+          "level": "info",
+          "event": "replica_handoff_complete",
+          "hosted": 2,
+          "acknowledged": 2,
+          "safeElsewhere": 0,
+          "unacknowledged": 0
+        },
+        {
+          "timestamp": "2026-12-11T13:39:03.151Z",
+          "level": "info",
+          "event": "replica_handoff_complete",
+          "hosted": 2,
+          "acknowledged": 2,
+          "safeElsewhere": 0,
+          "unacknowledged": 0
+        },
+        {
+          "timestamp": "2026-12-11T13:39:07.723Z",
+          "level": "info",
+          "event": "replica_handoff_complete",
+          "hosted": 2,
+          "acknowledged": 2,
+          "safeElsewhere": 0,
+          "unacknowledged": 0
+        }
+      ]
+    }
+  ]
+}

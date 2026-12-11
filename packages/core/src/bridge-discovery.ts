@@ -1,7 +1,7 @@
 // The bridge directory carries public infrastructure identities only.
 import { isRelayDescriptorActiveV1, type RelayDescriptorV1 } from './relay-discovery.js';
 import { isRelayTransportKeyActiveV1, type RelayTransportKeyV1 } from './private-envelope.js';
-import { parseMessage, verifyMessage } from './protocol.js';
+import { createMessage, parseMessage, verifyMessage } from './protocol.js';
 
 export const BRIDGE_GROUP = 'resonance-wss-bridge-v1';
 export const BRIDGE_LIST = 'bridge_list_v1';
@@ -59,5 +59,22 @@ export function bridgeOrigin(relay: string): string | undefined {
 }
 
 export function bridgePin(relay: string): string | undefined {
-  return /^#bridges=(did:key:z[1-9A-HJ-NP-Za-km-z]{40,60})$/.exec(new URL(relay).hash)?.[1];
+  return /^#bridges=(did:key:z[1-9A-HJ-NP-Za-km-z]{40,60})(?:&join=[^&]{1,2048})?$/.exec(new URL(relay).hash)?.[1];
+}
+
+const INVITE_TTL = 7 * 86400000;
+export function publicRelayTicket(bridge: string, identity: Parameters<typeof createMessage>[2]) {
+  return JSON.stringify(createMessage('public_replica_invitation_v1', {bridge, group:'public'}, identity));
+}
+export function ticketSponsor(raw: unknown, bridge: string, now = Date.now()): string | undefined {
+  if (typeof raw !== 'string' || raw.length > 1024) return;
+  try {
+    const m = parseMessage(raw);
+    const p = m.payload as { bridge?: string; group?: string };
+    if (m.type === 'public_replica_invitation_v1' && p?.bridge === bridge && p.group === 'public'
+      && m.timestamp <= now + 30000 && now - m.timestamp < INVITE_TTL && verifyMessage(m)) return m.from;
+  } catch { /* Invalid invites confer no placement permission. */ }
+}
+export function bridgeTicket(url: string) {
+  return new URLSearchParams(new URL(url).hash.slice(1)).get('join') ?? undefined;
 }

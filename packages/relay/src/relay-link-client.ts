@@ -14,7 +14,7 @@ import {
   RELAY_REPLICA_INVENTORY_REQUEST_FRAME_TYPE,
   RELAY_REPLICA_RECONCILIATION_REQUEST_FRAME_TYPE,
   RELAY_REPLICA_PUT_FRAME_TYPE,
-  RELAY_REPLICA_HANDOFF_REQUEST_FRAME_TYPE,
+  RELAY_REPLICA_HANDOFF_REQUEST_FRAME_TYPE, RELAY_REPLICA_HANDOFF_RESPONSE_FRAME_TYPE,
   RELAY_REPLICA_INVENTORY_RESPONSE_FRAME_TYPE,
   RELAY_REPLICA_RECONCILIATION_RESPONSE_FRAME_TYPE,
   RELAY_REPLICA_RECEIPT_FRAME_TYPE,
@@ -152,6 +152,7 @@ export interface RelayLinkConnection {
   readonly remoteDescriptor: RelayDescriptorV1;
   readonly openedAt: number;
   readonly closed: Promise<RelayLinkClose>;
+  handoffSocket(): WebSocket;
   isOpen(): boolean;
   placeReplica(operation: PublicationOperation): Promise<RelayReplicaReceiptV1>;
   checkReplica(receipt: RelayReplicaReceiptV1): Promise<RelayReplicaInventoryResponseV1>;
@@ -380,7 +381,7 @@ export function connectRelayLinkV1(
           else options.historyLinks.handle(raw, acceptedRemoteDescriptor.relayId, socket);
           return;
         }
-        if (candidate.type === RELAY_REPLICA_PUT_FRAME_TYPE
+        if (candidate.type === RELAY_REPLICA_HANDOFF_RESPONSE_FRAME_TYPE || candidate.type === RELAY_REPLICA_PUT_FRAME_TYPE
           || candidate.type === RELAY_REPLICA_INVENTORY_REQUEST_FRAME_TYPE
           || candidate.type === RELAY_REPLICA_INVENTORY_BATCH_REQUEST_FRAME_TYPE
           || candidate.type === RELAY_REPLICA_RECONCILIATION_REQUEST_FRAME_TYPE
@@ -650,6 +651,7 @@ export function connectRelayLinkV1(
           remoteDescriptor,
           openedAt: receivedAt,
           closed,
+          handoffSocket: () => socket,
           isOpen: () => socket.readyState === WebSocket.OPEN,
           placeReplica: (operation) => {
             if (socket.readyState !== WebSocket.OPEN) {
@@ -1053,6 +1055,16 @@ export class RelayLinkManager {
     }
   }
 
+  addBridge(hint: RelayContactHintV1) {
+    if (!hint.expectedRelayId || !verifyRelayContactHintV1(hint) ||
+        this.targets.length >= 32 || this.targets.some(t=>t.endpoint === hint.endpoint)) return;
+    this.targets.push(hint);
+    this.schedule(hint, 0);
+  }
+  handoffSocket(id: string) {
+    const endpoint = this.relayEndpoints.get(id);
+    return endpoint ? this.connections.get(endpoint)?.handoffSocket() : undefined;
+  }
   start(): void {
     if (this.running) return;
     this.running = true;

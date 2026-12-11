@@ -3,7 +3,7 @@ import { readOperatorJson, writeOperatorTextAtomic } from './admission-operator-
 import { join } from 'node:path';
 import WebSocket from 'ws';
 import {
-  BRIDGE_UPLINK, bridgeEndpoint, bridgeOrigin, bridgePin, bridgeHints, readBridgeCatalog, relayTlsClientOptions,
+  BRIDGE_UPLINK, bridgeTicket, bridgeEndpoint, bridgeOrigin, bridgePin, bridgeHints, readBridgeCatalog, relayTlsClientOptions,
   createMessage, isRelayPrivateForwardActiveV1, parseRelayPrivateForwardV1, parsePrivateResponseV1,
   type BridgeHint, type Identity, type RelayTransportKeyV1,
 } from '@resonance/core';
@@ -26,12 +26,13 @@ function oneFrame(url: string, raw: string, observe?: (socket: Socket) => void):
 
 // Uses the same local private-forward handler, replay journal and resource gates as a direct TLS relay.
 export function startBridgeVolunteer(seeds: string[], directory: string, backendPort: number,
-  identity: Identity, transportKey: () => Promise<RelayTransportKeyV1>, allow: (bytes: number) => boolean, observe: (socket: Socket) => void) {
+  identity: Identity, transportKey: () => Promise<RelayTransportKeyV1>, allow: (bytes: number) => boolean, observe: (socket: Socket) => void, onBridge: (hint: BridgeHint, custody: boolean) => void) {
   const hints = new Map<string, BridgeHint>();
   for (const seed of seeds) {
     const endpoint = bridgeOrigin(seed) ?? bridgeEndpoint(seed);
     hints.set(endpoint, {endpoint, relayId:bridgePin(seed)});
   }
+  const tickets = new Map(seeds.map(s => [bridgeOrigin(s) ?? bridgeEndpoint(s), bridgeTicket(s)]));
   const cache = join(directory, 'bridge-contacts-v1.json');
   function remember(hint: BridgeHint) {
     if (!hint.relayId || typeof hint.relayId !== 'string' || hint.relayId.length > 128) return;
@@ -56,6 +57,7 @@ export function startBridgeVolunteer(seeds: string[], directory: string, backend
     ws.once('upgrade', res => observe(res.socket));
     links.set(hint.endpoint, ws);
     let offered = false;
+    let registrationNonce: string | undefined;
     let active = 0;
     const timeout = setTimeout(() => ws.terminate(), 8000);
     ws.on('error', () => ws.terminate());
@@ -68,9 +70,22 @@ export function startBridgeVolunteer(seeds: string[], directory: string, backend
           const challenge = JSON.parse(raw);
           if (challenge.type !== 'bridge_challenge_v1' || !/^[a-f0-9-]{36}$/.test(challenge.nonce)) throw new Error();
           offered = true;
+          registrationNonce = challenge.nonce;
           const key = await transportKey();
-          ws.send(JSON.stringify(createMessage('bridge_offer_v1', {key, nonce:challenge.nonce, bridge:hint.relayId}, identity)));
+          ws.send(JSON.stringify(createMessage('bridge_offer_v1', {key, nonce:challenge.nonce, bridge:hint.relayId, succession:true, ...(tickets.get(hint.endpoint) ? {ticket:tickets.get(hint.endpoint)} : {})}, identity)));
           clearTimeout(timeout);
+          return;
+        }
+        if (registrationNonce && raw.length < 256) {
+          const ack = JSON.parse(raw);
+          if (ack.type === 'public_replica_registered_v1' && ack.nonce === registrationNonce) {
+            registrationNonce = undefined;
+            onBridge(hint,ack.custody === true);
+            return;
+          }
+        }
+        if (!registrationNonce && raw === '{"type":"public_replica_capacity_v1"}') {
+          onBridge(hint,true);
           return;
         }
         if (active >= 8 || !allow(Buffer.byteLength(raw))) throw new Error();

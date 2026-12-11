@@ -1,6 +1,6 @@
 import { startBridgeVolunteer } from './bridge-volunteer.js';
 import { BridgeGateway, bridgeAnnouncement, matchesBridgeAnnouncement, type BridgePolicy } from './bridge-gateway.js';
-import { BRIDGE_GROUP, BRIDGE_UPLINK, BRIDGE_LIST, BRIDGE_CATALOG, bridgeOrigin, bridgeEndpoint } from '@resonance/core';
+import { publicRelayTicket, createRelayReplicaHandoffResponseFrameV1, createRelayReplicaHandoffResponseV1, isRelayReplicaHandoffRequestActiveV1, parseRelayReplicaHandoffRequestFrameV1, serializeRelayReplicaHandoffResponseFrameV1, RELAY_REPLICA_HANDOFF_REQUEST_FRAME_TYPE, BRIDGE_GROUP, BRIDGE_UPLINK, BRIDGE_LIST, BRIDGE_CATALOG, bridgeOrigin, bridgeEndpoint } from '@resonance/core';
 import { ReplicaPeerBackoff } from './replica-peer-backoff.js';
 import { observeServerProtocol } from '@resonance/core';
 /**
@@ -690,7 +690,19 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       !cfg.relayDiscovery.endpoints.some(endpoint => endpoint.startsWith('wss://')))) {
     throw new Error('Announcing a WSS bridge requires a reachable public WSS endpoint');
   }
-  const bridgeGateway = cfg.bridge ? new BridgeGateway(new Set(cfg.bridge.targetIds)) : undefined;
+  const bridgeGateway = cfg.bridge ? new BridgeGateway(new Set(cfg.bridge.targetIds), id => {
+    // Revalidate one existing placement on uplink renewal before listing this device again.
+    for (const intent of placementTracker.listIntents()) {
+      if (!intent.targetRelayIds.includes(id)) continue;
+      const record = publicationStore.getRecord(intent.publicationId);
+      if (record?.groupId !== 'public' || !isPublicationActive(record,Date.now())) continue;
+      const refresh = replicaRefreshes.get(intent.publicationId) ?? {operationSignature:record.signature, targets:new Set<string>()};
+      refresh.targets.add(id);
+      replicaRefreshes.set(intent.publicationId,refresh);
+      break;
+    }
+    queueReplicaRepair();
+  }) : undefined;
   const relayIdentity = loadOrCreateRelayIdentity(cfg.persistDir, cfg.identityPassphrase);
   try { cfg.historyLinks?.bindLocalIdentity(relayIdentity.did); }
   catch (error) { relayIdentity.secretKey.fill(0); throw error; }
@@ -818,6 +830,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   let relayDescriptor: RelayDescriptorV1 | null = null;
   const replicaHours = new ReplicaHours(cfg.persistDir);
   let lastHoursSample = -Infinity;
+  const announcedBridges = new Map<string,{descriptor:RelayDescriptorV1; until:number}>();
   let relayDescriptorSequence = Date.now();
   let relayDescriptorStorageUpdatedAt = 0;
 
@@ -921,13 +934,15 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   if (cfg.relayLinks && !cfg.relayDiscovery) {
     throw new Error('Outbound relay links require relay discovery configuration');
   }
-  const outboundRelayLinks = cfg.relayLinks
+  const custodyBridges = new Set<string>();
+  const learnedBridges = new Set<string>();
+  const outboundRelayLinks = cfg.relayLinks || (cfg.bridgeSeeds?.length && cfg.relayDiscovery)
     ? new RelayLinkManager(relayIdentity, () => {
       const descriptor = getOwnRelayDescriptor();
       if (!descriptor) throw new Error('Relay discovery is disabled');
       return descriptor;
     }, {
-      ...cfg.relayLinks,
+      targets: [], ...cfg.relayLinks,
       historyLinks: cfg.historyLinks,
       onTransportSocket: socket => trafficMeter.observe(socket),
       onAuthenticatedLink(peer, linkId, socket) {
@@ -940,7 +955,9 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       onQueryRequest: request => processForwardedSearch(request, request.senderRelayId),
       onReplicaRequestFrame(raw, remote, socket) {
         const frame = JSON.parse(raw) as { type?: string };
-        if (frame.type === RELAY_REPLICA_PUT_FRAME_TYPE) {
+        if (frame.type === RELAY_REPLICA_HANDOFF_RESPONSE_FRAME_TYPE) {
+          handleReplicaHandoffResponse(socket, raw, remote.relayId);
+        } else if (frame.type === RELAY_REPLICA_PUT_FRAME_TYPE) {
           handleReplicaPlacement(socket, raw, remote.relayId, remote);
         } else if (frame.type === RELAY_REPLICA_INVENTORY_REQUEST_FRAME_TYPE) {
           handleReplicaInventory(socket, raw, remote.relayId, remote);
@@ -1137,13 +1154,13 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   ): Map<string, { relayId: string; outbound: boolean; forwardsQueries: boolean }> {
     const peers = new Map<string, { relayId: string; outbound: boolean; forwardsQueries: boolean }>();
     for (const peer of outboundRelayLinks?.connectedPeers() ?? []) {
-      if (peer.relayId === excludeRelayId
+      if (learnedBridges.has(peer.relayId) || peer.relayId === excludeRelayId
         || !peer.descriptor.capabilities.answersQueries
         || !peer.descriptor.supportedGroups.includes(groupId)) continue;
       peers.set(peer.relayId, { relayId: peer.relayId, outbound: true, forwardsQueries: peer.descriptor.capabilities.forwardsQueries });
     }
     for (const [relayId, link] of inboundRelayLinks) {
-      if (relayId === excludeRelayId || peers.has(relayId)
+      if (learnedBridges.has(relayId) || bridgeGateway?.invited(relayId) || relayId === excludeRelayId || peers.has(relayId)
         || link.socket.readyState !== WebSocket.OPEN
         || !link.descriptor.capabilities.answersQueries
         || (!link.descriptor.capabilities.forwardsQueries && !approvedInboundTargets.has(relayId))
@@ -1158,7 +1175,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     linkedRelayId: string,
   ): Promise<{ status: RelayQueryStatusV1; results: SearchResultV2[] }> {
     const now = Date.now();
-    if (stopping || !isRelayQueryRequestActiveV1(request, now)
+    if (stopping || learnedBridges.has(linkedRelayId) || bridgeGateway?.invited(linkedRelayId) || !isRelayQueryRequestActiveV1(request, now)
       || request.senderRelayId !== linkedRelayId
       || request.targetRelayId !== relayIdentity.did) {
       return { status: 'unavailable', results: [] };
@@ -1656,10 +1673,13 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     const groupId = placementGroupId(operation);
     if (!groupId || !allowExpansion) return [...selected].sort();
 
+    const invited = (id: string) => groupId === 'public' && bridgeGateway?.invited(id);
+    const allocation = replicaStorageLedger.allocationFor(operation.publicationId);
+    const delegatedPlacement = cfg.bridge && allocation?.allocationOrigin === 'replica';
     const eligiblePeers = [
       ...(outboundRelayLinks?.connectedPeers() ?? []),
       ...[...inboundRelayLinks]
-        .filter(([relayId]) => approvedInboundTargets.has(relayId))
+        .filter(([relayId]) => approvedInboundTargets.has(relayId) || invited(relayId))
         .map(([relayId, link]) => ({
         relayId,
         endpoint: link.observedEndpoint,
@@ -1669,9 +1689,11 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       // RelayLinkManager only opens configured or otherwise explicit contacts.
       // Discovery observations never cause a connection or a placement target.
       .filter(peer => peer.relayId !== relayIdentity.did
+        && (!delegatedPlacement || (bridgeGateway?.canHost(peer.relayId,allocation.allocationRelayId) && peer.relayId !== allocation.allocationRelayId))
+        && (!learnedBridges.has(peer.relayId) || (groupId === 'public' && custodyBridges.has(peer.relayId)))
         && (peer.descriptor.reachability === 'direct'
           || (inboundRelayLinks.has(peer.relayId)
-            && approvedInboundTargets.has(peer.relayId)))
+            && (approvedInboundTargets.has(peer.relayId) || invited(peer.relayId))))
         && peer.descriptor.capabilities.storesPublications
         && peer.descriptor.capabilities.replicaExchange
         && peer.descriptor.storage.availableBytes > 0
@@ -1686,8 +1708,8 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         if (first.relayId === second.relayId) return 0;
         return first.relayId < second.relayId ? -1 : 1;
       }),
-      selected, id => replicaHours.mask(id, Date.now()), policy.desiredReplicaCount - selected.size,
-    );
+      selected, id => replicaHours.mask(id, Date.now()),
+    ).sort((a,b) => Number(learnedBridges.has(a.relayId)) - Number(learnedBridges.has(b.relayId)));
 
     for (const candidate of candidates) {
       if (selected.size >= policy.desiredReplicaCount) break;
@@ -1712,7 +1734,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       allowExpansion?: boolean;
     } = {},
   ): ReplicaPlacementIntentV1 | undefined {
-    if (!cfg.relayDiscovery || (!outboundRelayLinks && approvedInboundTargets.size === 0)) {
+    if (!cfg.relayDiscovery || (!outboundRelayLinks && approvedInboundTargets.size === 0 && !bridgeGateway)) {
       return undefined;
     }
     const current = placementTracker.getIntent(operation.publicationId);
@@ -1949,7 +1971,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
 
   function queueReplicaRepair(): void {
     if (stopping) return;
-    if (!outboundRelayLinks && approvedInboundTargets.size === 0) return;
+    if (!outboundRelayLinks && approvedInboundTargets.size === 0 && !bridgeGateway) return;
     replicaRepairQueued = true;
     if (replicaRepairRunning || replicaRepairWakeupTimer) return;
     replicaRepairWakeupTimer = setTimeout(() => {
@@ -2112,7 +2134,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   }
 
   async function repairReplicaPlacements(): Promise<void> {
-    if ((!outboundRelayLinks && approvedInboundTargets.size === 0)
+    if ((!outboundRelayLinks && approvedInboundTargets.size === 0 && !bridgeGateway)
       || replicaRepairRunning) return;
     replicaRepairRunning = true;
     try {
@@ -2125,7 +2147,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   }
 
   async function repairReplicaPlacementsOnce(): Promise<void> {
-    if (!outboundRelayLinks && approvedInboundTargets.size === 0) return;
+    if (!outboundRelayLinks && approvedInboundTargets.size === 0 && !bridgeGateway) return;
     for (const [publicationId, refresh] of replicaRefreshes) {
       const operation = publicationStore.get(publicationId);
       if (!operation || operation.signature !== refresh.operationSignature
@@ -2259,6 +2281,8 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
             throw new Error('Cannot apply committed replica durability receipt');
           }
         }
+        if ((receipt.status === 'stored' || receipt.status === 'already-stored') && operation.kind === 'publication'
+          && operation.groupId === 'public') bridgeGateway?.confirmPublicCopy(receipt.responderRelayId);
         log(receipt.status === 'rejected' ? 'warn' : 'info', 'replica_receipt', {
           publicationId: receipt.publicationId,
           relayId: receipt.responderRelayId,
@@ -2298,7 +2322,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   }
 
   async function syncReplicaMailboxes(): Promise<void> {
-    if (!outboundRelayLinks && approvedInboundTargets.size === 0) return;
+    if (!outboundRelayLinks && approvedInboundTargets.size === 0 && !bridgeGateway) return;
     const connected = new Set([
       ...(outboundRelayLinks?.connectedPeers() ?? []).map(peer => peer.descriptor),
       ...Array.from(inboundRelayLinks.values(), link => link.descriptor),
@@ -2402,7 +2426,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   }
 
   async function syncRelationshipMailboxes(): Promise<void> {
-    if (!outboundRelayLinks && approvedInboundTargets.size === 0) return;
+    if (!outboundRelayLinks && approvedInboundTargets.size === 0 && !bridgeGateway) return;
     const byMailbox = relationshipMailboxEvents();
     const peers = [
       ...(outboundRelayLinks?.connectedPeers() ?? []),
@@ -2412,6 +2436,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           relayId, endpoint: link.observedEndpoint, descriptor: link.descriptor,
         })),
     ].filter(peer => peer.relayId !== relayIdentity.did
+      && !learnedBridges.has(peer.relayId) && !bridgeGateway?.invited(peer.relayId)
       && peer.descriptor.capabilities.storesMailboxes
       && peer.descriptor.capabilities.replicaExchange);
     const candidates: Array<{ mailboxId: string; relayId: string }> = [];
@@ -2776,7 +2801,11 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     }
     const request = frame.request;
     const now = Date.now();
-    if (request.senderRelayId !== linkedRelayId
+    const publicOnly = learnedBridges.has(linkedRelayId) || bridgeGateway?.invited(linkedRelayId);
+    const priorAllocation = replicaStorageLedger.allocationFor(request.operation.publicationId);
+    if ((publicOnly && placementGroupId(request.operation) !== 'public'
+          && !(request.operation.kind !== 'publication' && priorAllocation?.allocationOrigin === 'replica' && priorAllocation.allocationRelayId === linkedRelayId))
+      || request.senderRelayId !== linkedRelayId
       || !isRelayReplicaPutActiveV1(request, now)) {
       ws.close(4003, 'unauthenticated_replica_placement');
       return;
@@ -2846,6 +2875,17 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     }
 
     if (status === 'accepted' || status === 'duplicate') {
+      // Only a configured storage controller can delegate public replica placement to this bridge.
+      // Keep the replica allocation and its quota; forwarding is limited to enrolled successors.
+      if ((cfg.bridge?.targetIds.includes(linkedRelayId) || bridgeGateway?.invited(linkedRelayId)) &&
+          (operation.kind === 'publication' ? operation.groupId === 'public' : placementTracker.getIntent(operation.publicationId))) {
+        const intent = nextReplicaPlacementIntent(operation);
+        if (intent) {
+          appendOperation({kind:'placement-intent',intent});
+          placementTracker.applyIntent(intent);
+        }
+        queueReplicaRepair();
+      }
       respond({
         status: status === 'accepted' ? 'stored' : 'already-stored',
       });
@@ -3199,8 +3239,8 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     operations: readonly PublicationOperation[],
     timeoutMs = REPLICA_HANDOFF_TIMEOUT_MS,
   ): Promise<RelayReplicaHandoffResponseV1> {
-    const link = inboundRelayLinks.get(controllerRelayId);
-    if (!link || link.socket.readyState !== WebSocket.OPEN) {
+    const socket = inboundRelayLinks.get(controllerRelayId)?.socket ?? outboundRelayLinks?.handoffSocket(controllerRelayId);
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
       return Promise.reject(new Error('Replica controller link is unavailable'));
     }
     const createdAt = Date.now(), began = performance.now();
@@ -3228,7 +3268,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         resolve,
         reject,
       });
-      link.socket.send(frame, error => {
+      socket.send(frame, error => {
         if (!error) return;
         const pending = pendingReplicaHandoffs.get(request.requestId);
         if (!pending) return;
@@ -3401,7 +3441,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     let request: RelayRelationshipMailboxSyncRequestV1;
     try {
       request = parseRelayRelationshipMailboxSyncRequestFrameV1(raw);
-      if (!authorizedReplicaPeer(ws, linkedRelayId, outboundDescriptor)
+      if (learnedBridges.has(linkedRelayId) || bridgeGateway?.invited(linkedRelayId) || !authorizedReplicaPeer(ws, linkedRelayId, outboundDescriptor)
         || !verifyRelayRelationshipMailboxSyncRequestV1(request, Date.now())
         || request.senderRelayId !== linkedRelayId
         || request.targetRelayId !== relayIdentity.did) {
@@ -3667,7 +3707,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     let linkedRelayId: string | null = null;
     let pendingLinkChallenge: RelayLinkChallengeV1 | null = null;
     let receivedPrivateEntry = false;
-    let privateReply: { responseKey: string; requestId: string } | null = null;
+    let privateReply: { entryId: string; responseKey: string; requestId: string } | null = null;
 
     function sendClientResponse(raw: string, closeReason: string): void {
       if (!privateReply) {
@@ -4193,6 +4233,12 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           .filter(p => p.reachability === 'direct' && (cfg.bridge?.peerIds?.includes(p.relayId) || inboundRelayLinks.get(p.relayId)?.directoryMember ||
             outboundRelayLinks?.connectedPeers().some(t => t.descriptor.relayId === p.relayId)))
           .slice(0, 15);
+        // A signed relay link periodically disconnects to renew its descriptor.
+        // Keep recently proven introductions through that gap, bounded by the signed expiry.
+        for (const [id,announcement] of announcedBridges) {
+          if (announcement.until <= Date.now()) announcedBridges.delete(id);
+          else if (peers.length < 15 && !peers.some(p=>p.relayId === id)) peers.push(announcement.descriptor);
+        }
         const entry = (await currentTransportKey(Date.now())).attestation;
         if (ws.readyState === WebSocket.OPEN) ws.send(serializeMessage(createMessage(BRIDGE_CATALOG, {
           nonce:frameCandidate.nonce, peers:[own, ...peers], entry, targets:bridgeGateway.keys(),
@@ -4317,6 +4363,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
               CONTENT_ACK_FRAME_TYPE, CONTENT_HANDOFF_FRAME_TYPE,
             ]).has(operation.type as string)) throw new Error('Unsupported private operation');
             privateReply = {
+              entryId: frame.entryDescriptor.relayId,
               responseKey: opened.responseKey,
               requestId: frame.destination.requestId,
             };
@@ -4345,7 +4392,22 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
               link.descriptor.supportedGroups.includes(BRIDGE_GROUP) &&
               matchesBridgeAnnouncement(bridgeAnnouncement(key, link.linkId, linkedRelayId, relayIdentity.did), frameCandidate.proof)) {
             link.directoryMember = true;
+            if (announcedBridges.size < 16 || announcedBridges.has(linkedRelayId)) {
+              announcedBridges.set(linkedRelayId,{descriptor:link.descriptor,
+                until:Math.min(link.descriptor.expiresAt,Date.now()+120000)});
+            }
           }
+          return;
+        }
+        if (isObject(frameCandidate) && frameCandidate.type === RELAY_REPLICA_HANDOFF_REQUEST_FRAME_TYPE) {
+          const {request} = parseRelayReplicaHandoffRequestFrameV1(raw);
+          if (!isRelayReplicaHandoffRequestActiveV1(request, Date.now()) || request.retiringRelayId !== linkedRelayId
+            || request.controllerRelayId !== relayIdentity.did || inboundRelayLinks.get(linkedRelayId)?.socket !== ws) {
+            ws.close(4003,'invalid_replica_handoff_request'); return;
+          }
+          const result = await acceptReplicaHandoffRequest(request);
+          if (ws.readyState === WebSocket.OPEN) ws.send(serializeRelayReplicaHandoffResponseFrameV1(
+            createRelayReplicaHandoffResponseFrameV1(createRelayReplicaHandoffResponseV1(request,relayIdentity,result.accepted,result.safeElsewhere,Date.now()))));
           return;
         }
         if (reverseReplicaRequests.handleResponse(raw, linkedRelayId, ws)) return;
@@ -4836,6 +4898,8 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
             requestId: request.requestId,
             mailboxId: request.mailboxId,
             envelopes: mailboxStore.fetch(request.mailboxId),
+            ...(privateReply && learnedBridges.has(privateReply.entryId) && record.groupId === 'public'
+              ? {publicRelayTicket:publicRelayTicket(privateReply.entryId,relayIdentity)} : {}),
             replicaRelayIds: placementTracker.getIntent(request.publicationId)?.targetRelayIds,
           }, relayIdentity);
           sendClientResponse(serializeMessage(response), 'mailbox_fetch_complete');
@@ -5206,9 +5270,16 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         const address = httpServer.address();
         if (!address || typeof address === 'string') throw new Error('Bridge backend has no port');
         stopBridgeVolunteer = startBridgeVolunteer(cfg.bridgeSeeds, cfg.persistDir, address.port, relayIdentity,
-          async () => (await currentTransportKey(Date.now())).attestation, bytes => cfg.acceptNewWork?.(bytes) !== false, socket => trafficMeter.observe(socket));
+          async () => (await currentTransportKey(Date.now())).attestation, bytes => cfg.acceptNewWork?.(bytes) !== false, socket => trafficMeter.observe(socket), (hint,custody) => {
+            if (!outboundRelayLinks || !hint.relayId || (!learnedBridges.has(hint.relayId) && learnedBridges.size >= 16) ||
+                cfg.relayLinks?.targets.some(t => t.endpoint === hint.endpoint)) return;
+            if (custody) custodyBridges.add(hint.relayId);
+            else custodyBridges.delete(hint.relayId);
+            learnedBridges.add(hint.relayId);
+            outboundRelayLinks.addBridge(createRelayContactHintV1('configured',hint.endpoint,hint.relayId));
+          });
       }
-      if (outboundRelayLinks || approvedInboundTargets.size > 0) {
+      if (outboundRelayLinks || approvedInboundTargets.size > 0 || bridgeGateway) {
         // Each instance picks its own phase; event-triggered foreground commits are already durable.
         replicaRepairTimer = setTimeout(() => {
           if (stopping) return;

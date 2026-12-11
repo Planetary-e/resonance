@@ -1,12 +1,12 @@
 export { bridgeOrigin } from '../../core/src/bridge-discovery';
-import { bridgePin, bridgeOrigin, bridgeEndpoint, bridgeHints, readBridgeCatalog, type BridgeCatalog, type BridgeHint } from '../../core/src/bridge-discovery';
+import { ticketSponsor, bridgePin, bridgeOrigin, bridgeEndpoint, bridgeHints, readBridgeCatalog, type BridgeCatalog, type BridgeHint } from '../../core/src/bridge-discovery';
 import { createPrivateRequestV1, serializePrivateRequestLayerV1, parsePrivateResponseV1, openPrivateResponseV1 } from '../../core/src/private-envelope';
 import { parseMessage, verifyMessage } from '../../core/src/protocol';
 import type { Post } from './exchange';
 
 // Keep only the most recent signed directory in memory. A failed transfer
 // immediately invalidates it. Application relaunch always challenges the peer.
-let recent: {seed: string; endpoint: string; catalog: BridgeCatalog; until: number} | undefined;
+let recent: {seed: string; endpoint: string; catalog: BridgeCatalog; ticket?: string; until: number} | undefined;
 
 function request(endpoint: string, raw: string, timeoutMs: number): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -75,7 +75,10 @@ export async function exchangeThroughBridge(post: Post, save: (p: Post) => void,
       const bytes = await openPrivateResponseV1(parsePrivateResponseV1(raw), sealed.responsePrivateKey, sealed.request.requestId, target.relayId);
       const reply = parseMessage(new TextDecoder().decode(bytes));
       if (!verifyMessage(reply) || reply.from !== target.relayId) throw new Error('Unverified storage relay reply');
-      recent = {seed:community, endpoint:hint.endpoint, catalog:c,
+      const issued = (reply.payload as { publicRelayTicket?: string })?.publicRelayTicket;
+      const ticket = reply.type === 'mailbox_response' && ticketSponsor(issued, c.entry.relayId) === reply.from
+        ? issued : (cached?.seed === community && cached.endpoint === hint.endpoint ? cached.ticket : undefined);
+      recent = {ticket, seed:community, endpoint:hint.endpoint, catalog:c,
         until: reusable ? cached.until : Math.min(Date.now()+30000, c.entry.expiresAt, ...c.targets.map(k=>k.expiresAt))};
       return reply;
     } catch (e) {
@@ -92,7 +95,8 @@ export async function exchangeThroughBridge(post: Post, save: (p: Post) => void,
   throw lastError ?? new Error('Waiting for a bridge to your storage relay.');
 }
 
-export function recentBridgeInvitation(community: string) {
+export function recentBridgeInvitation(community: string, volunteer = false) {
   if (!recent || recent.seed !== community || recent.until <= Date.now()) return;
-  return recent.endpoint + '#bridges=' + recent.catalog.entry.relayId;
+  return recent.endpoint + '#bridges=' + recent.catalog.entry.relayId +
+    (volunteer && recent.ticket ? '&join=' + encodeURIComponent(recent.ticket) : '');
 }

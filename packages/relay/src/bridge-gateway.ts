@@ -1,7 +1,7 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import WebSocket from 'ws';
 import {
-  parseMessage, verifyMessage, isRelayTransportKeyActiveV1, parsePrivateResponseV1,
+  ticketSponsor, parseMessage, verifyMessage, isRelayTransportKeyActiveV1, parsePrivateResponseV1,
   serializeRelayPrivateForwardV1, type RelayPrivateForwardV1, type RelayTransportKeyV1,
 } from '@resonance/core';
 
@@ -39,6 +39,10 @@ export function bridgePolicy(value: unknown): BridgePolicy {
 }
 
 interface ConnectedTarget {
+  delegated: boolean;
+  family: string;
+  notify: boolean;
+  ready: boolean;
   ws: WebSocket;
   key: RelayTransportKeyV1;
   waiting: Map<string, (reply?: string) => void>;
@@ -48,12 +52,21 @@ interface ConnectedTarget {
 // A circuit can only carry a private Resonance forward for that same identity.
 export class BridgeGateway {
   private readonly targets = new Map<string, ConnectedTarget>();
-  constructor(private readonly allowed: ReadonlySet<string>) {}
+  constructor(private readonly allowed: ReadonlySet<string>, private readonly registered?: (id: string) => void) {}
+  invited(id: string) { return this.targets.get(id)?.delegated === true; }
+  canHost(id: string, controller: string) {
+    const t = this.targets.get(id);
+    return !!t?.delegated && t.family === (this.targets.get(controller)?.family ?? controller);
+  }
+  confirmPublicCopy(id: string) {
+    const target = this.targets.get(id);
+    if (target?.delegated) target.ready = true;
+  }
   keys() {
-    return [...this.targets.values()].map(t => t.key).filter(k => k.expiresAt > Date.now())
+    return [...this.targets.values()].filter(t => !t.delegated || t.ready).map(t => t.key).filter(k => k.expiresAt > Date.now())
       .sort((a,b) => a.relayId.localeCompare(b.relayId));
   }
-  has(id: string) { return this.targets.has(id); }
+  has(id: string) { const t = this.targets.get(id); return !!t && (!t.delegated || t.ready); }
   accept(ws: WebSocket, ownId: string) {
     const nonce = randomUUID();
     let target: ConnectedTarget | undefined;
@@ -77,13 +90,25 @@ export class BridgeGateway {
         }
         if (raw.length > 8192) throw new Error();
         const offer = parseMessage(raw);
-        const p = offer.payload as { nonce: string; bridge: string; key: RelayTransportKeyV1 };
-        if (offer.type !== 'bridge_offer_v1' || !this.allowed.has(offer.from) || offer.from === ownId ||
+        const p = offer.payload as { nonce: string; bridge: string; key: RelayTransportKeyV1; ticket?: string; succession?: boolean };
+        const delegated = !this.allowed.has(offer.from);
+        const sponsor = delegated ? ticketSponsor(p.ticket, ownId) : undefined;
+        if (offer.type !== 'bridge_offer_v1' || (delegated && (!sponsor ||
+            !(this.allowed.has(sponsor) || this.targets.get(sponsor)?.ready) ||
+            [...this.targets.values()].filter(t=>t.delegated).length >= 16)) || offer.from === ownId ||
             !verifyMessage(offer) || p.nonce !== nonce || p.bridge !== ownId ||
             !isRelayTransportKeyActiveV1(p.key, Date.now()) || p.key.relayId !== offer.from ||
             this.targets.size >= 32 || this.targets.has(offer.from)) throw new Error();
-        target = { ws, key: p.key, waiting: new Map() };
+        const family = sponsor ? this.targets.get(sponsor)?.family ?? sponsor : offer.from;
+        target = { delegated, family, notify:p.succession === true, ready:false, ws, key: p.key, waiting: new Map() };
         this.targets.set(offer.from, target);
+        if (p.succession === true) ws.send(JSON.stringify({type:'public_replica_registered_v1',nonce, custody:delegated || [...this.targets.values()].some(t=>t.delegated && t.family===family)}));
+        if (delegated) {
+          this.registered?.(offer.from);
+          const controller = this.targets.get(family);
+          if (controller?.notify && controller.ws.readyState === WebSocket.OPEN)
+            controller.ws.send(JSON.stringify({type:'public_replica_capacity_v1'}));
+        }
         clearTimeout(timer);
         timer = setTimeout(() => ws.terminate(), p.key.expiresAt - Date.now());
       } catch { ws.close(4003, 'invalid_bridge_frame'); }
