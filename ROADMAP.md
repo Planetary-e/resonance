@@ -475,6 +475,7 @@ decisions recorded in that study, not an unbounded series of tuning PRs.
 - [ ] Qualify the [iOS and Android pilot](packages/mobile/README.md) on physical devices
   - [x] Add both native projects, an offline composer, device-protected storage and foreground volunteer controls.
 - [ ] Implement [DEC-027 first-contact discovery](delivery/decisions/DEC-027.md) for direct installs, friend invitations and returning phones. Verify all three with the founding seed offline before retiring it.
+  - [ ] Deliver new-user discovery and useful relay service after losing the founder, including volunteers behind NAT. A [closed transport prototype](packages/eval/scripts/founder-outage/README.md) discovered a surviving relay and delivered a new match through alternate forwarders with the direct Linux path blocked. Native integration, first-contact distribution, and UDP-blocked paths are open.
 - [ ] Run embedding inference on-device
 - [ ] Evaluate switching the bundled mobile matching model from FP32 (548 MB) to Q8 (138 MB). Keep FP32 in the pilot until a broader English and Spanish evaluation covers Q8 on both devices and mixed FP32/Q8 pairs in both request and offer roles. Review changed matches and verify offline first-post inference on iOS and Android before switching.
   - Baseline on the 100-pair fixture at the relay’s 0.70 threshold: both same-model configurations found all 50 expected matches. Q8 on both devices produced 17 false matches versus 21 with FP32, with six individual decisions changed.
