@@ -1,3 +1,4 @@
+import { bridgeOrigin, exchangeThroughBridge } from './bridge-client';
 import { generatePublicationKeyMaterial, createPublicationRecord, createPublicationOperationFrame, createPublicationTombstone, type PublicationTombstone, type PublicationRecord, type PublicationKeyMaterial } from '../../core/src/protocol-v2';
 import { createMailboxRequest, createMailboxRequestFrame, createMailboxDepositRequest, createMailboxDepositFrame, decryptMatchNotice, decryptRelationshipMessage, encryptRelationshipMessage, type MailboxResponsePayload, type MatchNoticePayload } from '../../core/src/mailbox-v2';
 import { generateRelationshipKeyMaterial, createConsentOfferV2, createConsentAcceptV2, createPairwiseChannelId, type RelationshipKeyMaterial, type RelationshipMessageV2, type ConsentOfferV2 } from '../../core/src/relationship-v2';
@@ -15,6 +16,7 @@ export interface Connection {
 export interface Post {
   text: string;
   relay: string;
+  bridgeTarget?: string;
   record: PublicationRecord;
   keys: PublicationKeyMaterial;
   published: boolean;
@@ -33,7 +35,15 @@ export function makePost(text: string, type: 'need' | 'offer', fingerprint: Uint
   return { text, relay, record, keys, published: false, matches: [] };
 }
 
-async function exchange(relay: string, frame: unknown, ref: string): Promise<Message> {
+async function exchange(post: Post, save: (post: Post) => void, frame: unknown, ref: string): Promise<Message> {
+  const relay = post.relay;
+  if (bridgeOrigin(relay)) {
+    const reply = await exchangeThroughBridge(post, save, frame);
+    const payload = reply.payload as Partial<AckPayload & MailboxResponsePayload>;
+    if (payload.ref !== ref && payload.requestId !== ref) throw new Error('Unexpected storage relay response.');
+    if (reply.type === 'ack' && payload.status !== 'ok') throw new Error(payload.message || 'The relay declined the request.');
+    return reply;
+  }
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(relay);
     const timer = setTimeout(() => finish(new Error('The network took too long to reply.')), 12000);
@@ -59,8 +69,8 @@ async function exchange(relay: string, frame: unknown, ref: string): Promise<Mes
   });
 }
 
-async function acknowledged(relay: string, frame: unknown, ref: string) {
-  const reply = await exchange(relay, frame, ref);
+async function acknowledged(post: Post, save: (post: Post) => void, frame: unknown, ref: string) {
+  const reply = await exchange(post, save, frame, ref);
   if (reply.type !== 'ack' || (reply.payload as AckPayload).ref !== ref) throw new Error('Missing relay acknowledgement.');
 }
 
@@ -76,7 +86,7 @@ export async function connect(post: Post, match: Connection, save: (post: Post) 
   save(post);
   const envelope = encryptRelationshipMessage(match.outgoing, recipient);
   const request = createMailboxDepositRequest(match.notice.matchId, post.record, recipient, post.keys, envelope);
-  await acknowledged(post.relay, createMailboxDepositFrame(request), request.requestId);
+  await acknowledged(post, save, createMailboxDepositFrame(request), request.requestId);
   match.sent = true;
   if (match.outgoing.kind === 'consent-accept') match.connected = true;
   save(post);
@@ -85,7 +95,7 @@ export async function connect(post: Post, match: Connection, save: (post: Post) 
 export async function stopMatching(post: Post, save: (post: Post) => void) {
   post.withdrawal ??= createPublicationTombstone(post.record, 'withdrawn', post.keys.signingKeyPair, Date.now());
   save(post);
-  await acknowledged(post.relay, createPublicationOperationFrame(post.withdrawal), post.record.publicationId);
+  await acknowledged(post, save, createPublicationOperationFrame(post.withdrawal), post.record.publicationId);
   post.withdrawn = true;
   save(post);
 }
@@ -96,12 +106,12 @@ export async function recover(post: Post, save: (post: Post) => void) {
   if (post.withdrawn || post.record.expiresAt <= Date.now()) return;
   if (post.withdrawal) return stopMatching(post, save);
   if (!post.published) {
-    await acknowledged(post.relay, createPublicationOperationFrame(post.record), post.record.publicationId);
+    await acknowledged(post, save, createPublicationOperationFrame(post.record), post.record.publicationId);
     post.published = true;
     save(post);
   }
   const request = createMailboxRequest('fetch', post.record, post.keys);
-  const reply = await exchange(post.relay, createMailboxRequestFrame(request), request.requestId);
+  const reply = await exchange(post, save, createMailboxRequestFrame(request), request.requestId);
   const page = reply.payload as MailboxResponsePayload;
   if (reply.type !== 'mailbox_response' || page.mailboxId !== post.keys.mailboxId ||
       page.requestId !== request.requestId || !Array.isArray(page.envelopes)) throw new Error('Unexpected inbox response.');
@@ -129,6 +139,6 @@ export async function recover(post: Post, save: (post: Post) => void) {
   if (received.length) {
     save(post);
     const ack = createMailboxRequest('ack', post.record, post.keys, received);
-    await acknowledged(post.relay, createMailboxRequestFrame(ack), ack.requestId);
+    await acknowledged(post, save, createMailboxRequestFrame(ack), ack.requestId);
   }
 }

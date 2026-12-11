@@ -1,0 +1,36 @@
+# Operating the WSS bridge pilot
+
+A reachable bridge introduces storage volunteers and forwards encrypted operations. A storage volunteer runs the ordinary Resonance matching and mailbox service on loopback. A phone and a storage volunteer each open outbound connections. The bridge can observe their network addresses, destination identity, timing and traffic sizes. Only the storage service opens the destination layer. Signing, replay checks, admission, and storage quotas are applied by the existing handlers.
+
+## Bring participants online
+
+1. Start the storage relay once with a persistent data directory. Record its infrastructure DID from the startup log. For a desktop storage volunteer, enable the existing relay service and use its infrastructure ID. Keep the data directory when changing contacts.
+2. Run two separately reachable WSS relays with trusted certificates. Give each its own persistent identity, set its advertised origin in `RELAY_PUBLIC_ENDPOINTS`, and configure the required encrypted identity keystore using `RELAY_IDENTITY_PASSPHRASE_FILE`. The usual public relay DNS and TLS setup applies to these operators.
+3. On each bridge set `RELAY_BRIDGE_ENABLED=true` and include the storage DID in `RELAY_BRIDGE_TARGET_IDS`. Set `RELAY_CONTACTS` on the second bridge to the first origin so its signed descriptor is announced over an authenticated link. To enroll bridges as a community, give its operators the same random 32-byte directory key through a private channel. Set it in the bridge policy file described below. Each joining bridge proves membership over its authenticated relay link, bound to the current handshake and both identities. The directory then includes that live bridge automatically. Operators can instead approve individual incoming bridge identities with `RELAY_BRIDGE_PEER_IDS`. Live authenticated outbound bridge contacts also qualify. The CLI identity lists accept comma-separated identifiers. Use separate enrollment decisions for replica placement.
+4. On the storage relay set `RELAY_HOST=127.0.0.1` and `RELAY_BRIDGE_SEEDS=wss://first.example/`. Restart it. The storage relay learns additional bridge endpoints from the directory and registers with up to four over outbound WSS. It retains verified identity hints in its data directory for restart. No public certificate or inbound Internet port is needed on this machine. In the desktop app the equivalent is adding `wss://first.example/#bridges` under **Volunteer relay contacts** and enabling **Act as Relay**.
+5. Give phones the invitation `wss://first.example/#bridges`. For a pilot build this value can be bundled as `VITE_PILOT_RELAY`. After a successful exchange through a surviving bridge, **Invite someone** in the phone settings shares its identity-pinned address. Keep independent introductions available for fresh installs.
+
+A reachable desktop service behind an operator-configured TLS proxy can publish the bridge role using its existing `RESONANCE_RELAY_PUBLIC_ENDPOINTS` and identity passphrase file. Set `RESONANCE_RELAY_BRIDGE_FILE` before starting the desktop service. Point it to a JSON file such as the following, substituting the actual infrastructure DIDs. The standalone relay accepts the same file via `RELAY_BRIDGE_FILE`. The file enables the role and takes precedence over the environment lists. Restrict its permissions to the operator. Share the directory key only with bridge operators. Key holders can introduce new transit endpoints to this community. Storage identities still require separate enrollment.
+
+```json
+{
+  "targetIds": ["<storage relay DID>"],
+  "peerIds": [],
+  "directoryKey": "<64 lowercase hex characters generated with openssl rand -hex 32>"
+}
+```
+
+Discovery, directory signatures and transport encryption are independent of storage authority. A bridge announcement provides zero storage receipts. Existing posts retain their storage identity when routes change. A phone volunteering background replica storage continues to use its charging, Wi-Fi and scheduling settings. The public bridge role requires a reachable endpoint.
+
+## Reproduce the app-protocol check
+
+With Node 24, locked root dependencies and OpenSSL installed, run the following from the repository root in a disposable test directory for certificates.
+
+```sh
+certdir=$(mktemp -d)
+sh packages/mobile/e2e/overnight-tls.sh "$certdir"
+NODE_EXTRA_CA_CERTS="$certdir/test-ca.crt" RESONANCE_EVAL_CERT_DIR="$certdir" \
+  node --import tsx packages/eval/scripts/founder-outage/app-bridges.mjs
+```
+
+The check uses two TLS bridge servers, the normal mobile publication and consent functions, and a loopback storage volunteer. It discovers the second bridge through the first, stops the first, restarts storage, rejoins with cached identities, and uses an invitation for a fresh participant. It rejects a wrong bridge identity and an unavailable pinned storage identity. For the Linux firewall variant set `RESONANCE_EVAL_SPLIT_443=1`, issue the disposable certificate for both 127.0.0.1 and 127.0.0.2, and block outbound UDP inside an isolated container. Both public-facing test listeners then use TCP 443.

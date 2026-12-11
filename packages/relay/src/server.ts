@@ -1,3 +1,6 @@
+import { startBridgeVolunteer } from './bridge-volunteer.js';
+import { BridgeGateway, bridgeAnnouncement, matchesBridgeAnnouncement, type BridgePolicy } from './bridge-gateway.js';
+import { BRIDGE_GROUP, BRIDGE_UPLINK, BRIDGE_LIST, BRIDGE_CATALOG, bridgeOrigin, bridgeEndpoint } from '@resonance/core';
 import { ReplicaPeerBackoff } from './replica-peer-backoff.js';
 import { observeServerProtocol } from '@resonance/core';
 /**
@@ -320,6 +323,8 @@ export interface PrivateDestinationDiagnosticEvent {
 }
 
 export interface RelayConfig {
+  bridgeSeeds?: string[];
+  bridge?: BridgePolicy;
   port: number;
   host: string;
   /** PEM credentials for a direct HTTPS/WSS listener; omit behind a loopback TLS proxy. */
@@ -675,6 +680,16 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   const operationLog = new RelayOperationLog(
     cfg.persistDir, maxJournalFileBytes, journalReserveAfter,
   );
+  if (cfg.bridgeSeeds?.length && (cfg.host !== '127.0.0.1' || cfg.tls || cfg.bridgeSeeds.length > 16)) {
+    throw new Error('Bridge volunteers require a loopback backend and up to sixteen WSS introductions');
+  }
+  for (const seed of cfg.bridgeSeeds ?? []) bridgeEndpoint(bridgeOrigin(seed) ?? seed);
+  let stopBridgeVolunteer: (() => void) | undefined;
+  if (cfg.bridge && (cfg.relayDiscovery?.reachability !== 'direct' ||
+      !cfg.relayDiscovery.endpoints.some(endpoint => endpoint.startsWith('wss://')))) {
+    throw new Error('Announcing a WSS bridge requires a reachable public WSS endpoint');
+  }
+  const bridgeGateway = cfg.bridge ? new BridgeGateway(new Set(cfg.bridge.targetIds)) : undefined;
   const relayIdentity = loadOrCreateRelayIdentity(cfg.persistDir, cfg.identityPassphrase);
   try { cfg.historyLinks?.bindLocalIdentity(relayIdentity.did); }
   catch (error) { relayIdentity.secretKey.fill(0); throw error; }
@@ -782,6 +797,9 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     socket: WebSocket;
     descriptor: RelayDescriptorV1;
     observedEndpoint: string;
+    linkId: string;
+    directoryMember?: boolean;
+    checkedBridgeAnnouncement?: boolean;
     lastPongAt: number;
   }>();
   const approvedInboundTargets = new Set(cfg.inboundReplicaTargetIds ?? []);
@@ -883,7 +901,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           forwardsQueries: true,
           replicaExchange: true,
         },
-        supportedGroups: discovery.supportedGroups,
+        supportedGroups: bridgeGateway ? [...new Set([...discovery.supportedGroups, BRIDGE_GROUP])] : discovery.supportedGroups,
         storage,
         issuedAt: now,
         expiresAt: now + lifetimeMs,
@@ -909,6 +927,12 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       ...cfg.relayLinks,
       historyLinks: cfg.historyLinks,
       onTransportSocket: socket => trafficMeter.observe(socket),
+      onAuthenticatedLink(peer, linkId, socket) {
+        const key = cfg.bridge?.directoryKey;
+        if (key && peer.supportedGroups.includes(BRIDGE_GROUP)) {
+          socket.send(JSON.stringify({type:'bridge_announce_v1', proof:bridgeAnnouncement(key,linkId,relayIdentity.did,peer.relayId)}));
+        }
+      },
       onReplicaHandoffRequest: acceptReplicaHandoffRequest,
       onQueryRequest: request => processForwardedSearch(request, request.senderRelayId),
       onReplicaRequestFrame(raw, remote, socket) {
@@ -3517,6 +3541,16 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       limit: cfg.relayDiscovery?.maxKnownRelays ?? 256, now,
     }).find(peer => peer.relayId === destination.relayId);
     const ownDescriptor = getOwnRelayDescriptor(now);
+    if (bridgeGateway?.has(destination.relayId) && ownDescriptor) {
+      if (cfg.acceptNewWork?.(destination.ciphertext.length) === false) {
+        client.close(4008, 'bridge_capacity_unavailable');
+        return;
+      }
+      const forward = createRelayPrivateForwardV1(destination, ownDescriptor, relayIdentity, now);
+      const response = await bridgeGateway.forward(forward, signal);
+      if (!response && client.readyState === WebSocket.OPEN) client.close(4004, 'bridge_route_unavailable');
+      return response;
+    }
     if (!descriptor || descriptor.reachability !== 'direct' || !ownDescriptor) {
       client.close(4004, 'private_destination_unavailable');
       return;
@@ -3621,6 +3655,12 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     const diagnostics = observeRelaySocket(ws, req.socket, cfg.diagnosticObserver, false, cfg.diagnosticObserverError,
       undefined, protocolDiagnostics?.linked(req.socket));
     const ip = req?.socket?.remoteAddress ?? 'unknown';
+    if (req.url === BRIDGE_UPLINK) {
+      if (!bridgeGateway || !rateLimiter.check(`transport:${ip}`, 'discovery') || cfg.acceptNewWork?.(1) === false) {
+        ws.close(4008, 'bridge_unavailable');
+      } else bridgeGateway.accept(ws, relayIdentity.did);
+      return;
+    }
     let linkedRelayId: string | null = null;
     let pendingLinkChallenge: RelayLinkChallengeV1 | null = null;
     let receivedPrivateEntry = false;
@@ -4139,6 +4179,23 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       // a short connection and never send the user's root identity.
       let frameCandidate: unknown;
       try { frameCandidate = JSON.parse(raw); } catch { /* handled by v1 parser below */ }
+      if (isObject(frameCandidate) && frameCandidate.type === BRIDGE_LIST) {
+        const own = getOwnRelayDescriptor();
+        if (linkedRelayId || !bridgeGateway || !own || own.reachability !== 'direct' ||
+            !rateLimiter.check(`transport:${ip}`, 'discovery') || cfg.acceptNewWork?.(data.byteLength) === false ||
+            typeof frameCandidate.nonce !== 'string' || !/^[0-9a-f-]{36}$/.test(frameCandidate.nonce)) {
+          ws.close(4008, 'bridge_directory_unavailable'); return;
+        }
+        const peers = relayDirectory.select({supportedGroups:[BRIDGE_GROUP], limit: Math.min(256, cfg.relayDiscovery?.maxKnownRelays ?? 256)})
+          .filter(p => p.reachability === 'direct' && (cfg.bridge?.peerIds?.includes(p.relayId) || inboundRelayLinks.get(p.relayId)?.directoryMember ||
+            outboundRelayLinks?.connectedPeers().some(t => t.descriptor.relayId === p.relayId)))
+          .slice(0, 15);
+        const entry = (await currentTransportKey(Date.now())).attestation;
+        if (ws.readyState === WebSocket.OPEN) ws.send(serializeMessage(createMessage(BRIDGE_CATALOG, {
+          nonce:frameCandidate.nonce, peers:[own, ...peers], entry, targets:bridgeGateway.keys(),
+        }, relayIdentity)), () => ws.close());
+        return;
+      }
       if (isObject(frameCandidate) && new Set<string>([
         LEASED_INDEX_OPERATION_FRAME_TYPE, LEASED_INDEX_LOOKUP_FRAME_TYPE, LEASED_INDEX_SEARCH_FRAME_TYPE,
         OFFLINE_DEPOSIT_FRAME_TYPE, OFFLINE_FETCH_FRAME_TYPE, OFFLINE_ACK_FRAME_TYPE, OFFLINE_ACK_FETCH_FRAME_TYPE,
@@ -4276,6 +4333,18 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
           else cfg.historyLinks.handle(raw, linkedRelayId, ws);
           return;
         }
+        if (isObject(frameCandidate) && frameCandidate.type === 'bridge_announce_v1') {
+          const key = cfg.bridge?.directoryKey;
+          const link = inboundRelayLinks.get(linkedRelayId);
+          if (!link || link.socket !== ws || link.checkedBridgeAnnouncement) return;
+          link.checkedBridgeAnnouncement = true;
+          if (key && link.descriptor.reachability === 'direct' &&
+              link.descriptor.supportedGroups.includes(BRIDGE_GROUP) &&
+              matchesBridgeAnnouncement(bridgeAnnouncement(key, link.linkId, linkedRelayId, relayIdentity.did), frameCandidate.proof)) {
+            link.directoryMember = true;
+          }
+          return;
+        }
         if (reverseReplicaRequests.handleResponse(raw, linkedRelayId, ws)) return;
         if (isObject(frameCandidate) && frameCandidate.type === RELAY_QUERY_REQUEST_FRAME_TYPE) {
           handleRelayQueryRequest(raw, linkedRelayId, ws);
@@ -4382,6 +4451,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         linkedRelayId = remoteRelayId;
         cfg.historyLinks?.attach(remoteRelayId, ws);
         inboundRelayLinks.set(remoteRelayId, {
+          linkId: request.linkId,
           socket: ws,
           descriptor: request.descriptor,
           observedEndpoint: `ws://${ip.includes(':') ? `[${ip}]` : ip}/`,
@@ -5121,6 +5191,12 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       }, cfg.relayLinkHeartbeatIntervalMs);
       relayLinkHeartbeatTimer.unref?.();
       outboundRelayLinks?.start();
+      if (cfg.bridgeSeeds?.length) {
+        const address = httpServer.address();
+        if (!address || typeof address === 'string') throw new Error('Bridge backend has no port');
+        stopBridgeVolunteer = startBridgeVolunteer(cfg.bridgeSeeds, cfg.persistDir, address.port, relayIdentity,
+          async () => (await currentTransportKey(Date.now())).attestation, bytes => cfg.acceptNewWork?.(bytes) !== false, socket => trafficMeter.observe(socket));
+      }
       if (outboundRelayLinks || approvedInboundTargets.size > 0) {
         // Each instance picks its own phase; event-triggered foreground commits are already durable.
         replicaRepairTimer = setTimeout(() => {
@@ -5137,6 +5213,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       if (stopPromise) return stopPromise;
       stopPromise = (async () => {
         stopping = true;
+        stopBridgeVolunteer?.();
         privateEntryMix?.cancelAll();
         privateReplyMix?.cancelAll();
         for (const controller of privateForwardControllers) controller.abort();

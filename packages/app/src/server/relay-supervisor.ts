@@ -7,11 +7,12 @@ import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { assertSecureRelayTransportEndpoint } from '@resonance/core';
+import { assertSecureRelayTransportEndpoint, bridgeOrigin } from '@resonance/core';
 import { assertNoStorageReservationContext } from '@resonance/core/storage-reservations';
 import { reserveOperatorAtomicOutput, writeOperatorTextAtomic, readRelayStorageSnapshot, assertStoppedRelayStorageOwner } from '@resonance/relay';
 import { readPolicyObserverConfigurationFile } from '../../../relay/src/policy-observer-config.js';
 import { parseAdmissionHistoryConfiguration, readAdmissionHistoryLinksFile } from '../../../relay/src/admission-history-config.js';
+import { bridgePolicy } from '../../../relay/src/bridge-gateway.js';
 import { readOperatorJson } from '../../../relay/src/admission-operator-files.js';
 import { shareHistoryOwnerRoutes } from '../../../relay/src/history-owner-routing.js';
 export const RELAY_SERVICE_FILE_MAX_BYTES = 1024 * 1024;
@@ -20,6 +21,7 @@ export const RELAY_SERVICE_LABEL = 'earth.planetary.resonance.relay';
 const LABEL = RELAY_SERVICE_LABEL;
 
 const SERVICE_FILES = {
+  bridgeFile: 'RELAY_BRIDGE_FILE',
   storageSelectionFile: 'RELAY_STORAGE_SELECTION_FILE',
   identityPassphraseFile: 'RELAY_IDENTITY_PASSPHRASE_FILE',
   historyVolunteerFile: 'RELAY_HISTORY_VOLUNTEER_FILE',
@@ -147,7 +149,8 @@ export function relayServiceEnvironment(options: RelayServiceOptions): Record<st
     RELAY_HOST: '127.0.0.1',
     RELAY_DATA_DIR: join(options.dataDir, 'relay-data'),
     RELAY_DIAGNOSTICS_DIRECTORY: join(options.dataDir, 'relay-diagnostics'),
-    RELAY_CONTACTS: options.contacts.join(','),
+    RELAY_CONTACTS: options.contacts.filter(contact => !bridgeOrigin(contact)).join(','),
+    RELAY_BRIDGE_SEEDS: options.contacts.filter(contact => bridgeOrigin(contact)).join(','),
     // Explicit empty values also prevent inheriting an obsolete role from the service manager.
     ...Object.fromEntries(Object.entries(SERVICE_FILES).map(([key, variable]) => [variable, options[key as ServiceFile] ?? ''])),
     RELAY_PUBLIC_ENDPOINTS: (options.publicEndpoints ?? []).join(','),
@@ -267,6 +270,12 @@ export function validateRelayServicePaths(options: RelayServiceOptions): void {
     const owner = parseAdmissionHistoryConfiguration(readOperatorJson(options.admissionHistoryFile, 65536));
     shareHistoryOwnerRoutes(readAdmissionHistoryLinksFile(options.admissionHistoryLinksFile, owner.context).members,
       readAdmissionHistoryLinksFile(options.policyObserverLinksFile, observer.historyContext).members);
+  }
+  if (options.bridgeFile) {
+    if (!options.publicEndpoints?.some(endpoint => endpoint.startsWith('wss://'))) {
+      throw new Error('A public bridge needs an advertised WSS endpoint');
+    }
+    bridgePolicy(readOperatorJson(options.bridgeFile, 16384));
   }
   relayServiceOutputFiles(options); // Rendering/encoded limits are part of read-only preparation too.
 }

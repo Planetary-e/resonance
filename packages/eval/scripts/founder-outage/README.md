@@ -1,6 +1,6 @@
 # Joining after the founder goes offline
 
-This closed-network transport prototype exercises a new client discovering a serving relay and exchanging real Resonance frames after both the founding application relay and its DHT node stop. It runs under Node 24. The mobile app and desktop release continue to use their existing transports.
+This closed-network transport prototype exercises a new client discovering a serving relay and exchanging real Resonance frames after both the founding application relay and its DHT node stop. It runs under Node 24. The independent [WSS bridge evaluation](../../../../docs/developers/wss-bridges.md) exercises the mobile exchange and relay server used by the applications. It covers discovery, a fresh invitation and recovery after the founding bridge stops with UDP blocked.
 
 From a checkout with the root dependencies installed:
 

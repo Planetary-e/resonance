@@ -1,3 +1,4 @@
+import { bridgeOrigin } from '@resonance/core';
 import { clientHeldContentPollMs } from './client-held-poll-budget.js';
 /**
  * Session management: holds identity, store, relay client, channel manager.
@@ -590,7 +591,7 @@ async function startRelayModeUnlocked(
       .split(',').map(value => value.trim()).filter(Boolean);
   if (contacts.length > 16 || new Set(contacts).size !== contacts.length
     || contacts.some(value => {
-      try { assertSecureRelayTransportEndpoint(value); return false; }
+      try { assertSecureRelayTransportEndpoint(bridgeOrigin(value) ?? value); return false; }
       catch { return true; }
     })) throw new Error('Relay contacts must be up to 16 distinct endpoints; public contacts require wss://');
   const controls = validateOwnerControls(requestedControls ?? previous.controls ?? {});
@@ -827,7 +828,7 @@ export function planRelayStorageActivation(input: unknown, signal?: AbortSignal)
       ...volunteerActivationServiceFiles(config), ...policyObserverActivationServiceFiles(config) });
     const contacts = config.contacts ?? [];
     if (contacts.length > 16 || new Set(contacts).size !== contacts.length) throw new Error('Relay contacts must be distinct and bounded');
-    for (const contact of contacts) assertSecureRelayTransportEndpoint(contact);
+    for (const contact of contacts) assertSecureRelayTransportEndpoint(bridgeOrigin(contact) ?? contact);
     return openDesktopStorageActivationReview({ dataDirectory: getDataDir(), config, signal: combined, saveConfig: saveRelayConfig,
       service: { ...runtime, dataDir: getDataDir(), port: config.port, contacts, controls: validateOwnerControls(config.controls ?? {}),
         adminKey: config.adminKey ?? randomBytes(32).toString('base64url') } });
