@@ -1,3 +1,4 @@
+import { bridgeOrigin, recentBridgeInvitation } from './bridge-client';
 import React, { useEffect, useRef, useState } from 'react';
 import { App as NativeApp } from '@capacitor/app';
 import { createRoot } from 'react-dom/client';
@@ -9,6 +10,7 @@ import './style.css';
 function pilotRelay(value: string) {
   const url = new URL(value.trim());
   if (url.protocol !== 'wss:' || url.username || url.password) throw new Error('A secure pilot relay is required.');
+  if (url.hash && !bridgeOrigin(url.href)) throw new Error('Invalid invitation');
   return url.href;
 }
 
@@ -71,7 +73,17 @@ function App() {
       <h2>{relay ? 'Pilot settings' : 'Join your pilot'}</h2>
       <label>Invitation address<input type="url" required autoCapitalize="none" value={relayDraft} onChange={e => setRelayDraft(e.target.value)} placeholder="Paste the address from your invitation" /></label><button className="primary">{relay ? 'Save' : 'Join'}</button>
     </form>}
-    {ready && vault.current && relay && <VolunteerSettings key={relay} endpoint={relay} vault={vault.current} visible={editing} />}
+    {ready && vault.current && relay && <VolunteerSettings key={relay} endpoint={bridgeOrigin(relay) ?? relay} vault={vault.current} visible={editing} />}
+    {editing && recentBridgeInvitation(relay) && <button type="button" onClick={async () => {
+      const invitation = recentBridgeInvitation(relay);
+      if (!invitation) { setStatus('Refresh to find a reachable invitation.'); return; }
+      try {
+        if (navigator.share) await navigator.share({ title: 'Resonance', text: invitation });
+        else { await navigator.clipboard.writeText(invitation); setStatus('Invitation copied.'); }
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === 'AbortError')) setStatus('Couldn’t share the invitation.');
+      }
+    }}>Invite someone</button>}
     {editing && <p role="status">{status}</p>}
     {relay && !editing && <>
     <h1>What’s on your mind?</h1>

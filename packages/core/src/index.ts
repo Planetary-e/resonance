@@ -774,3 +774,5 @@ export { createLeasedWriteObservationV1, verifyLeasedWriteObservationV1 } from '
 export * from './client-held-wire-diagnostics.js';
 
 export * from './client-held-protocol-diagnostics.js';
+
+export * from './bridge-discovery.js';

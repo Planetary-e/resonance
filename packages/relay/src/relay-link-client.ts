@@ -114,6 +114,7 @@ const MAX_PENDING_MAILBOX_SYNCS = 32;
 const DEFAULT_DESCRIPTOR_REFRESH_INTERVAL_MS = 60_000;
 
 export interface RelayLinkClientOptions {
+  onAuthenticatedLink?: (peer: RelayDescriptorV1, linkId: string, socket: WebSocket) => void;
   /** Cancels the entire connection, including an unfinished handshake. */
   signal?: AbortSignal;
   /** Explicitly pinned history traffic; attached only after the signed handshake. */
@@ -618,6 +619,7 @@ export function connectRelayLinkV1(
         }
 
         if (performance.now() >= handshakeDeadline) throw new Error('Relay link handshake timed out');
+        options.onAuthenticatedLink?.(remoteDescriptor, request.linkId, socket);
         options.historyLinks?.attach(remoteDescriptor.relayId, socket);
         accepted = true;
         acceptedRemoteDescriptor = remoteDescriptor;

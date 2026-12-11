@@ -1,3 +1,4 @@
+import { bridgePolicy } from './bridge-gateway.js';
 /**
  * Relay server entry point. Configured via environment variables.
  */
@@ -312,6 +313,12 @@ try {
     tls,
     identityPassphrase: readRelayIdentityPassphrase(process.env.RELAY_IDENTITY_PASSPHRASE, process.env.RELAY_IDENTITY_PASSPHRASE_FILE),
     port: relayPort,
+    bridgeSeeds: parseList(process.env.RELAY_BRIDGE_SEEDS),
+    bridge: process.env.RELAY_BRIDGE_FILE ? bridgePolicy(readOperatorJson(process.env.RELAY_BRIDGE_FILE, 16384))
+      : process.env.RELAY_BRIDGE_ENABLED === 'true' ? bridgePolicy({
+      targetIds: parseList(process.env.RELAY_BRIDGE_TARGET_IDS),
+      peerIds: parseList(process.env.RELAY_BRIDGE_PEER_IDS),
+    }) : undefined,
     host: relayHost,
     persistDir: relayDataDir,
     admissionVerifier: deferred?.verifier ?? admissionVerifier,
