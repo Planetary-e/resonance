@@ -17,6 +17,7 @@ export interface Post {
   text: string;
   relay: string;
   bridgeTarget?: string;
+  replicaRelayIds?: string[];
   record: PublicationRecord;
   keys: PublicationKeyMaterial;
   published: boolean;
@@ -35,13 +36,15 @@ export function makePost(text: string, type: 'need' | 'offer', fingerprint: Uint
   return { text, relay, record, keys, published: false, matches: [] };
 }
 
-async function exchange(post: Post, save: (post: Post) => void, frame: unknown, ref: string): Promise<Message> {
+class RelayDeclined extends Error {}
+
+async function exchange(post: Post, save: (post: Post) => void, frame: unknown, ref: string, destination?: string, deadline?: number): Promise<Message> {
   const relay = post.relay;
   if (bridgeOrigin(relay)) {
-    const reply = await exchangeThroughBridge(post, save, frame);
+    const reply = await exchangeThroughBridge(post, save, frame, destination, deadline);
     const payload = reply.payload as Partial<AckPayload & MailboxResponsePayload>;
     if (payload.ref !== ref && payload.requestId !== ref) throw new Error('Unexpected storage relay response.');
-    if (reply.type === 'ack' && payload.status !== 'ok') throw new Error(payload.message || 'The relay declined the request.');
+    if (reply.type === 'ack' && payload.status !== 'ok') throw new RelayDeclined(payload.message || 'The relay declined the request.');
     return reply;
   }
   return new Promise((resolve, reject) => {
@@ -62,7 +65,7 @@ async function exchange(post: Post, save: (post: Post) => void, frame: unknown, 
         if (!verifyMessage(message)) throw new Error('Unverified relay reply.');
         const payload = message.payload as Partial<AckPayload & MailboxResponsePayload>;
         if (payload.ref !== ref && payload.requestId !== ref) return;
-        if (message.type === 'ack' && payload.status !== 'ok') throw new Error(payload.message || 'The relay declined the request.');
+        if (message.type === 'ack' && payload.status !== 'ok') throw new RelayDeclined(payload.message || 'The relay declined the request.');
         finish(undefined, message);
       } catch (error) { finish(error as Error); }
     };
@@ -111,10 +114,31 @@ export async function recover(post: Post, save: (post: Post) => void) {
     save(post);
   }
   const request = createMailboxRequest('fetch', post.record, post.keys);
-  const reply = await exchange(post, save, createMailboxRequestFrame(request), request.requestId);
+  const destinations = [post.bridgeTarget, ...(bridgeOrigin(post.relay) ? post.replicaRelayIds ?? [] : [])];
+  let reply: Message | undefined;
+  let failure: unknown;
+  const deadline = Date.now() + 18000;
+  for (const id of destinations) {
+    try {
+      const candidate = await exchange(post, save, createMailboxRequestFrame(request), request.requestId, id, deadline);
+      const inbox = candidate.payload as MailboxResponsePayload;
+      if (candidate.type !== 'mailbox_response' || inbox.mailboxId !== post.keys.mailboxId ||
+          inbox.requestId !== request.requestId || !Array.isArray(inbox.envelopes))
+        throw new Error('Unexpected inbox response.');
+      reply = candidate;
+      if (id === post.bridgeTarget || inbox.envelopes.length) break;
+    } catch (error) {
+      if (error instanceof RelayDeclined && (id === post.bridgeTarget || error.message !== 'unknown_mailbox')) throw error;
+      failure = error;
+    }
+  }
+  if (!reply) throw failure ?? new Error('Inbox unavailable');
   const page = reply.payload as MailboxResponsePayload;
-  if (reply.type !== 'mailbox_response' || page.mailboxId !== post.keys.mailboxId ||
-      page.requestId !== request.requestId || !Array.isArray(page.envelopes)) throw new Error('Unexpected inbox response.');
+  if (post.bridgeTarget && reply.from === post.bridgeTarget && Array.isArray(page.replicaRelayIds)) {
+    post.replicaRelayIds = [...new Set(page.replicaRelayIds.slice(0,5).filter(id =>
+      typeof id === 'string' && id.startsWith('did:key:') && id !== post.bridgeTarget))];
+    save(post);
+  }
   const received: string[] = [];
   for (const envelope of page.envelopes.filter(e => e.payloadType === 'match-notice')) {
     const { payload } = decryptMatchNotice(envelope, post.keys);
@@ -139,6 +163,8 @@ export async function recover(post: Post, save: (post: Post) => void) {
   if (received.length) {
     save(post);
     const ack = createMailboxRequest('ack', post.record, post.keys, received);
-    await acknowledged(post, save, createMailboxRequestFrame(ack), ack.requestId);
+    const response = await exchange(post, save, createMailboxRequestFrame(ack), ack.requestId, reply.from);
+    if (response.type !== 'ack' || (response.payload as AckPayload).ref !== ack.requestId)
+      throw new Error('Missing relay acknowledgement.');
   }
 }

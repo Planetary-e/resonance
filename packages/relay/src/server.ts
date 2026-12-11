@@ -276,6 +276,7 @@ import {
   type ReplicaReconciliationRequirementV1,
   type ReplicaPlacementStatus,
 } from './replica-placement.js';
+import { ReplicaHours } from './replica-hours.js';
 import { prioritizeReplicaDiversity } from './replica-diversity.js';
 import { ReverseReplicaRequests } from './reverse-replica-link.js';
 import { HISTORY_LINK_FRAME_TYPE } from './history-relay-link.js';
@@ -815,6 +816,8 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     reject: (error: Error) => void;
   }>();
   let relayDescriptor: RelayDescriptorV1 | null = null;
+  const replicaHours = new ReplicaHours(cfg.persistDir);
+  let lastHoursSample = -Infinity;
   let relayDescriptorSequence = Date.now();
   let relayDescriptorStorageUpdatedAt = 0;
 
@@ -1683,7 +1686,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         if (first.relayId === second.relayId) return 0;
         return first.relayId < second.relayId ? -1 : 1;
       }),
-      selected,
+      selected, id => replicaHours.mask(id, Date.now()), policy.desiredReplicaCount - selected.size,
     );
 
     for (const candidate of candidates) {
@@ -4833,6 +4836,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
             requestId: request.requestId,
             mailboxId: request.mailboxId,
             envelopes: mailboxStore.fetch(request.mailboxId),
+            replicaRelayIds: placementTracker.getIntent(request.publicationId)?.targetRelayIds,
           }, relayIdentity);
           sendClientResponse(serializeMessage(response), 'mailbox_fetch_complete');
           return;
@@ -5180,6 +5184,13 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
 
       relayLinkHeartbeatTimer = setInterval(() => {
         const now = Date.now();
+        if (now - lastHoursSample >= 60_000) {
+          lastHoursSample = now;
+          const ids = [...(outboundRelayLinks?.status().connectedRelayIds ?? []),
+            ...[...inboundRelayLinks.keys()].filter(id => approvedInboundTargets.has(id))];
+          try { replicaHours.observe(ids, now); }
+          catch { log('warn', 'replica_hours_checkpoint_failed', {}); }
+        }
         for (const link of inboundRelayLinks.values()) {
           if (link.descriptor.expiresAt <= now
             || now - link.lastPongAt > cfg.relayLinkHeartbeatTimeoutMs) {

@@ -25,7 +25,7 @@ function request(endpoint: string, raw: string, timeoutMs: number): Promise<stri
   });
 }
 
-export async function exchangeThroughBridge(post: Post, save: (p: Post) => void, frame: unknown) {
+export async function exchangeThroughBridge(post: Post, save: (p: Post) => void, frame: unknown, destination = post.bridgeTarget, deadline = Date.now() + 18000) {
   const seed = bridgeOrigin(post.relay)!;
   const community = post.relay;
   const cacheKey = 'resonance-bridge-contacts-v1:' + community;
@@ -53,7 +53,7 @@ export async function exchangeThroughBridge(post: Post, save: (p: Post) => void,
     for (const hint of order) hints.set(hint.endpoint, hint);
   }
   let lastError: unknown;
-  const end = Date.now() + 18000;
+  const end = deadline;
   for (const hint of hints.values()) {
     if (end <= Date.now()) break;
     const cached = recent;
@@ -62,9 +62,10 @@ export async function exchangeThroughBridge(post: Post, save: (p: Post) => void,
       const c = reusable ? cached.catalog : await readBridgeCatalog(hint, (url, raw) => request(url, raw, Math.min(2200, end - Date.now())));
       for (const peer of bridgeHints(c.peers)) remember(peer);
       try { localStorage.setItem(cacheKey, JSON.stringify([...hints.values()])); } catch { /* Session routes still work. */ }
-      const target = post.bridgeTarget ? c.targets.find(k => k.relayId === post.bridgeTarget) : c.targets[0];
+      const target = destination ? c.targets.find(k => k.relayId === destination) : c.targets[0];
       if (!target) continue;
       if (!post.bridgeTarget) {
+        destination = target.relayId;
         post.bridgeTarget = target.relayId;
         // An ambiguous write must always retry against the very same destination.
         try { save(post); } catch (error) { delete post.bridgeTarget; throw error; }

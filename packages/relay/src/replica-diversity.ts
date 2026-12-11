@@ -40,6 +40,8 @@ export function observedReplicaFailureDomain(endpoint: string): string | undefin
 export function prioritizeReplicaDiversity<T extends ReplicaDiversityCandidate>(
   orderedCandidates: readonly T[],
   retainedRelayIds: Iterable<string> = [],
+  hours?: (id: string) => number,
+  limit = Infinity,
 ): T[] {
   const retained = new Set(retainedRelayIds);
   const firstByRelay = new Map<string, T>();
@@ -51,19 +53,26 @@ export function prioritizeReplicaDiversity<T extends ReplicaDiversityCandidate>(
     .filter(candidate => retained.has(candidate.relayId))
     .map(candidate => observedReplicaFailureDomain(candidate.endpoint))
     .filter((domain): domain is string => domain !== undefined));
-  const diverse: T[] = [];
-  const sharedOrUnknown: T[] = [];
-  for (const candidate of candidates) {
-    if (retained.has(candidate.relayId)) continue;
-    const domain = observedReplicaFailureDomain(candidate.endpoint);
-    if (domain !== undefined && !occupiedDomains.has(domain)) {
-      occupiedDomains.add(domain);
-      diverse.push(candidate);
-    } else {
-      sharedOrUnknown.push(candidate);
+  const available = candidates.filter(c => !retained.has(c.relayId));
+  const ordered: T[] = [];
+  let covered = 0;
+  for (const id of retained) covered |= hours?.(id) ?? 0;
+  while (available.length && ordered.length < limit) {
+    let best = 0, bestScore = -1;
+    for (const [i,c] of available.entries()) {
+      const domain = observedReplicaFailureDomain(c.endpoint);
+      const mask = hours?.(c.relayId) ?? 0;
+      const score = (domain && !occupiedDomains.has(domain) ? 1024 : 0)
+        + 32 * hoursCount(mask & ~covered) + hoursCount(mask);
+      if (score > bestScore) { best = i; bestScore = score; }
     }
+    const [next] = available.splice(best, 1);
+    const domain = observedReplicaFailureDomain(next.endpoint);
+    if (domain) occupiedDomains.add(domain);
+    covered |= hours?.(next.relayId) ?? 0;
+    ordered.push(next);
   }
-  return [...diverse, ...sharedOrUnknown];
+  return ordered;
 }
 
 function ipv6Prefix48(hostname: string): string | undefined {
@@ -79,4 +88,10 @@ function ipv6Prefix48(hostname: string): string | undefined {
     return undefined;
   }
   return `${expanded.slice(0, 3).map(part => part.padStart(4, '0')).join(':')}::/48`;
+}
+
+function hoursCount(mask: number) {
+  let count = 0;
+  while (mask) { mask &= mask - 1; count++; }
+  return count;
 }
