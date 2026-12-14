@@ -103,3 +103,23 @@ accepted on follow-up, zero review corrections. No account counter available
 at exit. Evidence covers managers sharing one local store and recovery of valid
 records. It excludes concurrent writers in separate processes, storage loss,
 power cuts, expired envelopes and independent deployment. K8 remains open.
+
+### PR #50 integration with development
+
+Merge `123c8e39` incorporated `e2dddede` without conflicts. The build and 20
+focused checks passed. [Quick CI run 403](https://github.com/Planetary-e/resonance/actions/runs/49264268700)
+failed only the mailbox probe recovery count. Both 127.0.0.1 and ::1 listened on
+port 38245. The test attributed nine connections to the entry instead of seven.
+For the K7 traffic accounting check, distinguish addresses sharing a port and
+retain all physical connection, discovery and admission counts. Verify the
+collision and the complete fanout fixture, then quick CI. Test scope only.
+
+Forcing the first IPv6 listener and its advertised endpoint to use the IPv4
+entry's port reproduced 9 instead of 7 locally. Counting by remote address
+and port passed that same case. With independent ephemeral ports restored,
+`npm run build` and all 29 cases passed on the same macOS and Node versions.
+
+```sh
+NODE_EXTRA_CA_CERTS="$PWD/packages/relay/src/__tests__/fixtures/tls/test-ca.crt" \
+  npm test -- --maxWorkers=1 packages/node/src/__tests__/publication-entry-fanout.integration.test.ts
+```
