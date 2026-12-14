@@ -606,3 +606,26 @@ The full healthy workload has two independently reproducible deficits. Even with
 ## Revised bandwidth and owner budgets
 
 **Revised DEC-026 preflight remains NO-GO at 1.5 MiB per good primary operation and 128 authorizations per owner.** The budget-only run delivered all four content exchanges and passed five of six primary operations at 5.555 MiB/good. The guarded run passed six of six primary operations and three of four content exchanges at 4.721 MiB/good. It converted four protected response slots into real authorizations, recorded zero protection refusals, and left 62 available. The missed response was retried before the requester’s poll reached the relay. The next retry arrived after the deadline. The isolated two-hop compact codec saved 10,888 DATA bytes per eligible exchange. Keeping the measured costs of fresh connections and relay discovery puts the complete burst scenario near 1.97 MiB/good before the remaining costs. Both native packet audits reconciled, and the original strict socket verifier remains red. [Revised runs](../docs/handover/2026-12-06/dec026-revised-budget/README.md) · [Two-hop codec measurement](../docs/handover/2026-12-06/dec026-fixed-prefix-measured/README.md)
+
+## 2026-12-14 · Mobile pilot #16
+
+Base `origin/development` at `8e38db60`, clean worktree on `codex/issue-16`. The v0.5 mobile delivery blocker is optional relay notification while a phone is away. Keep the existing React/Capacitor clients from #42, offline FP32 assets, K5/K6 privacy boundaries, signed mailbox ownership and save-before-ACK. Fail closed if the OS cannot protect the vault. Aim to exercise two installations, a committed match and consent, isolated opaque wake delivery, opt-out, provider failure, expiry and ordinary recovery with push disabled. Check mobile and affected protocol/relay tests, TypeScript, bundle and available native tooling. No device identifiers in relay state, content in alerts, changes to NAT or route selection (#13/#14), production routing, stopped campaigns or threshold changes. Bound temporary registrations and outbound work within existing admission and resource checks. Local pilot evidence only. Account quota and runtime effort are unavailable at entry.
+
+### Verification of #16 at `c129592f36a06fa84d882c8f483ea86c826921e7`
+
+The [issue](https://github.com/Planetary-e/resonance/issues/16) and #13/#14 had no comments on inspection. The title names React Native. This change retains the merged React and Capacitor pilot, with its native workers, Keychain integration and bundled FP32 model. The scope is the functional mobile requirements. Direct channel NAT traversal and route selection stay with #13 and #14. See the [pilot guide](../packages/mobile/README.md) and [gateway setup and trust boundaries](../packages/mobile/gateway/README.md).
+
+- macOS 27.0 arm64, Xcode 27.2, Node 24.19.0, npm 11.17.0. `npm run build`, `npx tsc -p packages/mobile` and `npm run sync -w @resonance/mobile` passed. Both staged model files matched the pinned SHA-256. The Android Gradle project and plugin list exclude the old fallback storage implementation.
+- The following composed run passed 82 tests in 19 files, including provider authorization with fixture keys, ticket privacy and expiry, opt-out, failed delivery, ordinary recovery, mailbox accounting, replication and save-before-ACK.
+
+```sh
+npx vitest run --maxWorkers=1 packages/mobile/src/__tests__ \
+  packages/core/src/__tests__/{mailbox-v2,private-envelope,relay-mailbox-sync}.test.ts \
+  packages/relay/src/__tests__/{mailbox-store,mailbox-replication.integration,mailbox-ack-budget.integration,mailbox-journal-compaction,relationship-mailbox-replication.integration}.test.ts \
+  packages/node/src/__tests__/relationship-mailbox-fallback.integration.test.ts
+```
+
+- `npm run test:ios -w @resonance/mobile -- <requester> <helper> --wake` passed on two iOS 27.2 simulators. The requester saved offline, published on relaunch and terminated. A single opaque ticket decrypted to the fixture APNs address. With that wake dropped, both apps reached the same connected match and the volunteer stored a signed replica. A separate local HTTPS check used the gateway CLI-generated key, decrypted the ticket, confirmed the expected synthetic recipient and observed outgoing socket bytes.
+- Both [WSS bridge fixtures](../docs/developers/wss-bridges.md#reproduce-the-app-protocol-check) passed. The first preserved the pinned origin across founder loss and restart. The second recovered four unseen envelopes from the surviving replica and failed as expected after its removal.
+- Independent GPT-6 Astra high review returned REVISE initially. One correction round wired the APNs entitlement to both iPhone build configurations and reserved ordinary read time after extension failure. Xcode build settings and rejection/closure regressions confirmed the changes. Follow-up review accepted both fixes. Executor model effort, usage and account quota delta were unavailable.
+- The local host lacked the Android SDK and Java runtime. Native Android execution and migration, live APNs/FCM delivery and physical handset tests remain unverified. No provider credentials, production endpoints, campaigns, CI, resource changes or K1–K8 acceptance were involved.

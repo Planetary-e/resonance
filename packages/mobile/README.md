@@ -1,6 +1,6 @@
 # Resonance mobile pilot
 
-The iOS and Android projects share a local composer, the desktop embedding model, and the protocol v2 publication and consent formats. Each installation keeps its post text and signing keys encrypted with a device-protected storage key. The relay receives signed fingerprints. Reopening the app or tapping Refresh retrieves matches. This build requires a reachable pilot relay and supports explicit connection requests and acceptance.
+The React and Capacitor projects for iOS and Android share a local composer, the desktop embedding model, and the protocol v2 publication and consent formats. Each installation keeps its post text and signing keys encrypted with a device-protected storage key. The relay receives signed fingerprints. Reopening the app or tapping Refresh retrieves matches. This build requires a reachable pilot relay and supports explicit connection requests and acceptance.
 
 ## Build
 
@@ -20,9 +20,23 @@ Xcode builds the iOS app. The Android Gradle project uses the SDK declared in `a
 
 Use two separate installations with the same relay. Ask for a bike pump on one, wait for “Looking for matches”, and close the app. Offer a bike pump on the other. Reopen the first, request a connection, accept on the second, and reopen the first again. Both should show “Connected”. The same flow works when the offer arrives first. Stop matching withdraws the signed publication. Posts otherwise expire after seven days.
 
-Run the relay integration check with `npx vitest run packages/mobile/src/__tests__/exchange.test.ts`. It covers both arrival orders, persistence before mailbox acknowledgement, mutual consent, and withdrawal. This test uses fixed fingerprints to isolate delivery behavior. Native push delivery and physical-device performance remain pilot milestones.
+Run the relay integration check with `npx vitest run packages/mobile/src/__tests__/exchange.test.ts`. It covers both arrival orders, persistence before mailbox acknowledgement, mutual consent, and withdrawal. This test uses fixed fingerprints to isolate delivery behavior. Physical-device performance and live provider delivery still need verification.
 
 For the on-device inference and recovery check, boot two iPhone simulators and run `npm run test:ios -w @resonance/mobile -- <requester-simulator-id> <helper-simulator-id>` after syncing. It installs fresh test bundles that block internet fetches, verifies the first device saves a post before the relay starts, and then relaunches that device to publish the saved post. It terminates the requester before the offer arrives and verifies both installations recover the same connection. It uses a temporary loopback relay and needs no push credentials.
+
+Add `--wake` after the two simulator IDs to register a synthetic APNs address from WebKit. The harness verifies a single encrypted wake after the requester stops, drops the wake, then requires the same consent and replica checks. This runs entirely on loopback.
+
+## Device storage
+
+The iOS vault key lives in Keychain. Android wraps its vault key with a dedicated Android Keystore AES-GCM key in a private, backup-excluded file. Both platforms use the unlocked key to encrypt posts and their publication, mailbox and relationship secrets. The Android worker has its own separate Keystore key. On upgrade, the app reads the previous plugin format, checks that the new vault key reopens, then removes the old preference. This also handles legacy installations where the plugin fell back to base64 storage. Migration cannot undo any earlier exposure.
+
+## Optional notifications
+
+On a configured build choose **Settings → Allow alerts** and grant the OS permission. A compatible relay can ask a separate gateway to display “Open the app to check for updates.” Tap to reopen the app, or use Refresh in the foreground. An alert grants no access and never accepts a connection. Delivery still uses signed mailbox reads and saves each result before acknowledging it.
+
+Alerts are off by default. The gateway and Apple or Google learn the receiving device and delivery time. The gateway can link alerts for one device. Use independent operators and leave alerts off if that exposure is unacceptable. **Turn off alerts** requests native unregistration and refreshes the mailboxes without tickets. If offline, an outstanding ticket can remain usable until the next successful read or expiry, at most 24 hours. An alert already in flight may arrive.
+
+[Configure the independent gateway, app and relay](gateway/README.md)
 
 ## Volunteer phones
 

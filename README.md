@@ -25,7 +25,7 @@ The publisher is responsible for periodically checking its own active post. For 
 2. **Ask on one phone and offer on the other.** Try the bike pump example. The bundled model prepares the post on the device, even offline. Publishing requires a connection. The phone sends a signed matching fingerprint and retains the original wording locally.
 3. **Reopen the app or tap Refresh to see the match.** Request a connection on one phone and accept on the other. Either person can leave the match alone. A post expires after seven days, or its author can withdraw it earlier with **Stop matching**.
 
-Native push notifications are still planned. The mobile guide includes source builds, a walkthrough, and the simulator and emulator checks. [Build and test the mobile pilot](packages/mobile/README.md)
+Pilot builds can offer optional generic push alerts through a separately operated gateway. Reopening the app works even when an alert is lost. [Build and test the mobile pilot](packages/mobile/README.md)
 
 ## How the network stays available
 
