@@ -1,3 +1,4 @@
+import { hybridPublicKey } from '@resonance/core';
 /**
  * resonance status — Show node status summary.
  */
@@ -15,7 +16,7 @@ async function promptPassword(prompt: string): Promise<string> {
   });
 }
 
-export async function statusCommand(options: { password?: string; relays?: boolean }): Promise<void> {
+export async function statusCommand(options: { password?: string; relays?: boolean; hybridIdentity?: boolean }): Promise<void> {
   const mgr = createIdentityManager();
   if (!mgr.exists()) {
     console.log('Not initialized. Run "resonance init" first.');
@@ -24,6 +25,11 @@ export async function statusCommand(options: { password?: string; relays?: boole
 
   const password = options.password ?? await promptPassword('Password: ');
   const identity = await mgr.load(password);
+  if (options.hybridIdentity) {
+    try { console.log(JSON.stringify({ did: identity.did, mlDsa65: hybridPublicKey(identity) })); }
+    finally { identity.secretKey.fill(0); }
+    return;
+  }
   const store = await openStoreAsync(getDbPath(), deriveStoreKey(identity));
 
   try {

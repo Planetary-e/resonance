@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import WebSocket from 'ws';
@@ -10,18 +10,20 @@ import {
   createRelayDescriptorV1,
   generateIdentity,
   generatePublicationKeyMaterial,
+  hybridPublicKey,
   serializePublicationOperationFrame,
   verifyRelayDescriptorV1,
   verifyRelayReplicaReceiptV1,
   type Identity,
   type PublicationOperation,
 } from '@resonance/core';
-import { connectRelayLinkV1 } from '../relay-link-client.js';
+import { ReplicaReceiptPolicy } from '../replica-receipt-policy.js';
+import { connectRelayLinkV1, RelayLinkManager } from '../relay-link-client.js';
 import {
   RelayOperationLog,
   type RelayPublicationOperationLogEntry,
 } from '../operation-log.js';
-import { RELAY_IDENTITY_FILENAME } from '../relay-identity-store.js';
+import { loadOrCreateRelayIdentity, RELAY_IDENTITY_FILENAME } from '../relay-identity-store.js';
 import {
   FIRST_SEEN_TOMBSTONE_RESERVE_BYTES,
   publicationStorageAllocatableBytes,
@@ -92,12 +94,13 @@ function sourceDescriptor(identity: Identity) {
   }, identity);
 }
 
-async function connectSource(port: number, identity: Identity) {
+async function connectSource(port: number, identity: Identity, replicaReceiptPolicy?: ReplicaReceiptPolicy) {
   return connectRelayLinkV1(
     createRelayContactHintV1('configured', `ws://127.0.0.1:${port}/`),
     sourceDescriptor(identity),
     identity,
     {
+      replicaReceiptPolicy,
       handshakeTimeoutMs: 1_000,
       heartbeatIntervalMs: 100,
       heartbeatTimeoutMs: 1_500,
@@ -135,9 +138,118 @@ function submitLocalPublication(
 }
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   for (const directory of temporaryDirectories.splice(0)) {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+describe('hybrid receipt policy', () => {
+  it.each(['require-hybrid', 'pinned'])('replaces classical confirmations after a %s restart', async mode => {
+    const sourceDir = `/tmp/resonance-upgrade-${mode}-${Date.now()}`;
+    const targetDir = sourceDir + '-target';
+    temporaryDirectories.push(sourceDir, targetDir);
+    const operation = publication(0x72);
+    const id = operation.publicationId;
+    const targetKey = loadOrCreateRelayIdentity(targetDir);
+    const pins = new Map([[targetKey.did, hybridPublicKey(targetKey)]]);
+    targetKey.secretKey.fill(0);
+    vi.stubEnv('RESONANCE_REPLICA_PQ', 'legacy');
+    let target = createTarget(0, targetDir, 1_000_000);
+    const controller = (upgrade: boolean) => createRelayServer({
+      host: '127.0.0.1', port: 0, persistDir: sourceDir,
+      desiredReplicaCount: 1, minimumHealthyReplicaCount: 1, replicaRepairIntervalMs: 200,
+      replicaPqPins: upgrade && mode === 'pinned' ? pins : undefined,
+      relayDiscovery: {
+        endpoints: [], reachability: 'outbound-only', supportedGroups: ['public'],
+        storage: { capacityBytes: 1_000_000, availableBytes: 800_000 }, descriptorLifetimeMs: 60_000,
+      },
+      relayLinks: { targets: [createRelayContactHintV1('configured', `ws://127.0.0.1:${target.getListeningPort()}/`)] },
+    });
+    await target.start();
+    let source = controller(false);
+    const inventory = vi.spyOn(RelayLinkManager.prototype, 'checkReplicaReceiptBatches');
+    const repairs = vi.spyOn(RelayLinkManager.prototype, 'replicateTo');
+    try {
+      await source.start();
+      await vi.waitFor(() => expect(source.getRelayLinkStatus().connectedRelayIds).toContain(targetKey.did));
+      await submitLocalPublication(source.getListeningPort()!, operation);
+      await vi.waitFor(() => expect(source.getReplicaPlacementStatus(id)?.minimumConfirmed).toBe(true));
+      expect(source.getReplicaReceipts(id)[0].hybridProof).toBeUndefined();
+      await source.stop({ graceful: false });
+      inventory.mockClear();
+      repairs.mockClear();
+
+      if (mode === 'require-hybrid') vi.stubEnv('RESONANCE_REPLICA_PQ', mode);
+      source = controller(true);
+      await source.start();
+      await vi.waitFor(() => expect(repairs.mock.calls.some(([, ids]) => [...ids].includes(targetKey.did))).toBe(true));
+      expect(source.getReplicaPlacementStatus(id)).toMatchObject({
+        minimumConfirmed: false, confirmedReplicaCount: 0, pendingRelayIds: [targetKey.did],
+      });
+      expect(source.getReplicaReceipts(id)).toEqual([]);
+      expect(inventory.mock.calls.flatMap(([receipts]) => [...receipts])).toEqual([]);
+      await source.stop({ graceful: false });
+      await target.stop({ graceful: false });
+
+      vi.stubEnv('RESONANCE_REPLICA_PQ', 'require-hybrid');
+      target = createTarget(0, targetDir, 1_000_000);
+      await target.start();
+      if (mode === 'pinned') vi.stubEnv('RESONANCE_REPLICA_PQ', 'legacy');
+      source = controller(true);
+      await source.start();
+      await vi.waitFor(() => expect(source.getReplicaPlacementStatus(id)?.minimumConfirmed).toBe(true));
+      expect(source.getReplicaReceipts(id)[0]).toMatchObject({
+        status: 'already-stored', hybridProof: { publicKey: pins.get(targetKey.did) },
+      });
+    } finally {
+      inventory.mockRestore();
+      repairs.mockRestore();
+      await source.stop({ graceful: false });
+      await target.stop({ graceful: false });
+    }
+  }, 20_000);
+
+  it('rejects unknown modes before serving traffic', () => {
+    vi.stubEnv('RESONANCE_REPLICA_PQ', 'require-hybird');
+    expect(() => createRelayServer()).toThrow('Invalid RESONANCE_REPLICA_PQ');
+  });
+
+  it('preserves the signing key on restart and rejects a different configured pin or classical downgrade', async () => {
+    const directory = `/tmp/resonance-replica-hybrid-${Date.now()}`;
+    temporaryDirectories.push(directory);
+    const source = generateIdentity(), operation = publication(0x71);
+    const strict = 'require-hybrid';
+    vi.stubEnv('RESONANCE_REPLICA_PQ', strict);
+    const policy = new ReplicaReceiptPolicy();
+    let firstKey: string | undefined;
+    for (const mode of [strict, strict, 'legacy']) {
+      vi.stubEnv('RESONANCE_REPLICA_PQ', mode);
+      const target = createTarget(0, directory, 1_000_000);
+      await target.start();
+      const port = target.getListeningPort()!;
+      try {
+        const link = await connectSource(port, source, policy);
+        try {
+          if (mode === 'legacy') {
+            await expect(link.placeReplica(operation)).rejects.toThrow();
+            continue;
+          }
+          const receipt = await link.placeReplica(operation);
+          expect(receipt.status).toBe(firstKey ? 'already-stored' : 'stored');
+          expect(receipt.hybridProof?.suite).toBe('ML-DSA-65');
+          if (firstKey) expect(receipt.hybridProof?.publicKey).toBe(firstKey);
+          firstKey = receipt.hybridProof!.publicKey;
+          expect((await link.checkReplica(receipt)).status).toBe('present');
+          const mismatch = new ReplicaReceiptPolicy(new Map([[receipt.responderRelayId, Buffer.alloc(1952).toString('base64')]]));
+          expect(mismatch.acceptsVerified(receipt)).toBe(false);
+        } finally {
+          link.close();
+          await link.closed;
+        }
+      } finally { await target.stop({ graceful: false }); }
+    }
+  }, 20_000);
 });
 
 describe('replica storage quotas', () => {

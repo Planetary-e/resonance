@@ -294,12 +294,18 @@ describe('RelayOperationLog', () => {
     const request = createRelayReplicaPutV1(need, sender, NOW + 1, NOW + 30_000);
     const receipt = createRelayReplicaReceiptV1(request, target, { status: 'stored' }, NOW + 2);
 
+    const hybrid = createRelayReplicaReceiptV1(request, target, { status: 'already-stored' }, NOW + 3, true);
     log.append({ kind: 'placement-intent', intent }, NOW + 2);
     log.append({ kind: 'placement-receipt', receipt }, NOW + 3);
+    log.append({ kind: 'placement-receipt', receipt: hybrid }, NOW + 4);
+    const { hybridProof: _removed, ...stripped } = hybrid;
+    expect(() => log.append({ kind: 'placement-receipt', receipt: stripped }, NOW + 5))
+      .toThrow('Invalid relay operation log entry');
 
     expect(new RelayOperationLog(dir).load().map(record => record.entry)).toEqual([
       { kind: 'placement-intent', intent },
       { kind: 'placement-receipt', receipt },
+      { kind: 'placement-receipt', receipt: hybrid },
     ]);
   });
 });

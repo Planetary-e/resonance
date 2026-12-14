@@ -16,6 +16,7 @@ import {
   encryptRelationshipMessage,
   generateRelationshipKeyMaterial,
   verifyChannelOperationV2,
+  verifyRelationshipMessageV2,
   type ConsentAcceptV2,
   type ConsentOfferV2,
   type ChannelContentV2,
@@ -26,6 +27,7 @@ import {
 import {
   createPairwiseTransport, type PairwiseDirectTransportV2, type PairwiseTransportQuality,
 } from './pairwise-transport-v2.js';
+import { acceptHybridOffer, finishHybridOffer, generateHybridOfferKeys, supportsHybridChannel } from './hybrid-channel.js';
 import { openDirectChannel, type DirectChannel, type DirectPath } from './direct-channel.js';
 import { readIce, type IceConfig } from './ice-signaling.js';
 import type { RelayClient } from './relay-client.js';
@@ -36,6 +38,17 @@ import type {
   StoredPairwiseMessage,
   StoredPublication,
 } from './store.js';
+
+class RejectedConsent extends Error {}
+class DeferredConsent extends Error {}
+
+function processHybridConsent<T>(exchange: () => T): T {
+  if (!supportsHybridChannel()) throw new DeferredConsent('Unsupported hybrid channel');
+  // Limit rejection to processing authenticated peer material. Storage and
+  // transport errors outside this boundary must keep their retry semantics.
+  try { return exchange(); }
+  catch (cause) { throw new RejectedConsent('Invalid hybrid consent', { cause }); }
+}
 
 export interface PairwiseChannelSyncResult {
   matchesAdded: number;
@@ -75,6 +88,15 @@ export function createPairwiseChannelManagerV2(
   relayClient: RelayClient,
   directFor?: (channelId: string) => PairwiseDirectTransportV2 | undefined,
 ): PairwiseChannelManagerV2 {
+  const policy = process.env.RESONANCE_CHANNEL_PQ;
+  if (policy !== undefined && policy !== 'require-hybrid') throw new Error('Invalid RESONANCE_CHANNEL_PQ policy');
+  const requireHybrid = policy === 'require-hybrid';
+
+  function matchesSigningKey(channel: StoredPairwiseChannel, operation: ChannelOperationV2) {
+    const peer = channel.role === 'initiator' ? channel.accept : channel.offer;
+    return operation.pqProof?.publicKey === peer?.hybrid?.relationshipSigningKey;
+  }
+
   const direct = new Map<string, DirectChannel>();
   let connected: DirectChannel | undefined;
   const sending = new Map<string, Promise<StoredPairwiseChannel>>();
@@ -129,13 +151,13 @@ export function createPairwiseChannelManagerV2(
     message: RelationshipMessageV2,
     match: StoredMailboxMatch,
   ): void {
-    if (message.matchId !== match.matchId
+    if (!verifyRelationshipMessageV2(message) || message.matchId !== match.matchId
       || message.recipientPublicationId !== match.publicationId
       || message.senderPublicationId !== match.partnerPublicationId
       || message.senderPublicationKey !== match.notice.payload.partnerPublicationKey) {
-      throw new Error('Relationship message is not from the matched publication');
+      throw new RejectedConsent('Relationship message is not from the matched publication');
     }
-    if (message.expiresAt <= Date.now()) throw new Error('Relationship message has expired');
+    if (message.expiresAt <= Date.now()) throw new RejectedConsent('Relationship message has expired');
   }
 
   // Crossed offers and late responses may confirm the original binding, never rotate it.
@@ -145,7 +167,7 @@ export function createPairwiseChannelManagerV2(
       || channel.partnerChannelKey !== message.senderChannelKey
       || channel.partnerMailbox?.id !== message.senderMailbox.id
       || channel.partnerMailbox.encryptionKey !== message.senderMailbox.encryptionKey)) {
-      throw new Error('Matched publication attempted to replace established relationship keys');
+      throw new RejectedConsent('Matched publication attempted to replace established relationship keys');
     }
   }
 
@@ -154,6 +176,7 @@ export function createPairwiseChannelManagerV2(
     publication: StoredPublication,
     match: StoredMailboxMatch,
   ): Promise<boolean> {
+    if (requireHybrid && !acceptance.hybrid) throw new DeferredConsent('Cannot send classical acceptance under hybrid policy');
     if (acceptance.expiresAt <= Date.now()) throw new Error('Consent acceptance has expired');
     const recipient = partnerRecipient(match);
     const envelope = encryptRelationshipMessage(acceptance, recipient);
@@ -184,14 +207,18 @@ export function createPairwiseChannelManagerV2(
       return sendAcceptance(existingAcceptance, publication, match);
     }
 
+    if (!offer.hybrid && (requireHybrid || existing?.offer.hybrid)) return false;
+    // Crossed hybrid offers need a single encapsulation, even on redelivery.
+    // Prefer hybrid to classical, then the lexicographically first offer.
+    if (offer.hybrid && existing && (existing.channelId
+      || (existing.offer.hybrid && existing.offer.messageId < offer.messageId))) return false;
+
     const localKeys = existing?.localKeys ?? generateRelationshipKeyMaterial();
-    const acceptance = createConsentAcceptV2(
-      offer,
-      publication.record,
-      publication.keys,
-      localKeys,
-      Date.now(),
-      offer.expiresAt,
+    const hybrid = offer.hybrid
+      ? processHybridConsent(() => acceptHybridOffer(offer, publication, localKeys))
+      : undefined;
+    const acceptance = hybrid?.acceptance ?? createConsentAcceptV2(
+      offer, publication.record, publication.keys, localKeys, Date.now(), offer.expiresAt,
     );
     if (existing?.status === 'active') {
       // A crossed offer arrived after the peer already accepted ours. Keep
@@ -199,7 +226,7 @@ export function createPairwiseChannelManagerV2(
       store.upsertPairwiseChannel({ ...existing, accept: acceptance, updatedAt: new Date().toISOString() });
       return sendAcceptance(acceptance, publication, match);
     }
-    const sharedKey = deriveSharedSecret(
+    const sharedKey = hybrid?.sharedKey ?? deriveSharedSecret(
       localKeys.channelKeyPair.secretKey,
       decodeBase64(offer.senderChannelKey),
     );
@@ -209,7 +236,7 @@ export function createPairwiseChannelManagerV2(
       matchId: match.matchId,
       localPublicationId: publication.publicationId,
       partnerPublicationId: match.partnerPublicationId,
-      role: existing?.role ?? 'responder',
+      role: hybrid ? 'responder' : existing?.role ?? 'responder',
       status: 'accept-pending',
       localKeys,
       partnerRelationshipId: offer.senderRelationshipId,
@@ -220,7 +247,7 @@ export function createPairwiseChannelManagerV2(
       nextOutboundSequence: existing?.nextOutboundSequence ?? 0,
       lastInboundSequence: existing?.lastInboundSequence ?? -1,
       pendingOutbound: existing?.pendingOutbound ?? null,
-      offer: existing?.offer ?? offer,
+      offer: hybrid ? offer : existing?.offer ?? offer,
       accept: acceptance,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
@@ -237,10 +264,10 @@ export function createPairwiseChannelManagerV2(
   ): boolean {
     const existing = store.getPairwiseChannelByMatchId(match.matchId);
     if (existing?.role !== 'initiator' || existing.offer.messageId !== acceptance.offerId) {
-      throw new Error('Consent acceptance does not reference a local offer');
+      throw new RejectedConsent('Consent acceptance does not reference a local offer');
     }
     if (acceptance.recipientRelationshipId !== existing.localKeys.relationshipId) {
-      throw new Error('Consent acceptance targets a different relationship identity');
+      throw new RejectedConsent('Consent acceptance targets a different relationship identity');
     }
     const expectedChannelId = createPairwiseChannelId(
       match.matchId,
@@ -249,16 +276,22 @@ export function createPairwiseChannelManagerV2(
     );
     if (acceptance.channelId !== expectedChannelId
       || (existing.channelId && existing.channelId !== expectedChannelId)) {
-      throw new Error('Consent acceptance channel binding is invalid');
+      throw new RejectedConsent('Consent acceptance channel binding is invalid');
     }
     checkEstablishedBinding(existing, acceptance);
     if (existing.status === 'closed' || existing.status === 'closing' || existing.status === 'active') return false;
-    const sharedKey = deriveSharedSecret(
-      existing.localKeys.channelKeyPair.secretKey,
-      decodeBase64(acceptance.senderChannelKey),
-    );
+    if (!!existing.offer.hybrid !== !!acceptance.hybrid) {
+      throw new RejectedConsent('Consent key exchange suite mismatch');
+    }
+    if (requireHybrid && !acceptance.hybrid) throw new DeferredConsent('Classical acceptance under hybrid policy');
+    const sharedKey = existing.offer.hybrid
+      ? processHybridConsent(() => finishHybridOffer(
+        existing.offer, acceptance, existing.localKeys, existing.pendingKemSecret,
+      ))
+      : deriveSharedSecret(existing.localKeys.channelKeyPair.secretKey, decodeBase64(acceptance.senderChannelKey));
     store.upsertPairwiseChannel({
       ...existing,
+      pendingKemSecret: undefined,
       channelId: acceptance.channelId,
       status: 'active',
       partnerRelationshipId: acceptance.senderRelationshipId,
@@ -375,7 +408,7 @@ export function createPairwiseChannelManagerV2(
           acknowledgements.push(envelope.envelopeId);
           continue;
         }
-        if (operation.channelId !== channel.channelId
+        if (!matchesSigningKey(channel, operation) || operation.channelId !== channel.channelId
           || operation.senderRelationshipId !== channel.partnerRelationshipId
           || operation.senderRelationshipKey !== channel.partnerRelationshipKey
           || operation.recipientRelationshipId !== channel.localKeys.relationshipId) {
@@ -412,6 +445,7 @@ export function createPairwiseChannelManagerV2(
     allowSimultaneousClose = false, onCommit?: (message: StoredPairwiseMessage) => void,
   ): boolean {
     if (relayClient.allowsDirectChannels !== true || !verifyChannelOperationV2(operation)
+      || !matchesSigningKey(current, operation)
       || operation.channelId !== current.channelId || operation.senderRelationshipId !== current.partnerRelationshipId
       || operation.senderRelationshipKey !== current.partnerRelationshipKey
       || operation.recipientRelationshipId !== current.localKeys.relationshipId
@@ -471,9 +505,14 @@ export function createPairwiseChannelManagerV2(
       const publication = publicationForMatch(match);
       const recipient = partnerRecipient(match);
       let channel = store.getPairwiseChannelByMatchId(matchId);
+      const needsKem = channel ? !!channel.offer.hybrid && !channel.channelId : requireHybrid;
+      if (needsKem && !supportsHybridChannel()) {
+        throw new Error('Hybrid channel establishment requires native ML-KEM support (Node.js 24.7 or later)');
+      }
       if (!channel) {
         const localKeys = generateRelationshipKeyMaterial();
         const now = Date.now();
+        const kem = requireHybrid ? generateHybridOfferKeys() : undefined;
         const offer = createConsentOfferV2(
           matchId,
           publication.record,
@@ -482,6 +521,7 @@ export function createPairwiseChannelManagerV2(
           localKeys,
           now,
           Math.min(match.notice.payload.expiresAt, publication.record.expiresAt),
+          kem?.publicKey,
         );
         const timestamp = new Date(now).toISOString();
         channel = {
@@ -492,6 +532,7 @@ export function createPairwiseChannelManagerV2(
           role: 'initiator',
           status: 'offer-pending',
           localKeys,
+          pendingKemSecret: kem?.secret,
           partnerRelationshipId: null,
           partnerRelationshipKey: null,
           partnerChannelKey: null,
@@ -517,6 +558,7 @@ export function createPairwiseChannelManagerV2(
         const mailboxId = publication.record.mailbox.id;
         store.recordMailboxReceipt(createMailboxEnvelopeId(acceptance.offerId, mailboxId), mailboxId, 'relationship-message');
       } else if (channel.status === 'offer-pending' || channel.status === 'offer-sent') {
+        if (requireHybrid && !channel.offer.hybrid) throw new Error('Cannot resend classical offer under hybrid policy');
         if (channel.offer.expiresAt <= Date.now()) throw new Error('Consent offer has expired');
         const envelope = encryptRelationshipMessage(channel.offer, recipient);
         await relayClient.depositMailboxEnvelope(
@@ -547,25 +589,34 @@ export function createPairwiseChannelManagerV2(
           if (store.insertMailboxMatch(publication.itemId, notice)) matchesAdded++;
         }
 
+        const deferred = new Set<string>();
         for (const message of inbox.relationshipMessages) {
           const envelopeId = createMailboxEnvelopeId(message.messageId, publication.record.mailbox.id);
           if (store.hasMailboxReceipt(envelopeId)) continue;
           const match = findMatch(message.matchId, publication.publicationId);
-          verifyCounterparty(message, match);
-          const activated = message.kind === 'consent-offer'
-            ? await handleOffer(message, publication, match)
-            : handleAcceptance(message, match);
-          store.recordMailboxReceipt(envelopeId, publication.record.mailbox.id, 'relationship-message');
-          messagesProcessed++;
-          if (activated) channelsActivated++;
+          try {
+            verifyCounterparty(message, match);
+            const activated = message.kind === 'consent-offer'
+              ? await handleOffer(message, publication, match)
+              : handleAcceptance(message, match);
+            store.recordMailboxReceipt(envelopeId, publication.record.mailbox.id, 'relationship-message');
+            messagesProcessed++;
+            if (activated) channelsActivated++;
+          } catch (error) {
+            if (error instanceof DeferredConsent) {
+              // Preserve valid consent across runtime or policy changes
+              // without blocking acknowledgements for other matches.
+              deferred.add(envelopeId);
+              continue;
+            }
+            if (!(error instanceof RejectedConsent)) throw error;
+            store.recordMailboxReceipt(envelopeId, publication.record.mailbox.id, 'rejected-consent');
+          }
         }
 
-        if (inbox.envelopes.length > 0) {
-          await relayClient.acknowledgeMailbox(
-            publication.record,
-            publication.keys,
-            inbox.envelopes.map((envelope) => envelope.envelopeId),
-          );
+        const acknowledgements = inbox.envelopes.map(envelope => envelope.envelopeId).filter(id => !deferred.has(id));
+        if (acknowledgements.length > 0) {
+          await relayClient.acknowledgeMailbox(publication.record, publication.keys, acknowledgements);
         }
       }
       const channelOperationsProcessed = await syncRelationshipMailboxes(scope);
@@ -592,6 +643,8 @@ export function createPairwiseChannelManagerV2(
         channel.sharedKey,
         channel.localKeys,
         createdAt,
+        undefined,
+        !!channel.offer.hybrid,
       );
       const message: StoredPairwiseMessage = {
         messageId: operation.messageId,
@@ -631,6 +684,8 @@ export function createPairwiseChannelManagerV2(
         channel.nextOutboundSequence,
         channel.localKeys,
         createdAt,
+        undefined,
+        !!channel.offer.hybrid,
       );
       const message: StoredPairwiseMessage = {
         messageId: operation.messageId,

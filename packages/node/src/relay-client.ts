@@ -109,6 +109,8 @@ import {
 } from '@resonance/core';
 
 export interface RelayClientConfig {
+  /** Direct endpoints only. If specified, every configured URL needs a trusted dual identity. */
+  hybridResponsePins?: ReadonlyMap<string, { did: string; mlDsa65: string }>;
   relayUrl: string;
   /** Deprecated compatibility input; never transmitted by protocol v2. */
   identity?: Identity;
@@ -289,10 +291,17 @@ export interface RelationshipMailboxFetchResult {
 }
 
 export function createRelayClient(config: RelayClientConfig): ClientHeldRelayClient {
+  if (config.hybridResponsePins && config.privateEntryUrls !== undefined) throw new Error('Hybrid response pins require direct endpoints');
   if (config.privateEntryUrls !== undefined) return createPrivateRelayClient(config);
   const allUrls = [config.relayUrl, ...(config.fallbackUrls ?? [])];
   if (allUrls.length > 16) throw new Error('Direct relay client supports at most 16 endpoints');
   allUrls.forEach(assertSecureRelayTransportEndpoint);
+  const pins = config.hybridResponsePins && new Map<string, { did: string; mlDsa65: string }>();
+  if (pins) for (const url of allUrls) {
+    const pin = config.hybridResponsePins!.get(url);
+    if (!pin?.did || !pin.mlDsa65) throw new Error('Missing hybrid relay pin');
+    pins.set(url, { ...pin });
+  }
   const events: Partial<RelayClientEvents> = {};
 
   function admissionFor(
@@ -358,7 +367,10 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
           if (performance.now() >= deadline) throw new OperationTimeout();
           if (binary) throw new Error('Relay response must be JSON text');
           const message = parseMessage(data.toString('utf8'));
-          if (!verifyMessage(message)) throw new Error('Relay response signature is invalid');
+          const pin = pins?.get(url);
+          if ((pins && (!pin || message.from !== pin.did)) || !verifyMessage(message, undefined, pin?.mlDsa65)) {
+            throw new Error('Relay response signature is invalid');
+          }
           if (message.type === MessageTypes.ACK) parseRelayAcknowledgement(message.payload);
           finish(undefined, select(message));
         } catch (error) { finish(error instanceof Error ? error : new Error(String(error))); }

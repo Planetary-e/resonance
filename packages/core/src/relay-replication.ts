@@ -15,6 +15,7 @@ import {
   verifyPublicationOperation,
   type PublicationOperation,
 } from './protocol-v2.js';
+import { createHybridProof, verifyHybridProof, type HybridProof } from './hybrid-signatures.js';
 import { MAX_RELAY_DISCOVERY_FRAME_BYTES } from './relay-discovery.js';
 
 export const RELAY_REPLICATION_VERSION = 1 as const;
@@ -34,6 +35,7 @@ export const MAX_RELAY_REPLICA_HANDOFF_OPERATIONS = 64;
 
 const PUT_DOMAIN = 'resonance:relay-replication:v1:put';
 const RECEIPT_DOMAIN = 'resonance:relay-replication:v1:receipt';
+const HYBRID_RECEIPT_DOMAIN = 'resonance:relay-replication:v1:receipt:ML-DSA-65';
 const INVENTORY_REQUEST_DOMAIN = 'resonance:relay-replication:v1:inventory-request';
 const INVENTORY_RESPONSE_DOMAIN = 'resonance:relay-replication:v1:inventory-response';
 const INVENTORY_BATCH_REQUEST_DOMAIN = 'resonance:relay-replication:v1:inventory-batch-request';
@@ -216,6 +218,7 @@ export interface RelayReplicaReceiptBodyV1 {
 }
 
 export interface RelayReplicaReceiptV1 extends RelayReplicaReceiptBodyV1 {
+  hybridProof?: HybridProof;
   signature: string;
 }
 
@@ -481,6 +484,7 @@ export function createRelayReplicaReceiptV1(
     reason?: RelayReplicaRejectionReasonV1;
   },
   createdAt = Date.now(),
+  hybrid = false,
 ): RelayReplicaReceiptV1 {
   const operation = request.operation;
   const body: RelayReplicaReceiptBodyV1 = {
@@ -502,9 +506,15 @@ export function createRelayReplicaReceiptV1(
     || !identityMatches(identity)) {
     throw new Error('Invalid replica receipt input');
   }
-  return {
+  // The outer signature also covers the proof. Removing it cannot produce
+  // a valid classical receipt, even for a verifier accepting both formats.
+  const signedBody = hybrid ? {
     ...body,
-    signature: encodeBase64(sign(signable(RECEIPT_DOMAIN, body), identity.secretKey)),
+    hybridProof: createHybridProof(HYBRID_RECEIPT_DOMAIN, signable(RECEIPT_DOMAIN, body), identity),
+  } : body;
+  return {
+    ...signedBody,
+    signature: encodeBase64(sign(signable(RECEIPT_DOMAIN, signedBody), identity.secretKey)),
   };
 }
 
@@ -512,8 +522,10 @@ export function verifyRelayReplicaReceiptV1(
   value: unknown,
   request?: RelayReplicaPutV1,
 ): value is RelayReplicaReceiptV1 {
-  if (!isObject(value) || !hasOnlyKeys(value, RECEIPT_KEYS)) return false;
-  const { signature, ...body } = value;
+  if (!isObject(value)) return false;
+  const hybrid = Object.hasOwn(value, 'hybridProof');
+  if (!hasOnlyKeys(value, hybrid ? [...RECEIPT_KEYS, 'hybridProof'] : RECEIPT_KEYS)) return false;
+  const { signature, hybridProof, ...body } = value;
   if (!isCanonicalBase64(signature, 64) || !isRelayReplicaReceiptBody(body)) return false;
   if (request !== undefined && (!verifyRelayReplicaPutV1(request)
     || body.requestId !== request.requestId
@@ -525,10 +537,14 @@ export function verifyRelayReplicaReceiptV1(
     || body.createdAt < request.createdAt
     || body.createdAt >= request.expiresAt)) return false;
   try {
+    const key = didToPublicKey(body.responderRelayId);
+    if (hybrid && !verifyHybridProof(
+      HYBRID_RECEIPT_DOMAIN, signable(RECEIPT_DOMAIN, body), key, hybridProof,
+    )) return false;
     return verify(
-      signable(RECEIPT_DOMAIN, body),
+      signable(RECEIPT_DOMAIN, hybrid ? { ...body, hybridProof } : body),
       decodeBase64(signature),
-      didToPublicKey(body.responderRelayId),
+      key,
     );
   } catch {
     return false;

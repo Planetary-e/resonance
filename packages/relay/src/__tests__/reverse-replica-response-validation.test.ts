@@ -9,7 +9,7 @@ import {
 import { ReverseReplicaRequests } from '../reverse-replica-link.js';
 
 const NOW = 1_800_000_000_000;
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 function fixture() {
   const owner = generateIdentity(), volunteer = generateIdentity(); let sent = '';
   // The production request table and signed protocol run unchanged; only the
@@ -31,7 +31,7 @@ function fixture() {
     expect(verifyRelayReplicaInventoryBatchResponseV1(response, request)).toBe(true);
     return { pending, request, response, raw: serializeRelayReplicaInventoryBatchResponseFrameV1(createRelayReplicaInventoryBatchResponseFrameV1(response)) };
   }
-  return { requests, socket, volunteer, start };
+  return { requests, socket, volunteer, start, operation, sent: () => sent };
 }
 
 it.each(['socket', 'peer'] as const)('does not accept a valid presence reply from the wrong authenticated %s', async wrong => {
@@ -57,4 +57,17 @@ it.each(['exact-expiry', 'after-expiry', 'monotonic-timeout'] as const)('refuses
   expect(n.requests.handleResponse(reply.raw, n.volunteer.did, n.socket as unknown as WebSocket)).toBe(true);
   await vi.advanceTimersByTimeAsync(10_001);
   expect(await outcome).toBe('refused'); expect(n.socket.close).not.toHaveBeenCalled();
+});
+
+it.each([false, true])('enforces require-hybrid on reverse links with hybrid=%s', async hybrid => {
+  vi.spyOn(Date, 'now').mockReturnValue(NOW + 2);
+  vi.stubEnv('RESONANCE_REPLICA_PQ', 'require-hybrid');
+  const n = fixture();
+  const result = n.requests.placeReplica(n.volunteer.did, n.operation);
+  const request = JSON.parse(n.sent()).request;
+  const receipt = createRelayReplicaReceiptV1(request, n.volunteer, { status: 'stored' }, NOW + 2, hybrid);
+  const frame = JSON.stringify({ type: 'relay_replica_receipt', receipt });
+  expect(n.requests.handleResponse(frame, n.volunteer.did, n.socket as unknown as WebSocket)).toBe(true);
+  if (hybrid) await expect(result).resolves.toEqual(receipt);
+  else await expect(result).rejects.toThrow('Invalid reverse replica receipt');
 });

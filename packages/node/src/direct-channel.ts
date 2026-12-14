@@ -26,6 +26,7 @@ export function openDirectChannel(
     || !channel.partnerRelationshipId || !channel.partnerRelationshipKey || !channel.partnerMailbox
     || !channel.channelId || !channel.accept) throw new Error('Direct transport requires active, non-private consent');
   validateIceConfig(config);
+  const maxChunks = channel.offer.hybrid ? MAX_CHUNKS + 8 : MAX_CHUNKS; // dual signature overhead
   const controlling = channel.localKeys.relationshipId < channel.partnerRelationshipId;
   const loopback = config.stun.host === '127.0.0.1';
   // Isolate library debug output and reclaim even a partially allocated TURN socket on abort.
@@ -83,7 +84,7 @@ export function openDirectChannel(
       if (bytes.length === 49 && !index && pending?.id === id) pending.ack();
       return;
     }
-    if (count > MAX_CHUNKS || index >= count) return;
+    if (count > maxChunks || index >= count) return;
     if (assembly?.id !== id) assembly = { id, parts: new Array(count), received: 0 };
     if (assembly.parts.length !== count || assembly.parts[index]) return;
     assembly.parts[index] = Buffer.from(bytes.slice(49));
@@ -117,7 +118,7 @@ export function openDirectChannel(
       if (!connected || pending) throw new Error('Direct channel unavailable or busy');
       const body = Buffer.from(JSON.stringify(operation));
       const count = Math.ceil(body.length / CHUNK);
-      if (count > MAX_CHUNKS) throw new Error('Direct message too large');
+      if (count > maxChunks) throw new Error('Direct message too large');
       const ack = Promise.withResolvers<void>();
       pending = { id: operation.messageId, ack: ack.resolve, fail: () => ack.reject(new Error('Direct delivery unconfirmed')) };
       const transmit = () => {

@@ -280,13 +280,18 @@ async function exerciseFieldPair(channels: StoredPairwiseChannel[],
   }
 }
 
+it('transfers a large dual-signed disclosure over a hybrid direct channel', async () => {
+  vi.stubEnv('RESONANCE_CHANNEL_PQ', 'require-hybrid');
+  try { await exerciseTransport('hybrid'); } finally { vi.unstubAllEnvs(); }
+}, 35000);
+
 it.each(['field-udp', 'field-fallback', 'field-mailbox'])('runs two connectivity observers (%s)', exerciseTransport, 50_000);
 it.each(['udp', 'turn', 'fallback', 'offline', 'negotiation', 'revoked', 'cli', 'cli-fallback'])(
   'handles v2 transport after consent (%s)', exerciseTransport, 35_000);
 
 async function exerciseTransport(scenario: string) {
   const path = scenario === 'field-mailbox' ? 'relay-bridged'
-    : ['field-udp', 'udp', 'negotiation', 'cli'].includes(scenario) ? 'udp' : 'turn';
+    : ['field-udp', 'udp', 'hybrid', 'negotiation', 'cli'].includes(scenario) ? 'udp' : 'turn';
   const traversal = await traversalServer(path === 'turn', path === 'relay-bridged');
   const persistDir = mkdtempSync(join(tmpdir(), 'resonance-ice-'));
   const server = createRelayServer({ host, port: 0, persistDir });
@@ -392,7 +397,7 @@ async function exerciseTransport(scenario: string) {
     expect(readIce(bob, { ...envelope, ciphertext: envelope.ciphertext.slice(4) })).toBeUndefined();
     expect(readIce(bob, sealIce({ ...alice, localKeys: bob.localKeys }, signal.description, null))).toBeUndefined();
 
-    const text = 'private disclosure'.repeat(200);
+    const text = 'private disclosure'.repeat(scenario === 'hybrid' ? 900 : 200);
     await Promise.all([a.manager.sendDisclosure(id, text, 'general'), b.manager.sendDisclosure(id, 'reply', 'specific')]);
     expect(received).toHaveBeenCalledOnce();
     expect(b.manager.listMessages(id)).toContainEqual(expect.objectContaining({ direction: 'received', content: expect.objectContaining({ text }) }));
