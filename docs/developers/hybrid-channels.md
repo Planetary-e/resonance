@@ -5,6 +5,10 @@ profile until both ends have been upgraded. The application protocol has
 had implementation review and local interoperability tests. It has not had
 an independent cryptographic audit.
 
+Applications that release sensitive tasks should also
+[verify the participant independently](#verified-first-contact-for-applications).
+An active channel and pinned relay replies alone leave that decision open.
+
 ## Rollout
 
 | Setting | Effect |
@@ -76,6 +80,117 @@ and [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final). The Resonance
 transcript and migration rules are application-specific. Before general
 rollout, validate physical devices, key rotation and revocation, sustained
 frame loads, energy use and first-contact trust.
+
+## Verified first contact for applications
+
+Use an **application-managed, per-relationship binding**. With #67, even
+`require-hybrid` plus `hybridResponsePins` lets two previously unknown peers
+reach `active`. The pins authenticate direct relay replies. Consent establishes
+a channel with the matched publication. The application decides whose tasks,
+secrets and capabilities may cross that channel.
+
+### Enroll outside discovery
+
+1. On each side generate a fresh application signing key for this relationship
+   only. The [Node example](../../packages/node/src/__tests__/fixtures/verified-first-contact.ts)
+   uses `generateSigningKeyPair()` and `hybridPublicKey(key)` from
+   `@resonance/core`. Keep it separate from Resonance's own per-relationship,
+   publication, profile and relay keys. Retire it when the relationship ends.
+2. Independently identify the intended participant and agree on the relationship
+   and purpose. For example, meet in person and scan each other's locally
+   displayed Ed25519 and ML-DSA-65 public keys. Check both keys in full.
+   A remote enrollment path must already authenticate the intended participant
+   at the assurance level required by the application. A key supplied by the
+   match, the proof itself or an unverified chat cannot bootstrap this trust.
+3. Associate that pair with the selected local channel in a private application
+   map. Replace whole entries on re-enrollment and never mutate their key bytes.
+   Keep application keys, proofs, fingerprints, account names and device
+   certificates out of public discovery, relay configuration,
+   analytics and logs. A reused key or certificate can link relationships.
+   The example exchanges only a challenge and proof over a separate private
+   application path. It adds no Resonance frames or stored channel fields.
+
+### Check the live channel before release
+
+Both applications use their own `PairwiseChannelManagerV2.getByChannelId` from
+`@resonance/node`. Select the channel locally. This read checks stored consent
+signatures and the hybrid binding. Require `active`, a hybrid offer **and**
+acceptance, and no pending outbound operation. Refuse missing, inconsistent
+or unreadable state. Never export the returned record, which contains secrets.
+
+For each release the verifier generates a fresh 32-byte random challenge.
+The signer selects its own relationship and computes the statement locally.
+It must never sign a transcript or digest supplied by the requester. The example
+uses the existing `createHybridProof` and `verifyHybridProof` APIs with both
+independently enrolled public keys. Its application domain is
+`example:verified-first-contact:disclosure:v1`. The signed bytes are UTF-8
+`JSON.stringify([signerRole, digest, acceptanceId, challenge])` with these fields.
+
+- The signer role is `initiator` or `responder`. Expect the opposite local role.
+- The digest is full lowercase hex SHA-256 of
+  `hybridConsentTranscriptV1(offer, accept)`. This is the same canonical input
+  used in hybrid establishment. It covers the signed offer and pre-confirmation
+  response, including the suite, publications, match, channel, relationship
+  signing and exchange keys, mailboxes and KEM material.
+- `accept.messageId` commits to the final acceptance body including confirmation.
+  The transcript helper alone excludes that confirmation, the response ID and
+  response signatures. It serializes bytes and does no authentication by itself.
+- The challenge is lowercase hex and belongs to one outstanding request only.
+
+After awaiting the proof, reload the local view and check that the binding and
+channel are unchanged. Verify the proof against that view before calling
+`sendDisclosure`. The example passes a 60-second abort signal by default.
+Honor it in the external transport, discard late responses and cancel outstanding
+work on revocation or recovery. Perform the reciprocal check before trusting
+tasks in the other direction. The proof shows control of the
+enrolled key over a particular consent transcript. It does not sign the task
+contents, prove human intent or grant permissions. Apply separate local
+authorization before releasing secrets, delegating work, executing inbound
+requests or allowing direct connectivity that exposes network addresses.
+
+A device-backed signer can attest to the same statement under its independently
+verified key if its platform supports that operation. Trust in its display,
+user presence, hardware isolation and enrollment requires separate evidence.
+The example uses disposable software keys. An Ed25519-only device signature
+provides classical assurance. Neither a device signature nor a relay pin upgrades
+the classical discovery trust root. A compromised endpoint or enrollment path
+can defeat the binding. The one-way confirmation and pilot limits above remain.
+
+### Failure, restart and recovery
+
+- On a missing or changed pin, invalid proof, timeout or channel mismatch, block
+  the action. Never learn a replacement from the failed exchange. Leave protocol
+  state intact. Gate all application entry points, including incoming dispatch.
+  Direct calls to `sendDisclosure` bypass the example.
+- Strict negotiation leaves established classical channels usable. Refuse them
+  for verified work even after restart. Establish a fresh hybrid relationship
+  and verify it independently. Do not edit the database or relabel the old channel.
+- On restore, key loss, rotation or suspected compromise, invalidate the private
+  mapping and outstanding challenges before reconnecting. Even identical keys
+  recovered from encrypted backup convey no old approvals. Re-enroll independently
+  and require a new proof. If channel secrets may have leaked, abandon that
+  relationship and create fresh keys and consent.
+- This gate controls **new releases**. A committed disclosure may retry during
+  sync, send or close. Quarantine recovered profiles with pending sends before
+  enabling those paths. Withhold background sync and direct sessions until
+  policy permits them. Verification cannot retract already submitted work.
+
+### Reproduce with synthetic profiles
+
+From the repository root with Node 24.7+ and dependencies installed, run
+
+```sh
+npx vitest run --maxWorkers=1 packages/node/src/__tests__/pairwise-recovery.integration.test.ts -t 'first contact'
+```
+
+The [tests](../../packages/node/src/__tests__/pairwise-recovery.integration.test.ts)
+use encrypted temporary stores and loopback relays. The pinned hybrid case
+simulates independent key enrollment. It rejects missing and changed bindings,
+reflection, a different transcript, late and revoked responses, and a replay
+after recovery. Only `one` and `two` reach the recipient.
+The second case reopens a classical channel under strict policy and releases
+nothing. These checks cover the application boundary only. They do not qualify
+physical devices, deployment or any v0.4 resource gate.
 
 ## Node v2 invitation review (#71)
 
