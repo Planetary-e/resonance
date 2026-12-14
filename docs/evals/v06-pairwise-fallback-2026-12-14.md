@@ -239,5 +239,60 @@ channels, committed peer history, existing ten-second budget and strict
 sequence checks outside the explicitly cancelled slot. Exercise synthetic
 classic and hybrid stores, direct fallback, loopback mail, races and reopen.
 #69 owns general inbound closure. #70 owns owner-defined deadlines. No remote
-recall, stopped campaign, resource change or KPI qualification. Quota and
-prior effort unavailable.
+recall, stopped campaign, resource change or KPI qualification. Prior effort
+was unavailable. Shared weekly usage was 25% before implementation.
+
+### Reproduction, review and evidence
+
+On the original base both suites denied dispatch and offline close with zero
+envelopes. A receive-only sync after reopen left the disclosure pending.
+Ordinary retry then delivered two envelopes and both history entries. The
+new API was absent. The regression keeps this authorized retry as a control.
+[Withdrawal and the one-slot contract](../developers/protocol-v2.md#withdrawing-a-pending-disclosure)
+describe the owner action, prior delivery limits and the dependency for #70.
+
+The executor was GPT-6.3 Astra high. Independent GPT-6 Astra high review
+returned REVISE because another process could open a stale database snapshot
+and later restore a cancelled disclosure. One correction round added the
+existing single-writer profile lock, abort on store close and an abrupt
+process exit test. The reviewer accepted that delta. This assumes cooperating
+processes on a single local host. The test covers process exit after a
+successful write, without simulating a disk fault or power loss.
+
+Local environment was macOS arm64, Node 24.19.0, npm 11.17.0, Vitest 4.1.11.
+The storage and relay run passed 108/108 across eleven files before stacking
+on #69. Both store implementations and both relay clients are covered.
+The combined candidate `beca66f3` includes the shared receiver from
+`12d402f6`. The TypeScript build and CLI help passed. Six cancellation
+checks also passed on the experimental native store.
+
+```sh
+npm ci --offline --ignore-scripts --no-audit --no-fund
+npm run build
+node --import tsx packages/node/src/cli.ts channel --help
+NODE_EXTRA_CA_CERTS="$PWD/packages/relay/src/__tests__/fixtures/tls/test-ca.crt" ./node_modules/.bin/vitest run --maxWorkers=1 packages/core/src/__tests__/local-state-owner.test.ts packages/node/src/__tests__/{store,store-publications,native-store-compatibility,cli-logging,relay-transport,private-client-deadline,private-relay-client.integration,relationship-mailbox-fallback.integration,mailbox-ack-maintenance.integration}.test.ts packages/app/src/server/__tests__/mailbox-ack-consent.integration.test.ts
+NODE_EXTRA_CA_CERTS="$PWD/packages/relay/src/__tests__/fixtures/tls/test-ca.crt" ./node_modules/.bin/vitest run --maxWorkers=1 packages/core/src/__tests__/{channel-v2,relationship-v2}.test.ts packages/node/src/__tests__/{pairwise-recovery.integration,pairwise-transport-v2,direct-channel.integration,hybrid-responses.integration,integration}.test.ts
+RESONANCE_EXPERIMENTAL_NATIVE_LOCAL_STORE=1 ./node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/pairwise-transport-v2.test.ts -t 'stale snapshots|terminal disclosure|expired cancellation'
+```
+
+The combined run passed 73/73 across seven files in 138.82 seconds. On
+classic and hybrid channels the withdrawn pre-dispatch case left one close
+and zero disclosures. The hybrid fixture pinned dual-signed relay replies.
+In the lost relay receipt case the receiver got both envelopes in one page
+and committed only the close. A real TURN receiver had already committed the
+message when the sender cancelled. That history survived and the relay
+received only the close. Other checks covered a connecting socket, direct
+fallback, stale ACKs, unrelated channels, long offline intervals, replay
+and both outcomes of a possible direct handoff.
+
+After #75 and the updated #76 combined the first-contact fixtures, the
+implementation at `976315e7` retained the same manager blob
+`17d08210accac03509fc3ab04e76b6f26b13c18a`. The updated build passed.
+All 47 tests in the three affected suites passed in 11.17 seconds. The
+checks exercise overlapping cases from the earlier runs and are counted
+separately. Shared weekly usage reached 29% during these checks, up four
+percentage points across the account. Per-task cost is unavailable.
+
+```sh
+./node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/{pairwise-recovery.integration,pairwise-transport-v2}.test.ts packages/core/src/__tests__/channel-v2.test.ts
+```
