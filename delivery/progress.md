@@ -673,3 +673,25 @@ Codex (GPT-6) ran the checks directly. The first focused and composed runs
 passed. Local review limited signature verification to matched publications.
 No independent protocol review or release qualification was attempted. Effort
 setting, usage and exit quota were unavailable.
+
+## Issue #10 integration with #5, #7 and #8 · 2026-12-14
+
+Merged development after #52, CLI diagnostics and match history through
+`ec3c7a56`, and consent recovery through `123c8e39`. The integrated CLI
+keeps relay addresses in command output and uses fixed diagnostic events
+for partial publication and failed withdrawal. Schema 6 adds only the two
+encrypted-history fields to publication storage. Offline review of v5 and
+v6 notices left the snapshot unchanged. Saved pending offers and acceptances
+remained handled in history across restart. Both SQLite implementations
+passed the v1 and v5 migration checks.
+
+The following commands passed on the source tree in this commit, macOS arm64
+and Node 24.19.0, with 100 tests across 14 files on the first integrated run.
+
+```sh
+npm run build
+node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/{matches-cli,cli-logging,pairwise-recovery.integration,publish-relays.integration,command-model-lifetime,native-store-compatibility,store,store-matches,store-publications,upgrade-v2,upgrade-v2-command,relay-transport,relay-response.integration,integration}.test.ts
+```
+
+One GPT-6 executor, effort setting unavailable. Shared weekly usage changed
+from 12% to 13% across the account during local integration.
