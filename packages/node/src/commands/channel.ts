@@ -3,8 +3,9 @@
  * Supports protocol v2 disclosure, synchronization, close, and status.
  */
 
-import { log } from '../cli-logger.js';
+import { readFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
+import { log } from '../cli-logger.js';
 import { getDbPath, deriveStoreKey } from '../config.js';
 import { createIdentityManager } from '../identity.js';
 import { openStoreAsync } from '../store.js';
@@ -20,7 +21,7 @@ async function promptPassword(prompt: string): Promise<string> {
 
 export async function channelCommand(
   channelId: string,
-  options: { password?: string; relay?: string },
+  options: { password?: string; relay?: string; ice?: string },
 ): Promise<void> {
   const mgr = createIdentityManager();
   if (!mgr.exists()) {
@@ -36,20 +37,41 @@ export async function channelCommand(
   const relayUrl = options.relay ?? 'ws://localhost:9090';
   const client = createRelayClient({ relayUrl, identity });
   const pairwise = createPairwiseChannelManagerV2(store, client);
-  const pairwiseChannel = pairwise.getByChannelId(channelId);
-  if (!pairwiseChannel) {
-    log('channel_missing');
-    store.close();
-    process.exitCode = 1;
-    return;
-  }
-  {
+  try {
+    const pairwiseChannel = pairwise.getByChannelId(channelId);
+    if (!pairwiseChannel) {
+      log('channel_missing');
+      process.exitCode = 1;
+      return;
+    }
     try {
-      await pairwise.syncMailboxes();
+      await pairwise.syncMailboxes(options.ice === undefined ? undefined : {
+        publicationIds: [], relationshipIds: [pairwiseChannel.localKeys.relationshipId], receiveOnly: true,
+      });
     } catch {
+      if (options.ice !== undefined) {
+        log('sync_failed');
+        process.exitCode = 1;
+        return;
+      }
       log('sync_unavailable');
     }
-    console.log(`Channel ${channelId} — protocol v2 encrypted mailbox`);
+    if (options.ice !== undefined) {
+      try {
+        const config = JSON.parse(await readFile(options.ice, 'utf8'));
+        const path = await pairwise.openDirect(channelId, config, message => {
+          if (message.content) console.log(`  Partner [${message.content.level}]: ${message.content.text}`);
+          else console.log('  Partner closed the channel.');
+        });
+        console.log(`Channel ${channelId} — protocol v2 ICE (${path})`);
+      } catch {
+        log('ice_unavailable');
+        process.exitCode = 1;
+        return;
+      }
+    } else {
+      console.log(`Channel ${channelId} — protocol v2 encrypted mailbox`);
+    }
     for (const message of pairwise.listMessages(channelId)) {
       if (message.kind === 'close') {
         console.log(`  ${message.direction === 'sent' ? 'You' : 'Partner'} closed the channel.`);
@@ -59,9 +81,12 @@ export async function channelCommand(
     }
     console.log('Commands: /disclose <general|specific|identifying> <text>, /sync, /close, /status\n');
     const rl = createInterface({ input: process.stdin, output: process.stdout });
+    let inputClosed = false;
+    rl.once('close', () => { inputClosed = true; });
     rl.setPrompt('> ');
     rl.prompt();
-    rl.on('line', async (line: string) => {
+    // Keep diagnostics and the store open until the last command settles, even on EOF.
+    for await (const line of rl) {
       try {
         const trimmed = line.trim();
         if (trimmed.startsWith('/disclose ')) {
@@ -90,9 +115,11 @@ export async function channelCommand(
       } catch {
         log('channel_operation_failed');
       }
-      rl.prompt();
-    });
-    await new Promise<void>((resolve) => rl.once('close', resolve));
+      if (!inputClosed) rl.prompt();
+    }
+  } finally {
+    pairwise.disconnectDirect(channelId);
+    client.disconnect();
     store.close();
   }
 }

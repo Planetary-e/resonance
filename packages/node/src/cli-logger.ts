@@ -32,6 +32,7 @@ const events = {
   upgrade_incomplete: ['error', 'Some items require retry.'],
   sync_failed: ['error', 'Mailbox sync failed.'],
   consent_failed: ['error', 'Could not initiate consent.'],
+  ice_unavailable: ['error', 'Direct channel unavailable. Check ICE configuration and mutual consent.'],
   channel_operation_failed: ['error', 'Channel operation failed.'],
   search_failed: ['error', 'Search failed.'],
   command_failed: ['error', 'Command failed. Check credentials and local state.'],

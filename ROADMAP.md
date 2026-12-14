@@ -498,8 +498,8 @@ decisions recorded in that study, not an unbounded series of tuning PRs.
 
 **Goal:** Move conversations off relay storage after mutual consent whenever network conditions allow.
 
-- [ ] Exchange ICE candidates through the encrypted match channel
-- [ ] Add STUN-assisted NAT traversal for direct TCP or UDP connections
+- [x] Exchange ICE candidates through the [consented v2 relationship mailbox in the Node CLI](docs/developers/protocol-v2.md#optional-ice-transport-for-the-node-cli)
+- [x] Add opt-in STUN-assisted UDP with TURN candidates in the Node CLI. Local traversal tests pass. Public NAT coverage remains unverified.
 - [ ] Use volunteer relay bridging when direct traversal fails
 - [ ] Select transport automatically using connection quality and privacy policy
 - [ ] Preserve pairwise identities and end-to-end encryption across transport changes

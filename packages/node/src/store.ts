@@ -187,7 +187,7 @@ export interface LocalStore {
     envelopeId: string,
     mailboxId: string,
   ): void;
-  hasMailboxReceipt(envelopeId: string): boolean;
+  hasMailboxReceipt(envelopeId: string, payloadType?: string): boolean;
   recordMailboxReceipt(envelopeId: string, mailboxId: string, payloadType: string): void;
 
   insertMatch(input: CreateMatchInput): void;
@@ -1054,8 +1054,9 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
       }
     },
 
-    hasMailboxReceipt(envelopeId: string): boolean {
-      return queryOne(db, 'SELECT envelope_id FROM mailbox_receipts WHERE envelope_id = ?', [envelopeId]) !== null;
+    hasMailboxReceipt(envelopeId: string, payloadType?: string): boolean {
+      const row = queryOne(db, 'SELECT payload_type FROM mailbox_receipts WHERE envelope_id = ?', [envelopeId]);
+      return row !== null && (payloadType === undefined || row.payload_type === payloadType);
     },
 
     recordMailboxReceipt(envelopeId: string, mailboxId: string, payloadType: string): void {

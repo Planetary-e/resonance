@@ -142,6 +142,65 @@ The sender commits the exact operation and advances its sequence before attempti
 
 Relays authenticate relationship mailbox fetch and acknowledgement requests with the relationship Ed25519 key. They authenticate deposits with the sender relationship key and durably store only the opaque outer envelope. A relay can correlate traffic within one relationship and can observe transport metadata, but protocol fields do not connect that relationship to the publications that established it or to the user's root identity.
 
+### Optional ICE transport for the Node CLI
+
+The default remains the encrypted mailbox. For [#13](https://github.com/Planetary-e/resonance/issues/13),
+both participants first complete the normal `connect` and `inbox` exchange.
+Each then runs the following command on the active channel within the same
+negotiation window. Both processes must stay open.
+
+```sh
+npm run resonance -- channel <channelId> --relay <relay-url> --ice <local-config.json>
+```
+
+**Opting in reveals network addresses and timing to the peer and the configured
+servers.** The controlling node can send its address to its consented peer even
+if that peer never opens an ICE session. Use trusted servers and protect the
+local configuration file. This illustrative configuration uses documentation
+addresses. Replace them with numeric IPv4 addresses and use short-lived TURN
+credentials. Omit the entire `turn` object for STUN alone.
+
+```json
+{
+  "stun": { "host": "192.0.2.1", "port": 3478 },
+  "turn": { "host": "192.0.2.2", "port": 3478, "username": "<user>", "password": "<secret>" }
+}
+```
+
+The node API exposes `openDirect(channelId, config, onMessage?)` and
+`disconnectDirect(channelId)` on the pairwise manager. A manager permits one
+live ICE session. Private-route clients refuse this option. Normal inbox sync
+never starts ICE. There are no default public servers. The loopback test
+profile requires a locally configured STUN address of `127.0.0.1` and accepts
+only that address for peer candidates.
+
+* The final consent step runs after both relationship keys exist. The lower
+  relationship ID controls ICE. Each side signs its description with its
+  relationship key and seals it to the other relationship mailbox. The
+  response echoes the offer's fresh ICE username. The signatures bind channel,
+  sender, recipient and lifetime. Descriptions expire in 30 seconds. Negotiation
+  stops after 20 fetches or 30 seconds. The node records replay IDs separately
+  from conversation sequences. An older client can discard this extension.
+* STUN discovers mapped UDP endpoints. When configured, TURN also allocates
+  during gathering so ICE can check lower-priority relay candidates. Only
+  mapped and relay endpoints and fresh ICE credentials enter the encrypted
+  exchange. Host candidates, related addresses, root IDs and TURN credentials
+  stay out. The relay can observe the usual mailbox metadata and short expiry.
+  The pinned werift-ice adapter authenticates inbound checks before role
+  handling. Recheck that hook and the unsigned-request test on any upgrade.
+* The CLI reports `udp` or `turn`. Both carry the same signed v2 operations.
+  Directional session keys derive from the shared channel key, channel ID and
+  both fresh ICE usernames. Each encrypted datagram carries at most 1,024
+  operation bytes. A receiver buffers one operation of at most 24 fragments.
+  It acknowledges an exact operation only after local commit. The sender
+  retries for up to 3.5 seconds and retains an unconfirmed operation for
+  replay. A four-second close window allows a simultaneous close to arrive late.
+* An ICE failure never selects a volunteer bridge. A subsequent ordinary
+  mailbox session can replay pending operations through the existing outbox.
+  [#14](https://github.com/Planetary-e/resonance/issues/14) owns automatic
+  selection and fallback. The local UDP and TURN tests do not establish
+  Internet NAT coverage, TCP peer connectivity or production qualification.
+
 ## One-Use Search
 
 Every live search generates a new Ed25519 key pair. The public key becomes a one-use search identifier and signs the complete query: group, fingerprint algorithm and epoch, query type, result limit, similarity threshold, and a validity window of at most 60 seconds. The request uses a short connection and contains no root identity or publication identity belonging to the searcher.
