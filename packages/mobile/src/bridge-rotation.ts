@@ -66,3 +66,7 @@ export function orderBridgeHints(hints: BridgeHint[], state: BridgeRotation, day
   }
   return hints.sort((a, b) => priority(a) - priority(b));
 }
+
+export function newBridgeSeed() {
+  return crypto.getRandomValues(new Uint8Array(32));
+}

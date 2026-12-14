@@ -119,3 +119,26 @@ cache. Follow-up review accepted it. The executor's precise model settings
 and account counters were unavailable at entry and exit (09:25–09:34 UTC).
 No physical device, independent-network or observer-resistance result is
 claimed.
+
+## Issue #62 experiment record · 14 December 2026
+
+K6 mobile observer privacy, bounded follow-up to #12 and #11 on development
+`adafa49f`. A new post reuses another post's successful entry during a warm
+directory window. Test independent initial entry selection within the signed
+roster. Preserve the introduction on cold start, storage destination, per-post
+UTC rotation, signed replies, consent, scoped placement and withdrawal. Keep
+the 16-contact limit, existing deadlines and zero idle requests. Stop on any
+pin bypass, exposed selection secret, lost operation or increased private
+operation count. No storage migration, transport change, DEC-026 or K6 claim.
+
+Freeze one synthetic phone, three available distinct bridge identities and
+one storage relay. Start 24 seconds before UTC midnight. Publish and fetch
+12 posts in sequence, revisit each, revisit each after midnight, then withdraw
+each. Advance the clock one second per call. Count pairs of distinct initial
+publications observable together at one entry (require fewer than 66/66),
+same-post entry reuse per day, exact storage identifiers and cross-hop request
+IDs. Also record directory and private request counts, bidirectional client
+message bytes and median/p95 elapsed call time. Use real signed and encrypted
+frames with in-memory relay responders. No chosen queries, classifier or
+address anonymization. Check live WSS, outages and scoped receipts separately.
+One implementation starting 11:05 UTC, shared weekly usage 17% at entry.

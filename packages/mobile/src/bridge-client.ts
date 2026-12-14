@@ -3,7 +3,7 @@ import { ticketSponsor, bridgePin, bridgeOrigin, bridgeEndpoint, bridgeHints, re
 import { createPrivateRequestV1, serializePrivateRequestLayerV1, parsePrivateResponseV1, openPrivateResponseV1 } from '../../core/src/private-envelope';
 import { parseMessage, verifyMessage } from '../../core/src/protocol';
 import type { Post } from './exchange';
-import { orderBridgeHints } from './bridge-rotation';
+import { newBridgeSeed, orderBridgeHints } from './bridge-rotation';
 
 export class BridgeStateError extends Error {
   constructor(cause: unknown) {
@@ -122,7 +122,7 @@ export async function exchangeThroughBridge(post: Post, save: (p: Post) => void,
     const previous = post.bridgeRotation;
     if (!previous || previous.relayId !== relayId || previous.day < day) {
       post.bridgeRotation = {
-        seed: previous?.seed ?? crypto.getRandomValues(new Uint8Array(32)),
+        seed: previous?.seed ?? newBridgeSeed(),
         day: Math.max(day, previous?.day ?? day), relayId,
       };
       try { save(post); } catch (error) { post.bridgeRotation = previous; throw new BridgeStateError(error); }
