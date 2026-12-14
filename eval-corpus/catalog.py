@@ -13,18 +13,18 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 INDEX = HERE / "inventory.tsv"
 ARCHIVE = HERE / "local" / "supplement.tar.gz"
-ROOTS = ["delivery/results", "delivery/evals", "docs/evals", "docs/handover",
+ROOTS = ["eval-corpus/connectivity", "delivery/results", "delivery/evals", "docs/evals", "docs/handover",
          "docs/testing", "docs/developers", "packages/eval", "packages", "scripts"]
 FIELDS = ["capabilities", "kind", "location", "blob", "revision", "path"]
 RULES = {
-    "K1": "mailbox|application|real-app|desktop|delivery|channel|search|publish|latency|content|offline|handoff|route|client-held|notification",
+    "K1": "connectivity|mailbox|application|real-app|desktop|delivery|channel|search|publish|latency|content|offline|handoff|route|client-held|notification",
     "K2": "recovery|recover|durab|retry|crash|custody|checkpoint|fault|restart|rso[0-9]|replay|journal|persist",
     "K3": "history|witness|authorit|issuer|revocation|policy|successor|lifecycle|terminal|rso[0-9]",
     "K4": "admission|eligib|sybil|fairness|entitlement|coupon|wallet|quota|blind-token",
     "K5": "fingerprint|semantic|embedding|match|recall|corpus|judgment|multilingual|hnsw|lsh|perturbation|epoch|false-positive",
-    "K6": "observer|private-mix|private-timing|private-schedule|collusion|quiet|anonym|correlation|traffic-analysis|privacy",
+    "K6": "connectivity|observer|private-mix|private-timing|private-schedule|collusion|quiet|anonym|correlation|traffic-analysis|privacy",
     "K7": "econ-|rso[0-9]|dec026|dec025|resource|budget|cpu|power|memory|cost|capacity|throughput|load|bandwidth|network|disk|measurement",
-    "K8": "volunteer|churn|pilot|deployment|nat-|tls-renew|availability|packaging|platform|windows|linux|macos",
+    "K8": "connectivity|volunteer|churn|pilot|deployment|nat-|tls-renew|availability|packaging|platform|windows|linux|macos",
 }
 
 
@@ -33,6 +33,10 @@ def git(*args, cwd=ROOT):
 
 
 def kind(path):
+    if path.startswith("eval-corpus/connectivity/") or path == "packages/node/scripts/connectivity.ts":
+        return "test" if Path(path).name.startswith("test_") else "driver-or-support"
+    if path.startswith("docs/evals/v06-connectivity") and path.endswith(".jsonl"):
+        return "structured-artifact"
     if path == "delivery/evals/cases.json":
         return "contract"
     if path.startswith(("delivery/results/", "docs/evals/", "docs/handover/")):
