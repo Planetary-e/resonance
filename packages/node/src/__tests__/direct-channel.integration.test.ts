@@ -136,11 +136,27 @@ it.each(['udp', 'turn', 'fallback', 'offline', 'negotiation'] as const)('deliver
     const matchId = a.store.listMailboxMatches()[0].matchId;
     await a.manager.initiate(matchId);
     await expect(a.manager.openDirect(matchId, traversal.config)).rejects.toThrow();
-    await b.manager.syncMailboxes();
+    // A server-side commit followed by a lost response must not authorize ICE.
+    const deposit = b.client.depositMailboxEnvelope.bind(b.client);
+    vi.spyOn(b.client, 'depositMailboxEnvelope').mockImplementationOnce(async (...args) => {
+      await deposit(...args);
+      throw new Error('acceptance response lost');
+    });
+    await expect(b.manager.syncMailboxes()).rejects.toThrow('acceptance response lost');
+    const pendingConsent = b.manager.getByMatchId(matchId)!;
+    expect(pendingConsent.status).toBe('accept-pending');
+    await expect(b.manager.openDirect(pendingConsent.channelId!, traversal.config)).rejects.toThrow(/consent/);
+    expect(b.deposit).not.toHaveBeenCalled();
     await a.manager.syncMailboxes();
+    await b.manager.syncMailboxes();
     const alice = a.manager.getByMatchId(matchId)!;
     const bob = b.manager.getByMatchId(matchId)!;
     id = alice.channelId!;
+    expect(bob).toMatchObject({ status: 'active', channelId: id, accept: pendingConsent.accept });
+    const guarded = createRelayClient({ relayUrl, assertDirectExchangeAllowed() { throw new Error('revoked'); } });
+    await expect(createPairwiseChannelManagerV2(a.store, guarded).openDirect(id, traversal.config))
+      .rejects.toThrow(/non-private/);
+    guarded.disconnect();
     const privateRelay = createRelayClient({ relayUrl, privateEntryUrls: ['ws://localhost:9091'] });
     await expect(createPairwiseChannelManagerV2(a.store, privateRelay).openDirect(id, traversal.config))
       .rejects.toThrow(/non-private/);
