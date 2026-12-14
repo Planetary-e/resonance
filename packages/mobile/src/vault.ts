@@ -1,3 +1,4 @@
+import { androidVault } from './android-vault';
 import { Capacitor } from '@capacitor/core';
 import { SecureStoragePlugin } from 'capacitor-secure-storage-plugin';
 import { decodeBase64, encodeBase64, decodeUTF8, encodeUTF8, secretboxEncrypt, secretboxDecrypt } from '../../core/src/crypto';
@@ -9,16 +10,20 @@ const prefix = 'resonance-post:';
 export async function openVault() {
   if (!Capacitor.isNativePlatform()) throw new Error('Open the Resonance pilot app to use secure device storage.');
   const ids = Object.keys(localStorage).filter(key => key.startsWith(prefix));
+  const create = !ids.length && !Object.keys(localStorage).some(id => id.startsWith('resonance-volunteer:'));
   let key: Uint8Array;
-  if ((await SecureStoragePlugin.keys()).value.includes(keyName)) {
+  if (Capacitor.getPlatform() === 'android') {
+    key = decodeBase64((await androidVault.open({ create })).value);
+  } else if ((await SecureStoragePlugin.keys()).value.includes(keyName)) {
     key = decodeBase64((await SecureStoragePlugin.get({ key: keyName })).value);
   } else {
-    if (ids.length || Object.keys(localStorage).some(id => id.startsWith('resonance-volunteer:'))) {
+    if (!create) {
       throw new Error('This device can no longer unlock its saved data.');
     }
     key = crypto.getRandomValues(new Uint8Array(32));
     await SecureStoragePlugin.set({ key: keyName, value: encodeBase64(key) });
   }
+  if (key.length !== 32) throw new Error('Invalid device storage key.');
   const { read, write } = encryptedStorage(key);
   async function volunteerKey(endpoint: string) {
     const material = await crypto.subtle.importKey('raw', new Uint8Array(key), {name:'HMAC', hash:'SHA-256'}, false, ['sign']);

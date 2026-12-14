@@ -276,6 +276,7 @@ import {
   type ReplicaReconciliationRequirementV1,
   type ReplicaPlacementStatus,
 } from './replica-placement.js';
+import { MobileWakes, type WakeSender } from './mobile-wake.js';
 import { ReplicaHours } from './replica-hours.js';
 import { prioritizeReplicaDiversity } from './replica-diversity.js';
 import { ReverseReplicaRequests } from './reverse-replica-link.js';
@@ -324,6 +325,7 @@ export interface PrivateDestinationDiagnosticEvent {
 }
 
 export interface RelayConfig {
+  mobileWake?: WakeSender;
   bridgeSeeds?: string[];
   bridge?: BridgePolicy;
   port: number;
@@ -530,6 +532,7 @@ type PublicationCommitStatus = PublicationApplyStatus | 'capacity-exhausted';
 
 export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   const cfg = { ...DEFAULT_CONFIG, ...config };
+  const wakes = cfg.mobileWake ? new MobileWakes(cfg.mobileWake, cfg.authWindowMs, cfg.acceptNewWork) : undefined;
   cfg.relayDiscovery?.endpoints.forEach(assertSecureRelayTransportEndpoint);
   const advertisedEndpoints = cfg.relayDiscovery?.endpoints ?? [];
   if (cfg.tls && (!cfg.tls.cert || !cfg.tls.key)) {
@@ -1447,6 +1450,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     }
     const result = mailboxStore.enqueue(envelope);
     if (result === 'accepted') {
+      if ('recipientPublicationId' in request) wakes?.notify(request.recipientPublicationId, Date.now());
       mailboxSyncNextAt.clear();
       relationshipMailboxSyncNextAt.clear();
       queueReplicaRepair();
@@ -1503,8 +1507,9 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       if (error instanceof RelayJournalCapacityError) return false;
       throw error;
     }
-    if (event.kind === 'envelope') mailboxStore.enqueue(event.envelope);
-    else mailboxStore.applyReplicatedAcknowledgement(
+    if (event.kind === 'envelope') {
+      if (mailboxStore.enqueue(event.envelope) === 'accepted') wakes?.notify(publicationId, Date.now());
+    } else mailboxStore.applyReplicatedAcknowledgement(
       mailboxId, event.envelopeId, event.expiresAt,
     );
     mailboxSyncNextAt.clear();
@@ -1555,8 +1560,8 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     }
     const result = matchStore.apply(operation);
     if (result.status !== 'accepted') throw new Error(`Cannot apply committed match: ${result.status}`);
-    mailboxStore.enqueue(publisherEnvelope);
-    mailboxStore.enqueue(matchedEnvelope);
+    if (mailboxStore.enqueue(publisherEnvelope) === 'accepted') wakes?.notify(publisher.publicationId, Date.now());
+    if (mailboxStore.enqueue(matchedEnvelope) === 'accepted') wakes?.notify(matched.publicationId, Date.now());
     mailboxSyncNextAt.clear();
     queueReplicaRepair();
     log('info', 'mailbox_match', { matchId: operation.matchId, operationId: operation.operationId });
@@ -2506,6 +2511,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   }
 
   function applyToMatchingIndex(operation: PublicationOperation, trackStats = true): void {
+    if (operation.kind === 'publication-tombstone' || operation.sequence !== 0) wakes?.cancel(operation.publicationId);
     if (operation.kind === 'publication-tombstone') {
       engine.withdraw(operation.publicationId, operation.publicationId);
       return;
@@ -2529,6 +2535,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
 
   function enforcePublicationExpiries(now = Date.now()): number {
     const removed = engine.expirePublications(now);
+    wakes?.prune(now);
     const removedEnvelopes = mailboxStore.purgeExpired(now);
     if (removed > 0) log('info', 'publications_expired', { count: removed });
     if (removedEnvelopes > 0) {
@@ -4898,10 +4905,14 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
             requestId: request.requestId,
             mailboxId: request.mailboxId,
             envelopes: mailboxStore.fetch(request.mailboxId),
+            ...(wakes && record.groupId === 'public' && record.sequence === 0 && publicationStore.get(record.publicationId) === record ? {mobileWake: true} : {}),
             ...(privateReply && learnedBridges.has(privateReply.entryId) && record.groupId === 'public'
               ? {publicRelayTicket:publicRelayTicket(privateReply.entryId,relayIdentity)} : {}),
             replicaRelayIds: placementTracker.getIntent(request.publicationId)?.targetRelayIds,
           }, relayIdentity);
+          if (!stopping && wakes && publicationStore.get(record.publicationId) === record) {
+            wakes.register(request, record, Date.now());
+          }
           sendClientResponse(serializeMessage(response), 'mailbox_fetch_complete');
           return;
         }
@@ -5295,6 +5306,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       if (stopPromise) return stopPromise;
       stopPromise = (async () => {
         stopping = true;
+        wakes?.clear();
         stopBridgeVolunteer?.();
         privateEntryMix?.cancelAll();
         privateReplyMix?.cancelAll();

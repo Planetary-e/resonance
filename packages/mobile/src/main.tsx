@@ -3,7 +3,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { App as NativeApp } from '@capacitor/app';
 import { createRoot } from 'react-dom/client';
 import { openVault } from './vault';
-import { makePost, recover, connect, stopMatching, type Post } from './exchange';
+import { mobileNotifications } from './push';
+import { makePost, recover, connect, stopMatching, type MobilePush, type Post } from './exchange';
 import { VolunteerSettings } from './VolunteerSettings';
 import './style.css';
 
@@ -17,6 +18,17 @@ function pilotRelay(value: string) {
 function App() {
   const vault = useRef<Awaited<ReturnType<typeof openVault>> | null>(null);
   const queue = useRef(Promise.resolve());
+  const notifications = useRef<ReturnType<typeof mobileNotifications> | null>(null);
+  const push = useRef<MobilePush | undefined>(undefined);
+  const [alerts, setAlerts] = useState(false);
+  const [alertStatus, setAlertStatus] = useState('');
+  async function configureAlerts(on: boolean, prompt = false) {
+    const service = notifications.current;
+    if (!service) return;
+    setAlertStatus('');
+    await service.configure(on, prompt);
+    setAlerts(service.enabled());
+  }
   const [posts, setPosts] = useState<Post[]>([]);
   const [text, setText] = useState('');
   const [kind, setKind] = useState<'need' | 'offer'>('need');
@@ -39,7 +51,7 @@ function App() {
     if (!device) return;
     let firstError: unknown;
     for (const post of device.posts) {
-      try { await recover(post, device.save); }
+      try { await recover(post, device.save, push.current); }
       catch (error) { firstError ??= error; }
     }
     setPosts([...device.posts]);
@@ -50,6 +62,18 @@ function App() {
     run(async () => {
       vault.current = await openVault();
       setPosts([...vault.current.posts]);
+      const key = import.meta.env.VITE_MOBILE_WAKE_PUBLIC_KEY;
+      if (key) {
+        notifications.current = mobileNotifications(key, setAlertStatus, value => {
+          push.current = value;
+          run(refresh);
+        }, () => {
+          // An untrusted notification must not cause observable reads across
+          // every mailbox. Normal app activation and Refresh handle delivery.
+          setStatus('New activity. Refresh to check your posts.');
+        });
+        if (notifications.current.enabled()) void configureAlerts(true);
+      }
       setReady(true);
       await refresh();
     });
@@ -57,6 +81,7 @@ function App() {
     const listener = NativeApp.addListener('appStateChange', state => { if (state.isActive) run(refresh); });
     window.addEventListener('online', resume);
     return () => {
+      notifications.current?.dispose();
       void listener.then(handle => handle.remove());
       window.removeEventListener('online', resume);
     };
@@ -74,6 +99,14 @@ function App() {
       <label>Invitation address<input type="url" required autoCapitalize="none" value={relayDraft} onChange={e => setRelayDraft(e.target.value)} placeholder="Paste the address from your invitation" /></label><button className="primary">{relay ? 'Save' : 'Join'}</button>
     </form>}
     {ready && vault.current && relay && <VolunteerSettings key={relay} endpoint={bridgeOrigin(relay) ?? relay} vault={vault.current} visible={editing} />}
+    {editing && notifications.current && <section>
+      <h2>Notifications</h2>
+      <p>Receive a generic alert when a relay has an update. The push gateway and Apple or Google can see device and timing information. Post text stays on this phone.</p>
+      <button disabled={busy} aria-pressed={alerts} onClick={() => run(() => configureAlerts(!alerts, true))}>
+        {alerts ? 'Turn off alerts' : 'Allow alerts'}
+      </button>
+      <p role="status">{alertStatus}</p>
+    </section>}
     {editing && recentBridgeInvitation(relay, true) && <button type="button" onClick={async () => {
       const invitation = recentBridgeInvitation(relay, true);
       if (!invitation) { setStatus('Refresh to find a reachable invitation.'); return; }

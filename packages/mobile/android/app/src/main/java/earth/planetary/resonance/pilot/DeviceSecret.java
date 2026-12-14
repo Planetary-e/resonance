@@ -15,24 +15,33 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import org.json.JSONObject;
 
-// Encrypt the entire scoped enrollment, including long invitation URLs.
-// A Keystore failure prevents enrollment instead of falling back to cleartext.
-final class OvernightEnrollment {
-    private static final String ALIAS = "resonance-overnight-aes-v1";
+// Separate Keystore keys and atomic files for foreground and overnight secrets.
+// A Keystore failure fails closed instead of falling back to cleartext.
+final class DeviceSecret {
+    private final String alias;
     private final AtomicFile file;
 
-    OvernightEnrollment(Context context) {
-        file = new AtomicFile(new File(context.getNoBackupFilesDir(), "overnight-enrollment"));
+    static DeviceSecret overnight(Context context) {
+        return new DeviceSecret(context, "overnight-enrollment", "resonance-overnight-aes-v1");
+    }
+
+    static DeviceSecret vault(Context context) {
+        return new DeviceSecret(context, "vault-key", "resonance-vault-aes-v1");
+    }
+
+    private DeviceSecret(Context context, String name, String alias) {
+        this.alias = alias;
+        file = new AtomicFile(new File(context.getNoBackupFilesDir(), name));
     }
 
     private SecretKey key(boolean create) throws Exception {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
-        SecretKey existing = (SecretKey) store.getKey(ALIAS, null);
+        SecretKey existing = (SecretKey) store.getKey(alias, null);
         if (existing != null) return existing;
-        if (!create) throw new IllegalStateException("Enrollment key unavailable");
+        if (!create) throw new IllegalStateException("Device key unavailable");
         KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
-        generator.init(new KeyGenParameterSpec.Builder(ALIAS,
+        generator.init(new KeyGenParameterSpec.Builder(alias,
             KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
@@ -57,7 +66,7 @@ final class OvernightEnrollment {
 
     JSONObject read() throws Exception {
         byte[] sealed = file.readFully();
-        if (sealed.length < 28) throw new IllegalStateException("Incomplete enrollment");
+        if (sealed.length < 28) throw new IllegalStateException("Incomplete device secret");
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.DECRYPT_MODE, key(false), new GCMParameterSpec(128, Arrays.copyOf(sealed, 12)));
         byte[] clear = cipher.doFinal(sealed, 12, sealed.length - 12);
