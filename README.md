@@ -74,6 +74,14 @@ npm run resonance -- publish --type offer --relay ws://127.0.0.1:9090 \
   "I can lend a bike pump this weekend"
 ```
 
+Run `npm run resonance -- inbox` to sync encrypted notices. Then use
+`npm run resonance -- matches` to see pending matches or
+`npm run resonance -- matches --all` to review local history, newest first.
+Both views work offline. A match is pending while the notice and local
+publication are valid and consent has yet to start. A saved consent offer
+or channel counts as handled, even after the channel closes. Reading the
+list leaves the status unchanged.
+
 **Desktop.** Install the Tauri 2 prerequisites for your platform, then run `npx tauri dev` from `packages/app`. The desktop development backend uses port 9091 for its local relay. [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) · [Desktop beta testing guide](docs/testing/v0.3-beta-pilot.md)
 
 ## Privacy and pilot evidence
