@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import {
   createChannelCloseOperationV2, createConsentAcceptV2, createConsentOfferV2, createPublicationRecord, encryptRelationshipMessage,
-  deriveSharedSecret, generatePublicationKeyMaterial, verifyConsentAcceptV2, verifyConsentOfferV2,
   generateSigningKeyPair, hybridPublicKey,
+  deriveSharedSecret, generatePublicationKeyMaterial, verifyConsentAcceptV2, verifyConsentOfferV2,
 } from '@resonance/core';
 import { createRelayServer, loadOrCreateRelayIdentity } from '@resonance/relay';
 import { attest, releaseTask, type PeerPin } from './fixtures/verified-first-contact.js';
@@ -15,22 +15,20 @@ import { createPairwiseChannelManagerV2 } from '../pairwise-channel-v2.js';
 import { createRelayClient, type RelayClient } from '../relay-client.js';
 import { openStoreAsync } from '../store.js';
 
-async function pair(pinned = false) {
+async function pair(hybridResponses = false) {
   const dir = mkdtempSync(join(tmpdir(), 'pairwise-recovery-'));
   const persistDir = join(dir, 'relay');
   const server = (port: number) => createRelayServer({
-    host: '127.0.0.1', port, persistDir, hybridResponses: pinned,
+    host: '127.0.0.1', port, persistDir, hybridResponses,
   });
+  const identity = hybridResponses && loadOrCreateRelayIdentity(persistDir);
+  const pin = identity && { did: identity.did, mlDsa65: hybridPublicKey(identity) };
+  if (identity) identity.secretKey.fill(0);
   let relay = server(0);
   await relay.start();
   const port = relay.getListeningPort()!;
   const relayUrl = 'ws://127.0.0.1:' + port;
-  const identity = pinned ? loadOrCreateRelayIdentity(persistDir) : undefined;
-  const client = createRelayClient({
-    relayUrl,
-    hybridResponsePins: identity && new Map([[relayUrl, { did: identity.did, mlDsa65: hybridPublicKey(identity) }]]),
-  });
-  identity?.secretKey.fill(0);
+  const client = createRelayClient({ relayUrl, hybridResponsePins: pin ? new Map([[relayUrl, pin]]) : undefined });
   const cleanups: (() => void)[] = [];
   onTestFinished(async () => {
     client.disconnect();
@@ -214,6 +212,61 @@ function requireHybrid() {
   onTestFinished(() => { vi.unstubAllEnvs(); });
 }
 
+it('recovers hybrid consent across lost deposits and sends disclosures to an updated default peer', async () => {
+  const { alice, bob, match, client, restart } = await pair();
+  requireHybrid();
+  const offline = alice.manager({ async depositMailboxEnvelope() { throw new Error('offline'); } });
+  await expect(offline.initiate(match)).rejects.toThrow('offline');
+  const pending = offline.getByMatchId(match)!;
+  expect(pending.offer.hybrid?.suite).toBe('x25519-ml-kem-768-hkdf-sha256-v1');
+  expect(pending.pendingKemSecret).toBeTruthy();
+  expect(verifyConsentOfferV2({ ...pending.offer, pqProof: undefined })).toBe(false);
+  expect(verifyConsentOfferV2({ ...pending.offer, hybrid: { ...pending.offer.hybrid, suite: 'unknown' } })).toBe(false);
+  await alice.reopen();
+  expect(alice.database().includes(pending.pendingKemSecret!)).toBe(false);
+  expect(alice.database().includes(Buffer.from(pending.pendingKemSecret!, 'base64'))).toBe(false);
+  vi.stubEnv('RESONANCE_CHANNEL_PQ', undefined);
+  const sent = await alice.manager().initiate(match);
+  expect(sent.offer).toEqual(pending.offer);
+  await alice.reopen();
+  const interrupted = bob.manager({
+    async depositMailboxEnvelope(...args) {
+      await client.depositMailboxEnvelope(...args);
+      throw new Error('reply lost');
+    },
+  });
+  await expect(interrupted.syncMailboxes()).rejects.toThrow('reply lost');
+  const saved = interrupted.getByMatchId(match)!;
+  expect(saved.status).toBe('accept-pending');
+  expect(saved.accept?.hybrid).toBeDefined();
+  expect(verifyConsentAcceptV2({ ...saved.accept, hybrid: undefined })).toBe(false);
+  await bob.reopen();
+  await restart();
+  await bob.manager().syncMailboxes();
+  expect(bob.manager().getByMatchId(match)?.accept).toEqual(saved.accept);
+  await alice.manager().syncMailboxes();
+  await alice.reopen();
+  const active = alice.manager().getByMatchId(match)!;
+  expect(active.status).toBe('active');
+  expect(active.pendingKemSecret).toBeUndefined();
+  expect(active.sharedKey).toEqual(saved.sharedKey);
+  expect(active.sharedKey).not.toEqual(deriveSharedSecret(
+    active.localKeys.channelKeyPair.secretKey, saved.localKeys.channelKeyPair.publicKey,
+  ));
+  const id = active.channelId!;
+  const downgrade = createChannelCloseOperationV2(id, active.localKeys.relationshipId, 0, saved.localKeys);
+  expect(alice.direct().receiveDirect(id, downgrade)).toBe(false);
+  await alice.manager().sendDisclosure(id, 'first', 'specific');
+  await bob.manager().syncMailboxes();
+  expect(bob.manager().listMessages(id)).toMatchObject([{ content: { text: 'first' } }]);
+  await bob.manager().sendDisclosure(id, 'second', 'general');
+  await alice.manager().syncMailboxes();
+  expect(alice.manager().listMessages(id).find(message => message.direction === 'received')?.content?.text).toBe('second');
+  await alice.manager().close(id);
+  await bob.manager().syncMailboxes();
+  expect(bob.manager().getByMatchId(match)?.status).toBe('closed');
+}, 20000);
+
 it('first contact: verifies a fresh external relationship proof before release, including after recovery', async () => {
   requireHybrid();
   const { alice, bob, match } = await pair(true);
@@ -306,61 +359,6 @@ it('first contact: refuses an established classical channel reopened under stric
   expect(prove).not.toHaveBeenCalled();
   expect(strict.listMessages(id)).toEqual([]);
 }, 15000);
-
-it('recovers hybrid consent across lost deposits and sends disclosures to an updated default peer', async () => {
-  const { alice, bob, match, client, restart } = await pair();
-  requireHybrid();
-  const offline = alice.manager({ async depositMailboxEnvelope() { throw new Error('offline'); } });
-  await expect(offline.initiate(match)).rejects.toThrow('offline');
-  const pending = offline.getByMatchId(match)!;
-  expect(pending.offer.hybrid?.suite).toBe('x25519-ml-kem-768-hkdf-sha256-v1');
-  expect(pending.pendingKemSecret).toBeTruthy();
-  expect(verifyConsentOfferV2({ ...pending.offer, pqProof: undefined })).toBe(false);
-  expect(verifyConsentOfferV2({ ...pending.offer, hybrid: { ...pending.offer.hybrid, suite: 'unknown' } })).toBe(false);
-  await alice.reopen();
-  expect(alice.database().includes(pending.pendingKemSecret!)).toBe(false);
-  expect(alice.database().includes(Buffer.from(pending.pendingKemSecret!, 'base64'))).toBe(false);
-  vi.stubEnv('RESONANCE_CHANNEL_PQ', undefined);
-  const sent = await alice.manager().initiate(match);
-  expect(sent.offer).toEqual(pending.offer);
-  await alice.reopen();
-  const interrupted = bob.manager({
-    async depositMailboxEnvelope(...args) {
-      await client.depositMailboxEnvelope(...args);
-      throw new Error('reply lost');
-    },
-  });
-  await expect(interrupted.syncMailboxes()).rejects.toThrow('reply lost');
-  const saved = interrupted.getByMatchId(match)!;
-  expect(saved.status).toBe('accept-pending');
-  expect(saved.accept?.hybrid).toBeDefined();
-  expect(verifyConsentAcceptV2({ ...saved.accept, hybrid: undefined })).toBe(false);
-  await bob.reopen();
-  await restart();
-  await bob.manager().syncMailboxes();
-  expect(bob.manager().getByMatchId(match)?.accept).toEqual(saved.accept);
-  await alice.manager().syncMailboxes();
-  await alice.reopen();
-  const active = alice.manager().getByMatchId(match)!;
-  expect(active.status).toBe('active');
-  expect(active.pendingKemSecret).toBeUndefined();
-  expect(active.sharedKey).toEqual(saved.sharedKey);
-  expect(active.sharedKey).not.toEqual(deriveSharedSecret(
-    active.localKeys.channelKeyPair.secretKey, saved.localKeys.channelKeyPair.publicKey,
-  ));
-  const id = active.channelId!;
-  const downgrade = createChannelCloseOperationV2(id, active.localKeys.relationshipId, 0, saved.localKeys);
-  expect(alice.direct().receiveDirect(id, downgrade)).toBe(false);
-  await alice.manager().sendDisclosure(id, 'first', 'specific');
-  await bob.manager().syncMailboxes();
-  expect(bob.manager().listMessages(id)).toMatchObject([{ content: { text: 'first' } }]);
-  await bob.manager().sendDisclosure(id, 'second', 'general');
-  await alice.manager().syncMailboxes();
-  expect(alice.manager().listMessages(id).find(message => message.direction === 'received')?.content?.text).toBe('second');
-  await alice.manager().close(id);
-  await bob.manager().syncMailboxes();
-  expect(bob.manager().getByMatchId(match)?.status).toBe('closed');
-}, 20000);
 
 it('rejects a signed but incorrect KEM ciphertext or transcript before committing the channel', async () => {
   const { alice, bob, match } = await pair();
