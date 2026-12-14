@@ -1,0 +1,260 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { createSocket, type Socket } from 'node:dgram';
+import { once } from 'node:events';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, it, vi } from 'vitest';
+import { Message, methods, classes, parseMessage } from 'werift-ice';
+import { createPublicationRecord, generatePublicationKeyMaterial } from '@resonance/core';
+import { createRelayServer } from '@resonance/relay';
+import { createPairwiseChannelManagerV2 } from '../pairwise-channel-v2.js';
+import { createRelayClient } from '../relay-client.js';
+import { openStoreAsync } from '../store.js';
+import { allowedEndpoint, readIce, sealIce, validDescription } from '../ice-signaling.js';
+
+const host = '127.0.0.1';
+
+// Loopback-only STUN and a minimal long-term credential TURN allocation per source.
+// With traversal blocked, the mapped port is unreachable but both allocations work.
+async function traversalServer(blocked: boolean) {
+  const sockets: Socket[] = [];
+  async function bind() {
+    const socket = createSocket('udp4');
+    sockets.push(socket);
+    socket.bind(0, host);
+    await once(socket, 'listening');
+    return socket;
+  }
+  const server = await bind();
+  const unreachable = await bind();
+  const username = 'local-test';
+  const password = randomBytes(16).toString('hex');
+  const realm = 'test';
+  const key = createHash('md5').update([username, realm, password].join(':')).digest();
+  const allocations = new Map<number, { socket: Socket; channels: Map<number, number> }>();
+  const stats = { bindings: 0, forwarded: 0, leaked: false, dropAcks: false, dropClose: false, dropped: 0, unsignedReplies: 0 };
+  const probes = new Set<string>();
+  server.on('message', async (bytes, { port }) => {
+    const request = parseMessage(bytes);
+    if (!request) {
+      const allocation = allocations.get(port);
+      const peer = allocation?.channels.get(bytes.readUInt16BE());
+      if (allocation && peer) {
+        stats.forwarded++;
+        stats.leaked ||= bytes.includes('private disclosure');
+        allocation.socket.send(bytes.subarray(4, 4 + bytes.readUInt16BE(2)), peer, host);
+      }
+      return;
+    }
+    const { messageMethod: method, transactionId } = request;
+    if (probes.has(request.transactionIdHex)) {
+      stats.unsignedReplies++;
+      return;
+    }
+    const reply = new Message(method, classes.RESPONSE, transactionId);
+    if (method === methods.BINDING) {
+      stats.bindings++;
+      // A role-conflict request before exchange must not even elicit an error response.
+      for (const role of ['ICE-CONTROLLING', 'ICE-CONTROLLED'] as const) {
+        const probe = new Message(methods.BINDING, classes.REQUEST)
+          .setAttribute('USERNAME', 'unknown:unknown').setAttribute(role, 1n).addFingerprint();
+        probes.add(probe.transactionIdHex);
+        server.send(probe.bytes, port, host);
+      }
+      reply.setAttribute('XOR-MAPPED-ADDRESS', [host, blocked ? unreachable.address().port : port]);
+    } else if (!parseMessage(bytes, key)) {
+      reply.messageClass = classes.ERROR;
+      reply.setAttribute('ERROR-CODE', [401, 'Unauthorized']).setAttribute('REALM', realm)
+        .setAttribute('NONCE', Buffer.from('nonce'));
+    } else {
+      if (method === methods.ALLOCATE) {
+        const socket = await bind();
+        const channels = new Map<number, number>();
+        allocations.set(port, { socket, channels });
+        socket.on('message', (data, source) => {
+          if (stats.dropClose && data.length > 90 && data[0] === 0x80) {
+            stats.dropClose = false;
+            return;
+          }
+          if (stats.dropAcks && data.length === 90 && data[0] === 0x80) {
+            stats.dropped++;
+            return;
+          }
+          const channel = [...channels].find(([, peer]) => peer === source.port)?.[0];
+          if (!channel) return;
+          const header = Buffer.alloc(4);
+          header.writeUInt16BE(channel);
+          header.writeUInt16BE(data.length, 2);
+          server.send(Buffer.concat([header, data]), port, host);
+        });
+        reply.setAttribute('XOR-RELAYED-ADDRESS', [host, socket.address().port])
+          .setAttribute('XOR-MAPPED-ADDRESS', [host, port]).setAttribute('LIFETIME', 600);
+      } else if (method === methods.CHANNEL_BIND) {
+        const peer = request.getAttributeValue('XOR-PEER-ADDRESS');
+        if (peer[0] !== host) return;
+        allocations.get(port)!.channels.set(request.getAttributeValue('CHANNEL-NUMBER'), peer[1]);
+      }
+      reply.addMessageIntegrity(key);
+    }
+    server.send(reply.addFingerprint().bytes, port, host);
+  });
+  const stun = { host, port: server.address().port };
+  return {
+    stats, config: { stun, ...(blocked && { turn: { ...stun, username, password } }) },
+    close() { for (const socket of sockets) socket.close(); },
+  };
+}
+
+it.each(['udp', 'turn', 'fallback', 'offline', 'negotiation'] as const)('delivers v2 operations after consent (%s)', async scenario => {
+  const path = scenario === 'udp' || scenario === 'negotiation' ? 'udp' : 'turn';
+  const traversal = await traversalServer(path === 'turn');
+  const persistDir = mkdtempSync(join(tmpdir(), 'resonance-ice-'));
+  const server = createRelayServer({ host, port: 0, persistDir });
+  await server.start();
+  const relayUrl = 'ws://127.0.0.1:' + server.getListeningPort();
+  async function node(itemType: 'offer' | 'need') {
+    const store = await openStoreAsync(':memory:', randomBytes(32));
+    const client = createRelayClient({ relayUrl });
+    const deposit = vi.spyOn(client, 'depositRelationshipMailboxEnvelope');
+    const keys = generatePublicationKeyMaterial();
+    const record = createPublicationRecord({
+      groupId: 'ice', fingerprintEpoch: 'pilot-static-v1', fingerprint: new Uint8Array(64).fill(33),
+      itemType, createdAt: Date.now(), expiresAt: Date.now() + 86_400_000,
+    }, keys);
+    store.insertItem({ id: itemType, type: itemType, rawText: itemType, embedding: new Float32Array([1, 0]), privacyLevel: 'medium' });
+    store.insertPublication(itemType, record, keys);
+    await client.submitPublicationOperation(record);
+    return { store, client, deposit, manager: createPairwiseChannelManagerV2(store, client) };
+  }
+  const a = await node('offer');
+  const b = await node('need');
+  let id = '';
+  try {
+    await a.manager.syncMailboxes();
+    await b.manager.syncMailboxes();
+    const matchId = a.store.listMailboxMatches()[0].matchId;
+    await a.manager.initiate(matchId);
+    await expect(a.manager.openDirect(matchId, traversal.config)).rejects.toThrow();
+    await b.manager.syncMailboxes();
+    await a.manager.syncMailboxes();
+    const alice = a.manager.getByMatchId(matchId)!;
+    const bob = b.manager.getByMatchId(matchId)!;
+    id = alice.channelId!;
+    const privateRelay = createRelayClient({ relayUrl, privateEntryUrls: ['ws://localhost:9091'] });
+    await expect(createPairwiseChannelManagerV2(a.store, privateRelay).openDirect(id, traversal.config))
+      .rejects.toThrow(/non-private/);
+    privateRelay.disconnect();
+    await expect(a.manager.openDirect(id, { stun: { host: '', port: 0 } })).rejects.toThrow(/configuration/);
+    expect(traversal.stats.bindings).toBe(0);
+    const cancelled = a.manager.openDirect(id, traversal.config);
+    a.manager.disconnectDirect(id);
+    await expect(cancelled).rejects.toThrow(/failed/);
+    if (scenario === 'negotiation') {
+      // Fail a real ICE session during signaling without disabling the mailbox.
+      const [controller, peer] = alice.localKeys.relationshipId < bob.localKeys.relationshipId ? [a, b] : [b, a];
+      controller.deposit.mockRejectedValueOnce(new Error('ICE signaling unavailable'));
+      expect(await controller.manager.openDirect(id, traversal.config)).toBe('relay-bridged');
+      expect(traversal.stats.bindings).toBeGreaterThan(0);
+      await controller.manager.sendDisclosure(id, 'via mailbox', 'general');
+      expect((await peer.manager.syncMailboxes()).channelOperationsProcessed).toBe(1);
+      expect(controller.manager.getTransportQuality(id)?.lastMode).toBe('relay-bridged');
+      expect(server.getStats().mailbox_envelopes).toBe(0);
+      return;
+    }
+    const received = vi.fn();
+    const paths = await Promise.all([
+      a.manager.openDirect(id, traversal.config), b.manager.openDirect(id, traversal.config, received),
+    ]);
+    expect(paths).toEqual([path, path]);
+    expect(traversal.stats.bindings).toBeGreaterThanOrEqual(2);
+    expect(traversal.stats.unsignedReplies).toBe(0);
+    const envelope = a.deposit.mock.calls[0][2];
+    const signal = readIce(bob, envelope)!;
+    expect(signal.description.candidates.length).toBeGreaterThan(0);
+    expect(JSON.stringify(envelope)).not.toContain(host);
+    expect(JSON.stringify(signal)).not.toContain(traversal.config.turn?.password ?? 'local-test');
+    expect(readIce(alice, envelope)).toBeUndefined();
+    expect(readIce({ ...bob, channelId: 'foreign' }, envelope)).toBeUndefined();
+    expect(readIce(bob, { ...envelope, expiresAt: Date.now() - 1 })).toBeUndefined();
+    expect(readIce(bob, { ...envelope, ciphertext: envelope.ciphertext.slice(4) })).toBeUndefined();
+    expect(readIce(bob, sealIce({ ...alice, localKeys: bob.localKeys }, signal.description, null))).toBeUndefined();
+
+    const text = 'private disclosure'.repeat(200);
+    await Promise.all([a.manager.sendDisclosure(id, text, 'general'), b.manager.sendDisclosure(id, 'reply', 'specific')]);
+    expect(received).toHaveBeenCalledOnce();
+    expect(b.manager.listMessages(id)).toContainEqual(expect.objectContaining({ direction: 'received', content: expect.objectContaining({ text }) }));
+    for (const side of [a, b]) {
+      expect(side.manager.getByChannelId(id)).toMatchObject({ lastInboundSequence: 0, nextOutboundSequence: 1, pendingOutbound: null });
+    }
+    if (path === 'turn') {
+      expect(traversal.stats.forwarded).toBeGreaterThan(0);
+      expect(traversal.stats.leaked).toBe(false);
+      if (scenario === 'fallback' || scenario === 'offline') {
+        // The peer commits over real TURN. Suppress every encrypted ACK, not the data.
+        traversal.stats.dropAcks = true;
+        if (scenario === 'offline') a.deposit.mockRejectedValueOnce(new Error('mailbox down'));
+        const sending = a.manager.sendDisclosure(id, 'retry me', 'general');
+        if (scenario === 'offline') {
+          await expect(sending).rejects.toMatchObject({ outcome: 'unknown' });
+          const pending = a.manager.getByChannelId(id)!.pendingOutbound!;
+          expect(pending.sequence).toBe(1);
+          await a.manager.syncMailboxes({ publicationIds: [], relationshipIds: [alice.localKeys.relationshipId], receiveOnly: true });
+          expect(a.manager.getByChannelId(id)?.pendingOutbound?.messageId).toBe(pending.messageId);
+          await a.manager.syncMailboxes({ publicationIds: [], relationshipIds: [alice.localKeys.relationshipId] });
+          expect(a.deposit.mock.calls[2][2].envelopeId).toBe(a.deposit.mock.calls[1][2].envelopeId);
+        } else {
+          await sending;
+        }
+        expect(traversal.stats.dropped).toBeGreaterThan(0);
+        expect(a.manager.getTransportQuality(id)).toMatchObject({
+          lastMode: 'relay-bridged', directAttempts: 2, directFailures: 1,
+          relayFailures: scenario === 'offline' ? 1 : 0,
+        });
+        expect(a.manager.getByChannelId(id)).toMatchObject({ pendingOutbound: null, nextOutboundSequence: 2 });
+        expect(server.getStats().mailbox_envelopes).toBe(1);
+        expect((await b.manager.syncMailboxes()).channelOperationsProcessed).toBe(0);
+        expect(received).toHaveBeenCalledTimes(2);
+        expect(b.manager.listMessages(id).filter(m => m.direction === 'received').map(m => m.sequence)).toEqual([0, 1]);
+        await a.manager.sendDisclosure(id, 'after fallback', 'specific');
+        await a.manager.close(id);
+        expect((await b.manager.syncMailboxes()).channelOperationsProcessed).toBe(2);
+        expect(b.manager.getByChannelId(id)).toMatchObject({ status: 'closed', lastInboundSequence: 3 });
+        expect(a.manager.getTransportQuality(id)?.directAttempts).toBe(2);
+        expect(server.getStats().mailbox_envelopes).toBe(0);
+        return;
+      }
+      traversal.stats.dropClose = true;
+      await Promise.all([a.manager.close(id), b.manager.close(id)]);
+      expect(traversal.stats.dropClose).toBe(false);
+      for (const side of [a, b]) expect(side.manager.listMessages(id).filter(m => m.kind === 'close')).toHaveLength(2);
+    } else {
+      await a.manager.close(id);
+    }
+    for (const side of [a, b]) {
+      expect(side.manager.getByChannelId(id)).toMatchObject({ status: 'closed', pendingOutbound: null });
+      side.manager.disconnectDirect(id);
+      await expect(side.manager.openDirect(id, traversal.config)).rejects.toThrow(/consent/);
+    }
+    for (const side of [a, b]) expect(side.deposit).toHaveBeenCalledOnce();
+    expect(server.getStats().mailbox_envelopes).toBe(0);
+  } finally {
+    for (const side of [a, b]) {
+      side.manager.disconnectDirect(id);
+      side.client.disconnect();
+      side.store.close();
+    }
+    traversal.close();
+    await server.stop();
+    rmSync(persistDir, { recursive: true, force: true });
+  }
+}, 35_000);
+
+it('rejects private or unbounded peer endpoints and never resolves candidate names', () => {
+  for (const address of [host, '10.0.0.1', '169.254.169.254', '192.168.1.1', 'peer.local', '224.0.0.1']) {
+    expect(allowedEndpoint(address, 54321, false)).toBe(false);
+  }
+  expect(allowedEndpoint('8.8.8.8', 53, false)).toBe(false);
+  expect(validDescription({ username: 'a'.repeat(32), password: 'b'.repeat(48),
+    candidates: Array(9).fill({ host, type: 'srflx', port: 55555 }) }, true)).toBe(false);
+});

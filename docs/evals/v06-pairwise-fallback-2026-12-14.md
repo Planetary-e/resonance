@@ -79,3 +79,14 @@ npm run build
   packages/node/src/__tests__/store.test.ts \
   packages/node/src/__tests__/native-store-compatibility.test.ts
 ```
+
+## Authorized integration with #13 and #5
+
+Merge development at `e2dddede` and local ICE at `1db6e7b6` including recovery
+at `123c8e39`. The K1/K6/K8 check is a consented, real loopback UDP/TURN send
+followed by missing acknowledgements and recovery via the existing mailbox.
+Require one persisted delivery, exact retry if both paths fail, no early ICE
+or fallback on pending consent, private-route denial, unchanged close and
+restart protections, and one shared ten-second send budget. No external
+traversal services or qualification campaign. Run affected local suites and
+the quick PR workflow. Retain the earlier effort and review history.

@@ -113,6 +113,25 @@ The recipient checks the message against its stored match notice, including the 
 
 The relay validates that the deposit is signed by an active publication and targets the active partner publication's mailbox. The encrypted payload hides relationship identities, channel public keys, and consent contents. Delivery is idempotent by envelope identifier. A recipient persists channel state and a delivery receipt before acknowledging the relay, so restarts cannot force it to rotate keys or lose an accepted channel.
 
+### Recovering an interrupted exchange
+
+The CLI and desktop publication-mailbox manager keep the signed offer in
+`offer-pending` until the relay confirms its deposit. Use **Open Secure Channel**
+again or repeat `resonance connect <matchId>` to retry it. An `offer-sent`
+channel still awaits the peer. Neither reopening the store nor checking a
+mailbox initiates a new offer.
+
+The responder saves the signed acceptance in `accept-pending`. A failed deposit
+leaves the incoming offer unacknowledged. Checking that publication mailbox
+again or explicitly connecting retries the saved acceptance. The channel can
+carry disclosures after the deposit succeeds or a valid acceptance of a
+crossed local offer arrives. Late consent cannot change established keys or
+reopen a closing or closed channel.
+
+Retries reuse the signed consent, keys and envelope ID within their original
+validity. Fresh transport requests can require new admission. Recovery assumes
+the encrypted local state and the relay's durable journal survive.
+
 ## Pairwise Messaging
 
 Each consent message also carries a fresh relationship mailbox ID and X25519 public key inside the publication-mailbox ciphertext. The relationship mailbox is separate from both publication mailboxes. Once consent completes, neither publication identifier nor publication mailbox appears in channel traffic.
@@ -123,31 +142,84 @@ The sender commits the exact operation and advances its sequence before attempti
 
 Relays authenticate relationship mailbox fetch and acknowledgement requests with the relationship Ed25519 key. They authenticate deposits with the sender relationship key and durably store only the opaque outer envelope. A relay can correlate traffic within one relationship and can observe transport metadata, but protocol fields do not connect that relationship to the publications that established it or to the user's root identity.
 
-### Optional peer delivery in the v2 node manager
+### Optional ICE transport for the Node CLI
 
-The default path remains the configured relationship mailbox. A private relay
-client cannot select a peer path. A direct connection exposes the peer address,
-so consent to a relationship alone never starts connection discovery. The
-optional third argument to `createPairwiseChannelManagerV2` looks up a link
-already authorized for this channel. It must return `undefined` when unavailable
-or revoked. The manager rechecks local route permission before using the link.
+The default remains the encrypted mailbox. For [#13](https://github.com/Planetary-e/resonance/issues/13),
+both participants first complete the normal `connect` and `inbox` exchange.
+Each then runs the following command on the active channel within the same
+negotiation window. Both processes must stay open.
 
-The link encrypts the signed operation in transit and resolves `send(operation)`
-only after an authenticated acknowledgement for that message ID. The receiving
-link calls `manager.receiveDirect(channelId, operation)` and acknowledges only
-a true result. Both paths verify channel and relationship bindings, sequence
-and expiry. Replaying a committed operation can recover a lost acknowledgement,
-including after a close. A different operation at the same sequence cannot.
+```sh
+npm run resonance -- channel <channelId> --relay <relay-url> --ice <local-config.json>
+```
 
-A direct failure or two seconds without a valid receipt stops the link and
-deposits the same signed operation, encrypted for the partner mailbox, using
-the remaining ten-second budget. A valid receipt taking at least one second
-completes that send directly. Both a slow receipt and a failure select the
-mailbox for the next 30 seconds. The next send after that interval can use
-an authorized link again. There are no background probes. These are local
-selection defaults. `getTransportQuality(channelId)` returns a snapshot of
-the last successful route, receipt times, direct attempts, failures and
-remaining cooldown. These metrics stay in memory and reset with the manager.
+**Opting in reveals network addresses and timing to the peer and the configured
+servers.** The controlling node can send its address to its consented peer even
+if that peer never opens an ICE session. Use trusted servers and protect the
+local configuration file. This illustrative configuration uses documentation
+addresses. Replace them with numeric IPv4 addresses and use short-lived TURN
+credentials. Omit the entire `turn` object for STUN alone.
+
+```json
+{
+  "stun": { "host": "192.0.2.1", "port": 3478 },
+  "turn": { "host": "192.0.2.2", "port": 3478, "username": "<user>", "password": "<secret>" }
+}
+```
+
+The node API exposes `openDirect(channelId, config, onMessage?)` and
+`disconnectDirect(channelId)` on the pairwise manager. A manager permits one
+live ICE session. Private-route clients refuse this option. Normal inbox sync
+never starts ICE. There are no default public servers. The loopback test
+profile requires a locally configured STUN address of `127.0.0.1` and accepts
+only that address for peer candidates.
+
+* The final consent step runs after both relationship keys exist. The lower
+  relationship ID controls ICE. Each side signs its description with its
+  relationship key and seals it to the other relationship mailbox. The
+  response echoes the offer's fresh ICE username. The signatures bind channel,
+  sender, recipient and lifetime. Descriptions expire in 30 seconds. Negotiation
+  stops after 20 fetches or 30 seconds. The node records replay IDs separately
+  from conversation sequences. An older client can discard this extension.
+* STUN discovers mapped UDP endpoints. When configured, TURN also allocates
+  during gathering so ICE can check lower-priority relay candidates. Only
+  mapped and relay endpoints and fresh ICE credentials enter the encrypted
+  exchange. Host candidates, related addresses, root IDs and TURN credentials
+  stay out. The relay can observe the usual mailbox metadata and short expiry.
+  The pinned werift-ice adapter authenticates inbound checks before role
+  handling. Recheck that hook and the unsigned-request test on any upgrade.
+* The CLI reports `udp` or `turn`. Both carry the same signed v2 operations.
+  Directional session keys derive from the shared channel key, channel ID and
+  both fresh ICE usernames. Each encrypted datagram carries at most 1,024
+  operation bytes. A receiver buffers one operation of at most 24 fragments.
+  It acknowledges an exact operation only after local commit. The sender
+  retries after one second. A four-second close window allows a simultaneous
+  close to arrive late.
+
+### Automatic fallback and quality
+
+After explicit ICE opt-in, failed negotiation selects the configured encrypted
+mailbox. Missing consent, invalid configuration, a private route or explicit
+cancellation still prevents opening the session. A pending acceptance must be
+recovered first. Ordinary inbox synchronization never opens a peer link.
+
+For [#14](https://github.com/Planetary-e/resonance/issues/14), a failed send or
+two seconds without a valid receipt stops the link and deposits the same signed
+operation in the partner mailbox using the remainder of the ten-second send
+budget. TURN is an ICE path. Mailbox fallback is a separate, durable deposit.
+If both paths fail the operation remains pending. An exact authenticated replay
+can recover a lost receipt. A conflicting operation at the same sequence cannot.
+
+A valid receipt taking at least one second completes that send over ICE. Both a
+slow receipt and a failure select the mailbox for the next 30 seconds. Afterward
+a send can use a still-authorized live link. Failed links require a new explicit
+ICE session. There are no background probes. These local selection defaults
+have not been calibrated on live networks. The CLI reports the route on send
+and failures in `/status`. Use `/sync` to collect mailbox deliveries.
+`getTransportQuality(channelId)` exposes in-memory receipt times, failures,
+attempts, last successful route and remaining cooldown. The local UDP and TURN
+tests do not establish Internet NAT coverage, TCP connectivity or production
+qualification.
 
 ## One-Use Search
 

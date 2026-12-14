@@ -3,6 +3,7 @@
  * Supports protocol v2 disclosure, synchronization, close, and status.
  */
 
+import { readFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { getDbPath, deriveStoreKey } from '../config.js';
 import { createIdentityManager } from '../identity.js';
@@ -19,7 +20,7 @@ async function promptPassword(prompt: string): Promise<string> {
 
 export async function channelCommand(
   channelId: string,
-  options: { password?: string; relay?: string },
+  options: { password?: string; relay?: string; ice?: string },
 ): Promise<void> {
   const mgr = createIdentityManager();
   if (!mgr.exists()) {
@@ -44,11 +45,38 @@ export async function channelCommand(
   }
   {
     try {
-      await pairwise.syncMailboxes();
+      await pairwise.syncMailboxes(options.ice === undefined ? undefined : {
+        publicationIds: [], relationshipIds: [pairwiseChannel.localKeys.relationshipId], receiveOnly: true,
+      });
     } catch (error) {
       console.error(`Mailbox sync failed: ${error instanceof Error ? error.message : String(error)}`);
+      if (options.ice !== undefined) {
+        client.disconnect();
+        store.close();
+        process.exitCode = 1;
+        return;
+      }
     }
-    console.log(`Channel ${channelId} — protocol v2 encrypted mailbox`);
+    if (options.ice !== undefined) {
+      try {
+        const config = JSON.parse(await readFile(options.ice, 'utf8'));
+        const path = await pairwise.openDirect(channelId, config, message => {
+          if (message.content) console.log(`  Partner [${message.content.level}]: ${message.content.text}`);
+          else console.log('  Partner closed the channel.');
+        });
+        console.log(path === 'relay-bridged'
+          ? 'ICE negotiation failed. Using the encrypted relay mailbox.'
+          : `Channel ${channelId} — protocol v2 ICE (${path})`);
+      } catch {
+        console.error('Direct channel unavailable. Check ICE configuration and mutual consent.');
+        client.disconnect();
+        store.close();
+        process.exitCode = 1;
+        return;
+      }
+    } else {
+      console.log(`Channel ${channelId} — protocol v2 encrypted mailbox`);
+    }
     for (const message of pairwise.listMessages(channelId)) {
       if (message.kind === 'close') {
         console.log(`  ${message.direction === 'sent' ? 'You' : 'Partner'} closed the channel.`);
@@ -71,7 +99,8 @@ export async function channelCommand(
             console.log('Usage: /disclose <general|specific|identifying> <text>');
           } else {
             await pairwise.sendDisclosure(channelId, text, level);
-            console.log(`  Sent [${level}]: ${text}`);
+            const mode = pairwise.getTransportQuality(channelId)?.lastMode;
+            console.log(`  Sent [${level}, ${mode}]: ${text}`);
           }
         } else if (trimmed === '/sync') {
           const result = await pairwise.syncMailboxes();
@@ -83,6 +112,10 @@ export async function channelCommand(
           return;
         } else if (trimmed === '/status') {
           console.log(`  State: ${pairwise.getByChannelId(channelId)?.status ?? 'unknown'}`);
+          const quality = pairwise.getTransportQuality(channelId);
+          if (quality) {
+            console.log(`  Last delivery: ${quality.lastMode ?? 'unconfirmed'}. Direct failures: ${quality.directFailures}/${quality.directAttempts}. Relay failures: ${quality.relayFailures}.`);
+          }
         } else if (trimmed) {
           console.log('Unknown command. Use /disclose, /sync, /close, or /status');
         }
@@ -91,7 +124,11 @@ export async function channelCommand(
       }
       rl.prompt();
     });
-    rl.on('close', () => store.close());
+    rl.on('close', () => {
+      pairwise.disconnectDirect(channelId);
+      client.disconnect();
+      store.close();
+    });
     return;
   }
 }
