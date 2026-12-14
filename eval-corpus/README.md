@@ -15,6 +15,20 @@ Start with the capability below, open the historical result, and select the corr
 
 For original component benchmarks (embedding startup/latency, HNSW, LSH, crypto, store, channel and end-to-end flows), consult the [benchmark implementations](../packages/eval/src/benchmarks) and the [dated reports](../docs/evals). EVL-018 and EVL-020 cover human governance and claims review. Evidence across multiple capabilities can be found under several tags. Entries labeled `shared` include early generic benchmark reports.
 
+## K1, K6 and K8 · consented connectivity
+
+Run the [Linux network lab](connectivity/run.py) separately from smoke tests.
+The [lab report](../docs/evals/v06-connectivity-lab-2026-12-14.md) defines the faults,
+observed routes and timing boundaries. The [field matrix](../docs/evals/v06-connectivity-2026-12-14.md)
+requires independent operators and devices.
+
+```sh
+python3 eval-corpus/connectivity/run.py > /tmp/connectivity.jsonl
+python3 eval-corpus/connectivity/run.py handover turn-outage > /tmp/subset.jsonl
+python3 -B -m unittest discover -s eval-corpus/connectivity
+python3 eval-corpus/catalog.py list connectivity --capability K1
+```
+
 ## Use the harness
 
 With the repository's Node toolchain, installed lockfile dependencies and built workspace packages, run these from the root of the candidate checkout:

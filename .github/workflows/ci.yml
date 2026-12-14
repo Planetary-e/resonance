@@ -25,6 +25,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
+      - name: Check connectivity evidence and route assertions
+        run: python3 -B -m unittest discover -s eval-corpus/connectivity
       - name: Check identity, privacy, discovery, replication and clients
         env:
           NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/packages/relay/src/__tests__/fixtures/tls/test-ca.crt
@@ -36,6 +38,7 @@ jobs:
           packages/core/src/__tests__/relationship-v2.test.ts
           packages/core/src/__tests__/channel-v2.test.ts
           packages/core/src/__tests__/relay-replication.test.ts
+          packages/node/src/__tests__/ice-signaling.test.ts
           packages/node/src/__tests__/pairwise-recovery.integration.test.ts
           packages/node/src/__tests__/application-messages.integration.test.ts
           packages/node/src/__tests__/store-snapshot.integration.test.ts
