@@ -1,10 +1,7 @@
 name: Android pilot
 on:
-  pull_request:
-    paths:
-      - 'packages/mobile/**'
-      - '.github/workflows/mobile-pilot.yml'
-  workflow_dispatch:
+  release:
+    types: [published]
 permissions:
   contents: read
 jobs:

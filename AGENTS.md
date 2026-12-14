@@ -205,9 +205,9 @@ Return compact tool output; inspect complete logs only around a failure. Prefer
 status notifications or a bounded completion check over repeated CI polling.
 Commit coherent reviewed changes and push a stable candidate once, allowing its
 CI to finish. Do not trigger installers or merge without existing authorization.
-Routine CI and installer builds use macOS only. Windows/Linux compatibility is
-reserved for the final explicit `all_platforms` manual run; do not re-enable
-three-platform development matrices without the owner requesting it.
+Routine CI uses macOS by default. Keep the optional all_platforms compatibility
+checks manual. A v* tag prepares a draft. Publishing a GitHub release runs the
+three desktop installer builds and the Android pilot emulator checks.
 
 ## Cost and stopping
 
