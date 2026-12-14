@@ -110,6 +110,7 @@ import {
   isRelayQueryRequestActiveV1,
   verifyRelayMailboxSyncRequestV1,
   verifyRelayRelationshipMailboxSyncRequestV1,
+  MAX_MAILBOX_ENVELOPE_LIFETIME_MS,
   parseMailboxDepositFrame,
   parseMailboxRequestFrame,
   parsePublicationOperationFrame,
@@ -524,7 +525,6 @@ const REPLICA_HANDOFF_TIMEOUT_MS = 2_000;
 const DEFAULT_PUBLICATION_STORAGE_QUOTA_BYTES = 1024 * 1024 * 1024;
 const STORAGE_AVAILABILITY_GRANULARITY_BYTES = 64 * 1024;
 const STORAGE_AVAILABILITY_REFRESH_MS = 60_000;
-const MAX_MAILBOX_ENVELOPE_LIFETIME_MS = 30 * 24 * 60 * 60_000;
 const JOURNAL_TERMINAL_RESERVE_BYTES = 1024;
 const JOURNAL_ACK_RESERVE_BYTES = 2048;
 const MAX_QUERY_FANOUT = 5;

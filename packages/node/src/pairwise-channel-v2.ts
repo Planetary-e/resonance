@@ -2,6 +2,7 @@
 
 import { setTimeout as delay } from 'node:timers/promises';
 import {
+  MAX_MAILBOX_ENVELOPE_LIFETIME_MS,
   createChannelCloseOperationV2,
   createChannelMessageOperationV2,
   createConsentAcceptV2,
@@ -41,10 +42,24 @@ import type {
   StoredPublication,
 } from './store.js';
 
+function validateDisclosureDeadline(expiresAt: number | undefined, now: number): void {
+  if (expiresAt !== undefined && (!Number.isSafeInteger(expiresAt)
+    || expiresAt <= now || expiresAt - now > MAX_MAILBOX_ENVELOPE_LIFETIME_MS)) {
+    throw new Error('Invalid or elapsed disclosure deadline');
+  }
+}
+
 function nextSequence(last: number, operation: ChannelOperationV2): boolean {
   return operation.sequence === last + 1
-    || (operation.kind === 'channel-close' && Object.hasOwn(operation, 'cancelledSequence')
-      && operation.cancelledSequence === last + 1);
+    || (Object.hasOwn(operation, 'cancelledSequence') && operation.cancelledSequence === last + 1
+      && (operation.cancelAfter === undefined || Date.now() >= operation.cancelAfter));
+}
+
+// Preserve the original wire format for ordinary, live seven-day disclosures.
+// An explicit cutoff can elapse while the next operation is already in transit.
+function previousCutoff(channel: StoredPairwiseChannel, now: number): number | undefined {
+  const prior = channel.lastDisclosure;
+  return prior && (prior.explicit || prior.expiresAt <= now) ? prior.expiresAt : undefined;
 }
 
 class RejectedConsent extends Error {}
@@ -98,6 +113,8 @@ export interface PairwiseChannelManagerV2 {
     channelId: string,
     text: string,
     level: ChannelContentV2['level'],
+    /** Absolute Unix milliseconds, exclusive. Defaults to seven days from creation. */
+    expiresAt?: number,
   ): Promise<StoredPairwiseMessage>;
   /** Local only. Returns the prior disclosure outcome, never a remote recall guarantee. */
   cancelAndClose(channelId: string): 'not-sent' | 'unknown';
@@ -358,6 +375,21 @@ export function createPairwiseChannelManagerV2(
     return true;
   }
 
+  function retireExpired(channel: StoredPairwiseChannel): StoredPairwiseChannel {
+    const pending = channel.pendingOutbound;
+    if (pending?.kind !== 'channel-message' || pending.expiresAt > Date.now()) return channel;
+    // Expiry ends retry permission, even if a previous dispatch is uncertain.
+    // Never rewind the sequence or report a new send as delivered on expiry.
+    const expired = {
+      ...channel, pendingOutbound: null, disclosureDispatched: undefined,
+      lastDisclosure: { expiresAt: pending.expiresAt, explicit: true },
+      updatedAt: new Date().toISOString(),
+    };
+    store.upsertPairwiseChannel(expired);
+    cancelAttempts(store, pending.messageId);
+    return expired;
+  }
+
   function queueClose(channel: StoredPairwiseChannel): StoredPairwiseChannel {
     const { channelId, partnerRelationshipId, pendingOutbound: previous } = channel;
     if (!channelId || !partnerRelationshipId) throw new Error('Missing established channel');
@@ -366,9 +398,13 @@ export function createPairwiseChannelManagerV2(
     // possibly dispatched sequence. Sign its omission into the next close.
     const sequence = previous && (previous.kind === 'channel-close' || channel.cancelledDisclosure === 'not-sent')
       ? previous.sequence : channel.nextOutboundSequence;
+    // A close can be queued before the previous disclosure disappears from
+    // the relay. Permit the same one-slot skip only once that deadline passes.
+    const cancelAfter = channel.cancelledDisclosure ? undefined : previousCutoff(channel, createdAt);
+    const skip = channel.cancelledDisclosure === 'unknown' || cancelAfter !== undefined;
     const operation = createChannelCloseOperationV2(
       channelId, partnerRelationshipId, sequence, channel.localKeys, createdAt, undefined,
-      !!channel.offer.hybrid, channel.cancelledDisclosure === 'unknown' ? sequence - 1 : undefined,
+      !!channel.offer.hybrid, skip ? sequence - 1 : undefined, cancelAfter,
     );
     const closing: StoredPairwiseChannel = {
       ...channel, status: channel.status === 'closed' ? 'closed' : 'closing',
@@ -408,6 +444,7 @@ export function createPairwiseChannelManagerV2(
           store.upsertPairwiseChannel({ ...current, disclosureDispatched: true });
           recorded = true;
         }
+        if (Date.now() >= pending.expiresAt) throw new Error('Pairwise operation expired');
       },
     };
     const delivery = transport.deliver(pending, deadline => {
@@ -440,10 +477,26 @@ export function createPairwiseChannelManagerV2(
     });
     sending.set(pending.messageId, delivery);
     try { return await delivery; }
-    finally {
+    catch (error) {
+      // A failure can itself observe expiry. Persist that decision before
+      // returning to a caller whose wall clock might subsequently move back.
+      if (!attempt.signal.aborted && pending.kind === 'channel-message' && pending.expiresAt <= Date.now()) {
+        const current = store.getPairwiseChannelByMatchId(channel.matchId);
+        if (current?.pendingOutbound?.messageId === pending.messageId) retireExpired(current);
+      }
+      throw error;
+    } finally {
       sending.delete(pending.messageId);
       attempt.release();
     }
+  }
+
+  // The expiry receipt is shared by direct and mailbox delivery. A clock
+  // rollback must not revive an authenticated operation already refused here.
+  function expiredIncoming(channel: StoredPairwiseChannel, operation: ChannelOperationV2, id: string): boolean {
+    if (operation.expiresAt > Date.now()) return store.hasMailboxReceipt(id, 'expired-channel-operation');
+    if (!store.hasMailboxReceipt(id)) store.recordMailboxReceipt(id, channel.localKeys.mailboxId, 'expired-channel-operation');
+    return true;
   }
 
   function commitIncoming(
@@ -481,6 +534,11 @@ export function createPairwiseChannelManagerV2(
         createdAt: new Date(operation.createdAt).toISOString(),
       };
     }
+    // Decryption and signature verification may have consumed the remaining time.
+    if (operation.expiresAt <= Date.now()) {
+      store.recordMailboxReceipt(envelopeId, channel.localKeys.mailboxId, 'expired-channel-operation');
+      return 'expired';
+    }
     // Persist content and the sequence watermark before acknowledging either transport.
     channel = {
       ...channel,
@@ -499,7 +557,7 @@ export function createPairwiseChannelManagerV2(
       let channel = store.getPairwiseChannelByMatchId(listed.matchId);
       // A pending negotiation may have been cancelled while syncing another channel.
       if (!channel) continue;
-      if (channel.pendingOutbound && !scope?.receiveOnly) channel = await flushPending(channel);
+      if (channel.pendingOutbound && !scope?.receiveOnly) channel = await flushPending(retireExpired(channel));
       if (!channel.channelId || !channel.partnerRelationshipId || !channel.partnerRelationshipKey
         || !channel.sharedKey || channel.status === 'accept-pending') continue;
       const inbox = await relayClient.fetchRelationshipMailbox(channel.localKeys);
@@ -518,10 +576,10 @@ export function createPairwiseChannelManagerV2(
           acknowledgements.push(envelope.envelopeId);
         }
       }
-      // If the original and its authenticated cancellation arrive together,
-      // process the close first. Foreign or expired closes still fail below.
+      // Only an unconditional cancellation preempts its predecessor. Keep a
+      // disclosure and its deadline-dependent successor in normal order.
       const firstSlot = (op: ChannelOperationV2) =>
-        op.kind === 'channel-close' ? op.cancelledSequence ?? op.sequence : op.sequence;
+        op.kind === 'channel-close' && op.cancelAfter === undefined ? op.cancelledSequence ?? op.sequence : op.sequence;
       incoming.sort(({ operation: a }, { operation: b }) =>
         firstSlot(a) - firstSlot(b) || b.sequence - a.sequence);
       for (const { envelope, operation } of incoming) {
@@ -537,8 +595,7 @@ export function createPairwiseChannelManagerV2(
           acknowledgements.push(envelope.envelopeId);
           continue;
         }
-        if (operation.expiresAt <= Date.now()) {
-          store.recordMailboxReceipt(envelope.envelopeId, channel.localKeys.mailboxId, 'expired-channel-operation');
+        if (expiredIncoming(channel, operation, envelope.envelopeId)) {
           acknowledgements.push(envelope.envelopeId);
           continue;
         }
@@ -552,6 +609,8 @@ export function createPairwiseChannelManagerV2(
         if (result === 'discard') {
           // A mailbox cleanup receipt must never authorize a direct delivery ACK.
           store.recordMailboxReceipt(envelope.envelopeId, channel.localKeys.mailboxId, 'closed-channel-operation');
+        }
+        if (result === 'discard' || result === 'expired') {
           acknowledgements.push(envelope.envelopeId);
           continue;
         }
@@ -575,15 +634,15 @@ export function createPairwiseChannelManagerV2(
       || !matchesSigningKey(current, operation)
       || operation.channelId !== current.channelId || operation.senderRelationshipId !== current.partnerRelationshipId
       || operation.senderRelationshipKey !== current.partnerRelationshipKey
-      || operation.recipientRelationshipId !== current.localKeys.relationshipId
-      || operation.expiresAt <= Date.now()) return false;
+      || operation.recipientRelationshipId !== current.localKeys.relationshipId) return false;
     const id = createMailboxEnvelopeId(operation.messageId, current.localKeys.mailboxId);
+    if (expiredIncoming(current, operation, id)) return false;
     if (operation.sequence <= current.lastInboundSequence) {
       return store.hasMailboxReceipt(id, 'channel-operation')
         && store.hasReceivedPairwiseMessage(operation.channelId, operation.messageId);
     }
     const result = commitIncoming(current, operation, id, allowSimultaneousClose);
-    if (result === 'discard' || result === 'defer') return false;
+    if (typeof result === 'string') return false;
     onCommit?.(result.message);
     return true;
   }
@@ -793,11 +852,14 @@ export function createPairwiseChannelManagerV2(
       return { matchesAdded, messagesProcessed, channelsActivated, channelOperationsProcessed };
     },
 
-    async sendDisclosure(channelId, text, level): Promise<StoredPairwiseMessage> {
+    async sendDisclosure(channelId, text, level, expiresAt): Promise<StoredPairwiseMessage> {
+      // Invalid input must not flush a previous disclosure. A valid deadline
+      // can still elapse while waiting for that earlier operation.
+      validateDisclosureDeadline(expiresAt, Date.now());
       let channel = channelById(channelId);
       if (channel.cancelledDisclosure) throw new Error('Pairwise channel is not active');
       if (channel.pendingOutbound) {
-        await flushPending(channel);
+        await flushPending(retireExpired(channel));
         channel = channelById(channelId);
         if (channel.pendingOutbound) throw new Error('Another channel operation is pending');
       }
@@ -805,6 +867,7 @@ export function createPairwiseChannelManagerV2(
         throw new Error('Pairwise channel is not active');
       }
       const createdAt = Date.now();
+      validateDisclosureDeadline(expiresAt, createdAt);
       const content: ChannelContentV2 = { kind: 'disclosure', text, level, createdAt };
       const operation = createChannelMessageOperationV2(
         channelId,
@@ -814,8 +877,9 @@ export function createPairwiseChannelManagerV2(
         channel.sharedKey,
         channel.localKeys,
         createdAt,
-        undefined,
+        expiresAt,
         !!channel.offer.hybrid,
+        previousCutoff(channel, createdAt),
       );
       const message: StoredPairwiseMessage = {
         messageId: operation.messageId,
@@ -830,6 +894,7 @@ export function createPairwiseChannelManagerV2(
         ...channel,
         nextOutboundSequence: channel.nextOutboundSequence + 1,
         pendingOutbound: operation,
+        lastDisclosure: { expiresAt: operation.expiresAt, explicit: expiresAt !== undefined },
         disclosureDispatched: false,
         updatedAt: new Date().toISOString(),
       };
@@ -856,7 +921,7 @@ export function createPairwiseChannelManagerV2(
     async close(channelId): Promise<StoredPairwiseChannel> {
       let channel = channelById(channelId);
       if (channel.pendingOutbound) {
-        await flushPending(channel);
+        await flushPending(retireExpired(channel));
         channel = channelById(channelId);
         if (channel.pendingOutbound) throw new Error('Another channel operation is pending');
       }

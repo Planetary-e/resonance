@@ -70,7 +70,7 @@ async function pair(hybridResponses = false) {
   await alice.manager().syncMailboxes();
   await bob.manager().syncMailboxes();
   return {
-    alice, bob, client, peer, match: alice.matchId(),
+    alice, bob, client, peer, match: alice.matchId(), relayUrl,
     restart: async () => {
       await relay.stop({ graceful: false });
       relay = server(port);
@@ -125,6 +125,80 @@ it('recovers the exact consent after disconnect, relay restart and lost acceptan
   expect(bob.manager().listMessages(channel.channelId!)).toMatchObject([{ sequence: 0, content: { text: 'first' } }]);
   expect((await alice.manager().syncMailboxes()).messagesProcessed).toBe(0);
 }, 15000);
+
+it('refuses a deadline reached during a relay dial before handing over the envelope', async () => {
+  const { alice, bob, match, client, relayUrl } = await pair();
+  await alice.manager().initiate(match);
+  await bob.manager().syncMailboxes();
+  await alice.manager().syncMailboxes();
+  const id = alice.manager().getByMatchId(match)!.channelId!;
+  const peer = bob.manager().getByChannelId(id)!.localKeys;
+  const now = Date.now();
+  const expiresAt = now + 30_000;
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+  let checks = 0;
+  const delayed = createRelayClient({
+    relayUrl,
+    assertDirectExchangeAllowed() { if (++checks === 2) clock.mockReturnValue(expiresAt); },
+  });
+  try {
+    const sender = alice.manager({ depositRelationshipMailboxEnvelope: delayed.depositRelationshipMailboxEnvelope });
+    await expect(sender.sendDisclosure(id, 'synthetic', 'general', expiresAt)).rejects.toThrow(/expired/);
+    expect(checks).toBe(2);
+    expect(sender.getByChannelId(id)?.pendingOutbound).toBeNull();
+    clock.mockReturnValue(now);
+    expect((await client.fetchRelationshipMailbox(peer)).envelopes).toHaveLength(0);
+  } finally { clock.mockRestore(); delayed.disconnect(); }
+}, 15000);
+
+it.each([false, true])('preserves a deadline across restart and closes after relay purge (hybrid=%s)', async hybrid => {
+  const { alice, bob, client, id } = await activePair(hybrid);
+  const peer = bob.manager().getByChannelId(id)!.localKeys;
+  const offline = alice.manager({ async depositRelationshipMailboxEnvelope() { throw new Error('offline'); } });
+  const expiresAt = Date.now() + 30_000;
+  await expect(offline.sendDisclosure(id, 'synthetic', 'general', expiresAt)).rejects.toThrow('offline');
+  const saved = offline.getByChannelId(id)!.pendingOutbound!;
+  expect(saved.expiresAt).toBe(expiresAt);
+  expect(!!saved.pqProof).toBe(hybrid);
+  await alice.reopen();
+  await alice.manager().syncMailboxes();
+  const { envelopes } = await client.fetchRelationshipMailbox(peer);
+  expect(envelopes.map(e => e.expiresAt)).toEqual([expiresAt]);
+  expect(decryptChannelOperationV2(envelopes[0], peer)).toEqual(saved);
+  await alice.reopen();
+
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(expiresAt);
+  try {
+    expect((await client.fetchRelationshipMailbox(peer)).envelopes).toHaveLength(0);
+    await alice.manager().close(id);
+    await bob.manager().syncMailboxes();
+    expect(bob.manager().getByChannelId(id)).toMatchObject({ status: 'closed', lastInboundSequence: 1 });
+    await bob.reopen();
+    clock.mockReturnValue(expiresAt - 1);
+    expect(bob.direct().receiveDirect(id, saved)).toBe(false);
+    expect(bob.manager().listMessages(id).map(m => m.kind)).toEqual(['close']);
+  } finally { clock.mockRestore(); }
+}, 20000);
+
+it.each([false, true])('never retries expired content on reopen before close (hybrid=%s)', async hybrid => {
+  const { alice, bob, client, id } = await activePair(hybrid);
+  const offline = alice.manager({ async depositRelationshipMailboxEnvelope() { throw new Error('offline'); } });
+  const expiresAt = Date.now() + 10_000;
+  await expect(offline.sendDisclosure(id, 'synthetic', 'general', expiresAt)).rejects.toThrow('offline');
+  await alice.reopen();
+  const deposit = vi.fn(client.depositRelationshipMailboxEnvelope);
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(expiresAt);
+  try {
+    const sender = alice.manager({ depositRelationshipMailboxEnvelope: deposit });
+    await sender.syncMailboxes();
+    expect(deposit).not.toHaveBeenCalled();
+    await alice.reopen();
+    await alice.manager({ depositRelationshipMailboxEnvelope: deposit }).close(id);
+    expect(deposit).toHaveBeenCalledOnce();
+    await bob.manager().syncMailboxes();
+    expect(bob.manager().listMessages(id).map(m => [m.sequence, m.kind])).toEqual([[1, 'close']]);
+  } finally { clock.mockRestore(); }
+}, 20000);
 
 it('keeps a failed outbound commit when an earlier mailbox read completes and its ACK is lost', async () => {
   const { alice, bob, client, match, restart } = await pair();

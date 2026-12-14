@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createChannelCloseOperationV2, createConsentAcceptV2, createConsentOfferV2,
   createDeterministicMatchId, createPublicationRecord, deriveSharedSecret,
-  decryptChannelOperationV2, generatePublicationKeyMaterial, generateRelationshipKeyMaterial,
+  decryptChannelOperationV2, encryptChannelOperationV2, verifyChannelOperationV2, generatePublicationKeyMaterial, generateRelationshipKeyMaterial,
   type EncryptedMailboxEnvelope,
 } from '@resonance/core';
 import { createPairwiseChannelManagerV2 } from '../pairwise-channel-v2.js';
@@ -83,6 +83,181 @@ async function pair() {
 }
 
 describe('v2 pairwise channel delivery', () => {
+  it('binds the owner deadline before dispatch and keeps the seven-day default', async () => {
+    const { id, sender, send, deposit, kb } = await pair();
+    vi.useFakeTimers();
+    const now = Date.now();
+    const expiresAt = now + 5_000;
+    send.mockRejectedValueOnce(new Error('offline'));
+    deposit.mockRejectedValueOnce(new Error('offline'));
+    await expect(sender.sendDisclosure(id, 'synthetic', 'general', expiresAt)).rejects.toThrow();
+    const saved = sender.getByChannelId(id)!.pendingOutbound!;
+    expect(saved.expiresAt - saved.createdAt).toBe(5_000);
+    expect(verifyChannelOperationV2({ ...saved, expiresAt: expiresAt + 1 })).toBe(false);
+    const envelope = deposit.mock.calls[0][2];
+    expect(() => decryptChannelOperationV2({ ...envelope, expiresAt: expiresAt + 1 }, kb)).toThrow(/binding/);
+    expect(send.mock.calls[0][0]).toEqual(saved);
+    expect(decryptChannelOperationV2(deposit.mock.calls[0][2], kb)).toEqual(saved);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await sender.syncMailboxes();
+    expect(decryptChannelOperationV2(deposit.mock.calls[1][2], kb)).toEqual(saved);
+    await sender.sendDisclosure(id, 'synthetic', 'specific');
+    const standard = deposit.mock.calls[2][2];
+    expect(standard.expiresAt - standard.createdAt).toBe(7 * 86_400_000);
+  });
+
+  it('rejects invalid deadlines before flushing and rechecks after waiting for a prior send', async () => {
+    const { id, sender, send, deposit } = await pair();
+    vi.useFakeTimers();
+    const now = Date.now();
+    const prior = Promise.withResolvers<void>();
+    send.mockReturnValueOnce(prior.promise);
+    const first = sender.sendDisclosure(id, 'synthetic', 'general');
+    for (const invalid of [now - 1, now, now + 1.5, NaN, Infinity, now + 31 * 86_400_000]) {
+      await expect(sender.sendDisclosure(id, 'synthetic', 'general', invalid)).rejects.toThrow(/deadline/);
+    }
+    const delayed = sender.sendDisclosure(id, 'synthetic', 'general', now + 500);
+    vi.setSystemTime(now + 500);
+    prior.resolve();
+    await first;
+    await expect(delayed).rejects.toThrow(/deadline/);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(deposit).not.toHaveBeenCalled();
+    expect(sender.getByChannelId(id)?.nextOutboundSequence).toBe(1);
+    expect(sender.listMessages(id)).toHaveLength(1);
+  });
+
+  it('stops a silent direct attempt at expiry without depositing or renewing on retry', async () => {
+    const { id, sender, send, stop, deposit } = await pair();
+    vi.useFakeTimers();
+    send.mockReturnValueOnce(new Promise(() => {}));
+    const deadline = Date.now() + 500;
+    const failure = expect(sender.sendDisclosure(id, 'synthetic', 'general', deadline))
+      .rejects.toMatchObject({ outcome: 'unknown' });
+    await vi.advanceTimersByTimeAsync(500);
+    await failure;
+    expect(stop).toHaveBeenCalledOnce();
+    vi.setSystemTime(deadline - 1);
+    await sender.syncMailboxes();
+    expect(deposit).not.toHaveBeenCalled();
+    expect(sender.getByChannelId(id)?.pendingOutbound).toBeNull();
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it('checks wall time again before fallback and while a private deposit is queued', async () => {
+    const { id, sender, send, deposit, ka, kb, accept } = await pair();
+    vi.useFakeTimers();
+    const deadline = Date.now() + 5_000;
+    send.mockImplementationOnce(async () => {
+      vi.setSystemTime(deadline);
+      throw new Error('unconfirmed');
+    });
+    await expect(sender.sendDisclosure(id, 'synthetic', 'general', deadline)).rejects.toThrow(/expired/);
+    expect(deposit).not.toHaveBeenCalled();
+
+    const privateRelay = createRelayClient({
+      relayUrl: 'ws://127.0.0.1:9090', privateEntryUrls: ['ws://127.0.0.1:9091'],
+      privateTraffic: { batchWindowMs: 100, jitterMs: 0 },
+    });
+    try {
+      const envelope = encryptChannelOperationV2(send.mock.calls[0][0], accept.senderMailbox);
+      vi.setSystemTime(deadline - 1);
+      const rejected = expect(privateRelay.depositRelationshipMailboxEnvelope(kb.relationshipId, ka, envelope))
+        .rejects.toMatchObject({ outcome: 'not-sent', message: expect.stringMatching(/expired/) });
+      await vi.advanceTimersByTimeAsync(200);
+      await rejected;
+    } finally { privateRelay.disconnect(); }
+  });
+
+  it.each([false, true])('waits for the signed previous slot or its deadline (expired=%s)', async expired => {
+    const { id, sender, receiver, deposit, allowDirect, relay, kb } = await pair();
+    vi.useFakeTimers();
+    const expiresAt = Date.now() + 5_000;
+    allowDirect.mockReturnValue(false);
+    await sender.sendDisclosure(id, 'synthetic', 'general', expiresAt);
+    await sender.close(id);
+    const [queued, terminal] = deposit.mock.calls.map(call => call[2]);
+    const disclosure = decryptChannelOperationV2(queued, kb);
+    const close = decryptChannelOperationV2(terminal, kb);
+    expect(close).toMatchObject({ sequence: 1, cancelledSequence: 0, cancelAfter: expiresAt });
+    expect(verifyChannelOperationV2({ ...close, cancelAfter: expiresAt - 1 })).toBe(false);
+    allowDirect.mockReturnValue(true);
+    expect(receiver.receiveDirect(id, close)).toBe(false);
+    const ack = vi.spyOn(relay, 'acknowledgeRelationshipMailbox').mockResolvedValue({ ref: 'relay', status: 'ok' });
+    relay.fetchRelationshipMailbox.mockResolvedValueOnce({ envelopes: [terminal] });
+    await receiver.syncMailboxes();
+    expect(ack).not.toHaveBeenCalled();
+    relay.fetchRelationshipMailbox.mockImplementationOnce(async () => {
+      // The relay can be behind the recipient, or the page can arrive late.
+      if (expired) vi.setSystemTime(expiresAt);
+      return { envelopes: [terminal, queued] };
+    });
+    await receiver.syncMailboxes();
+    expect(ack.mock.calls[0][1]).toHaveLength(2);
+    expect(receiver.listMessages(id).map(m => m.kind)).toEqual(expired ? ['close'] : ['disclosure', 'close']);
+    vi.setSystemTime(expiresAt);
+    expect(receiver.receiveDirect(id, disclosure)).toBe(false);
+    expect(receiver.listMessages(id)).toHaveLength(expired ? 1 : 2);
+    expect(receiver.getByChannelId(id)?.lastInboundSequence).toBe(1);
+  });
+
+  it('accepts a direct close at the exact cutoff without accepting expired content', async () => {
+    const { id, sender, receiver, deposit, allowDirect, kb } = await pair();
+    vi.useFakeTimers();
+    const expiresAt = Date.now() + 5_000;
+    allowDirect.mockReturnValue(false);
+    await sender.sendDisclosure(id, 'synthetic', 'general', expiresAt);
+    await sender.close(id);
+    const [disclosure, close] = deposit.mock.calls.map(call => decryptChannelOperationV2(call[2], kb));
+    allowDirect.mockReturnValue(true);
+    vi.setSystemTime(expiresAt);
+    expect(receiver.receiveDirect(id, disclosure)).toBe(false);
+    expect(receiver.receiveDirect(id, close)).toBe(true);
+    expect(receiver.receiveDirect(id, close)).toBe(true);
+    expect(receiver.listMessages(id).map(m => m.kind)).toEqual(['close']);
+  });
+
+  it.each(['direct', 'mailbox'])('remembers an authenticated expiry from %s after clock rollback', async path => {
+    const { id, sender, receiver, deposit, allowDirect, relay, kb } = await pair();
+    vi.useFakeTimers();
+    const expiresAt = Date.now() + 5_000;
+    allowDirect.mockReturnValue(false);
+    await sender.sendDisclosure(id, 'synthetic', 'general', expiresAt);
+    const envelope = deposit.mock.calls[0][2];
+    const operation = decryptChannelOperationV2(envelope, kb);
+    allowDirect.mockReturnValue(true);
+    vi.setSystemTime(expiresAt);
+    vi.spyOn(relay, 'acknowledgeRelationshipMailbox').mockResolvedValue({ ref: 'relay', status: 'ok' });
+    relay.fetchRelationshipMailbox.mockResolvedValue({ envelopes: [envelope] });
+    if (path === 'direct') expect(receiver.receiveDirect(id, operation)).toBe(false);
+    else await receiver.syncMailboxes();
+    vi.setSystemTime(expiresAt - 1);
+    expect(receiver.receiveDirect(id, operation)).toBe(false);
+    await receiver.syncMailboxes();
+    expect(receiver.listMessages(id)).toHaveLength(0);
+  });
+
+  it.each([false, true])('continues past one purged slot and then closes (default=%s)', async standard => {
+    const { id, sender, receiver, deposit, allowDirect, kb } = await pair();
+    vi.useFakeTimers();
+    const expiresAt = Date.now() + (standard ? 7 * 86_400_000 : 5_000);
+    allowDirect.mockReturnValue(false);
+    await sender.sendDisclosure(id, 'synthetic', 'general', standard ? undefined : expiresAt);
+    if (standard) vi.setSystemTime(expiresAt);
+    if (!standard) await sender.sendDisclosure(id, 'synthetic', 'specific');
+    await sender.close(id);
+    const next = decryptChannelOperationV2(deposit.mock.calls[1][2], kb);
+    allowDirect.mockReturnValue(true);
+    if (!standard) {
+      expect(receiver.receiveDirect(id, next)).toBe(false);
+      vi.setSystemTime(expiresAt);
+    }
+    expect(receiver.receiveDirect(id, next)).toBe(true);
+    if (!standard) expect(receiver.receiveDirect(id, decryptChannelOperationV2(deposit.mock.calls[2][2], kb))).toBe(true);
+    expect(receiver.listMessages(id).map(m => m.sequence)).toEqual(standard ? [1] : [1, 2]);
+    expect(receiver.getByChannelId(id)?.status).toBe('closed');
+  });
+
   it('keeps the configured relay when direct access is absent or denied, including receive', async () => {
     const { id, sender, receiver, allowDirect, send, deposit, relay, a, b, kb, link } = await pair();
     const defaultSender = createPairwiseChannelManagerV2(a, relay);
