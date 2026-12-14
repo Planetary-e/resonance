@@ -1,5 +1,5 @@
 /**
- * resonance publish — Embed text, store locally, and publish to relay.
+ * resonance publish — Embed text, store locally, and publish a signed record to selected relays.
  */
 
 import { log } from '../cli-logger.js';
@@ -19,7 +19,8 @@ import {
 import { getDbPath, deriveStoreKey } from '../config.js';
 import { createIdentityManager } from '../identity.js';
 import { openStoreAsync } from '../store.js';
-import { createRelayClient } from '../relay-client.js';
+import { publicationUrls } from '../publication-relays.js';
+import { deliverPublication, printPublicationRelays } from './publication-delivery.js';
 
 async function promptPassword(prompt: string): Promise<string> {
   const rl = createInterface({ input: process.stdin, output: process.stderr });
@@ -37,7 +38,7 @@ export async function publishCommand(
     type?: string;
     privacy?: string;
     password?: string;
-    relay?: string;
+    relay?: string | string[];
     group?: string;
     localOnly?: boolean;
   },
@@ -57,6 +58,7 @@ export async function publishCommand(
   }
 
   assertEmbeddingText(text);
+  const urls = options.localOnly ? [] : publicationUrls(options.relay);
   const mgr = createIdentityManager();
   if (!mgr.exists()) {
     log('identity_missing');
@@ -79,51 +81,50 @@ export async function publishCommand(
   // Store locally
   const id = randomUUID();
   const store = await openStoreAsync(getDbPath(), deriveStoreKey(identity));
-  store.insertItem({
-    id,
-    type: itemType,
-    rawText: text,
-    embedding,
-    privacyLevel,
-    perturbed,
-    epsilon,
-  });
+  try {
+    store.insertItem({
+      id,
+      type: itemType,
+      rawText: text,
+      embedding,
+      privacyLevel,
+      perturbed,
+      epsilon,
+    });
 
-  const keys = generatePublicationKeyMaterial();
-  const now = Date.now();
-  const record = createPublicationRecord({
-    groupId: options.group ?? 'public',
-    fingerprintEpoch: 'pilot-static-v1',
-    fingerprint: hashEmbedding(embedding, getSharedProjectionMatrix()),
-    itemType,
-    createdAt: now,
-    expiresAt: now + 7 * 24 * 60 * 60 * 1000,
-  }, keys);
-  store.insertPublication(id, record, keys);
+    const keys = generatePublicationKeyMaterial();
+    const now = Date.now();
+    const record = createPublicationRecord({
+      groupId: options.group ?? 'public',
+      fingerprintEpoch: 'pilot-static-v1',
+      fingerprint: hashEmbedding(embedding, getSharedProjectionMatrix()),
+      itemType,
+      createdAt: now,
+      expiresAt: now + 7 * 24 * 60 * 60 * 1000,
+    }, keys);
+    store.insertPublication(id, record, keys);
 
-  console.log(`\nItem stored locally.`);
-  console.log(`  ID:       ${id}`);
-  console.log(`  Type:     ${itemType}`);
-  console.log(`  Privacy:  ${privacyLevel} (ε=${epsilon.toFixed(2)})`);
-  console.log(`  Dims:     ${embedding.length}`);
+    console.log(`\nItem stored locally.`);
+    console.log(`  ID:       ${id}`);
+    console.log(`  Type:     ${itemType}`);
+    console.log(`  Privacy:  ${privacyLevel} (ε=${epsilon.toFixed(2)})`);
+    console.log(`  Dims:     ${embedding.length}`);
 
-  // Publish to relay unless --local-only
-  if (!options.localOnly) {
-    const relayUrl = options.relay ?? 'ws://localhost:9090';
-    let client: ReturnType<typeof createRelayClient> | undefined;
-    try {
-      client = createRelayClient({ relayUrl, identity });
-      const ack = await client.submitPublicationOperation(record);
-      if (ack.status !== 'ok') throw new Error(ack.message ?? 'Relay rejected publication');
-      store.updateItemStatus(id, 'published');
-      console.log(`  Status:   published (relay: ${relayUrl})`);
-    } catch {
-      log('publication_local');
-      console.log(`  Status:   local (relay unavailable)`);
-    } finally { client?.disconnect(); }
-  } else {
-    console.log(`  Status:   local`);
+    if (options.localOnly) {
+      console.log('  Status:   local');
+      return;
+    }
+
+    const relays = await deliverPublication(store, id, record, urls);
+    const confirmed = relays.filter(r => r.publish === 'acknowledged').length;
+    if (confirmed) store.updateItemStatus(id, 'published');
+    console.log(`  Status:   ${confirmed ? 'published' : 'local'} (${confirmed}/${relays.length} acknowledged)`);
+    printPublicationRelays(relays, false);
+    if (confirmed < relays.length) {
+      log(confirmed ? 'publication_partial' : 'publication_local');
+      process.exitCode = 1;
+    }
+  } finally {
+    store.close();
   }
-
-  store.close();
 }

@@ -74,6 +74,18 @@ npm run resonance -- publish --type offer --relay ws://127.0.0.1:9090 \
   "I can lend a bike pump this weekend"
 ```
 
+To reach several relays, repeat `--relay` with up to five distinct URLs. Each receives the same signed v2 fingerprint record and can correlate that publication with its other copies. The original text and both embedding vectors stay local.
+
+```sh
+npm run resonance -- publish --relay wss://one.example.org --relay wss://two.example.org "I need a bike pump"
+npm run resonance -- status --relays
+npm run resonance -- withdraw <item-id>
+```
+
+`status --relays` shows the last replies by item and URL. An acknowledgement records a successful write at that time. A lost reply leaves the result unconfirmed. One acknowledgement marks the item published, and an incomplete set returns exit code 1. Check the history before publishing again, since a new `publish` creates a new item. Use `inbox --relay <url>` separately for each relay.
+
+By default, `withdraw` sends the same signed withdrawal to every tracked destination that still needs to acknowledge it, including those with a lost publication reply. Repeat the command to retry outstanding withdrawals. An explicit `--relay` limits the attempt to the named destinations. For older items without a recorded address, specify the original relay or the CLI uses `ws://localhost:9090`.
+
 Run `npm run resonance -- inbox` to sync encrypted notices. Then use
 `npm run resonance -- matches` to see pending matches or
 `npm run resonance -- matches --all` to review local history, newest first.
