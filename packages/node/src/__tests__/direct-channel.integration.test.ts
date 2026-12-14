@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { expect, it, vi } from 'vitest';
 import { Message, methods, classes, parseMessage } from 'werift-ice';
@@ -21,7 +22,7 @@ const host = '127.0.0.1';
 
 // Loopback-only STUN and a minimal long-term credential TURN allocation per source.
 // With traversal blocked, the mapped port is unreachable but both allocations work.
-async function traversalServer(blocked: boolean) {
+async function traversalServer(blocked: boolean, noCandidate = false) {
   const sockets: Socket[] = [];
   async function bind() {
     const socket = createSocket('udp4');
@@ -66,7 +67,9 @@ async function traversalServer(blocked: boolean) {
         probes.add(probe.transactionIdHex);
         server.send(probe.bytes, port, host);
       }
-      reply.setAttribute('XOR-MAPPED-ADDRESS', [host, blocked ? unreachable.address().port : port]);
+      // A low mapped port is filtered locally before ICE signaling or peer traffic.
+      const mapped = noCandidate ? 1 : blocked ? unreachable.address().port : port;
+      reply.setAttribute('XOR-MAPPED-ADDRESS', [host, mapped]);
     } else if (!parseMessage(bytes, key)) {
       reply.messageClass = classes.ERROR;
       reply.setAttribute('ERROR-CODE', [401, 'Unauthorized']).setAttribute('REALM', realm)
@@ -179,10 +182,112 @@ async function exerciseCli(channel: StoredPairwiseChannel, relayUrl: string, tra
   }
 }
 
-it.each(['udp', 'turn', 'fallback', 'offline', 'negotiation', 'revoked', 'cli', 'cli-fallback'] as const)(
-  'handles v2 transport after consent (%s)', async scenario => {
-  const path = scenario === 'udp' || scenario === 'negotiation' || scenario === 'cli' ? 'udp' : 'turn';
-  const traversal = await traversalServer(path === 'turn');
+const fieldScript = fileURLToPath(new URL('../../scripts/connectivity.ts', import.meta.url));
+
+it('rejects private routes and absent opt-in before opening the profile without echoing settings', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'field-denied-'));
+  const file = join(root, 'config');
+  try {
+    for (const denied of [{ allowAddressDisclosure: false }, { privateEntryUrls: ['private'] }]) {
+      writeFileSync(file, JSON.stringify({
+        profile: root, password: 'secret', channelId: 'private-channel', relay: 'ws://127.0.0.1:9090',
+        ice: { stun: { host, port: 3478 } }, allowAddressDisclosure: true, ...denied,
+      }), { mode: 0o600 });
+      const child = spawn(process.execPath, ['--import', 'tsx', fieldScript, 'A', 'loopback', file]);
+      let output = '';
+      for (const stream of [child.stdout, child.stderr]) stream.on('data', chunk => { output += chunk; });
+      expect((await once(child, 'close'))[0]).toBe(1);
+      expect(JSON.parse(output)).toMatchObject({ failure: 'configuration', successes: 0, connections: [] });
+      for (const value of [host, root, 'secret', 'private-channel']) expect(output.includes(value)).toBe(false);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+async function exerciseFieldPair(channels: StoredPairwiseChannel[],
+  traversal: Awaited<ReturnType<typeof traversalServer>>, route: 'turn' | 'udp' | 'relay-bridged') {
+  const loseReceipts = route === 'turn';
+  const root = mkdtempSync(join(tmpdir(), 'field-pair-'));
+  const password = randomBytes(16).toString('hex');
+  // Use a dedicated relationship relay for the two already consented profiles.
+  // Setup and the lost acceptance alone spend five of ten local writes per minute.
+  const mailbox = createRelayServer({ host, port: 0, persistDir: join(root, 'relay') });
+  try {
+    await mailbox.start();
+    const relay = 'ws://127.0.0.1:' + mailbox.getListeningPort();
+    const configs = await Promise.all(channels.map(async (channel, i) => {
+      const profile = mkdtempSync(join(root, 'profile-'));
+      const identity = await createIdentityManager(join(profile, IDENTITY_FILENAME)).create(password);
+      const store = await openStoreAsync(join(profile, DB_FILENAME), deriveStoreKey(identity));
+      store.upsertPairwiseChannel(channel);
+      store.close();
+      const file = join(root, String(i));
+      writeFileSync(file, JSON.stringify({
+        profile, password, channelId: channel.channelId, relay, ice: traversal.config, allowAddressDisclosure: true,
+      }), { mode: 0o600 });
+      return file;
+    }));
+    const waiting = new Map<string, number>();
+    const children = configs.map((file, i) => spawn(process.execPath,
+      ['--import', 'tsx', fieldScript, i ? 'B' : 'A', 'loopback', file], { timeout: 40_000 }));
+    const results = await Promise.all(children.map(async child => {
+      let stdout = '', stderr = '';
+      child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
+      createInterface({ input: child.stderr }).on('line', line => {
+        stderr += line + '\n';
+        if (!line.endsWith('(both ready? type go)')) return;
+        waiting.set(line, (waiting.get(line) ?? 0) + 1);
+        if (waiting.get(line) === 2) {
+          traversal.stats.dropAcks = loseReceipts && line.startsWith('change-network');
+          for (const peer of children) peer.stdin.write('go\n');
+        }
+      });
+      const [code] = await once(child, 'close');
+      if (code !== 0) for (const peer of children) peer.stdin.end();
+      return { code, stdout, stderr };
+    }));
+    for (const [index, { code, stdout, stderr }] of results.entries()) {
+      for (const secret of [root, password, host, relay, channels[index].channelId!, 'probe-',
+        traversal.config.turn?.password ?? 'local-test']) expect((stdout + stderr).includes(secret)).toBe(false);
+      const result = JSON.parse(stdout);
+      expect(code, stdout).toBe(0);
+      expect(result).toMatchObject({
+        role: index ? 'B' : 'A', scenario: 'loopback', attempts: 1, successes: 1,
+        consentActive: true, reopened: true, closed: true, failure: null, relayFailures: 0,
+        connections: Array(2).fill({ route, connectMs: expect.any(Number) }),
+      });
+      expect(result.inbound.map((m: { sequence: number }) => m.sequence)).toEqual(index ? [0, 1, 2, 3] : [0, 1, 2]);
+      expect(result.sends.map((m: { sequence: number }) => m.sequence)).toEqual(index ? [0, 1, 2] : [0, 1, 2, 3]);
+      const receipt = route === 'relay-bridged' ? 'deposit' : 'peer';
+      expect(result.sends[0]).toMatchObject({ receipt, route });
+      expect(result.sends[2]).toMatchObject({ receipt, route });
+      if (route === 'relay-bridged') {
+        expect(result.inbound).toMatchObject(Array(index ? 4 : 3).fill({ via: 'mailbox' }));
+        expect(result.sends).toMatchObject(Array(index ? 3 : 4).fill({ receipt, route }));
+      }
+      if (loseReceipts) {
+        expect(result.sends[1]).toMatchObject({ receipt: 'deposit', route: 'relay-bridged' });
+        if (index === 1) expect(result.inbound[1].via).toBe('ice');
+      }
+      if (process.env.RESONANCE_PRINT_CONNECTIVITY === '1') process.stdout.write(stdout);
+    }
+    if (loseReceipts) expect(traversal.stats.dropped).toBeGreaterThan(0);
+    expect(mailbox.getStats().mailbox_envelopes).toBe(0);
+  } finally {
+    await mailbox.stop();
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+it.each(['field-udp', 'field-fallback', 'field-mailbox'])('runs two connectivity observers (%s)', exerciseTransport, 50_000);
+it.each(['udp', 'turn', 'fallback', 'offline', 'negotiation', 'revoked', 'cli', 'cli-fallback'])(
+  'handles v2 transport after consent (%s)', exerciseTransport, 35_000);
+
+async function exerciseTransport(scenario: string) {
+  const path = scenario === 'field-mailbox' ? 'relay-bridged'
+    : ['field-udp', 'udp', 'negotiation', 'cli'].includes(scenario) ? 'udp' : 'turn';
+  const traversal = await traversalServer(path === 'turn', path === 'relay-bridged');
   const persistDir = mkdtempSync(join(tmpdir(), 'resonance-ice-'));
   const server = createRelayServer({ host, port: 0, persistDir });
   await server.start();
@@ -233,6 +338,11 @@ it.each(['udp', 'turn', 'fallback', 'offline', 'negotiation', 'revoked', 'cli', 
     const bob = b.manager.getByMatchId(matchId)!;
     id = alice.channelId!;
     expect(bob).toMatchObject({ status: 'active', channelId: id, accept: pendingConsent.accept });
+    if (scenario.startsWith('field-')) {
+      await exerciseFieldPair([alice, bob], traversal, path);
+      expect(server.getStats().mailbox_envelopes).toBe(0);
+      return;
+    }
     if (scenario === 'cli' || scenario === 'cli-fallback') {
       traversal.stats.dropAcks = scenario === 'cli-fallback';
       await exerciseCli(alice, relayUrl, traversal, b.manager);
@@ -362,7 +472,7 @@ it.each(['udp', 'turn', 'fallback', 'offline', 'negotiation', 'revoked', 'cli', 
     await server.stop();
     rmSync(persistDir, { recursive: true, force: true });
   }
-}, 35_000);
+}
 
 it('rejects private or unbounded peer endpoints and never resolves candidate names', () => {
   for (const address of [host, '10.0.0.1', '169.254.169.254', '192.168.1.1', 'peer.local', '224.0.0.1']) {

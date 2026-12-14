@@ -219,7 +219,8 @@ and failures in `/status`. Use `/sync` to collect mailbox deliveries.
 `getTransportQuality(channelId)` exposes in-memory receipt times, failures,
 attempts, last successful route and remaining cooldown. The local UDP and TURN
 tests do not establish Internet NAT coverage, TCP connectivity or production
-qualification.
+qualification. See the [two-device test procedure and evidence matrix](../evals/v06-connectivity-2026-12-14.md)
+for consented field measurements and the remaining physical checks.
 
 ## One-Use Search
 
