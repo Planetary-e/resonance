@@ -414,9 +414,36 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
 
   // --- Search ---
 
+  if ((url === '/api/search/refine' || url === '/api/search/refine/cancel') && method === 'POST') {
+    if (!requireAuth(req, res)) return true;
+    const body = await readBody(req);
+    const cancel = url === '/api/search/refine/cancel';
+    if (typeof body.handle !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(body.handle)
+      || Object.keys(body).length !== (cancel ? 1 : 2) || (!cancel && typeof body.clarification !== 'string')) {
+      error(res, 'Invalid local refinement request'); return true;
+    }
+    const s = getSession()!;
+    try {
+      const result = cancel
+        ? s.localRefinement.cancel(body.handle) && { cancelled: true }
+        : await s.localRefinement.refine(body.handle, body.clarification as string, s.engine,
+          id => s.clientHeldRuntime.isLocallyWithdrawn(id), localApiLifetime(req).signal);
+      if (result) json(res, result);
+      else error(res, 'Local refinement unavailable', 410);
+    } catch (err) {
+      // Model errors may contain private input.
+      error(res, 'Local refinement failed', err instanceof EmbeddingInputError ? 400 : 503);
+    }
+    return true;
+  }
+
   if (url === '/api/search' && method === 'POST') {
     if (!requireAuth(req, res)) return true;
     const body = await readBody(req);
+    if ('handle' in body || 'clarification' in body || (body.localRefinement !== undefined && typeof body.localRefinement !== 'boolean')
+      || (body.localRefinement && body.delivery === 'hold')) {
+      error(res, 'Local refinement is available only for a live search'); return true;
+    }
     const text = body.text as string;
     const type = (body.type ?? 'need') as string;
     if (!text) { error(res, 'Text required'); return true; }
@@ -424,7 +451,7 @@ export async function handleApi(req: Req, res: Res, relayUrl: string): Promise<b
     if (body.delivery !== undefined && body.delivery !== 'send' && body.delivery !== 'hold') { error(res, 'Delivery must be send or hold'); return true; }
     try {
       if (body.delivery === 'hold') { const held = await holdSearch(text, type as any, localApiLifetime(req).signal); json(res, { saved: held.id }); return true; }
-      const result = await searchRelay(text, type as any, localApiLifetime(req).signal);
+      const result = await searchRelay(text, type as any, localApiLifetime(req).signal, body.localRefinement === true);
       json(res, result);
     } catch (err) {
       error(res, err instanceof Error ? err.message : 'Search failed', err instanceof EmbeddingInputError ? 400 : 503);
