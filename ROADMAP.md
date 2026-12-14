@@ -498,6 +498,8 @@ decisions recorded in that study, not an unbounded series of tuning PRs.
 
 **Goal:** Move conversations off relay storage after mutual consent whenever network conditions allow.
 
+[Issue #14 selection and fallback checks](docs/evals/v06-pairwise-fallback-2026-12-14.md) cover the v2 channel manager. ICE connectivity and live network qualification remain separate.
+
 - [ ] Exchange ICE candidates through the encrypted match channel
 - [ ] Add STUN-assisted NAT traversal for direct TCP or UDP connections
 - [ ] Use volunteer relay bridging when direct traversal fails

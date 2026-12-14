@@ -123,6 +123,32 @@ The sender commits the exact operation and advances its sequence before attempti
 
 Relays authenticate relationship mailbox fetch and acknowledgement requests with the relationship Ed25519 key. They authenticate deposits with the sender relationship key and durably store only the opaque outer envelope. A relay can correlate traffic within one relationship and can observe transport metadata, but protocol fields do not connect that relationship to the publications that established it or to the user's root identity.
 
+### Optional peer delivery in the v2 node manager
+
+The default path remains the configured relationship mailbox. A private relay
+client cannot select a peer path. A direct connection exposes the peer address,
+so consent to a relationship alone never starts connection discovery. The
+optional third argument to `createPairwiseChannelManagerV2` looks up a link
+already authorized for this channel. It must return `undefined` when unavailable
+or revoked. The manager rechecks local route permission before using the link.
+
+The link encrypts the signed operation in transit and resolves `send(operation)`
+only after an authenticated acknowledgement for that message ID. The receiving
+link calls `manager.receiveDirect(channelId, operation)` and acknowledges only
+a true result. Both paths verify channel and relationship bindings, sequence
+and expiry. Replaying a committed operation can recover a lost acknowledgement,
+including after a close. A different operation at the same sequence cannot.
+
+A direct failure or two seconds without a valid receipt stops the link and
+deposits the same signed operation, encrypted for the partner mailbox, using
+the remaining ten-second budget. A valid receipt taking at least one second
+completes that send directly. Both a slow receipt and a failure select the
+mailbox for the next 30 seconds. The next send after that interval can use
+an authorized link again. There are no background probes. These are local
+selection defaults. `getTransportQuality(channelId)` returns a snapshot of
+the last successful route, receipt times, direct attempts, failures and
+remaining cooldown. These metrics stay in memory and reset with the manager.
+
 ## One-Use Search
 
 Every live search generates a new Ed25519 key pair. The public key becomes a one-use search identifier and signs the complete query: group, fingerprint algorithm and epoch, query type, result limit, similarity threshold, and a validity window of at most 60 seconds. The request uses a short connection and contains no root identity or publication identity belonging to the searcher.
