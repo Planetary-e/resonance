@@ -3,6 +3,7 @@
  * Query is ephemeral (not indexed). Returns top matches.
  */
 
+import { log } from '../cli-logger.js';
 import { EmbeddingEngine, assertEmbeddingText, hashEmbedding, getSharedProjectionMatrix, type ItemType } from '@resonance/core';
 import { createRelayClient } from '../relay-client.js';
 
@@ -15,7 +16,7 @@ export async function searchCommand(
   const threshold = parseFloat(options.threshold ?? '0.50');
 
   if (!['need', 'offer'].includes(queryType)) {
-    console.error(`Invalid type "${queryType}". Must be "need" or "offer".`);
+    log('invalid_type');
     process.exitCode = 1;
     return;
   }
@@ -52,8 +53,8 @@ export async function searchCommand(
         console.log('');
       }
     }
-  } catch (err) {
-    console.error(`Search failed: ${err}`);
+  } catch {
+    log('search_failed');
     process.exitCode = 1;
   } finally { client.disconnect(); }
 }

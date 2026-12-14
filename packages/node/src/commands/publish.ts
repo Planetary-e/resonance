@@ -2,6 +2,7 @@
  * resonance publish — Embed text, store locally, and publish to relay.
  */
 
+import { log } from '../cli-logger.js';
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import {
@@ -45,12 +46,12 @@ export async function publishCommand(
   const privacyLevel = (options.privacy ?? 'medium') as PrivacyLevel;
 
   if (!['need', 'offer'].includes(itemType)) {
-    console.error(`Invalid type "${itemType}". Must be "need" or "offer".`);
+    log('invalid_type');
     process.exitCode = 1;
     return;
   }
   if (!['low', 'medium', 'high'].includes(privacyLevel)) {
-    console.error(`Invalid privacy level "${privacyLevel}". Must be "low", "medium", or "high".`);
+    log('invalid_privacy');
     process.exitCode = 1;
     return;
   }
@@ -58,7 +59,7 @@ export async function publishCommand(
   assertEmbeddingText(text);
   const mgr = createIdentityManager();
   if (!mgr.exists()) {
-    console.error('No identity found. Run "resonance init" first.');
+    log('identity_missing');
     process.exitCode = 1;
     return;
   }
@@ -116,7 +117,8 @@ export async function publishCommand(
       if (ack.status !== 'ok') throw new Error(ack.message ?? 'Relay rejected publication');
       store.updateItemStatus(id, 'published');
       console.log(`  Status:   published (relay: ${relayUrl})`);
-    } catch (err) {
+    } catch {
+      log('publication_local');
       console.log(`  Status:   local (relay unavailable)`);
     } finally { client?.disconnect(); }
   } else {

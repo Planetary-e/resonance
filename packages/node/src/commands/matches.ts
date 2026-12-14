@@ -2,6 +2,7 @@
  * resonance matches — List pending match notifications.
  */
 
+import { log } from '../cli-logger.js';
 import { createInterface } from 'node:readline';
 import { getDbPath, deriveStoreKey } from '../config.js';
 import { createIdentityManager } from '../identity.js';
@@ -17,7 +18,7 @@ async function promptPassword(prompt: string): Promise<string> {
 export async function matchesCommand(options: { password?: string }): Promise<void> {
   const mgr = createIdentityManager();
   if (!mgr.exists()) {
-    console.error('No identity found. Run "resonance init" first.');
+    log('identity_missing');
     process.exitCode = 1;
     return;
   }
