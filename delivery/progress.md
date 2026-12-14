@@ -606,3 +606,39 @@ The full healthy workload has two independently reproducible deficits. Even with
 ## Revised bandwidth and owner budgets
 
 **Revised DEC-026 preflight remains NO-GO at 1.5 MiB per good primary operation and 128 authorizations per owner.** The budget-only run delivered all four content exchanges and passed five of six primary operations at 5.555 MiB/good. The guarded run passed six of six primary operations and three of four content exchanges at 4.721 MiB/good. It converted four protected response slots into real authorizations, recorded zero protection refusals, and left 62 available. The missed response was retried before the requester’s poll reached the relay. The next retry arrived after the deadline. The isolated two-hop compact codec saved 10,888 DATA bytes per eligible exchange. Keeping the measured costs of fresh connections and relay discovery puts the complete burst scenario near 1.97 MiB/good before the remaining costs. Both native packet audits reconciled, and the original strict socket verifier remains red. [Revised runs](../docs/handover/2026-12-06/dec026-revised-budget/README.md) · [Two-hop codec measurement](../docs/handover/2026-12-06/dec026-fixed-prefix-measured/README.md)
+
+## Issue #10 · CLI publication coverage · 2026-12-14
+
+Starting at `origin/development` (`8e38db60`), desktop placement and volunteer
+replication already exist. The v2 CLI can reach only one relay and loses its
+address after publication. For K1 coverage under K5/K6 privacy constraints,
+test whether the CLI can send one signed record concurrently to explicit
+endpoints, retain encrypted per-item outcomes across restart, and withdraw
+even where the publication reply was lost. Fail this change if a partial
+failure hides a success, an invalid reply counts as success, or an endpoint
+receives original text, vectors or root identity. Check with loopback peers,
+store migration and CLI regressions. Bound selection to five distinct endpoints
+as on desktop, with existing transport rules and deadlines. No background
+retries, NAT (#13), channel fallback (#14), protocol changes, qualification
+campaigns or changes to suspended work. Shared weekly usage at entry was 6%.
+
+The CLI now records publication and withdrawal replies per URL and item.
+Two independent loopback relays returned the same publication in searches and
+neither returned it after withdrawal. Two additional test peers withheld their
+replies until both received the signed record. A third dropped its reply and
+remained eligible for withdrawal. The embedding engine was stubbed. A signed
+ACK reports a past response at a URL, without proving continued availability
+or independent operation. No protocol or production acceptance is claimed.
+
+Evidence applies to the source tree in this commit on macOS arm64 with Node
+24.19.0 and npm 11.17.0. TypeScript passed and 88 tests passed in 11 files.
+
+```sh
+node_modules/.bin/tsc -b packages/node --pretty false
+node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/{publish-relays.integration,command-model-lifetime,native-store-compatibility,store,store-matches,store-publications,upgrade-v2,upgrade-v2-command,relay-transport,relay-response.integration,integration}.test.ts
+```
+
+One GPT-6 executor, effort setting unavailable. The first fixture run hit
+the sandbox loopback restriction and a short test passphrase. A later test
+needed a type guard for the CLI parser. Both corrections passed locally.
+Shared weekly usage ended at 8% (+2 percentage points across the account).

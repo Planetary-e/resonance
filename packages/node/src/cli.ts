@@ -18,6 +18,10 @@ import { upgradeV2Command } from './commands/upgrade-v2.js';
 
 const program = new Command();
 
+function collectRelay(url: string, previous: string[] = []): string[] {
+  return [...previous, url];
+}
+
 program
   .name('resonance')
   .description('Planetary Resonance — Privacy-preserving P2P matching')
@@ -31,12 +35,12 @@ program
 
 program
   .command('publish')
-  .description('Embed text and publish to the relay')
+  .description('Embed text and publish to one or more relays')
   .argument('<text>', 'Natural language text describing a need or offer')
   .option('--type <type>', 'Item type: need or offer', 'need')
   .option('--privacy <level>', 'Privacy level: low, medium, or high', 'medium')
   .option('--password <password>', 'Password to unlock identity')
-  .option('--relay <url>', 'Relay server URL', 'ws://localhost:9090')
+  .option('--relay <url>', 'Repeat for up to five relays (default: ws://localhost:9090)', collectRelay)
   .option('--group <id>', 'Matching group', 'public')
   .option('--local-only', 'Store locally without publishing to relay')
   .action(publishCommand);
@@ -46,7 +50,7 @@ program
   .description('Withdraw a publication with its publication-scoped key')
   .argument('<itemId>', 'Local item ID')
   .option('--password <password>', 'Password to unlock identity')
-  .option('--relay <url>', 'Relay server URL', 'ws://localhost:9090')
+  .option('--relay <url>', 'Target specific relays (repeatable, defaults to outstanding destinations)', collectRelay)
   .action(withdrawCommand);
 
 program
@@ -102,6 +106,7 @@ program
   .command('status')
   .description('Show node status: DID, items, matches, channels')
   .option('--password <password>', 'Password to unlock identity')
+  .option('--relays', 'Show publication and withdrawal acknowledgements by local item and relay')
   .action(statusCommand);
 
 program.parse();

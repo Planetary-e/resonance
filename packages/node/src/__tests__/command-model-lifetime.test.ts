@@ -11,7 +11,8 @@ vi.mock('../identity.js', () => ({ createIdentityManager: () => ({ exists: () =>
   load: async () => ({ secretKey: new Uint8Array(64) }) }) }));
 vi.mock('../config.js', () => ({ getDbPath: () => '/not-opened', deriveStoreKey: () => new Uint8Array(32) }));
 vi.mock('../store.js', () => ({ openStoreAsync: async () => ({ insertItem: mocks.insertItem,
-  insertPublication: mocks.insertPublication, updateItemStatus: mocks.updateItemStatus, close: mocks.close }) }));
+  insertPublication: mocks.insertPublication, getPublicationRelays: () => [], setPublicationRelays: vi.fn(),
+  updateItemStatus: mocks.updateItemStatus, close: mocks.close }) }));
 const initialExitCode = process.exitCode;
 beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {}); vi.spyOn(console, 'error').mockImplementation(() => {});
