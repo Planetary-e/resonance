@@ -106,16 +106,22 @@ async function traversalServer(blocked: boolean) {
   };
 }
 
-it.each(['udp', 'turn', 'fallback', 'offline', 'negotiation'] as const)('delivers v2 operations after consent (%s)', async scenario => {
+it.each(['udp', 'turn', 'fallback', 'offline', 'negotiation', 'revoked'] as const)('handles v2 transport after consent (%s)', async scenario => {
   const path = scenario === 'udp' || scenario === 'negotiation' ? 'udp' : 'turn';
   const traversal = await traversalServer(path === 'turn');
   const persistDir = mkdtempSync(join(tmpdir(), 'resonance-ice-'));
   const server = createRelayServer({ host, port: 0, persistDir });
   await server.start();
   const relayUrl = 'ws://127.0.0.1:' + server.getListeningPort();
+  let revoked = false;
   async function node(itemType: 'offer' | 'need') {
     const store = await openStoreAsync(':memory:', randomBytes(32));
-    const client = createRelayClient({ relayUrl });
+    const client = createRelayClient({
+      relayUrl,
+      assertDirectExchangeAllowed() {
+        if (itemType === 'offer' && revoked) throw new Error('permission revoked');
+      },
+    });
     const deposit = vi.spyOn(client, 'depositRelationshipMailboxEnvelope');
     const keys = generatePublicationKeyMaterial();
     const record = createPublicationRecord({
@@ -206,6 +212,18 @@ it.each(['udp', 'turn', 'fallback', 'offline', 'negotiation'] as const)('deliver
     if (path === 'turn') {
       expect(traversal.stats.forwarded).toBeGreaterThan(0);
       expect(traversal.stats.leaked).toBe(false);
+      if (scenario === 'revoked') {
+        traversal.stats.dropAcks = true;
+        // Revoke between the first committed delivery and the one-second retry.
+        received.mockImplementationOnce(() => { revoked = true; });
+        await expect(a.manager.sendDisclosure(id, 'last authorized send', 'general'))
+          .rejects.toMatchObject({ outcome: 'unknown', message: expect.stringContaining('permission revoked') });
+        expect(traversal.stats.dropped).toBe(1);
+        expect(server.getStats().mailbox_envelopes).toBe(0);
+        expect(a.manager.getByChannelId(id)?.pendingOutbound?.sequence).toBe(1);
+        expect(received).toHaveBeenCalledTimes(2);
+        return;
+      }
       if (scenario === 'fallback' || scenario === 'offline') {
         // The peer commits over real TURN. Suppress every encrypted ACK, not the data.
         traversal.stats.dropAcks = true;

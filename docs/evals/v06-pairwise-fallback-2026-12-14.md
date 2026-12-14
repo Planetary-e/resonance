@@ -24,7 +24,7 @@ fails this candidate. No K1–K8 or real NAT qualification follows from these ch
 Prior effort and account quota are unavailable. One executor, GPT-6.3 Astra high
 as reported by the desktop session.
 
-## Result and boundary with #13
+## Initial adapter checks before integration with #13
 
 The local candidate passed. The transport boundary changed during coordination
 with #13. Its ICE link encrypts a signed `ChannelOperationV2` and authenticates
@@ -34,12 +34,10 @@ The final selector uses the ICE link's existing receipt contract. The relay
 alone needs the outer mailbox encryption. The timeout test decrypts that
 envelope and compares the entire signed operation with the peer attempt.
 
-The optional third argument of `createPairwiseChannelManagerV2` looks up the
-authorized link by channel ID. When integrating the branches, supply the
-connected link from #13's channel map, remove stopped links, call
-`receiveDirect` before sending an ACK and keep a single `flushPending` through
-the selector. A private route or a revoked local permission blocks the lookup.
-Neither default desktop nor CLI opens a peer link in this branch.
+The first candidate supplied the link through the optional third argument
+of `createPairwiseChannelManagerV2`. The integrated manager now selects the
+real ICE channel opened by the CLI. The adapter remains available for tests.
+A private route or a revoked local permission blocks the lookup.
 
 The tests used in-process peer adapters and a real loopback relay. A fast
 receipt avoided relay storage. A lost receipt resulted in one mailbox deposit
@@ -48,7 +46,7 @@ and no second delivery. A silent link was stopped after 2 seconds, leaving
 send selected the relay for subsequent traffic during a 30-second cooldown.
 These selection defaults reserve time for fallback and avoid idle probes.
 They have not been calibrated on live networks. Metrics are local per channel.
-The joint ICE, STUN and TURN exercise depends on #13.
+The combined exercise follows below.
 
 ## Review and verification
 
@@ -90,3 +88,49 @@ or fallback on pending consent, private-route denial, unchanged close and
 restart protections, and one shared ten-second send budget. No external
 traversal services or qualification campaign. Run affected local suites and
 the quick PR workflow. Retain the earlier effort and review history.
+
+### Integrated result
+
+Implementation `64bd4628561c9ecbc35a2ba9514ec2e5682b963d` includes the live
+permission fix from #13 at `194a8db9`. The final test file
+`packages/node/src/__tests__/direct-channel.integration.test.ts` had Git blob
+`f8e85877665e78739733ff5af5540974e596c26c`. On macOS arm64 with Node 24.19.0
+and werift-ice 0.2.3, the build and CLI help succeeded. Vitest passed **76/76**
+across twelve files in 99.83 seconds. Use the same offline install as above.
+
+```sh
+npm run build
+node --import tsx packages/node/src/cli.ts channel --help
+./node_modules/.bin/vitest run --maxWorkers=1 \
+  packages/core/src/__tests__/channel-v2.test.ts \
+  packages/core/src/__tests__/relationship-v2.test.ts \
+  packages/node/src/__tests__/pairwise-transport-v2.test.ts \
+  packages/node/src/__tests__/integration.test.ts \
+  packages/node/src/__tests__/relay-transport.test.ts \
+  packages/node/src/__tests__/private-client-deadline.test.ts \
+  packages/node/src/__tests__/private-relay-client.integration.test.ts \
+  packages/node/src/__tests__/store.test.ts \
+  packages/node/src/__tests__/native-store-compatibility.test.ts \
+  packages/node/src/__tests__/direct-channel.integration.test.ts \
+  packages/node/src/__tests__/pairwise-recovery.integration.test.ts \
+  packages/node/src/__tests__/relationship-mailbox-fallback.integration.test.ts
+```
+
+All six socket scenarios lost the response to an already deposited acceptance.
+The responder could open ICE only after recovering that acceptance. The pair
+then exercised direct UDP, TURN, lost TURN receipts, simultaneous unavailability
+of receipts and mailbox, failed ICE signaling and permission withdrawal. A
+silenced receipt led to a single relay copy, zero duplicate deliveries and
+ordered delivery of the next message and close. When the mailbox also failed,
+receive-only sync retained the exact pending operation for an authorized retry.
+The simultaneous-close control dropped the first close. Both peers recorded
+both closes. The separate recovery tests also reopened encrypted stores and
+restarted the local relay.
+
+The integrated review identified an unchecked permission on an ICE retry.
+The additional merge of #13 rechecks permission at setup, worker events,
+send and retransmission. The new TURN test revokes permission after the first
+delivery and withholds its ACK. Exactly one ACK was dropped. No mailbox copy
+appeared and the sender retained its pending operation with uncertain outcome.
+Independent follow-up accepted this correction. No account quota was available
+for the integration or review. Local traversal does not qualify public networks.
