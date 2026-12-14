@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, statSync, utimesSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,9 +53,10 @@ it('reviews pending and historical notices offline across CLI restarts without r
   utimesSync(path, 1, 1);
   const modified = statSync(path).mtimeMs;
 
+  const logs = join(dir, 'cli-logs');
   function matches(...args: string[]) {
     const cli = fileURLToPath(new URL('../cli.ts', import.meta.url));
-    return execFileSync(process.execPath, ['--import', 'tsx', cli, 'matches', ...args], {
+    return execFileSync(process.execPath, ['--import', 'tsx', cli, 'matches', '--log-level', 'debug', '--log-dir', logs, ...args], {
       env: { ...process.env, RESONANCE_DATA_DIR: dir }, input: password + '\n', encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'pipe'],
     });
@@ -73,5 +74,12 @@ it('reviews pending and historical notices offline across CLI restarts without r
   for (const secret of [identity.did, relay.did, 'private description', expired.partnerMailbox.id, expired.partnerPublicationKey]) {
     expect(history).not.toContain(secret);
   }
+  const records = readFileSync(join(logs, 'current.ndjson'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+  // Neither the selected view nor the notices themselves belong in diagnostics.
+  const lifecycle = [
+    { timestamp: expect.any(String), level: 'debug', command: 'matches', event: 'command_started', message: 'Starting command.' },
+    { timestamp: expect.any(String), level: 'info', command: 'matches', event: 'command_completed', message: 'Command completed.' },
+  ];
+  expect(records).toEqual([...lifecycle, ...lifecycle]);
   expect(statSync(path).mtimeMs).toBe(modified);
 }, 15_000);
