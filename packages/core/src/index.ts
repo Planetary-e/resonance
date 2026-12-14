@@ -34,7 +34,7 @@ export { EmbeddingEngine, rewriteForMatching, assertEmbeddingText, EmbeddingInpu
   MAX_EMBEDDING_TOKENS, MAX_EMBEDDING_OPERATIONS, EMBEDDING_OPERATION_MS, type EmbeddingPrefix, type EmbeddingRequestOptions } from './embedding.js';
 
 export { BOOTSTRAP_RELAYS, DEFAULT_RELAY_PORT } from './bootstrap.js';
-export { assertSecureRelayTransportEndpoint, isPrivateRelayAddress, checkRelayTlsServerIdentity, relayTlsClientOptions } from './relay-transport.js';
+export { assertSecureRelayTransportEndpoint, isPrivateRelayAddress, checkRelayTlsServerIdentity, relayTlsClientOptions, relayTlsOptions, requireHybridRelayTls } from './relay-transport.js';
 export {
   selectPrivateRouteV1,
   observedNetworkDomainV1,

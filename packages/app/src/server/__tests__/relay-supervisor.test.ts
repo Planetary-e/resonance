@@ -25,6 +25,8 @@ describe('desktop relay service definitions', () => {
     try {
       expect(relayServiceEnvironment(options)).toMatchObject({ RELAY_POLICY_OBSERVER_FILE: retained.policyObserverFile, RELAY_POLICY_OBSERVER_LINKS_FILE: retained.policyObserverLinksFile });
       for (const text of [macServicePlist(options), linuxServiceUnit(options), windowsServiceScript(options)]) {
+        expect(text).toContain('RESONANCE_RELAY_TLS');
+        expect(text).toContain(process.env.RESONANCE_RELAY_TLS ?? 'prefer-hybrid');
         expect(text).toContain('RELAY_POLICY_OBSERVER_FILE'); expect(text).toContain(retained.policyObserverFile);
         expect(text).toContain('RELAY_POLICY_OBSERVER_LINKS_FILE'); expect(text).toContain(retained.policyObserverLinksFile);
       }

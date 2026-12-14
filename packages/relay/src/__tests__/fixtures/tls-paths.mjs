@@ -6,6 +6,9 @@ import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { connect } from 'node:net';
+import assert from 'node:assert/strict';
+import { connect as connectTls } from 'node:tls';
+import { relayTlsClientOptions, assertSecureRelayTransportEndpoint } from '@resonance/core';
 import { WebSocketServer } from 'ws';
 import { createRelayClient } from '@resonance/node';
 import { createRelayContactHintV1, createRelayDescriptorV1, createPublicationRecord,
@@ -33,6 +36,48 @@ const credentials = name => name === 'untrusted'
   ? { cert: readFileSync(new URL('./localhost-test.crt', import.meta.url)), key: readFileSync(new URL('./localhost-test.key', import.meta.url)) }
   : { cert: read(`${name}.crt`), key: read(name === 'renewed' ? 'renewed.key' : 'localhost.key') };
 const search = { groupId: 'public', fingerprintEpoch: 'pilot-static-v1', fingerprint: new Uint8Array(64).fill(0x4a), itemType: 'need', k: 5, threshold: 0.9 };
+
+async function keyExchange() {
+  const host = '127.0.0.1';
+  const directory = mkdtempSync(join(tmpdir(), 'hybrid-relay-'));
+  const server = createRelayServer({ host, port: 0, persistDir: directory,
+    identityPassphrase: 'public test fixture passphrase', tls: credentials('localhost') });
+  if (process.env.RESONANCE_RELAY_TLS === 'require-hybrid') {
+    assert.throws(() => assertSecureRelayTransportEndpoint('ws://192.168.1.1:8080'), /requires wss/);
+    assert.throws(() => createRelayServer({ host: '0.0.0.0' }), /native TLS/);
+    const local = createRelayServer({ host, port: 0, persistDir: join(directory, 'backend'),
+      bridgeSeeds: ['wss://127.0.0.1:1/'] });
+    await local.start();
+    await local.stop({ graceful: false });
+  }
+  const legacy = createServer({ ...credentials('localhost'), ecdhCurve: 'X25519' });
+  async function negotiate(port, options) {
+    const socket = connectTls({ host, port, ...options });
+    try {
+      await once(socket, 'secureConnect');
+      return [socket.getProtocol(), socket.getEphemeralKeyInfo().name];
+    } catch (error) {
+      // Only a peer handshake rejection counts as evidence of group exclusion.
+      if (!error.code?.startsWith('ERR_SSL_') || !error.message.includes('SSL alert number 40')) throw error;
+      return null;
+    } finally { socket.destroy(); }
+  }
+  try {
+    await server.start();
+    legacy.listen(0, host);
+    await once(legacy, 'listening');
+    const port = server.getListeningPort();
+    return {
+      negotiated: await negotiate(port, relayTlsClientOptions),
+      legacyClient: await negotiate(port, { ecdhCurve: 'X25519' }),
+      legacyServer: await negotiate(legacy.address().port, relayTlsClientOptions),
+    };
+  } finally {
+    legacy.close();
+    await server.stop({ graceful: false });
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
 
 async function matrix() {
   const history = historyProvisionFixture(), identity = generateIdentity(), now = Date.now();
@@ -179,6 +224,10 @@ async function proxyRoute(invalidAfterDiscovery) {
 try {
   if (process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0') throw new Error('TLS verification must stay enabled');
   const mode = process.argv[2];
-  const result = mode === 'matrix' ? await matrix() : mode.startsWith('proxy') ? await proxyRoute(mode === 'proxy-invalid') : await completeRoute();
+  let result;
+  if (mode === 'exchange') result = await keyExchange();
+  else if (mode === 'matrix') result = await matrix();
+  else if (mode.startsWith('proxy')) result = await proxyRoute(mode === 'proxy-invalid');
+  else result = await completeRoute();
   process.send({ result }, () => process.exit(0));
 } catch (error) { process.send({ error: String(error), stack: error.stack }, () => process.exit(1)); }

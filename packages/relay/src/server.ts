@@ -28,7 +28,7 @@ import { ADMISSION_POLICY_EVIDENCE_TYPE, ADMISSION_POLICY_EVIDENCE_REPLY_TYPE, t
   ADMISSION_POLICY_CHUNK_REPLY_MAX_BYTES, type AdmissionPolicyChunkReply } from '@resonance/core/admission-policy-transfer';
 import { DirectReachabilityObservations } from './direct-reachability.js';
 import {
-  assertSecureRelayTransportEndpoint, relayTlsClientOptions,
+  assertSecureRelayTransportEndpoint, relayTlsClientOptions, relayTlsOptions, requireHybridRelayTls,
   isPrivateRelayAddress,
   MessageTypes,
   MAILBOX_DEPOSIT_FRAME_TYPE,
@@ -535,6 +535,12 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   const wakes = cfg.mobileWake ? new MobileWakes(cfg.mobileWake, cfg.authWindowMs, cfg.acceptNewWork) : undefined;
   cfg.relayDiscovery?.endpoints.forEach(assertSecureRelayTransportEndpoint);
   const advertisedEndpoints = cfg.relayDiscovery?.endpoints ?? [];
+  // A volunteer may receive local IPC over loopback behind its outbound WSS
+  // link. An advertised proxy or a LAN listener cannot enforce this policy.
+  const localBackend = (cfg.host === '127.0.0.1' || cfg.host === '::1') && advertisedEndpoints.length === 0;
+  if (requireHybridRelayTls && !cfg.tls && !localBackend) {
+    throw new Error('Hybrid relay TLS requires a native TLS listener');
+  }
   if (cfg.tls && (!cfg.tls.cert || !cfg.tls.key)) {
     throw new Error('Relay TLS requires both a certificate and private key');
   }
@@ -5189,7 +5195,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       const httpBounds = { maxHeaderSize: 8192, headersTimeout: cfg.inboundHandshakeTimeoutMs,
         requestTimeout: cfg.inboundHandshakeTimeoutMs, connectionsCheckingInterval: Math.min(1000, cfg.inboundHandshakeTimeoutMs) };
       httpServer = cfg.tls
-        ? createHttpsServer({ ...cfg.tls, ...httpBounds, handshakeTimeout: cfg.inboundHandshakeTimeoutMs }, handleHttpRequest)
+        ? createHttpsServer({ ...cfg.tls, ...relayTlsOptions, ...httpBounds, handshakeTimeout: cfg.inboundHandshakeTimeoutMs }, handleHttpRequest)
         : createHttpServer(httpBounds, handleHttpRequest);
       protocolDiagnostics = observeServerProtocol(httpServer, !!cfg.tls, cfg.diagnosticObserver, cfg.diagnosticObserverError);
       httpServer.maxConnections = cfg.maxInboundConnections;

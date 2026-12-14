@@ -1,6 +1,6 @@
 import { BlockList, isIP } from 'node:net';
 import { X509Certificate } from 'node:crypto';
-import { checkServerIdentity, type PeerCertificate } from 'node:tls';
+import { checkServerIdentity, createSecureContext, type PeerCertificate, type SecureContextOptions } from 'node:tls';
 import type { RequestOptions } from 'node:https';
 
 /** TLS still validates trust, dates and signatures before this hostname check.
@@ -16,9 +16,43 @@ export function checkRelayTlsServerIdentity(hostname: string, certificate: PeerC
   error.code = 'ERR_TLS_CERT_ALTNAME_INVALID'; return error;
 }
 
+// Read once, before any sockets or pooled connections are created. OpenSSL
+// implements the RFC 10024 combiner and transcript binding inside TLS 1.3.
+const exchange = process.env.RESONANCE_RELAY_TLS ?? 'prefer-hybrid';
+const hybridGroup = 'X25519MLKEM768';
+
+function relayKeyExchange(): SecureContextOptions {
+  if (exchange === 'require-hybrid') {
+    const options = { minVersion: 'TLSv1.3', ecdhCurve: hybridGroup } as const;
+    // Fail during startup if the runtime cannot enforce the requested group.
+    createSecureContext(options);
+    return options;
+  }
+  if (exchange !== 'prefer-hybrid') {
+    throw new Error('RESONANCE_RELAY_TLS must be prefer-hybrid or require-hybrid');
+  }
+  // Prefer a hybrid key share while retaining the provider's default groups.
+  // Older Node distributions may lack the group or OpenSSL 3.5 list syntax.
+  const ecdhCurve = `*${hybridGroup}:DEFAULT`;
+  try {
+    createSecureContext({ ecdhCurve });
+    return { ecdhCurve };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ERR_CRYPTO_OPERATION_FAILED') throw error;
+    return {};
+  }
+}
+
+export const relayTlsOptions = Object.freeze(relayKeyExchange());
+export const requireHybridRelayTls = exchange === 'require-hybrid';
+
 // Use the Node HTTPS contract: the installed @types/ws declaration incorrectly
 // types this forwarded TLS callback as accepting key material and returning boolean.
-export const relayTlsClientOptions: Readonly<RequestOptions> = Object.freeze({ checkServerIdentity: checkRelayTlsServerIdentity });
+export const relayTlsClientOptions: Readonly<RequestOptions> = Object.freeze({
+  ...relayTlsOptions,
+  rejectUnauthorized: true,
+  checkServerIdentity: checkRelayTlsServerIdentity,
+});
 
 const privateIpv6 = new BlockList();
 privateIpv6.addSubnet('fc00::', 7, 'ipv6');
@@ -36,6 +70,7 @@ export function assertSecureRelayTransportEndpoint(endpoint: string): void {
     throw new Error('Invalid relay endpoint');
   }
   if (url.protocol === 'wss:') return;
+  if (requireHybridRelayTls) throw new Error('Hybrid relay TLS requires wss://');
   if (url.protocol !== 'ws:' || !isPrivateRelayHost(url.hostname)) {
     throw new Error('Internet-facing relay endpoints require wss://');
   }

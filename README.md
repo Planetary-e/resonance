@@ -105,6 +105,11 @@ timing. Keep them private. [CLI diagnostics and limits](docs/developers/v0.4-rel
 
 ## Privacy and pilot evidence
 
+Node clients and native TLS relays prefer hybrid X25519 + ML-KEM-768 for WSS.
+Set `RESONANCE_RELAY_TLS=require-hybrid` before startup to require hybrid TLS 1.3.
+This protects a network hop. Message encryption and identity signatures still
+use classical public keys. See [deployment and migration](docs/developers/hybrid-tls.md).
+
 The device keeps the full embedding and private signing keys locally. The author chooses whether to share the original wording with a match. Publications use separate keys. A relay still sees fingerprints and similarity, and a direct connection reveals a network address and timing. Fingerprints can be correlated across contexts. The project is a research pilot, and its privacy and availability results depend on the client, transport, and workload tested. [Protocol and threat model](docs/developers/protocol-v2.md) · [Fingerprint privacy evaluation](docs/evals/scoped-fingerprint-real-2026-10-18.md)
 
 The experimental private transport divides what relays can observe. The entry sees the client’s address and forwards an encrypted request. The destination processes the operation and sees the entry’s address. Cooperating relays can still correlate traffic, and quiet periods provide little cover. Separate work on admission credentials, replay protection, and recovery of operator state remains subject to resource and privacy qualification. [Private transport design](docs/developers/v0.4-private-transport.md) · [Protected admission](docs/developers/v0.4-protected-admission.md) · [Recovery resource review](docs/evals/v04-dec018-resource-rebaseline-review-2026-11-21.md)

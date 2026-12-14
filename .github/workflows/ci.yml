@@ -38,6 +38,7 @@ jobs:
           packages/node/src/__tests__/publication-outbox.test.ts
           packages/node/src/__tests__/publication-entry-fanout.integration.test.ts
           packages/relay/src/__tests__/relay-tls-identity.test.ts
+          packages/relay/src/__tests__/tls-paths.integration.test.ts
           packages/relay/src/__tests__/bridge-enrollment.test.ts
           packages/relay/src/__tests__/matching-engine.test.ts
           packages/relay/src/__tests__/mailbox-store.test.ts
