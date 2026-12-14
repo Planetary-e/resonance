@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { orderBridgeHints, proveBridgeChoice, verifyBridgeChoice, type BridgeRotation } from '../bridge-rotation';
+import { initialBridge, orderBridgeHints, proveBridgeChoice, verifyBridgeChoice, type BridgeRotation } from '../bridge-rotation';
 import { encryptedStorage } from '../vault';
 
 const seed = new Uint8Array(32).fill(19);
@@ -47,4 +47,14 @@ it('rotates on the next active day, after a gap, and across encrypted restarts',
   expect(order(20005)[0]).not.toBe('A');
   expect(orderBridgeHints([hints[0]], state, 20000)).toEqual([hints[0]]);
   expect(orderBridgeHints([hints[0], hints[2]], state, 20000)[0].relayId).toBe('B');
+});
+
+it('gives each signed identity one initial vote across aliases and directory changes', () => {
+  const hints = ['A', 'B', 'C'].map(relayId => ({relayId, endpoint: 'wss://' + relayId + '.example/'}));
+  const winner = initialBridge(hints, seed, draw.day);
+  expect(initialBridge([{relayId: 'A', endpoint: 'wss://alias.example/'}, ...hints.slice().reverse()],
+    seed, draw.day)).toBe(winner);
+  expect(initialBridge(hints.filter(h => h.relayId !== winner), seed, draw.day)).not.toBe(winner);
+  expect(initialBridge([hints[0]], seed, draw.day)).toBe('A');
+  expect(initialBridge([{endpoint: 'wss://unknown.example/'}], seed, draw.day)).toBeUndefined();
 });

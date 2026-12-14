@@ -66,3 +66,17 @@ export function orderBridgeHints(hints: BridgeHint[], state: BridgeRotation, day
   }
   return hints.sort((a, b) => priority(a) - priority(b));
 }
+
+export function newBridgeSeed() {
+  return crypto.getRandomValues(new Uint8Array(32));
+}
+
+// A distinct transcript for a post without a prior entry. "initial" cannot
+// be an infrastructure DID. Endpoint aliases never increase a relay's weight.
+export function initialBridge(hints: BridgeHint[], seed: Uint8Array, day: number) {
+  const candidates = [...new Set(hints.flatMap(h => h.relayId ? [h.relayId] : []))];
+  if (candidates.length < 2) return candidates[0];
+  const draw = { day, previous: 'initial', candidates };
+  const { publicKey, proof } = proveBridgeChoice(seed, draw);
+  return verifyBridgeChoice(publicKey, draw, proof);
+}

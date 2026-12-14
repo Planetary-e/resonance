@@ -24,9 +24,19 @@ Discovery, directory signatures and transport encryption are independent of stor
 
 ## Daily entry rotation
 
-The mobile pilot uses the configured introduction or a recently verified contact
-for first use. After an authenticated exchange, the phone saves a fresh random
-32-byte seed per post, the UTC day and the actual entry identity in the encrypted
+On a cold start the mobile pilot tries the configured introduction first.
+Within the same community's warm directory window (at most 30 seconds), a
+new post draws its own entry from the current signed peer descriptors.
+It uses a fresh random 32-byte seed and the VRF below with `initial` in
+place of a previous DID. Only distinct unexpired identities whose endpoints
+survive the pins and contact cap participate. Cached contacts outside that
+roster remain available for fallback. One eligible identity wins directly.
+
+The elected bridge must offer the existing storage destination or, for a
+new post, the warm directory's default destination. A different target
+ordering cannot redirect the post. If necessary the client tries the
+previously working contact next. It saves the target before sending, then
+saves the seed, UTC day and actual authenticated entry in the encrypted
 post. Older posts acquire this state on their next successful exchange.
 
 On the first use in a later UTC day, the client excludes the previous identity
@@ -119,3 +129,92 @@ cache. Follow-up review accepted it. The executor's precise model settings
 and account counters were unavailable at entry and exit (09:25–09:34 UTC).
 No physical device, independent-network or observer-resistance result is
 claimed.
+
+## Issue #62 experiment record · 14 December 2026
+
+K6 mobile observer privacy, bounded follow-up to #12 and #11 on development
+`adafa49f`. A new post reuses another post's successful entry during a warm
+directory window. Test independent initial entry selection within the signed
+roster. Preserve the introduction on cold start, storage destination, per-post
+UTC rotation, signed replies, consent, scoped placement and withdrawal. Keep
+the 16-contact limit, existing deadlines and zero idle requests. Stop on any
+pin bypass, exposed selection secret, lost operation or increased private
+operation count. No storage migration, transport change, DEC-026 or K6 claim.
+
+Freeze one synthetic phone, three available distinct bridge identities and
+one storage relay. Start 24 seconds before UTC midnight. Publish and fetch
+12 posts in sequence, revisit each, revisit each after midnight, then withdraw
+each. Advance the clock one second per call. Count pairs of distinct initial
+publications observable together at one entry (require fewer than 66/66),
+same-post entry reuse per day, exact storage identifiers and cross-hop request
+IDs. Also record directory and private request counts, bidirectional client
+message bytes and median/p95 elapsed call time. Use real signed and encrypted
+frames with in-memory relay responders. No chosen queries, classifier or
+address anonymization. Check live WSS, outages and scoped receipts separately.
+One implementation starting 11:05 UTC, shared weekly usage 17% at entry.
+
+### What observers can link
+
+| Observer | Within a post and across UTC days | Across posts |
+| --- | --- | --- |
+| One transit bridge | Sees the phone address, destination, times, padded lengths and one fresh private request ID per exchange. It can group a day's visits by address. A later day may use another bridge, but fallback, a sole bridge or subsequent rotation can bring the address back. | Previously the last successful entry inherited all new posts in a warm burst. Independent draws reduce this concentration. The invitation still sees cold starts. Directory challenges and failed attempts also expose the address. A transit-only bridge cannot read the signed post or know the experiment's post labels. |
+| Origin or authorized storage replica | The publication ID, signing key, mailbox and signed revisions link operations. The origin verifies mailbox access, and the tombstone names the publication and key. Replicas need continuity to verify scoped updates, sign receipts and retire prior copies. UTC changes leave these facts intact. | Each post has fresh keys and a mailbox. The public fingerprint, group, timestamps, bridge path and match or consent metadata can still suggest relationships. A storage operator sees its bridge connection, without the original client address in the forwarded payload. A bridge acting as a public replica controller also has storage visibility for that role. |
+| Cooperating operators | The entry and destination can join each forwarded request exactly on its shared request ID, associating a source address with a signed operation. The ID changes with each fresh envelope. | Bridges can pool address and timing observations. Several DIDs can have one operator. Storage participants can compare copies and fingerprints. Reused addresses, sparse traffic and a small roster can overwhelm entry diversity. |
+
+### Synthetic comparison and local checks
+
+Baseline `9990efa1` extracts the existing random seed call for test control.
+Candidate `9da70a59` uses that seed for a post's initial choice and later
+rotations. On macOS arm64 with Node 24.19.0 and locked dependencies, run
+the following at each revision.
+
+```sh
+node_modules/.bin/vitest run --reporter=verbose --silent=false \
+  packages/mobile/src/__tests__/bridge-correlation.test.ts -t 'measures cross-post'
+```
+
+The paired run used the candidate fixture at both revisions, changing only
+the baseline expected distribution to `[12, 0, 0]` and pair count to 66.
+The original baseline fixture reports the same counts and bytes, omitting
+the subsequent two-day overlap diagnostic. Synthetic relay signing identities
+and selection seeds are fixed. Post keys, nonces and HPKE remain fresh.
+The evaluator records actual entry endpoints and uses decrypted operations
+at the controlled store for ground truth. For each bridge with n initial
+publications, count n(n−1)/2 pairs. This measures opportunity for joint
+observation. It does not estimate an attacker's accuracy.
+
+| Observation | Before | After |
+| --- | ---: | ---: |
+| Initial writes by entry A / B / C | 12 / 0 / 0 | 4 / 5 / 3 |
+| Pairs sharing an initial entry | 66/66 | 19/66 |
+| Pairs sharing any entry over both days | 66/66 | 66/66 |
+| Same-day revisits using the initial entry | 12/12 | 12/12 |
+| Next-day revisits using the initial entry | 0/12 | 0/12 |
+| Distinct storage signing keys / mailboxes | 12 / 12 | 12 / 12 |
+| Cross-hop request ID matches | 60/60 | 60/60 |
+| Private requests + directory challenges | 60 + 18 | 60 + 31 |
+| Client messages in both directions, UTF-8 bytes | 1,658,262 | 1,698,549 |
+| Median / p95 per call, ms | 8.29 / 19.54 | 10.34 / 22.13 |
+
+The 47 fewer jointly visible initial pairs cost 13 extra challenges and
+40,287 bytes (+2.43%). Each post visits two of three bridges, so every pair
+shares at least one across both days. All 12 withdrawals succeeded. Latency
+uses performance.now over 48 sequential calls including signing, cryptography
+and the responders. The synthetic clock drives protocol dates only. This
+single local comparison excludes real RTT, TLS, socket framing, bridge uplinks,
+replication traffic and device storage latency. No physical-device or
+population-level privacy conclusion follows.
+
+- Mobile TypeScript noEmit, root build and Vite in-memory build passed.
+  Vitest with `--maxWorkers=1 packages/mobile/src/__tests__/ packages/relay/src/__tests__/replica-group.integration.test.ts`
+  passed 42 tests. Coverage includes aliases, a missing target, reordered
+  targets, roster reduction to one bridge, offline consent, group filtering
+  and signed withdrawal receipts from three prior placements.
+- The live WSS checks above passed. The original store retained the resumed
+  withdrawal after founder loss. With three confirmed receipts per post and
+  the origin offline, four match reads completed in 2662, 2113, 2120 and
+  2092 ms. The control failed to read with the last replica offline.
+- GPT-6 Astra at high effort accepted the routing change on first independent
+  static review. No required rework. Executor effort setting unavailable.
+  Shared weekly usage was 18% at local completion (+1 percentage point,
+  including other work). Historical effort is unknown. K6 remains open.
