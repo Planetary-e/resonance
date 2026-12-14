@@ -179,6 +179,7 @@ export interface LocalStore {
   getPairwiseChannelByMatchId(matchId: string): StoredPairwiseChannel | null;
   listPairwiseChannels(): StoredPairwiseChannel[];
   insertPairwiseMessage(message: StoredPairwiseMessage): boolean;
+  hasReceivedPairwiseMessage(channelId: string, messageId: string): boolean;
   listPairwiseMessages(channelId: string): StoredPairwiseMessage[];
   commitPairwiseOutbound(channel: StoredPairwiseChannel, message: StoredPairwiseMessage): void;
   commitPairwiseInbound(
@@ -1017,6 +1018,13 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
       const inserted = writePairwiseMessage(message);
       persist();
       return inserted;
+    },
+
+    hasReceivedPairwiseMessage(channelId, messageId) {
+      return queryOne(db,
+        "SELECT 1 FROM pairwise_messages WHERE channel_id = ? AND message_id = ? AND direction = 'received'",
+        [channelId, messageId],
+      ) !== null;
     },
 
     listPairwiseMessages(channelId: string): StoredPairwiseMessage[] {

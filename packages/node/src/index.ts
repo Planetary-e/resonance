@@ -51,6 +51,7 @@ export {
   type PairwiseChannelManagerV2,
   type PairwiseChannelSyncResult,
 } from './pairwise-channel-v2.js';
+export type { PairwiseDirectTransportV2, PairwiseTransportQuality } from './pairwise-transport-v2.js';
 export {
   upgradeLegacyItemsToV2,
   type UpgradeV2Options,

@@ -63,7 +63,9 @@ export async function channelCommand(
           if (message.content) console.log(`  Partner [${message.content.level}]: ${message.content.text}`);
           else console.log('  Partner closed the channel.');
         });
-        console.log(`Channel ${channelId} — protocol v2 ICE (${path})`);
+        console.log(path === 'relay-bridged'
+          ? 'ICE negotiation failed. Using the encrypted relay mailbox.'
+          : `Channel ${channelId} — protocol v2 ICE (${path})`);
       } catch {
         log('ice_unavailable');
         process.exitCode = 1;
@@ -97,7 +99,8 @@ export async function channelCommand(
             console.log('Usage: /disclose <general|specific|identifying> <text>');
           } else {
             await pairwise.sendDisclosure(channelId, text, level);
-            console.log(`  Sent [${level}]: ${text}`);
+            const mode = pairwise.getTransportQuality(channelId)?.lastMode;
+            console.log(`  Sent [${level}, ${mode}]: ${text}`);
           }
         } else if (trimmed === '/sync') {
           const result = await pairwise.syncMailboxes();
@@ -109,6 +112,10 @@ export async function channelCommand(
           return;
         } else if (trimmed === '/status') {
           console.log(`  State: ${pairwise.getByChannelId(channelId)?.status ?? 'unknown'}`);
+          const quality = pairwise.getTransportQuality(channelId);
+          if (quality) {
+            console.log(`  Last delivery: ${quality.lastMode ?? 'unconfirmed'}. Direct failures: ${quality.directFailures}/${quality.directAttempts}. Relay failures: ${quality.relayFailures}.`);
+          }
         } else if (trimmed) {
           console.log('Unknown command. Use /disclose, /sync, /close, or /status');
         }

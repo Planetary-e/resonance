@@ -193,13 +193,33 @@ only that address for peer candidates.
   both fresh ICE usernames. Each encrypted datagram carries at most 1,024
   operation bytes. A receiver buffers one operation of at most 24 fragments.
   It acknowledges an exact operation only after local commit. The sender
-  retries for up to 3.5 seconds and retains an unconfirmed operation for
-  replay. A four-second close window allows a simultaneous close to arrive late.
-* An ICE failure never selects a volunteer bridge. A subsequent ordinary
-  mailbox session can replay pending operations through the existing outbox.
-  [#14](https://github.com/Planetary-e/resonance/issues/14) owns automatic
-  selection and fallback. The local UDP and TURN tests do not establish
-  Internet NAT coverage, TCP peer connectivity or production qualification.
+  retries after one second. A four-second close window allows a simultaneous
+  close to arrive late.
+
+### Automatic fallback and quality
+
+After explicit ICE opt-in, failed negotiation selects the configured encrypted
+mailbox. Missing consent, invalid configuration, a private route or explicit
+cancellation still prevents opening the session. A pending acceptance must be
+recovered first. Ordinary inbox synchronization never opens a peer link.
+
+For [#14](https://github.com/Planetary-e/resonance/issues/14), a failed send or
+two seconds without a valid receipt stops the link and deposits the same signed
+operation in the partner mailbox using the remainder of the ten-second send
+budget. TURN is an ICE path. Mailbox fallback is a separate, durable deposit.
+If both paths fail the operation remains pending. An exact authenticated replay
+can recover a lost receipt. A conflicting operation at the same sequence cannot.
+
+A valid receipt taking at least one second completes that send over ICE. Both a
+slow receipt and a failure select the mailbox for the next 30 seconds. Afterward
+a send can use a still-authorized live link. Failed links require a new explicit
+ICE session. There are no background probes. These local selection defaults
+have not been calibrated on live networks. The CLI reports the route on send
+and failures in `/status`. Use `/sync` to collect mailbox deliveries.
+`getTransportQuality(channelId)` exposes in-memory receipt times, failures,
+attempts, last successful route and remaining cooldown. The local UDP and TURN
+tests do not establish Internet NAT coverage, TCP connectivity or production
+qualification.
 
 ## One-Use Search
 

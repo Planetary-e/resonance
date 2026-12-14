@@ -84,6 +84,9 @@ it('recovers the exact consent after disconnect, relay restart and lost acceptan
   await expect(interrupted.syncMailboxes(bob.publication)).rejects.toThrow('reply lost');
   const pending = interrupted.getByMatchId(match)!;
   expect(pending.status).toBe('accept-pending');
+  await expect(interrupted.openDirect(pending.channelId!, { stun: { host: '127.0.0.1', port: 3478 } }))
+    .rejects.toThrow(/consent/);
+  expect(interrupted.getTransportQuality(pending.channelId!)).toBeNull();
   await expect(interrupted.sendDisclosure(pending.channelId!, 'too soon', 'general')).rejects.toThrow('not active');
   await bob.reopen();
   expect(bob.notifications()).toEqual([]);

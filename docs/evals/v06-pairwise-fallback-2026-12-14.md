@@ -1,0 +1,187 @@
+# Pairwise channel transport selection, 14 December 2026
+
+## Scope frozen before implementation
+
+At `origin/development` `8e38db60`, a v2 disclosure or close always uses the
+relationship mailbox. [#14](https://github.com/Planetary-e/resonance/issues/14)
+concerns delivery after consent. [#13](https://github.com/Planetary-e/resonance/issues/13)
+owns candidate exchange, STUN, TURN and peer connectivity. Neither issue had comments.
+
+The local K1/K6 constraint is to survive an unavailable peer without duplicating
+a message or exposing the user's address by default. Keep the configured relay
+path, signed operation, pairwise keys, encryption and durable sequence checks.
+Only a channel explicitly allowed to use direct transport may try it. A fast
+authenticated peer receipt must avoid the deposit. Failure, silence or an invalid
+receipt must hand the same opaque envelope to the configured relay once. If both
+fail, retain the exact pending operation for recovery. Check that measured poor
+quality changes the next selection and that another channel remains independent.
+
+Use local deterministic fault cases and the existing node integration path with
+a loopback relay. Count direct time against the ten-second operation budget.
+No background probes, new admission allowance, production activation, client-held
+route change or stopped campaign. A missing, duplicated or unauthorized delivery
+fails this candidate. No K1–K8 or real NAT qualification follows from these checks.
+Prior effort and account quota are unavailable. One executor, GPT-6.3 Astra high
+as reported by the desktop session.
+
+## Initial adapter checks before integration with #13
+
+The local candidate passed. The transport boundary changed during coordination
+with #13. Its ICE link encrypts a signed `ChannelOperationV2` and authenticates
+an acknowledgement bound to the message ID. The first design wrapped the
+operation in a mailbox envelope on both paths and added another signed receipt.
+The final selector uses the ICE link's existing receipt contract. The relay
+alone needs the outer mailbox encryption. The timeout test decrypts that
+envelope and compares the entire signed operation with the peer attempt.
+
+The first candidate supplied the link through the optional third argument
+of `createPairwiseChannelManagerV2`. The integrated manager now selects the
+real ICE channel opened by the CLI. The adapter remains available for tests.
+A private route or a revoked local permission blocks the lookup.
+
+The tests used in-process peer adapters and a real loopback relay. A fast
+receipt avoided relay storage. A lost receipt resulted in one mailbox deposit
+and no second delivery. A silent link was stopped after 2 seconds, leaving
+8 seconds for fallback under a controlled clock. An acknowledged 1.1-second
+send selected the relay for subsequent traffic during a 30-second cooldown.
+These selection defaults reserve time for fallback and avoid idle probes.
+They have not been calibrated on live networks. Metrics are local per channel.
+The combined exercise follows below.
+
+## Review and verification
+
+Independent GPT-6 Astra high review requested two changes on the first pass.
+After a lost peer receipt, even a relay refusal before dispatch leaves the
+delivery uncertain. An authenticated retry of the exact committed operation
+must recover its receipt when the relay stays down, including after a close.
+One correction round added both cases and preserved rejection of conflicting
+operations at the same sequence. Follow-up review accepted the bounded changes.
+Account quota and separate execution costs were unavailable throughout.
+
+Tested implementation `b7ec37b67cfffb96417589c44267b11267305e62` on macOS
+arm64, Node 24.19.0, npm 11.17.0, Vitest 4.1.11. The repository build passed.
+The nine focused tests and the composed run passed, 63/63 across nine files.
+The integration suites require permission to bind local listeners.
+
+```sh
+npm ci --offline --ignore-scripts --no-audit --no-fund
+npm run build
+./node_modules/.bin/vitest run --maxWorkers=1 \
+  packages/core/src/__tests__/channel-v2.test.ts \
+  packages/core/src/__tests__/relationship-v2.test.ts \
+  packages/node/src/__tests__/pairwise-transport-v2.test.ts \
+  packages/node/src/__tests__/integration.test.ts \
+  packages/node/src/__tests__/relay-transport.test.ts \
+  packages/node/src/__tests__/private-client-deadline.test.ts \
+  packages/node/src/__tests__/private-relay-client.integration.test.ts \
+  packages/node/src/__tests__/store.test.ts \
+  packages/node/src/__tests__/native-store-compatibility.test.ts
+```
+
+## Authorized integration with #13 and #5
+
+Merge development at `e2dddede` and local ICE at `1db6e7b6` including recovery
+at `123c8e39`. The K1/K6/K8 check is a consented, real loopback UDP/TURN send
+followed by missing acknowledgements and recovery via the existing mailbox.
+Require one persisted delivery, exact retry if both paths fail, no early ICE
+or fallback on pending consent, private-route denial, unchanged close and
+restart protections, and one shared ten-second send budget. No external
+traversal services or qualification campaign. Run affected local suites and
+the quick PR workflow. Retain the earlier effort and review history.
+
+### Integrated result
+
+Implementation `64bd4628561c9ecbc35a2ba9514ec2e5682b963d` includes the live
+permission fix from #13 at `194a8db9`. The final test file
+`packages/node/src/__tests__/direct-channel.integration.test.ts` had Git blob
+`f8e85877665e78739733ff5af5540974e596c26c`. On macOS arm64 with Node 24.19.0
+and werift-ice 0.2.3, the build and CLI help succeeded. Vitest passed **76/76**
+across twelve files in 99.83 seconds. Use the same offline install as above.
+
+```sh
+npm run build
+node --import tsx packages/node/src/cli.ts channel --help
+./node_modules/.bin/vitest run --maxWorkers=1 \
+  packages/core/src/__tests__/channel-v2.test.ts \
+  packages/core/src/__tests__/relationship-v2.test.ts \
+  packages/node/src/__tests__/pairwise-transport-v2.test.ts \
+  packages/node/src/__tests__/integration.test.ts \
+  packages/node/src/__tests__/relay-transport.test.ts \
+  packages/node/src/__tests__/private-client-deadline.test.ts \
+  packages/node/src/__tests__/private-relay-client.integration.test.ts \
+  packages/node/src/__tests__/store.test.ts \
+  packages/node/src/__tests__/native-store-compatibility.test.ts \
+  packages/node/src/__tests__/direct-channel.integration.test.ts \
+  packages/node/src/__tests__/pairwise-recovery.integration.test.ts \
+  packages/node/src/__tests__/relationship-mailbox-fallback.integration.test.ts
+```
+
+All six socket scenarios lost the response to an already deposited acceptance.
+The responder could open ICE only after recovering that acceptance. The pair
+then exercised direct UDP, TURN, lost TURN receipts, simultaneous unavailability
+of receipts and mailbox, failed ICE signaling and permission withdrawal. A
+silenced receipt led to a single relay copy, zero duplicate deliveries and
+ordered delivery of the next message and close. When the mailbox also failed,
+receive-only sync retained the exact pending operation for an authorized retry.
+The simultaneous-close control dropped the first close. Both peers recorded
+both closes. The separate recovery tests also reopened encrypted stores and
+restarted the local relay.
+
+The integrated review identified an unchecked permission on an ICE retry.
+The additional merge of #13 rechecks permission at setup, worker events,
+send and retransmission. The new TURN test revokes permission after the first
+delivery and withholds its ACK. Exactly one ACK was dropped. No mailbox copy
+appeared and the sender retained its pending operation with uncertain outcome.
+Independent follow-up accepted this correction. No account quota was available
+for the integration or review. Local traversal does not qualify public networks.
+
+### Combined CLI and mobile lockfile
+
+The next authorized integration brought in the CLI and publication changes
+through `333c7286` (#13 including `046b1bc6` from #10) and the mobile changes
+through `dcaaf2f0` (#16). The combined tree at `c1e2ee1a` has the same
+`package-lock.json` blob as development at `bb947799`,
+`19ac5f53eced9a8da3b643dc790ae27b6b4c3b99`. The offline clean install with
+scripts enabled installed 291 packages including werift-ice 0.2.3 and
+@capacitor/push-notifications 9.0.2. The root TypeScript build and mobile
+type check passed. The mobile provider tests use local substitutes.
+
+The first run passed 168 of 169 checks. The CLI test had already verified
+direct delivery of the disclosure but assumed its close would use UDP too.
+The trace recorded a mailbox deposit 1.04 seconds after disclosure creation.
+A slow acknowledgement can place the next operation in the mailbox. The
+corrected test requires the live disclosure before mailbox sync, checks the
+exact number of new operations on sync and requires a single received close
+at sequence 1 with no remaining relay envelopes. The TURN control with lost
+acknowledgements requires the close to arrive by mailbox. Neither the delivery
+policy nor any timeout changed. Both cases check the diagnostics for leaks.
+
+```sh
+npm ci --offline --no-audit --no-fund
+npm run build
+./node_modules/.bin/tsc --noEmit -p packages/mobile/tsconfig.json
+NODE_EXTRA_CA_CERTS="$PWD/packages/relay/src/__tests__/fixtures/tls/test-ca.crt" ./node_modules/.bin/vitest run --maxWorkers=1 \
+  packages/core/src/__tests__/channel-v2.test.ts \
+  packages/core/src/__tests__/relationship-v2.test.ts \
+  packages/node/src/__tests__/pairwise-transport-v2.test.ts \
+  packages/node/src/__tests__/integration.test.ts \
+  packages/node/src/__tests__/relay-transport.test.ts \
+  packages/node/src/__tests__/private-client-deadline.test.ts \
+  packages/node/src/__tests__/private-relay-client.integration.test.ts \
+  packages/node/src/__tests__/store.test.ts \
+  packages/node/src/__tests__/native-store-compatibility.test.ts \
+  packages/node/src/__tests__/direct-channel.integration.test.ts \
+  packages/node/src/__tests__/pairwise-recovery.integration.test.ts \
+  packages/node/src/__tests__/relationship-mailbox-fallback.integration.test.ts \
+  packages/node/src/__tests__/cli-logging.test.ts \
+  packages/node/src/__tests__/command-model-lifetime.test.ts \
+  packages/node/src/__tests__/matches-cli.test.ts \
+  packages/node/src/__tests__/publish-relays.integration.test.ts \
+  packages/node/src/__tests__/store-publications.test.ts \
+  packages/node/src/__tests__/publication-entry-fanout.integration.test.ts \
+  packages/mobile/src/__tests__/
+```
+
+The corrected run passed **169/169 tests across 29 files** in 158.24 seconds
+with test blob `4c7bbbf7c398f070cf0e913fb522f7e3141c9b0e` on the combined
+tree. No external traversal, push provider or device service was used.

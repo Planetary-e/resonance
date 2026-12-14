@@ -144,18 +144,34 @@ async function exerciseCli(channel: StoredPairwiseChannel, relayUrl: string, tra
       run('/status\n/disclose general private disclosure\n/sync\n/close\n'),
       peer.openDirect(id, traversal.config),
     ]);
-    expect(path).toBe('udp');
+    expect(path).toBe(traversal.stats.dropAcks ? 'turn' : 'udp');
     expect(result).toMatchObject({ code: 0, events: ['command_started', 'command_completed'] });
-    expect(result.stdout).toContain('ICE (udp)');
+    expect(result.stdout).toContain(`ICE (${path})`);
+    // Both paths must deliver the disclosure to the live receiver before mailbox sync.
+    const beforeSync = peer.listMessages(id);
+    expect(beforeSync[0]).toMatchObject({ sequence: 0, direction: 'received', content: { text: 'private disclosure' } });
+    if (traversal.stats.dropAcks) {
+      expect(traversal.stats.dropped).toBeGreaterThan(0);
+      expect(result.stdout).toContain('Sent [general, relay-bridged]');
+      expect(beforeSync).toHaveLength(1);
+    } else {
+      expect(result.stdout).toContain('Sent [general, direct]');
+    }
+    // A slow but valid UDP receipt can also put the following close on the
+    // mailbox. Only the close may be new, never the already delivered message.
+    expect((await peer.syncMailboxes()).channelOperationsProcessed).toBe(2 - beforeSync.length);
+    expect(peer.getByChannelId(id)).toMatchObject({ status: 'closed', lastInboundSequence: 1 });
     expect(result.stdout).toContain('State: active');
     expect(result.stdout).toContain('Processed 0 channel operation(s)');
     expect(result.stdout).toContain('Channel closed.');
     expect(peer.listMessages(id)).toMatchObject([
-      { direction: 'received', content: { text: 'private disclosure' } }, { kind: 'close' },
+      { direction: 'received', content: { text: 'private disclosure' } },
+      { kind: 'close', sequence: 1, direction: 'received' },
     ]);
     const diagnostics = readFileSync(join(logs, 'current.ndjson'), 'utf8');
     expect(diagnostics).toBe(invalid.stderr + result.stderr);
-    for (const secret of [config, host, id, password, 'private disclosure', 'secret configuration']) {
+    for (const secret of [config, host, id, password, 'private disclosure', 'secret configuration',
+      traversal.config.turn?.password ?? 'local-test']) {
       expect(diagnostics).not.toContain(secret);
     }
   } finally {
@@ -163,15 +179,23 @@ async function exerciseCli(channel: StoredPairwiseChannel, relayUrl: string, tra
   }
 }
 
-it.each(['udp', 'turn', 'cli'] as const)('delivers v2 operations after consent (%s)', async path => {
+it.each(['udp', 'turn', 'fallback', 'offline', 'negotiation', 'revoked', 'cli', 'cli-fallback'] as const)(
+  'handles v2 transport after consent (%s)', async scenario => {
+  const path = scenario === 'udp' || scenario === 'negotiation' || scenario === 'cli' ? 'udp' : 'turn';
   const traversal = await traversalServer(path === 'turn');
   const persistDir = mkdtempSync(join(tmpdir(), 'resonance-ice-'));
   const server = createRelayServer({ host, port: 0, persistDir });
   await server.start();
   const relayUrl = 'ws://127.0.0.1:' + server.getListeningPort();
+  let revoked = false;
   async function node(itemType: 'offer' | 'need') {
     const store = await openStoreAsync(':memory:', randomBytes(32));
-    const client = createRelayClient({ relayUrl });
+    const client = createRelayClient({
+      relayUrl,
+      assertDirectExchangeAllowed() {
+        if (itemType === 'offer' && revoked) throw new Error('permission revoked');
+      },
+    });
     const deposit = vi.spyOn(client, 'depositRelationshipMailboxEnvelope');
     const keys = generatePublicationKeyMaterial();
     const record = createPublicationRecord({
@@ -209,8 +233,10 @@ it.each(['udp', 'turn', 'cli'] as const)('delivers v2 operations after consent (
     const bob = b.manager.getByMatchId(matchId)!;
     id = alice.channelId!;
     expect(bob).toMatchObject({ status: 'active', channelId: id, accept: pendingConsent.accept });
-    if (path === 'cli') {
+    if (scenario === 'cli' || scenario === 'cli-fallback') {
+      traversal.stats.dropAcks = scenario === 'cli-fallback';
       await exerciseCli(alice, relayUrl, traversal, b.manager);
+      expect(server.getStats().mailbox_envelopes).toBe(0);
       return;
     }
     const guarded = createRelayClient({ relayUrl, assertDirectExchangeAllowed() { throw new Error('revoked'); } });
@@ -226,6 +252,18 @@ it.each(['udp', 'turn', 'cli'] as const)('delivers v2 operations after consent (
     const cancelled = a.manager.openDirect(id, traversal.config);
     a.manager.disconnectDirect(id);
     await expect(cancelled).rejects.toThrow(/failed/);
+    if (scenario === 'negotiation') {
+      // Fail a real ICE session during signaling without disabling the mailbox.
+      const [controller, peer] = alice.localKeys.relationshipId < bob.localKeys.relationshipId ? [a, b] : [b, a];
+      controller.deposit.mockRejectedValueOnce(new Error('ICE signaling unavailable'));
+      expect(await controller.manager.openDirect(id, traversal.config)).toBe('relay-bridged');
+      expect(traversal.stats.bindings).toBeGreaterThan(0);
+      await controller.manager.sendDisclosure(id, 'via mailbox', 'general');
+      expect((await peer.manager.syncMailboxes()).channelOperationsProcessed).toBe(1);
+      expect(controller.manager.getTransportQuality(id)?.lastMode).toBe('relay-bridged');
+      expect(server.getStats().mailbox_envelopes).toBe(0);
+      return;
+    }
     const received = vi.fn();
     const paths = await Promise.all([
       a.manager.openDirect(id, traversal.config), b.manager.openDirect(id, traversal.config, received),
@@ -254,19 +292,52 @@ it.each(['udp', 'turn', 'cli'] as const)('delivers v2 operations after consent (
     if (path === 'turn') {
       expect(traversal.stats.forwarded).toBeGreaterThan(0);
       expect(traversal.stats.leaked).toBe(false);
-      traversal.stats.dropAcks = true;
-      await expect(a.manager.sendDisclosure(id, 'retry me', 'general')).rejects.toThrow(/unconfirmed/);
-      expect(traversal.stats.dropped).toBeGreaterThan(0);
-      const pending = a.manager.getByChannelId(id)!.pendingOutbound!;
-      expect(pending.sequence).toBe(1);
-      await a.manager.syncMailboxes({ publicationIds: [], relationshipIds: [alice.localKeys.relationshipId], receiveOnly: true });
-      expect(a.manager.getByChannelId(id)?.pendingOutbound?.messageId).toBe(pending.messageId);
-      expect(received).toHaveBeenCalledTimes(2);
-      traversal.stats.dropAcks = false;
-      await a.manager.syncMailboxes({ publicationIds: [], relationshipIds: [alice.localKeys.relationshipId] });
-      expect(a.manager.getByChannelId(id)?.pendingOutbound).toBeNull();
-      expect(b.manager.listMessages(id).filter(m => m.messageId === pending.messageId)).toHaveLength(1);
-      expect(received).toHaveBeenCalledTimes(2);
+      if (scenario === 'revoked') {
+        traversal.stats.dropAcks = true;
+        // Revoke between the first committed delivery and the one-second retry.
+        received.mockImplementationOnce(() => { revoked = true; });
+        await expect(a.manager.sendDisclosure(id, 'last authorized send', 'general'))
+          .rejects.toMatchObject({ outcome: 'unknown', message: expect.stringContaining('permission revoked') });
+        expect(traversal.stats.dropped).toBe(1);
+        expect(server.getStats().mailbox_envelopes).toBe(0);
+        expect(a.manager.getByChannelId(id)?.pendingOutbound?.sequence).toBe(1);
+        expect(received).toHaveBeenCalledTimes(2);
+        return;
+      }
+      if (scenario === 'fallback' || scenario === 'offline') {
+        // The peer commits over real TURN. Suppress every encrypted ACK, not the data.
+        traversal.stats.dropAcks = true;
+        if (scenario === 'offline') a.deposit.mockRejectedValueOnce(new Error('mailbox down'));
+        const sending = a.manager.sendDisclosure(id, 'retry me', 'general');
+        if (scenario === 'offline') {
+          await expect(sending).rejects.toMatchObject({ outcome: 'unknown' });
+          const pending = a.manager.getByChannelId(id)!.pendingOutbound!;
+          expect(pending.sequence).toBe(1);
+          await a.manager.syncMailboxes({ publicationIds: [], relationshipIds: [alice.localKeys.relationshipId], receiveOnly: true });
+          expect(a.manager.getByChannelId(id)?.pendingOutbound?.messageId).toBe(pending.messageId);
+          await a.manager.syncMailboxes({ publicationIds: [], relationshipIds: [alice.localKeys.relationshipId] });
+          expect(a.deposit.mock.calls[2][2].envelopeId).toBe(a.deposit.mock.calls[1][2].envelopeId);
+        } else {
+          await sending;
+        }
+        expect(traversal.stats.dropped).toBeGreaterThan(0);
+        expect(a.manager.getTransportQuality(id)).toMatchObject({
+          lastMode: 'relay-bridged', directAttempts: 2, directFailures: 1,
+          relayFailures: scenario === 'offline' ? 1 : 0,
+        });
+        expect(a.manager.getByChannelId(id)).toMatchObject({ pendingOutbound: null, nextOutboundSequence: 2 });
+        expect(server.getStats().mailbox_envelopes).toBe(1);
+        expect((await b.manager.syncMailboxes()).channelOperationsProcessed).toBe(0);
+        expect(received).toHaveBeenCalledTimes(2);
+        expect(b.manager.listMessages(id).filter(m => m.direction === 'received').map(m => m.sequence)).toEqual([0, 1]);
+        await a.manager.sendDisclosure(id, 'after fallback', 'specific');
+        await a.manager.close(id);
+        expect((await b.manager.syncMailboxes()).channelOperationsProcessed).toBe(2);
+        expect(b.manager.getByChannelId(id)).toMatchObject({ status: 'closed', lastInboundSequence: 3 });
+        expect(a.manager.getTransportQuality(id)?.directAttempts).toBe(2);
+        expect(server.getStats().mailbox_envelopes).toBe(0);
+        return;
+      }
       traversal.stats.dropClose = true;
       await Promise.all([a.manager.close(id), b.manager.close(id)]);
       expect(traversal.stats.dropClose).toBe(false);
