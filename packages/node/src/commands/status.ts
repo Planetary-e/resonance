@@ -5,6 +5,7 @@
 import { createInterface } from 'node:readline';
 import { getDataDir, getDbPath, deriveStoreKey } from '../config.js';
 import { createIdentityManager } from '../identity.js';
+import { printPublicationRelays } from './publication-delivery.js';
 import { openStoreAsync } from '../store.js';
 
 async function promptPassword(prompt: string): Promise<string> {
@@ -14,7 +15,7 @@ async function promptPassword(prompt: string): Promise<string> {
   });
 }
 
-export async function statusCommand(options: { password?: string }): Promise<void> {
+export async function statusCommand(options: { password?: string; relays?: boolean }): Promise<void> {
   const mgr = createIdentityManager();
   if (!mgr.exists()) {
     console.log('Not initialized. Run "resonance init" first.');
@@ -25,25 +26,34 @@ export async function statusCommand(options: { password?: string }): Promise<voi
   const identity = await mgr.load(password);
   const store = await openStoreAsync(getDbPath(), deriveStoreKey(identity));
 
-  const items = store.listItems();
-  const matches = store.listMailboxMatches();
-  const channels = store.listPairwiseChannels();
+  try {
+    const items = store.listItems();
+    const matches = store.listMailboxMatches();
+    const channels = store.listPairwiseChannels();
 
-  const localItems = items.filter(i => i.status === 'local').length;
-  const publishedItems = items.filter(i => i.status === 'published').length;
-  const withdrawnItems = items.filter(i => i.status === 'withdrawn').length;
+    const localItems = items.filter(i => i.status === 'local').length;
+    const publishedItems = items.filter(i => i.status === 'published').length;
+    const withdrawnItems = items.filter(i => i.status === 'withdrawn').length;
 
-  store.close();
-
-  console.log(`\nResonance Node Status`);
-  console.log(`${'─'.repeat(40)}`);
-  console.log(`  DID:        ${identity.did}`);
-  console.log(`  Data dir:   ${getDataDir()}`);
-  console.log('');
-  console.log(`  Items:      ${items.length} total`);
-  if (items.length > 0) {
-    console.log(`              ${publishedItems} published, ${localItems} local, ${withdrawnItems} withdrawn`);
+    console.log(`\nResonance Node Status`);
+    console.log(`${'─'.repeat(40)}`);
+    console.log(`  DID:        ${identity.did}`);
+    console.log(`  Data dir:   ${getDataDir()}`);
+    console.log('');
+    console.log(`  Items:      ${items.length} total`);
+    if (items.length > 0) {
+      console.log(`              ${publishedItems} published, ${localItems} local, ${withdrawnItems} withdrawn`);
+    }
+    console.log(`  Matches:    ${matches.length} total`);
+    console.log(`  Channels:   ${channels.length} total`);
+    if (!options.relays) return;
+    for (const item of items) {
+      const relays = store.getPublicationRelays(item.id);
+      if (!relays.length) continue;
+      console.log(`  Item ${item.id} (last replies)`);
+      printPublicationRelays(relays, item.status === 'withdrawn');
+    }
+  } finally {
+    store.close({ persist: false });
   }
-  console.log(`  Matches:    ${matches.length} total`);
-  console.log(`  Channels:   ${channels.length} total`);
 }

@@ -152,6 +152,15 @@ describe('protocol v2 publication storage', () => {
     expect(matches).toHaveLength(1);
     expect(matches[0].notice).toEqual(notice);
     expect(matches[0].partnerPublicationId).toBe(partner.publicationId);
+    expect(reopened.listMatchNotifications({ all: true })).toMatchObject([{ matchId: notice.payload.matchId }]);
+
+    // History must also hide earlier rows if the partner is now known to be local.
+    reopened.insertItem({
+      id: 'item-2', type: 'offer', rawText: 'Can repair a bicycle',
+      embedding: new Float32Array([0.25, 0.75]), privacyLevel: 'medium',
+    });
+    reopened.insertPublication('item-2', partner, partnerKeys);
+    expect(reopened.listMatchNotifications({ all: true })).toEqual([]);
     reopened.close();
   });
 

@@ -14,7 +14,7 @@ export interface UpgradeV2Options {
   fingerprintEpoch?: string;
   now?: number;
   ttlMs?: number;
-  submit?: (record: PublicationRecord) => Promise<{ status: 'ok' | 'error'; message?: string }>;
+  submit?: (record: PublicationRecord, itemId: string) => Promise<{ status: 'ok' | 'error'; message?: string }>;
 }
 
 export interface UpgradeV2Report {
@@ -107,7 +107,7 @@ export async function upgradeLegacyItemsToV2(
         continue;
       }
       try {
-        const ack = await options.submit(publication.record);
+        const ack = await options.submit(publication.record, item.id);
         if (ack.status !== 'ok') throw new Error(ack.message ?? 'Relay rejected publication');
         store.updateItemStatus(item.id, 'published');
         report.published += 1;

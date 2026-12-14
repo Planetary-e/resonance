@@ -804,6 +804,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     senderRelayId: string;
     requestSignature: string;
     response?: string;
+    responseGroup?: string;
   }>();
   const seenRelayReplicaRequestCounts = new Map<string, number>();
   const inboundRelayLinks = new Map<string, {
@@ -1004,6 +1005,12 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     const ids = new Set(inboundRelayLinks.keys());
     for (const relayId of outboundRelayLinks?.status().connectedRelayIds ?? []) ids.add(relayId);
     return [...ids].sort();
+  }
+
+  function canShareFingerprint(peer: RelayDescriptorV1 | undefined, group: string): boolean {
+    if (!peer?.supportedGroups.includes(group)) return false;
+    return group === 'public'
+      || (!learnedBridges.has(peer.relayId) && !bridgeGateway?.invited(peer.relayId));
   }
 
   function authorizedReplicaPeer(
@@ -2240,6 +2247,9 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       });
     }
 
+    const outboundDescriptors = new Map(
+      outboundRelayLinks?.connectedPeers().map(peer => [peer.relayId, peer.descriptor]),
+    );
     for (const operation of repairOperations) {
       const status = placementTracker.statusFor(operation.publicationId);
       // Inventory checks await network I/O. A local update or tombstone may
@@ -2260,14 +2270,19 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
         }
         if (refresh.targets.size === 0) replicaRefreshes.delete(operation.publicationId);
       }
-      const targetRelayIds = [...new Set([...status.pendingRelayIds, ...(refresh?.targets ?? [])])].filter(eligible);
+      // Prior holders remain withdrawal targets even after a group change.
+      const targetRelayIds = [...new Set([...status.pendingRelayIds, ...(refresh?.targets ?? [])])]
+        .filter(id => eligible(id) && (operation.kind === 'publication-tombstone'
+          || canShareFingerprint(outboundDescriptors.get(id) ?? inboundRelayLinks.get(id)?.descriptor, operation.groupId)));
       if (targetRelayIds.length === 0) continue;
       const receipts = [
         ...(outboundRelayLinks
           ? await outboundRelayLinks.replicateTo(operation, targetRelayIds)
           : []),
         ...(await Promise.allSettled(targetRelayIds
-          .filter(relayId => !outboundIds.has(relayId) && inboundRelayLinks.has(relayId))
+          .filter(relayId => !outboundIds.has(relayId) && inboundRelayLinks.has(relayId)
+            && (operation.kind === 'publication-tombstone'
+              || canShareFingerprint(inboundRelayLinks.get(relayId)?.descriptor, operation.groupId)))
           .map(relayId => reverseReplicaRequests.placeReplica(relayId, operation))))
           .flatMap(result => result.status === 'fulfilled' ? [result.value] : []),
       ];
@@ -2769,6 +2784,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     senderRelayId: string;
     requestSignature: string;
     response?: string;
+    responseGroup?: string;
   } | undefined {
     if (seenRelayReplicaRequests.size >= MAX_SEEN_REPLICA_REQUESTS
       || (seenRelayReplicaRequestCounts.get(request.senderRelayId) ?? 0)
@@ -3186,11 +3202,16 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       return;
     }
     pruneSeenRelayReplicaRequests(now);
+    const peer = outboundDescriptor ?? inboundRelayLinks.get(linkedRelayId)?.descriptor;
     const replay = seenRelayReplicaRequests.get(replicaReplayKey('reconciliation', request.requestId));
     if (replay) {
       if (replay.senderRelayId !== request.senderRelayId
         || replay.requestSignature !== request.signature) {
         ws.close(4003, 'replayed_replica_reconciliation_request');
+        return;
+      }
+      if (replay.responseGroup !== undefined && !canShareFingerprint(peer, replay.responseGroup)) {
+        sendReplicaReconciliation(ws, request, { status: 'missing' });
         return;
       }
       if (replay.response) sendReplicaReconciliationResponse(ws, replay.response);
@@ -3217,7 +3238,9 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     };
 
     const current = publicationStore.get(request.receipt.publicationId);
-    if (current && (current.kind === 'publication-tombstone' || isPublicationActive(current, now))) {
+    if (current && (current.kind === 'publication-tombstone'
+      || (isPublicationActive(current, now) && canShareFingerprint(peer, current.groupId)))) {
+      if (current.kind === 'publication') replayEntry.responseGroup = current.groupId;
       respond({ status: 'operation', operation: current });
       log('info', 'replica_reconciliation', {
         publicationId: request.receipt.publicationId,

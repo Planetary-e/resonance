@@ -1,5 +1,19 @@
 # v0.3 volunteer churn harness
 
+## Group-scoped replica exchange (#11)
+
+The [replication protocol](relay-discovery-v0.3.md) exchanges signed fingerprints
+and tombstones over authenticated links. Controllers repair missing revisions
+from receipts, with up to 32 inventory checks and 16 reconciliations per pass.
+Convergence depends on authorized peers reconnecting before expiry. A prior
+receipt does not authorize a new group's fingerprint. Such holders remain
+pending for withdrawal and may retain their old revision until withdrawal or
+expiry. Reconciliation returns missing for a live revision outside the peer's
+advertised groups. Bridge invitations cover only public fingerprints.
+
+Run `npx vitest run replica-group.integration` to check a signed group change,
+direct and reverse placement, withdrawal and stale-revision reconciliation.
+
 Run from the repository root:
 
 ```sh

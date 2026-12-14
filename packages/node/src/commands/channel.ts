@@ -5,6 +5,7 @@
 
 import { readFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
+import { log } from '../cli-logger.js';
 import { getDbPath, deriveStoreKey } from '../config.js';
 import { createIdentityManager } from '../identity.js';
 import { openStoreAsync } from '../store.js';
@@ -24,7 +25,7 @@ export async function channelCommand(
 ): Promise<void> {
   const mgr = createIdentityManager();
   if (!mgr.exists()) {
-    console.error('No identity found. Run "resonance init" first.');
+    log('identity_missing');
     process.exitCode = 1;
     return;
   }
@@ -36,26 +37,24 @@ export async function channelCommand(
   const relayUrl = options.relay ?? 'ws://localhost:9090';
   const client = createRelayClient({ relayUrl, identity });
   const pairwise = createPairwiseChannelManagerV2(store, client);
-  const pairwiseChannel = pairwise.getByChannelId(channelId);
-  if (!pairwiseChannel) {
-    console.error(`Protocol v2 channel "${channelId}" not found.`);
-    store.close();
-    process.exitCode = 1;
-    return;
-  }
-  {
+  try {
+    const pairwiseChannel = pairwise.getByChannelId(channelId);
+    if (!pairwiseChannel) {
+      log('channel_missing');
+      process.exitCode = 1;
+      return;
+    }
     try {
       await pairwise.syncMailboxes(options.ice === undefined ? undefined : {
         publicationIds: [], relationshipIds: [pairwiseChannel.localKeys.relationshipId], receiveOnly: true,
       });
-    } catch (error) {
-      console.error(`Mailbox sync failed: ${error instanceof Error ? error.message : String(error)}`);
+    } catch {
       if (options.ice !== undefined) {
-        client.disconnect();
-        store.close();
+        log('sync_failed');
         process.exitCode = 1;
         return;
       }
+      log('sync_unavailable');
     }
     if (options.ice !== undefined) {
       try {
@@ -66,9 +65,7 @@ export async function channelCommand(
         });
         console.log(`Channel ${channelId} — protocol v2 ICE (${path})`);
       } catch {
-        console.error('Direct channel unavailable. Check ICE configuration and mutual consent.');
-        client.disconnect();
-        store.close();
+        log('ice_unavailable');
         process.exitCode = 1;
         return;
       }
@@ -84,9 +81,12 @@ export async function channelCommand(
     }
     console.log('Commands: /disclose <general|specific|identifying> <text>, /sync, /close, /status\n');
     const rl = createInterface({ input: process.stdin, output: process.stdout });
+    let inputClosed = false;
+    rl.once('close', () => { inputClosed = true; });
     rl.setPrompt('> ');
     rl.prompt();
-    rl.on('line', async (line: string) => {
+    // Keep diagnostics and the store open until the last command settles, even on EOF.
+    for await (const line of rl) {
       try {
         const trimmed = line.trim();
         if (trimmed.startsWith('/disclose ')) {
@@ -112,16 +112,14 @@ export async function channelCommand(
         } else if (trimmed) {
           console.log('Unknown command. Use /disclose, /sync, /close, or /status');
         }
-      } catch (error) {
-        console.error(`  Error: ${error instanceof Error ? error.message : String(error)}`);
+      } catch {
+        log('channel_operation_failed');
       }
-      rl.prompt();
-    });
-    rl.on('close', () => {
-      pairwise.disconnectDirect(channelId);
-      client.disconnect();
-      store.close();
-    });
-    return;
+      if (!inputClosed) rl.prompt();
+    }
+  } finally {
+    pairwise.disconnectDirect(channelId);
+    client.disconnect();
+    store.close();
   }
 }

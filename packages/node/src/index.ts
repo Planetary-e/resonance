@@ -8,6 +8,7 @@ export {
   type CreateItemInput,
   type StoredPublication,
   type StoredMailboxMatch,
+  type LocalMatchNotification,
   type StoredPairwiseChannel,
   type StoredPairwiseMessage,
   type StoredMatch,
