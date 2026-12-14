@@ -49,3 +49,57 @@ RESONANCE_TEST_PUBLICATION_CONTACT_REUSE=1 RESONANCE_TEST_PRIVATE_ATTRIBUTION_OU
 ```
 
 The scope remains opt-in. It changes what an observer sees on repeated exchanges and cannot detect a change in what a destination advertises between the original proof and later use. The comparison establishes a bounded channel result. The default channel fix uses fresh exchanges and leaves that experimental contact scope disabled.
+
+## Issue #5 · December 14, 2026 · local v2 mailbox recovery
+
+Baseline `origin/development` at `8e38db60`. B-VOLUNTEER-AVAILABILITY / K8,
+reconnection prerequisite only. The client-held crash checks above and mobile
+offline exchange already exercise separate paths. The node manager used by CLI
+and desktop publication mailboxes can expose active state before an acceptance
+deposit returns, and can write an old channel snapshot after another operation.
+
+The check requires one stable relationship and channel, no early disclosure,
+and no lost pending message, sequence rollback or reopened close after a relay
+restart, interrupted consent or overlapping mailbox and foreground work.
+Reopen encrypted stores and the persistent loopback relay, interrupt deposits
+and acknowledgements, then check delivery and deduplication. Preserve explicit
+Connect for initiating offers and the existing per-mailbox release boundary.
+Stop on a counterexample. No new polling, route, admission, TTL or capacity
+changes, NAT (#13), mode selection (#14), stopped campaigns or pilot claim.
+One local focused regression and affected suite, plus review. Account quota
+and historical effort unavailable at entry.
+
+### Result
+
+Candidate `a0eee5d42ada943a0fe4d2b405ef6bff39cb3565` on macOS arm64,
+Node 24.19.0, npm 11.17.0, Vitest 4.1.11. The first three regressions failed
+on the baseline. A failed offer appeared sent, an older inbox read erased a
+pending disclosure and reset its next sequence to zero, and a late deposit
+response restored an active channel at sequence one after close at sequence two.
+
+All five [recovery tests](../../packages/node/src/__tests__/pairwise-recovery.integration.test.ts)
+passed in the composed run. They cover those schedules, a lost acceptance
+response across relay and store restarts, a crossed acceptance after close and
+explicit resumption without an extra deposit. The tests interrupt client calls
+at specific boundaries and restart a real loopback relay with its journal.
+The [recovery instructions](../developers/protocol-v2.md#recovering-an-interrupted-exchange)
+describe consent and retry scope.
+
+`npm run build` passed. The following zsh command passed 137 tests in 16 files
+in 64.22 seconds.
+
+```zsh
+npm test -- --maxWorkers=1 \
+  packages/core/src/__tests__/{channel-v2,mailbox-v2,relationship-v2}.test.ts \
+  packages/node/src/__tests__/{integration,pairwise-recovery.integration,relationship-mailbox-fallback.integration,mailbox-ack-maintenance.integration,private-request-outbox,store,store-matches,store-publications}.test.ts \
+  packages/relay/src/__tests__/integration.test.ts \
+  packages/mobile/src/__tests__/exchange.test.ts \
+  packages/app/src/server/__tests__/{publication-outbox,mailbox-ack-consent,client-held-reply-replay}.integration.test.ts
+```
+
+Codex GPT-6 executor (effort unavailable), GPT-6 Astra high independent static
+review. First pass accepted, additional crossed-offer and explicit retry changes
+accepted on follow-up, zero review corrections. No account counter available
+at exit. Evidence covers managers sharing one local store and recovery of valid
+records. It excludes concurrent writers in separate processes, storage loss,
+power cuts, expired envelopes and independent deployment. K8 remains open.
