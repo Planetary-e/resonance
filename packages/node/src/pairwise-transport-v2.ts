@@ -36,7 +36,11 @@ export function createPairwiseTransport(directFor?: (channelId: string) => Pairw
   ): Promise<void> {
     const { channelId } = operation;
     const start = performance.now();
-    const deadline = start + PRIVATE_OPERATION_DEADLINE_MS;
+    // Bound a single attempt by both the transport budget and the signed
+    // wall-clock expiry. A clock step forward can shorten either route.
+    const remaining = operation.expiresAt - Date.now();
+    if (remaining <= 0) throw new Error('Pairwise operation expired');
+    const deadline = start + Math.min(PRIVATE_OPERATION_DEADLINE_MS, remaining);
     const metrics: Metrics = quality.get(channelId) ?? {
       lastMode: null, directAttempts: 0, directFailures: 0, lastDirectRttMs: null,
       lastRelayRttMs: null, relayFailures: 0, retryAt: 0,
@@ -61,8 +65,9 @@ export function createPairwiseTransport(directFor?: (channelId: string) => Pairw
       try {
         dispatch?.signal.addEventListener('abort', abort, { once: true });
         const timeout = new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new Error('Direct receipt timeout')), DIRECT_TIMEOUT_MS);
+          timer = setTimeout(() => reject(new Error('Direct receipt timeout')), Math.min(DIRECT_TIMEOUT_MS, remaining));
         });
+        if (Date.now() >= operation.expiresAt || performance.now() >= deadline) throw new Error('Pairwise operation expired');
         await Promise.race([link.send(Object.freeze({ ...operation })), timeout, cancelled.promise]);
         const elapsed = performance.now() - start;
         if (elapsed >= DIRECT_TIMEOUT_MS) throw new Error('Late direct receipt');
@@ -83,6 +88,7 @@ export function createPairwiseTransport(directFor?: (channelId: string) => Pairw
 
     const relayStart = performance.now();
     try {
+      if (Date.now() >= operation.expiresAt) throw new Error('Pairwise operation expired');
       if (relayStart >= deadline) throw new Error('Pairwise delivery deadline exceeded');
       dispatch?.signal.throwIfAborted();
       await relay(deadline);

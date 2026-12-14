@@ -54,6 +54,25 @@ describe('protocol v2 relationship mailboxes', () => {
     expect(JSON.stringify(envelope)).not.toContain(alice.relationshipId);
   });
 
+  it('binds a conditional skip to one predecessor and its signed expiry', () => {
+    const keys = generateRelationshipKeyMaterial();
+    const peer = generateRelationshipKeyMaterial().relationshipId;
+    const content = { kind: 'disclosure' as const, text: 'synthetic', level: 'general' as const, createdAt: NOW };
+    const next = (sequence: number, cutoff: number) => createChannelMessageOperationV2(
+      CHANNEL_ID, peer, sequence, content, new Uint8Array(32), keys, NOW, NOW + 60_000, false, cutoff,
+    );
+    expect(() => next(0, NOW)).toThrow();
+    expect(() => next(1, NOW + 0.5)).toThrow();
+    const operation = next(2, NOW);
+    expect(verifyChannelOperationV2(operation)).toBe(true);
+    expect(verifyChannelOperationV2({ ...operation, cancelledSequence: 0 })).toBe(false);
+    const { cancelAfter, ...unconditional } = operation;
+    expect(cancelAfter).toBe(NOW);
+    expect(verifyChannelOperationV2(unconditional)).toBe(false);
+    expect(() => createChannelCloseOperationV2(CHANNEL_ID, peer, 2, keys, NOW, undefined, false, undefined, NOW))
+      .toThrow();
+  });
+
   it('authenticates fetch, acknowledgement, deposit, and close with relationship keys', () => {
     const alice = generateRelationshipKeyMaterial();
     const bob = generateRelationshipKeyMaterial();

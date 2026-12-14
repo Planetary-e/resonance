@@ -51,6 +51,10 @@ interface ChannelOperationCommonV2 {
   senderRelationshipId: string;
   senderRelationshipKey: string;
   recipientRelationshipId: string;
+  /** Authorizes skipping only the immediately preceding, possibly dispatched slot. */
+  cancelledSequence?: number;
+  /** A conditional skip cannot take effect before this signed Unix millisecond. */
+  cancelAfter?: number;
   sequence: number;
   createdAt: number;
   expiresAt: number;
@@ -65,8 +69,6 @@ export interface ChannelMessageOperationV2 extends ChannelOperationCommonV2 {
 
 export interface ChannelCloseOperationV2 extends ChannelOperationCommonV2 {
   kind: 'channel-close';
-  /** Authorizes skipping only the immediately preceding, possibly dispatched slot. */
-  cancelledSequence?: number;
   signature: string;
 }
 
@@ -126,6 +128,7 @@ export function createChannelMessageOperationV2(
   createdAt = Date.now(),
   expiresAt = createdAt + 7 * 24 * 60 * 60 * 1000,
   hybrid = false,
+  cancelAfter?: number,
 ): ChannelMessageOperationV2 {
   if (!isChannelContent(content) || sharedKey.length !== 32) throw new Error('Invalid channel message input');
   assertRelationshipKeys(keys);
@@ -133,6 +136,7 @@ export function createChannelMessageOperationV2(
   const bodyWithoutId = {
     version: PROTOCOL_V2_VERSION,
     kind: 'channel-message' as const,
+    ...(cancelAfter === undefined ? {} : { cancelledSequence: sequence - 1, cancelAfter }),
     channelId,
     senderRelationshipId: keys.relationshipId,
     senderRelationshipKey: encodeBase64(keys.signingKeyPair.publicKey),
@@ -157,12 +161,14 @@ export function createChannelCloseOperationV2(
   expiresAt = createdAt + 7 * 24 * 60 * 60 * 1000,
   hybrid = false,
   cancelledSequence?: number,
+  cancelAfter?: number,
 ): ChannelCloseOperationV2 {
   assertRelationshipKeys(keys);
   const bodyWithoutId = {
     version: PROTOCOL_V2_VERSION,
     kind: 'channel-close' as const,
     ...(cancelledSequence === undefined ? {} : { cancelledSequence }),
+    ...(cancelAfter === undefined ? {} : { cancelAfter }),
     channelId,
     senderRelationshipId: keys.relationshipId,
     senderRelationshipKey: encodeBase64(keys.signingKeyPair.publicKey),
@@ -439,6 +445,7 @@ function signChannelOperation<T extends Omit<ChannelOperationV2, 'signature'>>(
 function isChannelMessageBody(value: unknown): value is Omit<ChannelMessageOperationV2, 'signature'> {
   return isObject(value)
     && hasOnlyKeys(value, [
+      ...(Object.hasOwn(value, 'cancelAfter') ? ['cancelAfter', 'cancelledSequence'] : []),
       'channelId', 'ciphertext', 'createdAt', 'expiresAt', 'kind', 'messageId', 'nonce',
       'recipientRelationshipId', 'senderRelationshipId', 'senderRelationshipKey', 'sequence', 'version',
     ])
@@ -452,14 +459,13 @@ function isChannelMessageBody(value: unknown): value is Omit<ChannelMessageOpera
 function isChannelCloseBody(value: unknown): value is Omit<ChannelCloseOperationV2, 'signature'> {
   return isObject(value)
     && hasOnlyKeys(value, [
+      ...(Object.hasOwn(value, 'cancelAfter') ? ['cancelAfter'] : []),
       ...(Object.hasOwn(value, 'cancelledSequence') ? ['cancelledSequence'] : []),
       'channelId', 'createdAt', 'expiresAt', 'kind', 'messageId', 'recipientRelationshipId',
       'senderRelationshipId', 'senderRelationshipKey', 'sequence', 'version',
     ])
     && value.kind === 'channel-close'
     && isCommonChannelBody(value)
-    && (!Object.hasOwn(value, 'cancelledSequence') || (typeof value.sequence === 'number'
-      && value.sequence > 0 && value.cancelledSequence === value.sequence - 1))
     && hasCorrectMessageId(value);
 }
 
@@ -473,6 +479,9 @@ function isCommonChannelBody(value: Record<string, unknown>): boolean {
     && isOpaqueId(value.recipientRelationshipId, 'rel')
     && Number.isSafeInteger(value.sequence)
     && (value.sequence as number) >= 0
+    && (!Object.hasOwn(value, 'cancelAfter') || (Object.hasOwn(value, 'cancelledSequence') && isTimestamp(value.cancelAfter)))
+    && (!Object.hasOwn(value, 'cancelledSequence') || (typeof value.sequence === 'number'
+      && value.sequence > 0 && value.cancelledSequence === value.sequence - 1))
     && isTimestamp(value.createdAt)
     && isTimestamp(value.expiresAt)
     && (value.expiresAt as number) > (value.createdAt as number);

@@ -147,6 +147,8 @@ export interface StoredPairwiseChannel {
   nextOutboundSequence: number;
   lastInboundSequence: number;
   pendingOutbound: ChannelOperationV2 | null;
+  /** A deposit ACK does not prove receipt. Retain the cutoff for the next signed operation. */
+  lastDisclosure?: { expiresAt: number; explicit: boolean };
   /** Absent on legacy records. Only an explicit false proves no dispatch. */
   disclosureDispatched?: boolean;
   cancelledDisclosure?: 'not-sent' | 'unknown';
@@ -681,6 +683,7 @@ async function openOwnedStore(dbPath: string, encryptionKey: Uint8Array, release
       nextOutboundSequence: parsed.nextOutboundSequence,
       lastInboundSequence: parsed.lastInboundSequence,
       pendingOutbound: parsed.pendingOutbound,
+      lastDisclosure: parsed.lastDisclosure,
       disclosureDispatched: parsed.disclosureDispatched,
       cancelledDisclosure: parsed.cancelledDisclosure,
       offer: parsed.offer,
@@ -717,6 +720,12 @@ async function openOwnedStore(dbPath: string, encryptionKey: Uint8Array, release
       || channel.nextOutboundSequence < 0
       || !Number.isSafeInteger(channel.lastInboundSequence)
       || channel.lastInboundSequence < -1
+      || (channel.lastDisclosure !== undefined
+        && (typeof channel.lastDisclosure?.explicit !== 'boolean'
+          || !Number.isSafeInteger(channel.lastDisclosure.expiresAt) || channel.lastDisclosure.expiresAt <= 0
+          || channel.nextOutboundSequence === 0
+          || (channel.pendingOutbound?.kind === 'channel-message'
+            && channel.pendingOutbound.expiresAt !== channel.lastDisclosure.expiresAt)))
       || (channel.disclosureDispatched !== undefined
         && (typeof channel.disclosureDispatched !== 'boolean' || channel.pendingOutbound?.kind !== 'channel-message'))
       || (channel.cancelledDisclosure !== undefined

@@ -138,9 +138,49 @@ Each consent message also carries a fresh relationship mailbox ID and X25519 pub
 
 Every disclosure and close operation contains the channel ID, sender and recipient relationship IDs, a sender-local monotonic sequence, creation and expiry times, and an Ed25519 relationship signature. Disclosure contents are encrypted with the X25519 shared channel secret. The complete signed operation is then encrypted again to the recipient's relationship mailbox with a fresh ephemeral X25519 key. The outer relay envelope reveals only the relationship mailbox, expiry, size, and deterministic envelope ID; it hides the channel ID, sequence, operation kind, and disclosure contents.
 
-The sender commits the exact operation and advances its sequence before attempting delivery. A failed request can therefore retry the same operation without creating a second message. The recipient verifies the relationship binding and sequence, decrypts and commits the message or close state, records the envelope receipt, and only then acknowledges deletion at the relay. Sequences are independent in each direction. Duplicate envelopes are idempotent. An active channel leaves a sequence gap unacknowledged until the missing operation arrives.
+The sender commits the exact operation and advances its sequence before attempting delivery. A failed request can therefore retry the same operation without creating a second message. The recipient verifies the relationship binding and sequence, decrypts and commits the message or close state, records the envelope receipt, and only then acknowledges deletion at the relay. Sequences are independent in each direction. Duplicate envelopes are idempotent. A sequence gap waits for the missing operation unless the sender signs an authorized one-slot skip as described below.
 
 Relays authenticate relationship mailbox fetch and acknowledgement requests with the relationship Ed25519 key. They authenticate deposits with the sender relationship key and durably store only the opaque outer envelope. A relay can correlate traffic within one relationship and can observe transport metadata, but protocol fields do not connect that relationship to the publications that established it or to the user's root identity.
+
+### Per-disclosure delivery deadline
+
+The Node v2 pairwise manager accepts an optional fourth argument. Supply an
+absolute Unix timestamp in milliseconds. For example, to allow five minutes
+for one message, compute the cutoff once before the call.
+
+```ts
+const expiresAt = Date.now() + 5 * 60_000
+await manager.sendDisclosure(channelId, text, 'general', expiresAt)
+```
+
+Omitting the argument retains the seven-day default. An explicit deadline
+must be a safe integer in the future, at most 30 days away (the relay envelope
+limit). Neither publication expiry nor relationship lifetime sets this value.
+The signature and message ID cover the deadline, and the outer envelope must
+match it. Ordinary sync retries the saved operation. Calling `sendDisclosure`
+again creates a new message. A missed receipt can mean a copy already arrived.
+
+At or after the cutoff, the sender stops retrying the disclosure. The relay
+rejects expired deposits and excludes expired deliveries. A recipient checks
+the signed cutoff locally on both transports and remembers authenticated
+expiry across replay. Each participant relies on its own wall clock, with no
+grace interval. A fast clock can discard early and a slow or reset clock can
+delay enforcement. The monotonic attempt budget cannot synchronize clocks.
+Expiry cannot retract data already handed to a transport, erase a committed
+copy from either participant's history or guarantee physical deletion from
+relay storage or backups.
+
+For an explicit deadline the next disclosure or close signs the immediately
+preceding sequence and its cutoff (`cancelledSequence`, `cancelAfter`).
+This lets a receiver advance across one purged slot once its own clock reaches
+that cutoff. Until then it waits for the missing operation. An in-order
+successor needs no wait. No earlier gap or range is authorized. This extension
+requires updated peers, as older strict v2 parsers reject the extra fields.
+For a default lifetime the sender retains the original format while the prior
+message is live and includes the cutoff if it has already elapsed. An ordinary
+close queued before a default expiry therefore cannot skip a subsequent
+purge. Use an explicit deadline when the next operation needs this guarantee.
+A close with unconditional cancellation has separate withdrawal semantics.
 
 ### Receiving after closure
 
@@ -244,13 +284,13 @@ copy or erase peer history, backups or storage remnants.
 **Sequence contract for [#70](https://github.com/Planetary-e/resonance/issues/70).**
 When slot N may already have been delivered, sign a close at N+1 with
 `cancelledSequence: N`. Both the message ID and the selected suite's
-signatures cover this field. Only a close can carry it. After authentication,
+signatures cover this field. Only a close can skip unconditionally. After authentication,
 the receiver may commit this close when it expects N or N+1. It advances
 the watermark to N+1 without fabricating a receipt for N. In a single page
 the close takes priority over N. Other gaps still wait. A close queued
 locally beyond its own lifetime can be re-signed at the same sequence on
-sync. This never renews disclosure content. A future expiry policy can use
-the same one-slot rule for a purged operation. Multiple missing slots need
+sync. This never renews disclosure content. The delivery deadline above uses
+the same one-slot rule with a signed time condition. Multiple missing slots need
 separate evidence. Older peers reject the extended close, so uncertain
 withdrawal requires an upgraded receiver for terminal progress.
 

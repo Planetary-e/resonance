@@ -1229,12 +1229,14 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         return { envelopes: [...envelopes.values()].sort((a, b) => a.envelopeId.localeCompare(b.envelopeId)) };
       });
     },
-    depositRelationshipMailboxEnvelope: guardedDeposit(async (recipientRelationshipId, keys, envelope, _deadline, dispatch) => {
+    depositRelationshipMailboxEnvelope: guardedDeposit(async (recipientRelationshipId, keys, envelope, until = Infinity, dispatch) => {
       return runOperation(async operation => {
         const request = createRelationshipMailboxDepositV2(recipientRelationshipId, keys, envelope);
         const reply = await firstReply(operation, (url, signal) => admittedRequest(url, 'mailbox-deposit', request,
           cap => serializeRelationshipMailboxDepositFrameV2(createRelationshipMailboxDepositFrameV2(request, cap)), operation, signal),
-        undefined, undefined, dispatch?.beforeSend);
+        () => {
+          if (Date.now() >= envelope.expiresAt || !(performance.now() < until)) throw new RelayOperationError('expired');
+        }, undefined, dispatch?.beforeSend);
         const ack = expectedAck(reply, request.requestId);
         operation.check();
         return ack;

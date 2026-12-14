@@ -418,9 +418,12 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
       ? () => config.admissionCapabilityProvider?.assertMaintenanceDestination?.(url) : undefined);
   }
   function sendRelationshipMailboxDepositToUrl(url: string, request: RelationshipMailboxDepositV2, deadline: number, dispatch?: RelationshipDispatch): Promise<AckPayload> {
+    const valid = () => {
+      if (Date.now() >= request.envelope.expiresAt) throw new RelayOperationError('expired');
+    };
     return exchange(url, () => serializeRelationshipMailboxDepositFrameV2(createRelationshipMailboxDepositFrameV2(request,
       admissionFor(url, 'mailbox-deposit', request))), message => expectedAck(message, request.requestId, true),
-    deadline, undefined, dispatch?.signal, dispatch?.beforeSend);
+    deadline, valid, dispatch?.signal, dispatch?.beforeSend);
   }
   function searchV2ToUrl(url: string, request: SearchRequestV2, deadline: number): Promise<SearchResponsePayloadV2> {
     return exchange(url, () => serializeSearchRequestFrameV2(createSearchRequestFrameV2(request, admissionFor(url, 'search', request))), message => {
