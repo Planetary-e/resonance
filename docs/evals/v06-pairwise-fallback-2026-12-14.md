@@ -307,3 +307,29 @@ encrypted, explicitly enabled application messages in both directions and
 verify that handoff removal leaves only transport state. No background
 workload or change to the transport budget. Account quota unavailable at
 entry. The desktop reports GPT-6.3 Astra high for this session.
+
+The reviewed candidate `b847b1ea` includes the cancellation and deadline
+contracts from `4b2a1421` and `d101e390`. Its complete tree equals
+`0b5ae5dd` after aligning the branch with the published dependency.
+The first independent review requested two changes. SQLite could retain
+deleted ciphertext in free pages and a failed snapshot could leave a receipt
+in memory eligible for replay ACK. One correction round enabled secure
+deletion after every export, flushed and replaced snapshots under the store
+lock, and invalidated the handle on failure. Independent follow-up accepted
+those corrections in the combined preview. A full inbox test first hit the
+relay rate limit. It now fills eight slots by direct delivery and exercises
+fallback on the ninth message without changing limits.
+
+On macOS arm64, Node 24.19.0 and Vitest 4.1.11, the build passed. The
+composed regression passed **125/125** in 12 files and the native backend
+passed **13/13** in two files. Synthetic controls include a pinned hybrid
+relay, an opaque challenge and proof, lost receipts, withdrawal, expiry,
+replay after deletion, disk failure and death around snapshot publication.
+Account quota and usage delta unavailable. No Windows power-loss or
+production qualification is claimed.
+
+```sh
+npm run build
+NODE_EXTRA_CA_CERTS="$PWD/packages/relay/src/__tests__/fixtures/tls/test-ca.crt" node_modules/.bin/vitest run --maxWorkers=1 packages/core/src/__tests__/{channel-v2,content-delivery-v1}.test.ts packages/node/src/__tests__/{application-messages.integration,store-snapshot.integration,store,store-publications,native-store-compatibility,pairwise-recovery.integration,pairwise-transport-v2,direct-channel.integration,hybrid-responses.integration,matches-cli}.test.ts
+RESONANCE_EXPERIMENTAL_NATIVE_LOCAL_STORE=1 node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/application-messages.integration.test.ts packages/node/src/__tests__/store-snapshot.integration.test.ts
+```
