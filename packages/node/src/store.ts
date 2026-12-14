@@ -117,6 +117,14 @@ export interface StoredMailboxMatch {
   createdAt: string;
 }
 
+export interface LocalMatchNotification {
+  matchId: string;
+  partnerPublicationId: string;
+  similarity: number;
+  createdAt: string;
+  status: 'pending' | 'handled' | 'unavailable' | PublicationTombstone['reason'];
+}
+
 export interface StoredPairwiseChannel {
   channelId: string | null;
   matchId: string;
@@ -163,6 +171,7 @@ export interface LocalStore {
   listPublications(): StoredPublication[];
   insertMailboxMatch(itemId: string, notice: Message<MatchNoticePayload>): boolean;
   listMailboxMatches(): StoredMailboxMatch[];
+  listMatchNotifications(options?: { all?: boolean }): LocalMatchNotification[];
   upsertPairwiseChannel(channel: StoredPairwiseChannel): void;
   getPairwiseChannelByMatchId(matchId: string): StoredPairwiseChannel | null;
   listPairwiseChannels(): StoredPairwiseChannel[];
@@ -189,7 +198,7 @@ export interface LocalStore {
   updateChannelStatus(id: string, status: StoredChannel['status']): void;
   updateChannelSharedKey(id: string, sharedKey: Uint8Array): void;
 
-  close(): void;
+  close(options?: { persist?: boolean }): void;
 }
 
 // --- Schema ---
@@ -501,7 +510,7 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
     };
   }
 
-  function decryptPublicationRow(row: Record<string, any>): StoredPublication {
+  function readPublicationMetadata(row: Record<string, any>) {
     const record: unknown = JSON.parse(row.record_json as string);
     if (!verifyPublicationRecord(record)) throw new Error('Stored publication record is invalid');
 
@@ -513,7 +522,11 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
       }
       tombstone = parsed;
     }
+    return { record, tombstone };
+  }
 
+  function decryptPublicationRow(row: Record<string, any>): StoredPublication {
+    const { record, tombstone } = readPublicationMetadata(row);
     const signingSecret = decryptField(
       new Uint8Array(row.signing_secret_encrypted),
       new Uint8Array(row.signing_secret_nonce),
@@ -900,6 +913,40 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
         .map(decryptMailboxMatchRow);
     },
 
+    listMatchNotifications({ all = false } = {}): LocalMatchNotification[] {
+      // Derive the view without opening publication secrets or channel keys.
+      const ownIds = new Set(queryAll(db, 'SELECT publication_id FROM publication_secrets')
+        .map(row => row.publication_id as string));
+      const publications = new Map(queryAll(db, `
+        SELECT record_json, tombstone_json FROM publication_secrets
+        WHERE publication_id IN (SELECT publication_id FROM mailbox_matches)
+      `).map(row => {
+        const { record, tombstone } = readPublicationMetadata(row);
+        return [record.publicationId, { expiresAt: record.expiresAt, reason: tombstone?.reason }];
+      }));
+      const now = Date.now();
+      const notifications: LocalMatchNotification[] = [];
+      const rows = queryAll(db, `SELECT m.*, c.match_id AS handled
+        FROM mailbox_matches m LEFT JOIN pairwise_channels c ON c.match_id = m.match_id
+        ORDER BY m.created_at DESC, m.rowid DESC`);
+      for (const row of rows) {
+        const match = decryptMailboxMatchRow(row);
+        // Old snapshots can predate the self-match check on insertion.
+        if (ownIds.has(match.partnerPublicationId)) continue;
+        const publication = publications.get(match.publicationId);
+        let status: LocalMatchNotification['status'] = 'pending';
+        if (row.handled) status = 'handled';
+        else if (!publication) status = 'unavailable';
+        else if (publication.reason) status = publication.reason;
+        else if (Math.min(publication.expiresAt, match.notice.payload.expiresAt) <= now) status = 'expired';
+        if (all || status === 'pending') {
+          const { matchId, partnerPublicationId, similarity, createdAt } = match;
+          notifications.push({ matchId, partnerPublicationId, similarity, createdAt, status });
+        }
+      }
+      return notifications;
+    },
+
     upsertPairwiseChannel(channel: StoredPairwiseChannel): void {
       writePairwiseChannel(channel);
       persist();
@@ -1041,8 +1088,8 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
       persist();
     },
 
-    close(): void {
-      persist();
+    close({ persist: saveSnapshot = true } = {}): void {
+      if (saveSnapshot) persist();
       db.close();
     },
   };

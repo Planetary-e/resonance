@@ -606,3 +606,34 @@ The full healthy workload has two independently reproducible deficits. Even with
 ## Revised bandwidth and owner budgets
 
 **Revised DEC-026 preflight remains NO-GO at 1.5 MiB per good primary operation and 128 authorizations per owner.** The budget-only run delivered all four content exchanges and passed five of six primary operations at 5.555 MiB/good. The guarded run passed six of six primary operations and three of four content exchanges at 4.721 MiB/good. It converted four protected response slots into real authorizations, recorded zero protection refusals, and left 62 available. The missed response was retried before the requester’s poll reached the relay. The next retry arrived after the deadline. The isolated two-hop compact codec saved 10,888 DATA bytes per eligible exchange. Keeping the measured costs of fresh connections and relay discovery puts the complete burst scenario near 1.97 MiB/good before the remaining costs. Both native packet audits reconciled, and the original strict socket verifier remains red. [Revised runs](../docs/handover/2026-12-06/dec026-revised-budget/README.md) · [Two-hop codec measurement](../docs/handover/2026-12-06/dec026-fixed-prefix-measured/README.md)
+
+## 2026-12-14 — #7, local CLI match history
+
+At `origin/development` (`8e38db60`), v2 already persists one encrypted notice
+per publication pair before acknowledgement. The CLI lists every row and rejects
+`matches --all`. For K1's duplicate-notification invariant, check that the default
+view contains pending notices and that `--all` includes the same notices plus
+handled, expired and withdrawn matches exactly once after restart. Fail on
+missing or repeated matches, disclosure of private data or a database rewrite
+during review. Use the existing store and local fixtures with focused CLI tests
+and a composed node regression. No new retained data, relay calls for listing,
+transport changes (#13/#14), budget changes, campaigns or KPI qualification.
+Account quota was unavailable at entry.
+
+Candidate `94d2ac7cfb3d7bd10f2b41bdf636a188993fe5b5` passed on macOS arm64,
+Node 24.19.0 and Vitest 4.1.11. The CLI test passed in isolation and the
+composed run passed 33/33 tests. The v2 integration followed consent through
+restart and channel close on a loopback relay. History also excluded matches
+later identified as local. Both views left the database modification time
+unchanged. TypeScript and CLI help passed.
+
+```sh
+node_modules/.bin/tsc -b packages/node --pretty false
+npm run resonance -- matches --help
+node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/{matches-cli,store,store-matches,store-publications,integration}.test.ts
+```
+
+Codex (GPT-6) ran the checks directly. The first focused and composed runs
+passed. Local review limited signature verification to matched publications.
+No independent protocol review or release qualification was attempted. Effort
+setting, usage and exit quota were unavailable.

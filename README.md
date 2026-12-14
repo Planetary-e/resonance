@@ -74,6 +74,14 @@ npm run resonance -- publish --type offer --relay ws://127.0.0.1:9090 \
   "I can lend a bike pump this weekend"
 ```
 
+Run `npm run resonance -- inbox` to sync encrypted notices. Then use
+`npm run resonance -- matches` to see pending matches or
+`npm run resonance -- matches --all` to review local history, newest first.
+Both views work offline. A match is pending while the notice and local
+publication are valid and consent has yet to start. A saved consent offer
+or channel counts as handled, even after the channel closes. Reading the
+list leaves the status unchanged.
+
 The CLI writes JSON diagnostics to stderr. Use `--log-level debug|info|warn|error`
 to select the minimum severity (default `info`). To keep a local copy, choose a
 dedicated private directory. For example, run
