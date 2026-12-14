@@ -1,5 +1,46 @@
 # Pairwise channel transport selection, 14 December 2026
 
+## Follow-up for [#69](https://github.com/Planetary-e/resonance/issues/69)
+
+Starting from `89004dc2`, check the K1/K6 consent boundary on inbound v2
+operations. Once local close is durable, neither direct receipt nor mailbox
+sync may expose another disclosure. Exercise a reopened store, a fetch racing
+close, a mixed page, crossed closes and replay in both suites with synthetic
+profiles. Require mailbox cleanup, exact duplicate receipts and unchanged
+authorized history. A new disclosure or false direct receipt fails the check.
+Keep outbound cancellation (#68), wire formats and qualification campaigns
+out of scope. Use focused local tests and PR checks under existing limits.
+The session reports GPT-6.3 Astra high. Entry quota is unavailable.
+
+On the original receiver all six initial cases failed. In both modes a late
+disclosure received a direct ACK on replay after reopening, a fetch finishing
+during a failed close processed one disclosure, and a page with crossed
+closes and later content processed two operations. The final eight cases
+separate crossed closes from an active receiver seeing a peer close followed
+by disclosures, including one beyond a sequence gap. Hybrid tests pin the
+loopback relay's dual signatures.
+
+Both paths now check the latest channel state before decrypting content.
+Mailbox cleanup uses a distinct receipt. The tests verify a lost cleanup ACK
+across restart, exact replay, retained history and peer close propagation.
+Independent GPT-6 Astra high review accepted the first implementation with
+no corrections. Quota and per-agent usage were unavailable throughout.
+
+Node 24.19.0, npm 11.17.0, macOS arm64, Vitest 4.1.11. The build passed,
+as did 8/8 focused cases and 65/65 tests across eight files. The reviewed
+manager and recovery test blobs were `d1911ab38784b8e1c74a3f12ac6e1f01331d445c`
+and `18e2b10c24f77055c089663f9fcac8b76c205cc0`. These local results cover
+the receiver on this base only.
+
+```sh
+npm ci --offline --no-audit --no-fund
+npm run build
+./node_modules/.bin/vitest run packages/node/src/__tests__/pairwise-recovery.integration.test.ts -t 'hybrid='
+NODE_EXTRA_CA_CERTS="$PWD/packages/relay/src/__tests__/fixtures/tls/test-ca.crt" ./node_modules/.bin/vitest run --maxWorkers=1 \
+  packages/core/src/__tests__/channel-v2.test.ts \
+  packages/node/src/__tests__/{pairwise-recovery.integration,pairwise-transport-v2,direct-channel.integration,relationship-mailbox-fallback.integration,hybrid-responses.integration,integration,store}.test.ts
+```
+
 ## Scope frozen before implementation
 
 At `origin/development` `8e38db60`, a v2 disclosure or close always uses the

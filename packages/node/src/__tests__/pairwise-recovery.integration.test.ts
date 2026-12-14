@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import {
   createChannelCloseOperationV2, createConsentAcceptV2, createConsentOfferV2, createPublicationRecord, encryptRelationshipMessage,
+  createChannelMessageOperationV2, decryptChannelOperationV2, encryptChannelOperationV2,
   generateSigningKeyPair, hybridPublicKey,
   deriveSharedSecret, generatePublicationKeyMaterial, verifyConsentAcceptV2, verifyConsentOfferV2,
 } from '@resonance/core';
@@ -211,6 +212,93 @@ function requireHybrid() {
   vi.stubEnv('RESONANCE_CHANNEL_PQ', 'require-hybrid');
   onTestFinished(() => { vi.unstubAllEnvs(); });
 }
+
+async function activePair(hybrid: boolean) {
+  if (hybrid) requireHybrid();
+  const { alice, bob, match, client } = await pair(hybrid);
+  await alice.manager().initiate(match);
+  await bob.manager().syncMailboxes();
+  await alice.manager().syncMailboxes();
+  const channel = alice.manager().getByMatchId(match)!;
+  expect(!!channel.offer.hybrid).toBe(hybrid);
+  const scope = { publicationIds: [], relationshipIds: [channel.localKeys.relationshipId], receiveOnly: true };
+  return { alice, bob, client, id: channel.channelId!, keys: channel.localKeys, scope };
+}
+
+it.each([false, true])('drains late mail after local close and reopen without a delivery receipt (hybrid=%s)', async hybrid => {
+  const { alice, bob, client, id, keys, scope } = await activePair(hybrid);
+  await bob.manager().sendDisclosure(id, 'authorized', 'general');
+  const [first] = (await client.fetchRelationshipMailbox(keys)).envelopes;
+  const original = decryptChannelOperationV2(first, keys);
+  expect(alice.direct().receiveDirect(id, original)).toBe(true);
+  await alice.manager().close(id);
+  const history = alice.manager().listMessages(id);
+  await bob.manager().sendDisclosure(id, 'late', 'general');
+  await alice.reopen();
+  const pending = (await client.fetchRelationshipMailbox(keys)).envelopes;
+  expect(pending).toHaveLength(2);
+  const late = decryptChannelOperationV2(pending.find(e => e.envelopeId !== first.envelopeId)!, keys);
+  expect(alice.direct().receiveDirect(id, late)).toBe(false);
+  const interrupted = alice.manager({
+    async acknowledgeRelationshipMailbox() { throw new Error('ACK lost'); },
+  });
+  await expect(interrupted.syncMailboxes(scope)).rejects.toThrow('ACK lost');
+  await alice.reopen();
+  expect((await alice.manager().syncMailboxes(scope)).channelOperationsProcessed).toBe(0);
+  expect((await client.fetchRelationshipMailbox(keys)).envelopes).toHaveLength(0);
+  expect(alice.direct().receiveDirect(id, original)).toBe(true);
+  expect(alice.direct().receiveDirect(id, late)).toBe(false);
+  expect(alice.manager().listMessages(id)).toEqual(history);
+  await bob.manager().syncMailboxes();
+  expect(bob.manager().getByChannelId(id)?.status).toBe('closed');
+}, 20000);
+
+it.each([false, true])('honors local close during fetch even before deposit succeeds (hybrid=%s)', async hybrid => {
+  const { alice, bob, client, id, keys, scope } = await activePair(hybrid);
+  await bob.manager().sendDisclosure(id, 'in flight', 'general');
+  const reader = alice.manager({
+    async fetchRelationshipMailbox(localKeys) {
+      const inbox = await client.fetchRelationshipMailbox(localKeys);
+      const offline = alice.manager({ async depositRelationshipMailboxEnvelope() { throw new Error('offline'); } });
+      await expect(offline.close(id)).rejects.toThrow('offline');
+      expect(alice.direct().receiveDirect(id, decryptChannelOperationV2(inbox.envelopes[0], keys))).toBe(false);
+      return inbox;
+    },
+  });
+  expect((await reader.syncMailboxes(scope)).channelOperationsProcessed).toBe(0);
+  expect(reader.getByChannelId(id)).toMatchObject({ status: 'closing', pendingOutbound: { kind: 'channel-close' } });
+  expect(reader.listMessages(id).map(m => m.kind)).toEqual(['close']);
+  expect((await client.fetchRelationshipMailbox(keys)).envelopes).toHaveLength(0);
+}, 20000);
+
+it.each([false, true])('drains disclosures following a peer close in the same page (hybrid=%s)', async hybrid => {
+  const { alice, bob, client, id, keys, scope } = await activePair(hybrid);
+  const peer = bob.manager().getByChannelId(id)!;
+  await bob.manager().close(id);
+  const [close] = (await client.fetchRelationshipMailbox(keys)).envelopes;
+  for (const sequence of [1, 3]) {
+    const late = createChannelMessageOperationV2(id, keys.relationshipId, sequence,
+      { kind: 'disclosure', text: 'after close', level: 'general', createdAt: Date.now() },
+      peer.sharedKey!, peer.localKeys, Date.now(), undefined, hybrid);
+    const envelope = encryptChannelOperationV2(late, peer.partnerMailbox!);
+    await client.depositRelationshipMailboxEnvelope(keys.relationshipId, peer.localKeys, envelope);
+  }
+  expect((await alice.manager().syncMailboxes(scope)).channelOperationsProcessed).toBe(1);
+  expect((await client.fetchRelationshipMailbox(keys)).envelopes).toHaveLength(0);
+  expect(alice.direct().receiveDirect(id, decryptChannelOperationV2(close, keys))).toBe(true);
+  expect(alice.manager().listMessages(id).map(m => m.kind)).toEqual(['close']);
+  expect(alice.manager().getByChannelId(id)?.lastInboundSequence).toBe(0);
+}, 20000);
+
+it.each([false, true])('keeps concurrent mailbox closes exactly once (hybrid=%s)', async hybrid => {
+  const { alice, bob, id } = await activePair(hybrid);
+  await Promise.all([alice.manager().close(id), bob.manager().close(id)]);
+  for (const peer of [alice, bob]) {
+    expect((await peer.manager().syncMailboxes()).channelOperationsProcessed).toBe(1);
+    expect(peer.manager().getByChannelId(id)?.status).toBe('closed');
+    expect(peer.manager().listMessages(id).map(m => m.kind)).toEqual(['close', 'close']);
+  }
+}, 20000);
 
 it('recovers hybrid consent across lost deposits and sends disclosures to an updated default peer', async () => {
   const { alice, bob, match, client, restart } = await pair();

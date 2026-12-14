@@ -138,9 +138,24 @@ Each consent message also carries a fresh relationship mailbox ID and X25519 pub
 
 Every disclosure and close operation contains the channel ID, sender and recipient relationship IDs, a sender-local monotonic sequence, creation and expiry times, and an Ed25519 relationship signature. Disclosure contents are encrypted with the X25519 shared channel secret. The complete signed operation is then encrypted again to the recipient's relationship mailbox with a fresh ephemeral X25519 key. The outer relay envelope reveals only the relationship mailbox, expiry, size, and deterministic envelope ID; it hides the channel ID, sequence, operation kind, and disclosure contents.
 
-The sender commits the exact operation and advances its sequence before attempting delivery. A failed request can therefore retry the same operation without creating a second message. The recipient verifies the relationship binding and sequence, decrypts and commits the message or close state, records the envelope receipt, and only then acknowledges deletion at the relay. Sequences are independent in each direction. Duplicate envelopes are idempotent, while a sequence gap remains unacknowledged until the missing operation arrives.
+The sender commits the exact operation and advances its sequence before attempting delivery. A failed request can therefore retry the same operation without creating a second message. The recipient verifies the relationship binding and sequence, decrypts and commits the message or close state, records the envelope receipt, and only then acknowledges deletion at the relay. Sequences are independent in each direction. Duplicate envelopes are idempotent. An active channel leaves a sequence gap unacknowledged until the missing operation arrives.
 
 Relays authenticate relationship mailbox fetch and acknowledgement requests with the relationship Ed25519 key. They authenticate deposits with the sender relationship key and durably store only the opaque outer envelope. A relay can correlate traffic within one relationship and can observe transport metadata, but protocol fields do not connect that relationship to the publications that established it or to the user's root identity.
+
+### Receiving after closure
+
+The Node receiver accepts new disclosures only while the channel is active.
+Once it saves `closing` or `closed`, both classical and hybrid channels reject
+new content, even during a mailbox fetch or after a restart. A peer close
+takes effect before the next operation in the same page. An in-order crossed
+close can still be recorded.
+
+The receiver keeps previously authorized history. It can repeat a direct
+acknowledgement for an exact, previously committed operation. For late
+disclosures, it authenticates the outer operation and records a cleanup
+receipt so the relay can delete the envelope even across a sequence gap.
+This leaves the content encrypted and the inbound sequence unchanged.
+Cleanup never produces a direct delivery acknowledgement.
 
 ### Optional ICE transport for the Node CLI
 

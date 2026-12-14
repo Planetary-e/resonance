@@ -343,7 +343,18 @@ export function createPairwiseChannelManagerV2(
     finally { sending.delete(pending.messageId); }
   }
 
-  function commitIncoming(channel: StoredPairwiseChannel, operation: ChannelOperationV2, envelopeId: string) {
+  function commitIncoming(
+    channel: StoredPairwiseChannel, operation: ChannelOperationV2, envelopeId: string, allowSimultaneousClose: boolean,
+  ) {
+    // Both transports enter synchronously after authentication and duplicate checks.
+    // Only an in-order peer close can still commit once local consent ends.
+    const next = operation.sequence === channel.lastInboundSequence + 1;
+    if (channel.status === 'closing' || channel.status === 'closed') {
+      if (operation.kind !== 'channel-close' || !allowSimultaneousClose || !next) return 'discard';
+    } else if (channel.status !== 'active' || !next) {
+      return 'defer';
+    }
+
     let message: StoredPairwiseMessage;
     if (operation.kind === 'channel-message') {
       const content = decryptChannelContentV2(operation, channel.sharedKey!);
@@ -426,9 +437,15 @@ export function createPairwiseChannelManagerV2(
           acknowledgements.push(envelope.envelopeId);
           continue;
         }
-        if (operation.sequence !== channel.lastInboundSequence + 1) continue;
-
-        channel = commitIncoming(channel, operation, envelope.envelopeId).channel;
+        const result = commitIncoming(channel, operation, envelope.envelopeId, true);
+        if (result === 'defer') continue;
+        if (result === 'discard') {
+          // A mailbox cleanup receipt must never authorize a direct delivery ACK.
+          store.recordMailboxReceipt(envelope.envelopeId, channel.localKeys.mailboxId, 'closed-channel-operation');
+          acknowledgements.push(envelope.envelopeId);
+          continue;
+        }
+        channel = result.channel;
         if (channel.status === 'closed') disconnectDirect(operation.channelId);
         acknowledgements.push(envelope.envelopeId);
         processed++;
@@ -444,7 +461,7 @@ export function createPairwiseChannelManagerV2(
     current: StoredPairwiseChannel, operation: ChannelOperationV2,
     allowSimultaneousClose = false, onCommit?: (message: StoredPairwiseMessage) => void,
   ): boolean {
-    if (relayClient.allowsDirectChannels !== true || !verifyChannelOperationV2(operation)
+    if (!verifyChannelOperationV2(operation)
       || !matchesSigningKey(current, operation)
       || operation.channelId !== current.channelId || operation.senderRelationshipId !== current.partnerRelationshipId
       || operation.senderRelationshipKey !== current.partnerRelationshipKey
@@ -455,12 +472,9 @@ export function createPairwiseChannelManagerV2(
       return store.hasMailboxReceipt(id, 'channel-operation')
         && store.hasReceivedPairwiseMessage(operation.channelId, operation.messageId);
     }
-    const simultaneousClose = allowSimultaneousClose && operation.kind === 'channel-close'
-      && (current.status === 'closing' || current.status === 'closed');
-    if ((current.status !== 'active' && !simultaneousClose)
-      || operation.sequence !== current.lastInboundSequence + 1) return false;
-    const { message } = commitIncoming(current, operation, id);
-    onCommit?.(message);
+    const result = commitIncoming(current, operation, id, allowSimultaneousClose);
+    if (result === 'discard' || result === 'defer') return false;
+    onCommit?.(result.message);
     return true;
   }
 
@@ -468,6 +482,8 @@ export function createPairwiseChannelManagerV2(
     getTransportQuality: transport.getQuality,
     receiveDirect(channelId, operation) {
       if (relayClient.allowsDirectChannels !== true || !directFor?.(channelId)) return false;
+      // Recheck permission after the adapter callback, before reading channel state.
+      if (relayClient.allowsDirectChannels !== true) return false;
       return receivePeer(channelById(channelId), operation);
     },
     disconnectDirect,
@@ -476,6 +492,7 @@ export function createPairwiseChannelManagerV2(
       const channel = channelById(channelId);
       let peerClosed = false;
       const link = openDirectChannel(channel, config, store, relayClient, operation => {
+        if (relayClient.allowsDirectChannels !== true) return false;
         const current = store.getPairwiseChannelByMatchId(channel.matchId);
         if (!current || current.channelId !== channelId || direct.get(channelId) !== link) return false;
         return receivePeer(current, operation, !peerClosed, message => {
