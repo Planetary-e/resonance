@@ -147,10 +147,15 @@ it('acknowledges durable local withdrawal during outage, distinguishes conflict 
     s.clientHeldDiscovery = { refreshRequired: false, failures: 0, nextAttemptAt: 0 };
     const published = await request('/api/items', { text: 'Locally revoked despite outage', type: 'offer', privacy: 'medium', delivery: 'send' });
     expect(published.body.status).toBe('published'); const id = published.body.id, index = runtime.currentIndex(id)!;
+    const recent = await request('/api/search', { text: 'Recent result', localRefinement: true });
+    expect(recent.body.results.map((hit: any) => hit.publicationId)).toEqual([id]);
     network.failLookups = true;
     expect(await request(`/api/items/${id}`, undefined, 'DELETE')).toEqual({ status: 200, body: { withdrawn: true, propagationPending: true } });
     expect((await request('/api/items')).body[0]).toMatchObject({ status: 'withdrawn', propagationPending: true });
     expect(runtime.currentIndex(id)).toBeNull();
+    const refined = await request('/api/search/refine', { handle: recent.body.refinement.handle, clarification: 'Private constraint' });
+    expect(refined.status).toBe(200);
+    expect(refined.body.publicationIds).toEqual([]);
     const state = (runtime as any).publication(id).store.read();
     const decode = (value: string) => Buffer.from(value, 'base64url');
     const fork = createLeasedIndexV1({ groupId: index.groupId, itemType: index.itemType, derivationId: index.derivationId,
