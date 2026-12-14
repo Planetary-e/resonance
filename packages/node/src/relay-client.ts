@@ -188,6 +188,8 @@ export interface RelayClientEvents {
 }
 
 export interface RelayClient {
+  /** Only ordinary v2 clients may explicitly opt into peer address disclosure. */
+  readonly allowsDirectChannels?: true;
   /** Private-only public metadata query; no personal identifier or capability. */
   queryAdmissionPolicy?(context: AdmissionPolicyObservers): Promise<WalletPolicyObservation>;
   fetchAdmissionPolicySuccessor?(context: AdmissionPolicyObservers, previous: import('@resonance/core/admission-policy-freshness').AdmissionPolicyHead): Promise<import('@resonance/core/admission-policy-advance').AdmissionPolicyAdvance>;
@@ -495,6 +497,7 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
   }
 
   return {
+    allowsDirectChannels: true,
     connect(): Promise<void> {
       return Promise.reject(new Error('Legacy relay authentication is unavailable; use protocol v2 operations'));
     },

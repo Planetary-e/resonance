@@ -43,6 +43,8 @@ export {
   type RelationshipMailboxFetchResult,
 } from './relay-client.js';
 export { createChannelManager, type ChannelManager, type ChannelManagerConfig, type ChannelInfo, type ChannelState } from './channel.js';
+export type { IceConfig } from './ice-signaling.js';
+export type { DirectPath } from './direct-channel.js';
 export {
   createPairwiseChannelManagerV2,
   type PairwiseChannelManagerV2,
