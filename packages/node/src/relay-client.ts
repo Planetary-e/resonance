@@ -497,7 +497,12 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
   }
 
   return {
-    allowsDirectChannels: true,
+    get allowsDirectChannels() {
+      if (closed) return undefined;
+      try { config.assertDirectExchangeAllowed?.(); }
+      catch { return undefined; }
+      return true as const;
+    },
     connect(): Promise<void> {
       return Promise.reject(new Error('Legacy relay authentication is unavailable; use protocol v2 operations'));
     },

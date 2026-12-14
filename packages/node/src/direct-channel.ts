@@ -57,6 +57,7 @@ export function openDirectChannel(
     if (!validDescription(local, loopback)) throw new Error('No usable ICE candidate');
     const remote = await exchangeIce(channel, store, relay, local, controlling, loopback, abort.signal);
     abort.signal.throwIfAborted();
+    if (!relay.allowsDirectChannels) return stop();
     function key(from: string, to: string) {
       return new Uint8Array(hkdfSync('sha256', channel.sharedKey!, channel.channelId!,
         'resonance:ice:v1:' + from + ':' + to, 32));
@@ -97,7 +98,7 @@ export function openDirectChannel(
 
   worker.on('error', stop).on('exit', stop).on('message', event => {
     if (abort.signal.aborted) return;
-    if (event.failed) stop();
+    if (event.failed || !relay.allowsDirectChannels) stop();
     else if (event.description) void negotiate(event.description).catch(stop);
     else if (event.path) {
       clearTimeout(deadline);
@@ -112,6 +113,7 @@ export function openDirectChannel(
     ready: ready.promise,
     stop,
     async send(operation) {
+      if (!relay.allowsDirectChannels) stop();
       if (!connected || pending) throw new Error('Direct channel unavailable or busy');
       const body = Buffer.from(JSON.stringify(operation));
       const count = Math.ceil(body.length / CHUNK);
@@ -119,6 +121,7 @@ export function openDirectChannel(
       const ack = Promise.withResolvers<void>();
       pending = { id: operation.messageId, ack: ack.resolve, fail: () => ack.reject(new Error('Direct delivery unconfirmed')) };
       const transmit = () => {
+        if (!relay.allowsDirectChannels) return stop();
         for (let i = 0; i < count; i++) {
           post(Buffer.concat([Buffer.of(count, i), Buffer.from(operation.messageId), body.subarray(i * CHUNK, (i + 1) * CHUNK)]));
         }
