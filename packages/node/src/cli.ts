@@ -120,6 +120,7 @@ program
   .argument('<channelId>', 'Channel ID to interact with')
   .option('--password <password>', 'Password to unlock identity')
   .option('--relay <url>', 'Relay server URL', 'ws://localhost:9090')
+  .option('--cancel-and-close', 'Cancel the pending disclosure locally and queue a close without connecting')
   .option('--ice <file>', 'Opt into direct UDP with configured STUN/TURN. Reveals network address to peer and servers')
   .action(channelCommand);
 

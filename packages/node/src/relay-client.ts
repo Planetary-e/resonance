@@ -1,3 +1,4 @@
+import { guardedDeposit, type RelationshipDispatch } from './relationship-dispatch.js';
 import type { PublicationEntryFanout } from './publication-entry-fanout.js';
 import type { ExperimentalPublicationContactScope } from './experimental-publication-contact-scope.js';
 import type { AdmissionPolicyQuery } from '@resonance/core/admission-policy-query';
@@ -222,6 +223,7 @@ export interface RelayClient {
     envelope: EncryptedMailboxEnvelope,
     /** Monotonic deadline shared with any preceding peer attempt. */
     deadline?: number,
+    dispatch?: RelationshipDispatch,
   ): Promise<AckPayload>;
   /** Returns the final batch's real receipt only after every batch meets the existing destination success rules. */
   acknowledgeRelationshipMailbox(
@@ -325,7 +327,7 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
     return error;
   }
   function directDeadline() { return performance.now() + 10_000; }
-  function exchange<T>(url: string, raw: () => string, select: (message: Message) => T, deadline: number, valid = () => {}, signal?: AbortSignal): Promise<T> {
+  function exchange<T>(url: string, raw: () => string, select: (message: Message) => T, deadline: number, valid = () => {}, signal?: AbortSignal, beforeSend?: () => void): Promise<T> {
     return new Promise((resolve, reject) => {
       signal?.throwIfAborted();
       if (closed) throw new DisconnectedOperation('Direct relay client disconnected');
@@ -358,7 +360,11 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
         try {
           if (performance.now() >= deadline) throw new OperationTimeout();
           config.assertDirectExchangeAllowed?.();
-          valid(); socket.send(request);
+          valid();
+          beforeSend?.();
+          if (performance.now() >= deadline) throw new OperationTimeout();
+          signal?.throwIfAborted();
+          socket.send(request);
         } catch (error) { finish(error instanceof Error ? error : new Error(String(error))); }
       });
       socket.on('message', (data, binary) => {
@@ -411,9 +417,10 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
     message => expectedMailboxReply(message, request), deadline, request.action === 'ack'
       ? () => config.admissionCapabilityProvider?.assertMaintenanceDestination?.(url) : undefined);
   }
-  function sendRelationshipMailboxDepositToUrl(url: string, request: RelationshipMailboxDepositV2, deadline: number): Promise<AckPayload> {
+  function sendRelationshipMailboxDepositToUrl(url: string, request: RelationshipMailboxDepositV2, deadline: number, dispatch?: RelationshipDispatch): Promise<AckPayload> {
     return exchange(url, () => serializeRelationshipMailboxDepositFrameV2(createRelationshipMailboxDepositFrameV2(request,
-      admissionFor(url, 'mailbox-deposit', request))), message => expectedAck(message, request.requestId, true), deadline);
+      admissionFor(url, 'mailbox-deposit', request))), message => expectedAck(message, request.requestId, true),
+    deadline, undefined, dispatch?.signal, dispatch?.beforeSend);
   }
   function searchV2ToUrl(url: string, request: SearchRequestV2, deadline: number): Promise<SearchResponsePayloadV2> {
     return exchange(url, () => serializeSearchRequestFrameV2(createSearchRequestFrameV2(request, admissionFor(url, 'search', request))), message => {
@@ -630,15 +637,15 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
       return { envelopes: [...envelopes.values()].sort((a, b) => a.envelopeId.localeCompare(b.envelopeId)) };
     },
 
-    async depositRelationshipMailboxEnvelope(recipientRelationshipId, keys, envelope, until = Infinity): Promise<AckPayload> {
+    depositRelationshipMailboxEnvelope: guardedDeposit(async (recipientRelationshipId, keys, envelope, until = Infinity, dispatch) => {
       const request = createRelationshipMailboxDepositV2(recipientRelationshipId, keys, envelope);
       if (Number.isNaN(until)) throw new OperationTimeout();
       let lastError: unknown; const deadline = Math.min(directDeadline(), until);
       for (const url of allUrls) {
-        try { return await sendRelationshipMailboxDepositToUrl(url, request, deadline); } catch (error) { lastError = rememberFailure(error); }
+        try { return await sendRelationshipMailboxDepositToUrl(url, request, deadline, dispatch); } catch (error) { lastError = rememberFailure(error); }
       }
       throw lastError instanceof Error ? lastError : new Error('All relay URLs failed');
-    },
+    }),
 
     async acknowledgeRelationshipMailbox(keys, envelopeIds): Promise<AckPayload> {
       const deadline = directDeadline();

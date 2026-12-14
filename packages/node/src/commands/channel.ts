@@ -21,7 +21,7 @@ async function promptPassword(prompt: string): Promise<string> {
 
 export async function channelCommand(
   channelId: string,
-  options: { password?: string; relay?: string; ice?: string },
+  options: { password?: string; relay?: string; ice?: string; cancelAndClose?: boolean },
 ): Promise<void> {
   const mgr = createIdentityManager();
   if (!mgr.exists()) {
@@ -34,7 +34,7 @@ export async function channelCommand(
   const identity = await mgr.load(password);
   const store = await openStoreAsync(getDbPath(), deriveStoreKey(identity));
 
-  const relayUrl = options.relay ?? 'ws://localhost:9090';
+  const relayUrl = (options.cancelAndClose ? undefined : options.relay) ?? 'ws://localhost:9090';
   const client = createRelayClient({ relayUrl, identity });
   const pairwise = createPairwiseChannelManagerV2(store, client);
   try {
@@ -42,6 +42,13 @@ export async function channelCommand(
     if (!pairwiseChannel) {
       log('channel_missing');
       process.exitCode = 1;
+      return;
+    }
+    if (options.cancelAndClose) {
+      const prior = pairwise.cancelAndClose(channelId);
+      console.log(prior === 'not-sent'
+        ? 'Cancelled locally before dispatch. Close queued for the next sync.'
+        : 'Cancelled locally. Prior delivery is unknown. Close queued for the next sync.');
       return;
     }
     try {

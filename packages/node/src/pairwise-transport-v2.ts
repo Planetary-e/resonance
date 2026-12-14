@@ -1,3 +1,4 @@
+import type { RelationshipDispatch } from './relationship-dispatch.js';
 import type { ChannelOperationV2 } from '@resonance/core';
 import { PRIVATE_OPERATION_DEADLINE_MS, PrivateOperationError } from './private-operation.js';
 
@@ -31,6 +32,7 @@ export function createPairwiseTransport(directFor?: (channelId: string) => Pairw
   async function deliver(
     operation: ChannelOperationV2,
     relay: (deadline: number) => Promise<unknown>,
+    dispatch?: RelationshipDispatch,
   ): Promise<void> {
     const { channelId } = operation;
     const start = performance.now();
@@ -42,13 +44,26 @@ export function createPairwiseTransport(directFor?: (channelId: string) => Pairw
     quality.set(channelId, metrics);
     const link = start >= metrics.retryAt ? directFor?.(channelId) : undefined;
     if (link) {
+      dispatch?.beforeSend();
       metrics.directAttempts++;
       let timer: ReturnType<typeof setTimeout> | undefined;
+      const cancelled = Promise.withResolvers<never>();
+      let stopped = false;
+      const stop = () => {
+        if (stopped) return;
+        stopped = true;
+        try { link.stop(); } catch { /* A failed teardown cannot prevent fallback. */ }
+      };
+      const abort = () => {
+        cancelled.reject(dispatch!.signal.reason);
+        stop();
+      };
       try {
+        dispatch?.signal.addEventListener('abort', abort, { once: true });
         const timeout = new Promise<never>((_, reject) => {
           timer = setTimeout(() => reject(new Error('Direct receipt timeout')), DIRECT_TIMEOUT_MS);
         });
-        await Promise.race([link.send(Object.freeze({ ...operation })), timeout]);
+        await Promise.race([link.send(Object.freeze({ ...operation })), timeout, cancelled.promise]);
         const elapsed = performance.now() - start;
         if (elapsed >= DIRECT_TIMEOUT_MS) throw new Error('Late direct receipt');
         metrics.lastDirectRttMs = elapsed;
@@ -57,10 +72,11 @@ export function createPairwiseTransport(directFor?: (channelId: string) => Pairw
         return;
       } catch {
         // Stop the failed path before handing the pending operation to the relay.
-        try { link.stop(); } catch { /* A failed teardown cannot prevent fallback. */ }
+        stop();
         metrics.directFailures++;
         metrics.retryAt = performance.now() + COOLDOWN_MS;
       } finally {
+        dispatch?.signal.removeEventListener('abort', abort);
         clearTimeout(timer);
       }
     }
@@ -68,6 +84,7 @@ export function createPairwiseTransport(directFor?: (channelId: string) => Pairw
     const relayStart = performance.now();
     try {
       if (relayStart >= deadline) throw new Error('Pairwise delivery deadline exceeded');
+      dispatch?.signal.throwIfAborted();
       await relay(deadline);
       if (performance.now() >= deadline) throw new Error('Pairwise delivery deadline exceeded');
       metrics.lastRelayRttMs = performance.now() - relayStart;
