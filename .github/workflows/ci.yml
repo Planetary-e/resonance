@@ -31,6 +31,16 @@ jobs:
         run: >-
           npx vitest run --maxWorkers=2
           packages/core/src/__tests__/ed25519-vectors.test.ts
+          packages/core/src/__tests__/hybrid-signatures.test.ts
+          packages/core/src/__tests__/protocol.test.ts
+          packages/core/src/__tests__/relationship-v2.test.ts
+          packages/core/src/__tests__/channel-v2.test.ts
+          packages/core/src/__tests__/relay-replication.test.ts
+          packages/node/src/__tests__/pairwise-recovery.integration.test.ts
+          packages/node/src/__tests__/hybrid-responses.integration.test.ts
+          packages/relay/src/__tests__/replica-storage.integration.test.ts
+          packages/relay/src/__tests__/reverse-replica-response-validation.test.ts
+          packages/relay/src/__tests__/operation-log.test.ts
           packages/core/src/__tests__/crypto.test.ts
           packages/core/src/__tests__/identity-encryption.test.ts
           packages/core/src/__tests__/admission-policy-freshness.test.ts

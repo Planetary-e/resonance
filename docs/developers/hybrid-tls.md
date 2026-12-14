@@ -44,15 +44,9 @@ Certificates, endpoint identity and stored data have separate security propertie
 
 - Native mobile WebSockets, direct ICE traffic, push gateways and external
   proxies need separate negotiation and compatibility checks.
-- Private envelopes, mailbox encryption and relationship establishment still
-  use classical key agreement. Introduce a versioned hybrid application
-  protocol with authenticated capabilities, downgrade protection, fresh keys,
-  explicit key confirmation and independent review before changing wire data.
-  Include offline recovery and mixed-version devices in the migration tests.
-- Ed25519 identities, receipts and authorizations need a separate signature
-  transition. Preserve verification of historical records, bind replacement
-  keys to existing identities and test rollback, revocation and key recovery.
-  Review the VRF and admission credentials independently.
+- [Hybrid consent, signatures and replica receipts](hybrid-channels.md) have
+  separate opt-in policies. Private envelopes, outer mailbox encryption,
+  admission and historical authorizations still require migration.
 - Measure frame sizes, fragmentation, latency, energy and storage against the
   existing limits before rollout. Previously recorded messages cannot acquire
   retroactive protection through a transport update.

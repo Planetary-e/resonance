@@ -1,3 +1,5 @@
+import { createHybridProof, verifyHybridProof, type HybridProof } from './hybrid-signatures.js';
+import { publicKeyToDid } from './crypto.js';
 /**
  * Wire protocol: message types, envelope creation, signing, and validation.
  * All messages are JSON over WebSocket with a signed envelope.
@@ -16,6 +18,7 @@ export interface Message<T = unknown> {
   from: string;        // DID of sender
   timestamp: number;   // unix ms
   signature: string;   // base64 ed25519 signature
+  pqProof?: HybridProof;
   payload: T;
 }
 
@@ -162,28 +165,41 @@ function getSignableBytes(type: string, from: string, timestamp: number, payload
 /**
  * Create a signed message envelope.
  */
-export function createMessage<T>(type: string, payload: T, identity: Identity): Message<T> {
+export function createMessage<T>(type: string, payload: T, identity: Identity, hybrid = false): Message<T> {
   const timestamp = Date.now();
   const signable = getSignableBytes(type, identity.did, timestamp, payload);
-  const signature = sign(signable, identity.secretKey);
+  if (hybrid && identity.did !== publicKeyToDid(identity.publicKey)) throw new Error('Invalid hybrid identity');
+  const pqProof = hybrid ? createHybridProof('message-v1', signable, identity) : undefined;
+  const signature = sign(pqProof ? dualEnvelope(signable, pqProof) : signable, identity.secretKey);
 
   return {
     type,
     from: identity.did,
     timestamp,
     signature: encodeBase64(signature),
+    ...(pqProof ? { pqProof } : {}),
     payload,
   };
+}
+
+function dualEnvelope(bytes: Uint8Array, proof: HybridProof) {
+  return decodeUTF8(JSON.stringify(['resonance/message/dual/v1', encodeBase64(bytes),
+    proof.suite, proof.publicKey, proof.signature, proof.binding]));
+}
+
+function envelopeKeys(value: object) {
+  return Object.keys(value).sort().join(',') === (Object.hasOwn(value, 'pqProof')
+    ? 'from,payload,pqProof,signature,timestamp,type' : 'from,payload,signature,timestamp,type');
 }
 
 /**
  * Verify a message's signature.
  * If publicKey is not provided, extracts it from the message's `from` DID.
  */
-export function verifyMessage(message: Message, publicKey?: Uint8Array): boolean {
+export function verifyMessage(message: Message, publicKey?: Uint8Array, pinnedKey?: string): boolean {
   try {
     if (!message || typeof message !== 'object'
-      || Object.keys(message).sort().join(',') !== 'from,payload,signature,timestamp,type'
+      || !envelopeKeys(message)
       || typeof message.from !== 'string' || message.from.length > 256
       || typeof message.type !== 'string' || message.type.length > 128
       || !Number.isSafeInteger(message.timestamp)
@@ -192,7 +208,11 @@ export function verifyMessage(message: Message, publicKey?: Uint8Array): boolean
     if (signature.length !== 64 || encodeBase64(signature) !== message.signature) return false;
     const pk = publicKey ?? didToPublicKey(message.from);
     const signable = getSignableBytes(message.type, message.from, message.timestamp, message.payload);
-    return signable.length <= MAX_SIGNED_MESSAGE_BYTES && verify(signable, signature, pk);
+    if (signable.length > MAX_SIGNED_MESSAGE_BYTES) return false;
+    if (!Object.hasOwn(message, 'pqProof')) return pinnedKey === undefined && verify(signable, signature, pk);
+    return publicKeyToDid(pk) === message.from
+      && verifyHybridProof('message-v1', signable, pk, message.pqProof, pinnedKey)
+      && verify(dualEnvelope(signable, message.pqProof), signature, pk);
   } catch { return false; }
 }
 
@@ -215,7 +235,7 @@ export function parseMessage(raw: string): Message {
   if (typeof parsed.timestamp !== 'number') throw new Error('Missing or invalid "timestamp" field');
   if (typeof parsed.signature !== 'string') throw new Error('Missing or invalid "signature" field');
   if (parsed.payload === undefined) throw new Error('Missing "payload" field');
-  if (Object.keys(parsed).sort().join(',') !== 'from,payload,signature,timestamp,type'
+  if (!envelopeKeys(parsed)
     || parsed.type.length > 128 || parsed.from.length > 256
     || !Number.isSafeInteger(parsed.timestamp) || parsed.timestamp < 0
     || parsed.signature.length !== 88) {

@@ -128,6 +128,7 @@ program
   .description('Show node status: DID, items, matches, channels')
   .option('--password <password>', 'Password to unlock identity')
   .option('--relays', 'Show publication and withdrawal acknowledgements by local item and relay')
+  .option('--hybrid-identity', 'Print only the DID and ML-DSA-65 public key as JSON')
   .action(statusCommand);
 
 try {

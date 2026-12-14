@@ -189,8 +189,9 @@ The five-target placement goal remains conditional on enough eligible volunteers
 
 - [x] Prefer [hybrid TLS 1.3](docs/developers/hybrid-tls.md) on shared Node relay paths and support explicit hybrid-only deployments.
 - [ ] Verify native mobile and proxy negotiation across mixed-version peers and measure handshake, latency and energy costs.
-- [ ] Review and version hybrid end-to-end establishment for private envelopes, offline mailboxes and consented channels, including downgrade and recovery tests.
-- [ ] Migrate identities, signed records and receipts with continuity proofs and historical verification. Evaluate VRF and admission dependencies separately.
+- [x] Add opt-in [hybrid pairwise consent and dual signatures](docs/developers/hybrid-channels.md), offline disclosure recovery, stable identity keys, pinned direct responses and replica storage receipts.
+- [ ] Bind initial discovery to trusted PQ keys, migrate private envelopes and outer mailboxes, and review key rotation and revocation.
+- [ ] Migrate remaining signed records, inventory and history authorizations. Evaluate VRF and admission dependencies separately.
 
 ### v0.4 — Private Transport and Anonymous Admission
 

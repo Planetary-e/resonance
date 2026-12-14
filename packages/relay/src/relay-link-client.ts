@@ -2,6 +2,7 @@
 
 import WebSocket, { type RawData } from 'ws';
 import type { Socket } from 'node:net';
+import { ReplicaReceiptPolicy } from './replica-receipt-policy.js';
 import { isRelayResponseLive, relayResponseDeadline, type RelayResponseDeadline } from './relay-response-deadline.js';
 import { HISTORY_LINK_FRAME_TYPE } from './history-relay-link.js';
 import type { HistoryRelayRouter } from './history-relay-router.js';
@@ -114,6 +115,7 @@ const MAX_PENDING_MAILBOX_SYNCS = 32;
 const DEFAULT_DESCRIPTOR_REFRESH_INTERVAL_MS = 60_000;
 
 export interface RelayLinkClientOptions {
+  replicaReceiptPolicy?: ReplicaReceiptPolicy;
   onAuthenticatedLink?: (peer: RelayDescriptorV1, linkId: string, socket: WebSocket) => void;
   /** Cancels the entire connection, including an unfinished handshake. */
   signal?: AbortSignal;
@@ -232,6 +234,7 @@ export function connectRelayLinkV1(
     return Promise.reject(new Error('Descriptor refresh interval must be between 100 ms and the maximum timer delay'));
   }
 
+  const replicaReceiptPolicy = options.replicaReceiptPolicy ?? new ReplicaReceiptPolicy();
   const clock = options.now ?? Date.now;
   const createdAt = clock();
 
@@ -523,6 +526,9 @@ export function connectRelayLinkV1(
               throw new Error('Replica receipt is not bound to this relay request');
             }
             if (rejectExpired(pending, pendingReplicas, frame.receipt.requestId)) return;
+            if (!replicaReceiptPolicy.acceptsVerified(frame.receipt)) {
+              throw new Error('Replica receipt does not match the signing policy');
+            }
             clearTimeout(pending.timer);
             pendingReplicas.delete(frame.receipt.requestId);
             pending.resolve(frame.receipt);
@@ -1029,6 +1035,7 @@ export class RelayLinkManager {
     private readonly descriptor: () => RelayDescriptorV1,
     private readonly options: RelayLinkManagerOptions,
   ) {
+    this.options = { ...options, replicaReceiptPolicy: options.replicaReceiptPolicy ?? new ReplicaReceiptPolicy() };
     const unique = new Map<string, RelayContactHintV1>();
     for (const hint of options.targets) {
       if (!verifyRelayContactHintV1(hint)) throw new Error('Invalid relay link target');

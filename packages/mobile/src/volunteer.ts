@@ -61,7 +61,10 @@ function respond(raw: string, peer: string, store: Store, now: number, earliest:
   switch (type) {
     case replica.RELAY_REPLICA_PUT_FRAME_TYPE:
       if (!replica.isRelayReplicaPutActiveV1(request, now)) break;
-      return replica.createRelayReplicaReceiptFrameV1(replica.createRelayReplicaReceiptV1(request, identity, store.put(request.operation, earliest, now, signedAt), signedAt));
+      return replica.createRelayReplicaReceiptFrameV1(replica.createRelayReplicaReceiptV1(
+        request, identity, store.put(request.operation, earliest, now, signedAt), signedAt,
+        import.meta.env.VITE_RESONANCE_REPLICA_PQ === 'require-hybrid',
+      ));
     case replica.RELAY_REPLICA_INVENTORY_BATCH_REQUEST_FRAME_TYPE:
       if (!replica.isRelayReplicaInventoryBatchRequestActiveV1(request, now)) break;
       return replica.createRelayReplicaInventoryBatchResponseFrameV1(replica.createRelayReplicaInventoryBatchResponseV1(request, identity, {

@@ -1,3 +1,4 @@
+import { portableAccept, portableFinish, portableOfferKeys, validPortableOffer } from '../../core/src/portable-hybrid-channel';
 import { sealWakeTicket, WAKE_LIFETIME_MS, type PushAddress } from '../../core/src/mobile-wake';
 import { bridgeOrigin, BridgeStateError, exchangeThroughBridge } from './bridge-client';
 import type { BridgeRotation } from './bridge-rotation';
@@ -13,6 +14,9 @@ export interface Connection {
   outgoing?: RelationshipMessageV2;
   sent?: boolean;
   connected?: boolean;
+  pendingKemSecret?: Uint8Array;
+  sharedKey?: Uint8Array;
+  acceptance?: import('../../core/src/relationship-v2').ConsentAcceptV2;
 }
 
 export interface Post {
@@ -85,12 +89,28 @@ async function acknowledged(post: Post, save: (post: Post) => void, frame: unkno
 export async function connect(post: Post, match: Connection, save: (post: Post) => void) {
   const recipient = { publicationId: match.notice.partnerPublicationId, mailbox: match.notice.partnerMailbox };
   match.keys ??= generateRelationshipKeyMaterial();
+  const policy = import.meta.env?.VITE_RESONANCE_CHANNEL_PQ;
+  if (policy !== undefined && policy !== 'require-hybrid') throw new Error('Invalid mobile channel policy');
+  if (match.connected) return;
   if (!match.outgoing || (match.incoming && match.outgoing.kind === 'consent-offer')) {
-    match.outgoing = match.incoming
-      ? createConsentAcceptV2(match.incoming, post.record, post.keys, match.keys)
-      : createConsentOfferV2(match.notice.matchId, post.record, recipient, post.keys, match.keys);
+    if (match.incoming?.hybrid) {
+      const result = portableAccept(match.incoming, post.record, post.keys, match.keys);
+      match.outgoing = result.acceptance;
+      match.sharedKey = result.sharedKey;
+      match.pendingKemSecret?.fill(0);
+      delete match.pendingKemSecret;
+    } else if (match.incoming) {
+      if (policy || match.outgoing?.hybrid) throw new Error('A hybrid invitation is required.');
+      match.outgoing = createConsentAcceptV2(match.incoming, post.record, post.keys, match.keys);
+    } else {
+      const kem = policy ? portableOfferKeys() : undefined;
+      match.outgoing = createConsentOfferV2(match.notice.matchId, post.record, recipient, post.keys, match.keys,
+        undefined, undefined, kem?.publicKey);
+      if (kem) match.pendingKemSecret = kem.secret;
+    }
     match.sent = false;
   }
+  if (policy && !match.outgoing.hybrid) throw new Error('A hybrid invitation is required.');
   save(post);
   const envelope = encryptRelationshipMessage(match.outgoing, recipient);
   const request = createMailboxDepositRequest(match.notice.matchId, post.record, recipient, post.keys, envelope);
@@ -199,12 +219,37 @@ async function commitPage(post: Post, save: (post: Post) => void, reply: Message
     const match = post.matches.find(m => m.notice.matchId === msg.matchId);
     if (!match || msg.senderPublicationKey !== match.notice.partnerPublicationKey ||
         msg.senderPublicationId !== match.notice.partnerPublicationId || msg.expiresAt <= Date.now()) continue;
+    if (msg.recipientPublicationId !== post.record.publicationId || match.connected) {
+      received.push(envelope.envelopeId);
+      continue;
+    }
+    if (!msg.hybrid && import.meta.env?.VITE_RESONANCE_CHANNEL_PQ) continue;
+    if (!msg.hybrid && (match.outgoing?.hybrid || match.incoming?.hybrid)) {
+      received.push(envelope.envelopeId);
+      continue;
+    }
     if (msg.kind === 'consent-offer') {
+      if (msg.hybrid && (!validPortableOffer(msg)
+        || (match.outgoing?.kind === 'consent-offer' && match.outgoing.hybrid
+          && match.outgoing.messageId < msg.messageId))) {
+        received.push(envelope.envelopeId);
+        continue;
+      }
+      if (msg.hybrid && !match.incoming?.hybrid && match.outgoing?.kind !== 'consent-accept') match.incoming = msg;
       if (!match.connected && (!match.incoming || match.incoming.messageId === msg.messageId)) match.incoming = msg;
     } else {
       if (match.outgoing?.kind !== 'consent-offer' || msg.offerId !== match.outgoing.messageId ||
           msg.recipientRelationshipId !== match.keys?.relationshipId ||
           msg.channelId !== createPairwiseChannelId(msg.matchId, msg.senderRelationshipId, msg.recipientRelationshipId)) continue;
+      if (!!msg.hybrid !== !!match.outgoing.hybrid) continue;
+      if (msg.hybrid) {
+        if (!match.pendingKemSecret || !match.keys) continue;
+        try { match.sharedKey = portableFinish(match.outgoing, msg, match.keys, match.pendingKemSecret); }
+        catch { received.push(envelope.envelopeId); continue; }
+        match.pendingKemSecret.fill(0);
+        delete match.pendingKemSecret;
+        match.acceptance = msg;
+      }
       match.connected = true;
     }
     received.push(envelope.envelopeId);

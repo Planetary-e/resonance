@@ -11,6 +11,7 @@ import { observeServerProtocol } from '@resonance/core';
 import type { ClientHeldDiagnosticObserver } from '@resonance/core';
 import { prepareDiagnosticWire } from '@resonance/core';
 import { observeRelaySocket } from './client-held-diagnostic-socket.js';
+import { ReplicaReceiptPolicy } from './replica-receipt-policy.js';
 import { isRelayResponseLive, relayResponseDeadline, type RelayResponseDeadline } from './relay-response-deadline.js';
 import { Buffer } from 'node:buffer';
 import type { AdmissionWitness } from './admission-witness.js';
@@ -134,7 +135,7 @@ import {
   parseMessage,
   verifyMessage,
   verifyRelayReplicaHandoffResponseV1,
-  createMessage,
+  createMessage as signEnvelope,
   serializeMessage,
   serializeRelayLinkAcceptFrameV1,
   serializeRelayReplicaInventoryBatchResponseFrameV1,
@@ -325,6 +326,10 @@ export interface PrivateDestinationDiagnosticEvent {
 }
 
 export interface RelayConfig {
+  /** Enable only on endpoints whose clients understand dual signatures. */
+  hybridResponses?: boolean;
+  /** Optional relay DID to canonical base64 ML-DSA-65 public key pins. */
+  replicaPqPins?: ReadonlyMap<string, string>;
   mobileWake?: WakeSender;
   bridgeSeeds?: string[];
   bridge?: BridgePolicy;
@@ -375,7 +380,7 @@ export interface RelayConfig {
   /** Omit to disable public relay discovery on this server. */
   relayDiscovery?: RelayDiscoveryConfig;
   /** Authenticated outbound relay links; requires relayDiscovery. */
-  relayLinks?: Omit<RelayLinkManagerOptions, 'onEvent'>;
+  relayLinks?: Omit<RelayLinkManagerOptions, 'onEvent' | 'replicaReceiptPolicy'>;
   /** Caller-owned history router shared by inbound and outbound authenticated links. */
   historyLinks?: HistoryRelayRouter;
   /** Explicitly approved inbound-link identities eligible for replica placement. */
@@ -532,6 +537,7 @@ type PublicationCommitStatus = PublicationApplyStatus | 'capacity-exhausted';
 
 export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   const cfg = { ...DEFAULT_CONFIG, ...config };
+  const replicaReceiptPolicy = new ReplicaReceiptPolicy(cfg.replicaPqPins);
   const wakes = cfg.mobileWake ? new MobileWakes(cfg.mobileWake, cfg.authWindowMs, cfg.acceptNewWork) : undefined;
   cfg.relayDiscovery?.endpoints.forEach(assertSecureRelayTransportEndpoint);
   const advertisedEndpoints = cfg.relayDiscovery?.endpoints ?? [];
@@ -713,6 +719,9 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     queueReplicaRepair();
   }) : undefined;
   const relayIdentity = loadOrCreateRelayIdentity(cfg.persistDir, cfg.identityPassphrase);
+  function createMessage<T>(type: string, payload: T, identity: typeof relayIdentity) {
+    return signEnvelope(type, payload, identity, cfg.hybridResponses === true);
+  }
   try { cfg.historyLinks?.bindLocalIdentity(relayIdentity.did); }
   catch (error) { relayIdentity.secretKey.fill(0); throw error; }
   const clientHeldDirectory = join(cfg.persistDir, 'client-held');
@@ -827,7 +836,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
   }>();
   const approvedInboundTargets = new Set(cfg.inboundReplicaTargetIds ?? []);
   const reverseReplicaRequests = new ReverseReplicaRequests(
-    relayIdentity, relayId => inboundRelayLinks.get(relayId),
+    relayIdentity, relayId => inboundRelayLinks.get(relayId), replicaReceiptPolicy,
   );
   const pendingReplicaHandoffs = new Map<string, {
     request: RelayReplicaHandoffRequestV1;
@@ -952,7 +961,7 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       if (!descriptor) throw new Error('Relay discovery is disabled');
       return descriptor;
     }, {
-      targets: [], ...cfg.relayLinks,
+      targets: [], ...cfg.relayLinks, replicaReceiptPolicy,
       historyLinks: cfg.historyLinks,
       onTransportSocket: socket => trafficMeter.observe(socket),
       onAuthenticatedLink(peer, linkId, socket) {
@@ -1297,7 +1306,16 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     // may be durably appended immediately before a new publication operation;
     // if a crash prevents that operation from reaching the journal, its intent
     // is harmlessly ignored rather than becoming an orphaned repair job.
-    if (entry.kind === 'placement-intent' || entry.kind === 'placement-receipt') return;
+    if (entry.kind === 'placement-intent') return;
+    if (entry.kind === 'placement-receipt') {
+      // The journal validated signatures on load. Restore pins before the
+      // placement pass so ordering cannot grandfather an older classical receipt.
+      if (entry.receipt.senderRelayId === relayIdentity.did && entry.receipt.hybridProof
+        && !replicaReceiptPolicy.acceptsVerified(entry.receipt)) {
+        throw new Error('Conflicting replica identity in placement history');
+      }
+      return;
+    }
     if (entry.kind === 'publication') {
       const result = publicationStore.apply(entry.operation);
       if (result.status !== 'accepted' && result.status !== 'duplicate') {
@@ -1385,6 +1403,9 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
       return;
     }
     if (entry.kind === 'placement-receipt' && placementTracker.canRecordReceipt(entry.receipt)) {
+      // Keep legacy history readable, but leave the target pending for a
+      // fresh signed write. Inventory checks only use active confirmations.
+      if (!replicaReceiptPolicy.acceptsVerified(entry.receipt)) return;
       placementTracker.recordReceipt(entry.receipt);
     }
   }
@@ -2737,7 +2758,9 @@ export function createRelayServer(config?: Partial<RelayConfig>): RelayServer {
     },
   ): string | undefined {
     try {
-      const receipt = createRelayReplicaReceiptV1(request, relayIdentity, result);
+      const receipt = createRelayReplicaReceiptV1(
+        request, relayIdentity, result, Date.now(), replicaReceiptPolicy.requireHybrid,
+      );
       return serializeRelayReplicaReceiptFrameV1(createRelayReplicaReceiptFrameV1(receipt));
     } catch (error) {
       log('warn', 'replica_receipt_failed', {

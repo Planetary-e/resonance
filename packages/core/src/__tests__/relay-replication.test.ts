@@ -79,6 +79,30 @@ function publication() {
 }
 
 describe('relay replica placement', () => {
+  it('covers the hybrid proof with Ed25519 and rejects stripping, substitution and tampering', () => {
+    const source = generateIdentity(), target = generateIdentity();
+    const request = createRelayReplicaPutV1(publication(), source, NOW);
+    const legacy = createRelayReplicaReceiptV1(request, target, { status: 'stored' }, NOW + 1);
+    const receipt = createRelayReplicaReceiptV1(request, target, { status: 'stored' }, NOW + 1, true);
+    expect(verifyRelayReplicaReceiptV1(legacy, request)).toBe(true);
+    expect(verifyRelayReplicaReceiptV1(receipt, request)).toBe(true);
+    const raw = serializeRelayReplicaReceiptFrameV1(createRelayReplicaReceiptFrameV1(receipt));
+    expect(raw.length).toBeLessThan(8192);
+    expect(parseRelayReplicaReceiptFrameV1(raw).receipt).toEqual(receipt);
+    const { hybridProof, ...stripped } = receipt;
+    expect(hybridProof?.suite).toBe('ML-DSA-65');
+    expect(verifyRelayReplicaReceiptV1(stripped, request)).toBe(false);
+    expect(verifyRelayReplicaReceiptV1({ ...legacy, hybridProof }, request)).toBe(false);
+    expect(verifyRelayReplicaReceiptV1({ ...legacy, hybridProof: null }, request)).toBe(false);
+    for (const field of ['publicKey', 'signature', 'binding', 'suite']) {
+      expect(verifyRelayReplicaReceiptV1({
+        ...receipt, hybridProof: { ...hybridProof, [field]: 'invalid' },
+      }, request)).toBe(false);
+    }
+    expect(verifyRelayReplicaReceiptV1({ ...receipt, status: 'rejected', reason: 'expired' })).toBe(false);
+    expect(verifyRelayReplicaReceiptV1(receipt, createRelayReplicaPutV1(publication(), source, NOW))).toBe(false);
+  });
+
   it('binds a retiring relay handoff to canonical exact operations and controller acknowledgement', () => {
     const retiring = generateIdentity();
     const controller = generateIdentity();

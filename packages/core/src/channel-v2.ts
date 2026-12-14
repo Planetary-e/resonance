@@ -1,3 +1,4 @@
+import { createHybridProof, verifyHybridProof, type HybridProof } from './hybrid-signatures.js';
 /** Pairwise encrypted messaging over relationship-scoped mailboxes. */
 
 import {
@@ -43,6 +44,7 @@ export interface ChannelContentV2 {
 }
 
 interface ChannelOperationCommonV2 {
+  pqProof?: HybridProof;
   version: typeof PROTOCOL_V2_VERSION;
   messageId: string;
   channelId: string;
@@ -121,6 +123,7 @@ export function createChannelMessageOperationV2(
   keys: RelationshipKeyMaterial,
   createdAt = Date.now(),
   expiresAt = createdAt + 7 * 24 * 60 * 60 * 1000,
+  hybrid = false,
 ): ChannelMessageOperationV2 {
   if (!isChannelContent(content) || sharedKey.length !== 32) throw new Error('Invalid channel message input');
   assertRelationshipKeys(keys);
@@ -140,7 +143,7 @@ export function createChannelMessageOperationV2(
   };
   const body = withMessageId(bodyWithoutId);
   if (!isChannelMessageBody(body)) throw new Error('Invalid channel message input');
-  return signChannelOperation(body, keys);
+  return signChannelOperation(body, keys, hybrid);
 }
 
 export function createChannelCloseOperationV2(
@@ -150,6 +153,7 @@ export function createChannelCloseOperationV2(
   keys: RelationshipKeyMaterial,
   createdAt = Date.now(),
   expiresAt = createdAt + 7 * 24 * 60 * 60 * 1000,
+  hybrid = false,
 ): ChannelCloseOperationV2 {
   assertRelationshipKeys(keys);
   const bodyWithoutId = {
@@ -165,19 +169,23 @@ export function createChannelCloseOperationV2(
   };
   const body = withMessageId(bodyWithoutId);
   if (!isChannelCloseBody(body)) throw new Error('Invalid channel close input');
-  return signChannelOperation(body, keys);
+  return signChannelOperation(body, keys, hybrid);
 }
 
 export function verifyChannelOperationV2(value: unknown): value is ChannelOperationV2 {
   if (!isObject(value) || typeof value.signature !== 'string') return false;
-  const { signature, ...body } = value;
+  const { signature, ...signed } = value;
+  const { pqProof, ...body } = signed;
   if (!isChannelMessageBody(body) && !isChannelCloseBody(body)) return false;
   try {
     return verify(
-      signable(CHANNEL_OPERATION_SIGNATURE_DOMAIN, body),
+      signable(CHANNEL_OPERATION_SIGNATURE_DOMAIN, signed),
       decodeBase64(signature),
       decodeBase64(body.senderRelationshipKey),
-    );
+    ) && (!Object.hasOwn(signed, 'pqProof') || verifyHybridProof(
+      'channel-operation-v2', signable(CHANNEL_OPERATION_SIGNATURE_DOMAIN, body),
+      decodeBase64(body.senderRelationshipKey), pqProof,
+    ));
   } catch {
     return false;
   }
@@ -410,11 +418,15 @@ function withMessageId<T extends object>(body: T): T & { messageId: string } {
 function signChannelOperation<T extends Omit<ChannelOperationV2, 'signature'>>(
   body: T,
   keys: RelationshipKeyMaterial,
+  hybrid: boolean,
 ): T & { signature: string } {
+  const signed = hybrid ? { ...body, pqProof: createHybridProof(
+    'channel-operation-v2', signable(CHANNEL_OPERATION_SIGNATURE_DOMAIN, body), keys.signingKeyPair,
+  ) } : body;
   return {
-    ...body,
+    ...signed,
     signature: encodeBase64(sign(
-      signable(CHANNEL_OPERATION_SIGNATURE_DOMAIN, body),
+      signable(CHANNEL_OPERATION_SIGNATURE_DOMAIN, signed),
       keys.signingKeyPair.secretKey,
     )),
   };

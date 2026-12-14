@@ -1,6 +1,7 @@
 /** Controller requests carried over a volunteer's already-authenticated outbound link. */
 
 import WebSocket from 'ws';
+import { ReplicaReceiptPolicy } from './replica-receipt-policy.js';
 import { isRelayResponseLive, relayResponseDeadline } from './relay-response-deadline.js';
 import {
   MAX_RELAY_REPLICA_INVENTORY_BATCH_RECEIPTS,
@@ -76,11 +77,13 @@ export class ReverseReplicaRequests {
   constructor(
     private readonly identity: Identity,
     private readonly linkFor: (relayId: string) => ReverseReplicaLink | undefined,
+    private readonly replicaReceiptPolicy = new ReplicaReceiptPolicy(),
   ) {}
 
   private send<T>(
     relayId: string, requestId: string, frame: string, type: string,
     parseAndVerify: (raw: string) => T, request: { createdAt: number; expiresAt: number },
+    onLiveResponse?: (response: T) => void,
   ): Promise<T> {
     const began = performance.now(), now = Date.now();
     const timeoutMs = Math.max(1, Math.min(REQUEST_TIMEOUT_MS, request.expiresAt - now));
@@ -106,6 +109,7 @@ export class ReverseReplicaRequests {
           try {
             const response = parseAndVerify(raw);
             if (!isRelayResponseLive(deadline)) { reject(new Error('Reverse replica response expired or timed out')); return; }
+            onLiveResponse?.(response);
             resolve(response);
           }
           catch (error) {
@@ -162,7 +166,9 @@ export class ReverseReplicaRequests {
         if (!verifyRelayReplicaReceiptV1(receipt, request)
           || receipt.responderRelayId !== relayId) throw new Error('Invalid reverse replica receipt');
         return receipt;
-      }, request);
+      }, request, receipt => {
+        if (!this.replicaReceiptPolicy.acceptsVerified(receipt)) throw new Error('Invalid reverse replica receipt');
+      });
   }
 
   checkReplicaBatch(

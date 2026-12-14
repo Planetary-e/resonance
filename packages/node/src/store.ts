@@ -6,6 +6,7 @@
  * Protocol v2 sends only the signed fingerprint record.
  */
 
+import { pendingKemKey, supportsHybridChannel } from './hybrid-channel.js';
 import { validatePublicationRelays, type PublicationRelay } from './publication-relays.js';
 import initSqlJs from 'sql.js';
 import { openNativeMemoryStoreDatabase, type LocalStoreDatabase } from './local-store-database.js';
@@ -134,6 +135,8 @@ export interface StoredPairwiseChannel {
   role: 'initiator' | 'responder';
   status: 'offer-pending' | 'offer-sent' | 'accept-pending' | 'active' | 'closing' | 'closed';
   localKeys: RelationshipKeyMaterial;
+  /** PKCS#8, only inside the encrypted pending offer state. */
+  pendingKemSecret?: string;
   partnerRelationshipId: string | null;
   partnerRelationshipKey: string | null;
   partnerChannelKey: string | null;
@@ -649,6 +652,7 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
           secretKey: decodeBase64(parsed.localKeys?.mailboxSecretKey),
         },
       },
+      ...(parsed.pendingKemSecret === undefined ? {} : { pendingKemSecret: parsed.pendingKemSecret }),
       partnerRelationshipId: parsed.partnerRelationshipId,
       partnerRelationshipKey: parsed.partnerRelationshipKey,
       partnerChannelKey: parsed.partnerChannelKey,
@@ -696,7 +700,33 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
       || typeof channel.updatedAt !== 'string') {
       throw new Error('Invalid pairwise channel state');
     }
-    if (channel.status === 'offer-pending' || channel.status === 'offer-sent') {
+    const offering = channel.status === 'offer-pending' || channel.status === 'offer-sent';
+    if (offering && channel.offer.hybrid) {
+      // Earlier runtimes can still read unrelated channels. Validate the key
+      // before reuse on a KEM-capable runtime.
+      if (typeof channel.pendingKemSecret !== 'string') throw new Error('Missing pending ML-KEM key');
+      if (supportsHybridChannel()) pendingKemKey(channel.offer, channel.pendingKemSecret);
+    } else if (channel.pendingKemSecret !== undefined) {
+      throw new Error('Unexpected ML-KEM key outside pending hybrid offer');
+    }
+    if (!offering && (channel.offer.hybrid || channel.accept?.hybrid)) {
+      const { offer, accept } = channel;
+      const local = channel.role === 'initiator' ? offer : accept;
+      const peer = channel.role === 'initiator' ? accept : offer;
+      if (!offer.hybrid || !accept?.hybrid || accept.offerId !== offer.messageId
+        || accept.channelId !== channel.channelId || accept.recipientRelationshipId !== offer.senderRelationshipId
+        || accept.matchId !== channel.matchId || local?.senderPublicationId !== channel.localPublicationId
+        || local.senderRelationshipId !== channel.localKeys.relationshipId
+        || local.senderChannelKey !== encodeBase64(channel.localKeys.channelKeyPair.publicKey)
+        || peer?.senderPublicationId !== channel.partnerPublicationId
+        || peer.senderRelationshipId !== channel.partnerRelationshipId
+        || peer.senderChannelKey !== channel.partnerChannelKey
+        || peer.senderRelationshipKey !== channel.partnerRelationshipKey
+        || (channel.pendingOutbound && channel.pendingOutbound.pqProof?.publicKey !== local.hybrid?.relationshipSigningKey)) {
+        throw new Error('Invalid stored hybrid channel binding');
+      }
+    }
+    if (offering) {
       if (channel.role !== 'initiator' || channel.channelId || channel.accept || channel.pendingOutbound
         || channel.offer.senderRelationshipId !== channel.localKeys.relationshipId) {
         throw new Error('Invalid pending pairwise offer');

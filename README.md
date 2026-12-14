@@ -107,8 +107,10 @@ timing. Keep them private. [CLI diagnostics and limits](docs/developers/v0.4-rel
 
 Node clients and native TLS relays prefer hybrid X25519 + ML-KEM-768 for WSS.
 Set `RESONANCE_RELAY_TLS=require-hybrid` before startup to require hybrid TLS 1.3.
-This protects a network hop. Message encryption and identity signatures still
-use classical public keys. See [deployment and migration](docs/developers/hybrid-tls.md).
+This protects a [network hop](docs/developers/hybrid-tls.md). Upgraded peers
+can separately enable [hybrid end-to-end channels and dual signatures](docs/developers/hybrid-channels.md)
+for consent, disclosures, relay replies and replica receipts. Existing channels
+keep their original settings. First contact still relies on classical publication keys.
 
 The device keeps the full embedding and private signing keys locally. The author chooses whether to share the original wording with a match. Publications use separate keys. A relay still sees fingerprints and similarity, and a direct connection reveals a network address and timing. Fingerprints can be correlated across contexts. The project is a research pilot, and its privacy and availability results depend on the client, transport, and workload tested. [Protocol and threat model](docs/developers/protocol-v2.md) · [Fingerprint privacy evaluation](docs/evals/scoped-fingerprint-real-2026-10-18.md)
 

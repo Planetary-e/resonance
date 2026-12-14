@@ -18,6 +18,15 @@ import {
   type PublicationKeyMaterial,
   type PublicationRecord,
 } from './protocol-v2.js';
+import {
+  createHybridProof, hybridPublicKey, verifyHybridProof, type HybridProof,
+} from './hybrid-signatures.js';
+
+export const HYBRID_CHANNEL_SUITE = 'x25519-ml-kem-768-hkdf-sha256-v1';
+interface HybridConsent {
+  suite: typeof HYBRID_CHANNEL_SUITE;
+  relationshipSigningKey: string;
+}
 
 const CONSENT_SIGNATURE_DOMAIN = 'resonance:discovery:v2:pairwise-consent';
 
@@ -41,6 +50,7 @@ export interface PublicationReferenceV2 {
 export interface ConsentOfferBodyV2 {
   version: typeof PROTOCOL_V2_VERSION;
   kind: 'consent-offer';
+  hybrid?: HybridConsent & { publicKey: string };
   messageId: string;
   matchId: string;
   senderPublicationId: string;
@@ -56,11 +66,13 @@ export interface ConsentOfferBodyV2 {
 
 export interface ConsentOfferV2 extends ConsentOfferBodyV2 {
   signature: string;
+  pqProof?: HybridProof;
 }
 
 export interface ConsentAcceptBodyV2 {
   version: typeof PROTOCOL_V2_VERSION;
   kind: 'consent-accept';
+  hybrid?: HybridConsent & { ciphertext: string; confirmation: string };
   messageId: string;
   offerId: string;
   matchId: string;
@@ -79,6 +91,7 @@ export interface ConsentAcceptBodyV2 {
 
 export interface ConsentAcceptV2 extends ConsentAcceptBodyV2 {
   signature: string;
+  pqProof?: HybridProof;
 }
 
 export type RelationshipMessageV2 = ConsentOfferV2 | ConsentAcceptV2;
@@ -103,6 +116,7 @@ export function createConsentOfferV2(
   relationshipKeys: RelationshipKeyMaterial,
   createdAt = Date.now(),
   expiresAt = createdAt + 7 * 24 * 60 * 60 * 1000,
+  kemPublicKey?: string,
 ): ConsentOfferV2 {
   assertPublicationOwnership(sender, publicationKeys);
   if (!isOpaqueId(recipient.publicationId, 'pub')) throw new Error('Consent recipient publication is invalid');
@@ -110,9 +124,14 @@ export function createConsentOfferV2(
     throw new Error('Consent offer does not belong to these publications');
   }
   assertRelationshipKeys(relationshipKeys);
-  const bodyWithoutId = {
+  const bodyWithoutId: Omit<ConsentOfferBodyV2, 'messageId'> = {
     version: PROTOCOL_V2_VERSION,
     kind: 'consent-offer' as const,
+    ...(kemPublicKey === undefined ? {} : { hybrid: {
+      suite: HYBRID_CHANNEL_SUITE,
+      publicKey: kemPublicKey,
+      relationshipSigningKey: hybridPublicKey(relationshipKeys.signingKeyPair),
+    } }),
     matchId,
     senderPublicationId: sender.publicationId,
     senderPublicationKey: sender.publicationKey,
@@ -142,8 +161,10 @@ export function createConsentAcceptV2(
   relationshipKeys: RelationshipKeyMaterial,
   createdAt = Date.now(),
   expiresAt = offer.expiresAt,
+  kem?: { ciphertext: string; confirm(transcript: Uint8Array): string },
 ): ConsentAcceptV2 {
   if (!verifyConsentOfferV2(offer)) throw new Error('Cannot accept an invalid consent offer');
+  if (!!offer.hybrid !== !!kem) throw new Error('Consent key exchange suite mismatch');
   assertPublicationOwnership(sender, publicationKeys);
   assertRelationshipKeys(relationshipKeys);
   if (sender.publicationId !== offer.recipientPublicationId) {
@@ -154,9 +175,9 @@ export function createConsentAcceptV2(
     offer.senderRelationshipId,
     relationshipKeys.relationshipId,
   );
-  const bodyWithoutId = {
+  const bodyWithoutId: Omit<ConsentAcceptBodyV2, 'messageId'> = {
     version: PROTOCOL_V2_VERSION,
-    kind: 'consent-accept' as const,
+    kind: 'consent-accept',
     offerId: offer.messageId,
     matchId: offer.matchId,
     channelId,
@@ -174,12 +195,36 @@ export function createConsentAcceptV2(
     createdAt,
     expiresAt,
   };
+  if (kem) {
+    const hybrid = {
+      suite: HYBRID_CHANNEL_SUITE,
+      ciphertext: kem.ciphertext,
+      relationshipSigningKey: hybridPublicKey(relationshipKeys.signingKeyPair),
+    } as const;
+    const confirmation = kem.confirm(transcriptBytes(offer, { ...bodyWithoutId, hybrid }));
+    bodyWithoutId.hybrid = { ...hybrid, confirmation };
+  }
   const body: ConsentAcceptBodyV2 = {
     ...bodyWithoutId,
     messageId: derivedId('cns', `resonance:discovery:v2:consent-message\n${canonicalize(bodyWithoutId)}`),
   };
   if (!isConsentAcceptBody(body)) throw new Error('Invalid consent acceptance input');
   return signConsentBody(body, publicationKeys);
+}
+
+// The confirmation covers the signed offer and the full response before adding
+// the confirmation itself, its content-derived message ID, and the signatures.
+function transcriptBytes(offer: ConsentOfferV2, response: object): Uint8Array {
+  return decodeUTF8(`resonance:discovery:v2:hybrid-transcript:v1\n${canonicalize([offer, response])}`);
+}
+
+export function hybridConsentTranscriptV1(offer: ConsentOfferV2, acceptance: ConsentAcceptV2): Uint8Array {
+  const { signature, pqProof, messageId, hybrid, ...body } = acceptance;
+  if (!offer.hybrid || !hybrid || offer.messageId !== acceptance.offerId) {
+    throw new Error('Invalid hybrid consent transcript');
+  }
+  const { confirmation, ...fields } = hybrid;
+  return transcriptBytes(offer, { ...body, hybrid: fields });
 }
 
 export function verifyConsentOfferV2(value: unknown): value is ConsentOfferV2 {
@@ -206,10 +251,13 @@ export function createPairwiseChannelId(
 function signConsentBody<T extends ConsentOfferBodyV2 | ConsentAcceptBodyV2>(
   body: T,
   keys: PublicationKeyMaterial,
-): T & { signature: string } {
+): T & { signature: string; pqProof?: HybridProof } {
+  const signed = body.hybrid
+    ? { ...body, pqProof: createHybridProof('consent-v2', signableConsentBody(body), keys.signingKeyPair) }
+    : body;
   return {
-    ...body,
-    signature: encodeBase64(sign(signableConsentBody(body), keys.signingKeyPair.secretKey)),
+    ...signed,
+    signature: encodeBase64(sign(signableConsentBody(signed), keys.signingKeyPair.secretKey)),
   };
 }
 
@@ -218,14 +266,14 @@ function verifyConsentMessage<T extends ConsentOfferBodyV2 | ConsentAcceptBodyV2
   bodyGuard: (body: unknown) => body is T,
 ): value is T & { signature: string } {
   if (!isObject(value) || typeof value.signature !== 'string') return false;
-  const { signature, ...body } = value;
-  if (!bodyGuard(body)) return false;
+  const { signature, pqProof, ...body } = value;
+  if (!bodyGuard(body) || !!body.hybrid !== ('pqProof' in value)) return false;
+  if (body.hybrid && !canonicalBase64(signature, 64)) return false;
   try {
-    return verify(
-      signableConsentBody(body),
-      decodeBase64(signature),
-      decodeBase64(body.senderPublicationKey),
-    );
+    const publicKey = decodeBase64(body.senderPublicationKey);
+    const signed = body.hybrid ? { ...body, pqProof } : body;
+    return verify(signableConsentBody(signed), decodeBase64(signature), publicKey)
+      && (!body.hybrid || verifyHybridProof('consent-v2', signableConsentBody(body), publicKey, pqProof));
   } catch {
     return false;
   }
@@ -233,6 +281,7 @@ function verifyConsentMessage<T extends ConsentOfferBodyV2 | ConsentAcceptBodyV2
 
 function isConsentOfferBody(value: unknown): value is ConsentOfferBodyV2 {
   if (!isObject(value) || !hasOnlyKeys(value, [
+    ...('hybrid' in value ? ['hybrid'] : []),
     'createdAt', 'expiresAt', 'kind', 'matchId', 'messageId', 'recipientPublicationId',
     'senderChannelKey', 'senderMailbox', 'senderPublicationId', 'senderPublicationKey',
     'senderRelationshipId', 'senderRelationshipKey', 'version',
@@ -247,6 +296,7 @@ function isConsentOfferBody(value: unknown): value is ConsentOfferBodyV2 {
 
 function isConsentAcceptBody(value: unknown): value is ConsentAcceptBodyV2 {
   if (!isObject(value) || !hasOnlyKeys(value, [
+    ...('hybrid' in value ? ['hybrid'] : []),
     'channelId', 'createdAt', 'expiresAt', 'kind', 'matchId', 'messageId', 'offerId',
     'recipientPublicationId', 'recipientRelationshipId', 'senderChannelKey', 'senderMailbox',
     'senderPublicationId', 'senderPublicationKey', 'senderRelationshipId',
@@ -267,6 +317,15 @@ function isConsentAcceptBody(value: unknown): value is ConsentAcceptBodyV2 {
 }
 
 function isCommonConsentBody(value: Record<string, unknown>): boolean {
+  if ('hybrid' in value) {
+    const h = value.hybrid;
+    if (!isObject(h) || h.suite !== HYBRID_CHANNEL_SUITE || !canonicalBase64(h.relationshipSigningKey, 1952)) return false;
+    if (value.kind === 'consent-offer') {
+      // ML-KEM-768 SubjectPublicKeyInfo (22-byte DER header + 1184-byte key).
+      if (!hasOnlyKeys(h, ['suite', 'relationshipSigningKey', 'publicKey']) || !canonicalBase64(h.publicKey, 1206)) return false;
+    } else if (!hasOnlyKeys(h, ['suite', 'relationshipSigningKey', 'ciphertext', 'confirmation'])
+      || !canonicalBase64(h.ciphertext, 1088) || !canonicalBase64(h.confirmation, 32)) return false;
+  }
   return value.version === PROTOCOL_V2_VERSION
     && isOpaqueId(value.messageId, 'cns')
     && isOpaqueId(value.matchId, 'match')
@@ -351,6 +410,10 @@ function isRelationshipMailbox(value: unknown, relationshipKey: string): value i
   } catch {
     return false;
   }
+}
+
+function canonicalBase64(value: unknown, length: number): boolean {
+  return isBase64OfLength(value, length) && encodeBase64(decodeBase64(value)) === value;
 }
 
 function isBase64OfLength(value: unknown, length: number): value is string {

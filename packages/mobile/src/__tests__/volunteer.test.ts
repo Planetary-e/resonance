@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it, vi, onTestFinished } from 'vitest';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,7 +8,12 @@ import { createRelayServer } from '@resonance/relay';
 import { makePost, recover, stopMatching } from '../exchange';
 import { runVolunteer, volunteerStore } from '../volunteer';
 
-it('places a signed publication on an approved phone, retains it offline and replicates its withdrawal on return', async () => {
+it.each([false, true])('replicates on an approved phone and withdraws on return (hybrid=%s)', async hybrid => {
+  if (hybrid) {
+    vi.stubEnv('VITE_RESONANCE_REPLICA_PQ', 'require-hybrid');
+    vi.stubEnv('RESONANCE_REPLICA_PQ', 'require-hybrid');
+    onTestFinished(() => { vi.unstubAllEnvs(); });
+  }
   const dir = await mkdtemp(join(tmpdir(), 'mobile-volunteer-'));
   const port = 42000 + Math.floor(Math.random() * 10000);
   const endpoint = 'ws://127.0.0.1:' + port + '/';
@@ -43,6 +48,7 @@ it('places a signed publication on an approved phone, retains it offline and rep
     const save = () => {};
     await recover(post, save);
     await wait(() => expect(server.getReplicaReceipts(post.record.publicationId).some(r => r.responderRelayId === id && r.status === 'stored')).toBe(true));
+    expect(!!server.getReplicaReceipts(post.record.publicationId).find(r => r.responderRelayId === id)?.hybridProof).toBe(hybrid);
     expect(load().state.records.find(r => r.publicationId === post.record.publicationId)?.signature).toBe(post.record.signature);
     stop();
     await wait(() => expect(server.getRelayLinkStatus().inboundRelayIds).not.toContain(id));

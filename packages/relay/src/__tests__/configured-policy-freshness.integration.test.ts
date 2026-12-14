@@ -73,15 +73,25 @@ async function fixture(withWitness = false, holdFifth = false) {
 }
 
 it('queries four current observers only for valid tokens and repeats the check for exact retries without exposing token contents', async () => {
-  const n = await fixture();
+  const n = await fixture(false, true);
   expect((await n.verifier.verifyAndSpend(n.capability, { ...n.request, requestBinding: createAdmissionRequestBindingV2('search', { query: 'other' }) })).status).toBe('rejected');
   expect(n.frames).toHaveLength(0);
   expect((await n.verifier.verifyAndSpend(n.capability, n.request)).status).toBe('accepted');
   const challenge = n.frames[0].request.challenge;
   expect(n.frames.every(frame => frame.advance === null && Object.keys(frame).sort().join(',') === 'advance,request')).toBe(true);
   expect(JSON.stringify(n.frames)).not.toContain(n.request.requestBinding);
-  n.frames.length = 0; expect((await n.verifier.verifyAndSpend(n.capability, n.request)).status).toBe('replay');
-  expect(n.frames[0].request.challenge).not.toBe(challenge);
+  // A fifth old handler can finish after the four-vote quorum. Force that
+  // ordering and identify the retry by its outbound challenge, not arrival order.
+  expect(n.issuedFrames).toHaveLength(5);
+  n.frames.length = 0;
+  await n.releaseOldFrame();
+  expect(n.frames[0].request.challenge).toBe(challenge);
+  expect((await n.verifier.verifyAndSpend(n.capability, n.request)).status).toBe('replay');
+  const retry = n.issuedFrames[5].request.challenge;
+  expect(retry).not.toBe(challenge);
+  expect(n.issuedFrames).toHaveLength(10);
+  expect(n.issuedFrames.slice(5).every(frame => frame.request.challenge === retry)).toBe(true);
+  expect(n.frames.filter(frame => frame.request.challenge === retry).length).toBeGreaterThanOrEqual(4);
   n.replay(true); await expect(n.verifier.verifyAndSpend(n.capability, n.request)).rejects.toThrow('four matching');
   n.replay(false); n.online[3] = n.online[4] = false;
   await expect(n.verifier.verifyAndSpend(n.capability, n.request)).rejects.toThrow('four matching');

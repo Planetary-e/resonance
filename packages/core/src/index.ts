@@ -367,6 +367,7 @@ export {
   type ConsentAcceptBodyV2,
   type ConsentAcceptV2,
   type RelationshipMessageV2,
+  hybridConsentTranscriptV1, HYBRID_CHANNEL_SUITE,
   generateRelationshipKeyMaterial,
   createConsentOfferV2,
   createConsentAcceptV2,
@@ -778,3 +779,5 @@ export * from './client-held-protocol-diagnostics.js';
 export * from './bridge-discovery.js';
 
 export { WAKE_LIFETIME_MS, validWakeTicket, sealWakeTicket, openWakeTicket, type PushAddress } from './mobile-wake.js';
+
+export * from './hybrid-signatures.js';
