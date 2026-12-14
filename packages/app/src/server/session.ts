@@ -1678,7 +1678,9 @@ function assertMailboxTarget(s: Session, intent: Exclude<PrivateRequestIntent, {
     if (!publication || publication.tombstone || publication.record.expiresAt <= Date.now()) throw new Error('Publication is no longer active; remove this saved check');
   } else {
     const channel = s.store.listPairwiseChannels().find(channel => channel.localKeys.relationshipId === intent.relationshipId);
-    if (!channel || !channel.channelId || channel.status === 'closed') throw new Error('Channel is no longer active; remove this saved check');
+    if (!channel || !channel.channelId || channel.status === 'closed' || channel.status === 'accept-pending') {
+      throw new Error('Channel is not active; remove this saved check');
+    }
   }
 }
 
@@ -1694,7 +1696,7 @@ export function listHeldRequests(): { automaticMailboxes: boolean; requests: Hel
   })), mailboxes: [
     ...s.store.listPublications().filter(publication => !publication.tombstone && publication.record.expiresAt > Date.now())
       .map(publication => ({ kind: 'publication-mailbox' as const, id: publication.publicationId, label: s.store.getItem(publication.itemId)?.rawText ?? 'Publication mailbox' })),
-    ...s.store.listPairwiseChannels().filter(channel => channel.channelId && channel.status !== 'closed')
+    ...s.store.listPairwiseChannels().filter(channel => channel.status === 'active' || channel.status === 'closing')
       .map(channel => ({ kind: 'relationship-mailbox' as const, id: channel.localKeys.relationshipId, label: `Channel ${channel.channelId?.slice(0, 16)}` })),
   ] };
 }

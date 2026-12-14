@@ -1,10 +1,11 @@
 /** Withdraw a protocol v2 publication with its publication-scoped key. */
 
+import { log } from '../cli-logger.js';
 import { createInterface } from 'node:readline';
 import { createPublicationTombstone } from '@resonance/core';
 import { deriveStoreKey, getDbPath } from '../config.js';
 import { createIdentityManager } from '../identity.js';
-import { createRelayClient } from '../relay-client.js';
+import { deliverPublication, printPublicationRelays } from './publication-delivery.js';
 import { openStoreAsync } from '../store.js';
 
 async function promptPassword(prompt: string): Promise<string> {
@@ -17,11 +18,11 @@ async function promptPassword(prompt: string): Promise<string> {
 
 export async function withdrawCommand(
   itemId: string,
-  options: { password?: string; relay?: string },
+  options: { password?: string; relay?: string | string[] },
 ): Promise<void> {
   const manager = createIdentityManager();
   if (!manager.exists()) {
-    console.error('No identity found. Run "resonance init" first.');
+    log('identity_missing');
     process.exitCode = 1;
     return;
   }
@@ -32,7 +33,7 @@ export async function withdrawCommand(
   try {
     const publication = store.getPublicationForItem(itemId);
     if (!publication) {
-      console.error(`No protocol v2 publication found for item ${itemId}.`);
+      log('publication_missing');
       process.exitCode = 1;
       return;
     }
@@ -46,13 +47,17 @@ export async function withdrawCommand(
     if (!publication.tombstone) store.setPublicationTombstone(itemId, tombstone);
     store.updateItemStatus(itemId, 'withdrawn');
 
-    const relayUrl = options.relay ?? 'ws://localhost:9090';
-    const client = createRelayClient({ relayUrl, identity });
-    const ack = await client.submitPublicationOperation(tombstone);
-    if (ack.status !== 'ok') throw new Error(ack.message ?? 'Relay rejected tombstone');
-    console.log(`Publication withdrawn (relay: ${relayUrl}).`);
-  } catch (error) {
-    console.error(`Withdrawal stored locally; relay submission failed: ${String(error)}`);
+    const relays = await deliverPublication(store, itemId, tombstone, options.relay);
+    const pending = relays.filter(r => r.withdraw !== 'acknowledged').length;
+    printPublicationRelays(relays, true);
+    if (pending) {
+      log('withdrawal_failed');
+      process.exitCode = 1;
+    } else {
+      console.log('All tracked relays acknowledged withdrawal.');
+    }
+  } catch {
+    log('withdrawal_failed');
     process.exitCode = 1;
   } finally {
     store.close();

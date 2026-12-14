@@ -3,6 +3,7 @@
  * Performs the protocol v2 consent handshake and pairwise key exchange.
  */
 
+import { log } from '../cli-logger.js';
 import { createInterface } from 'node:readline';
 import { getDbPath, deriveStoreKey } from '../config.js';
 import { createIdentityManager } from '../identity.js';
@@ -23,7 +24,7 @@ export async function connectCommand(
 ): Promise<void> {
   const mgr = createIdentityManager();
   if (!mgr.exists()) {
-    console.error('No identity found. Run "resonance init" first.');
+    log('identity_missing');
     process.exitCode = 1;
     return;
   }
@@ -34,7 +35,7 @@ export async function connectCommand(
 
   const mailboxMatch = store.listMailboxMatches().find((candidate) => candidate.matchId === matchId);
   if (!mailboxMatch) {
-    console.error(`Protocol v2 mailbox match "${matchId}" not found. Run "resonance inbox" first.`);
+    log('match_missing');
     store.close();
     process.exitCode = 1;
     return;
@@ -49,8 +50,8 @@ export async function connectCommand(
     console.log('Consent sent through the encrypted mailbox.');
     console.log(`Channel: ${channel.channelId ?? channel.localKeys.relationshipId} (${channel.status})`);
     console.log('Run "resonance inbox" to process the partner response.');
-  } catch (err) {
-    console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+  } catch {
+    log('consent_failed');
     process.exitCode = 1;
   } finally {
     store.close();

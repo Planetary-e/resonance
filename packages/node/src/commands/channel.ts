@@ -3,6 +3,7 @@
  * Supports protocol v2 disclosure, synchronization, close, and status.
  */
 
+import { log } from '../cli-logger.js';
 import { createInterface } from 'node:readline';
 import { getDbPath, deriveStoreKey } from '../config.js';
 import { createIdentityManager } from '../identity.js';
@@ -23,7 +24,7 @@ export async function channelCommand(
 ): Promise<void> {
   const mgr = createIdentityManager();
   if (!mgr.exists()) {
-    console.error('No identity found. Run "resonance init" first.');
+    log('identity_missing');
     process.exitCode = 1;
     return;
   }
@@ -37,7 +38,7 @@ export async function channelCommand(
   const pairwise = createPairwiseChannelManagerV2(store, client);
   const pairwiseChannel = pairwise.getByChannelId(channelId);
   if (!pairwiseChannel) {
-    console.error(`Protocol v2 channel "${channelId}" not found.`);
+    log('channel_missing');
     store.close();
     process.exitCode = 1;
     return;
@@ -45,8 +46,8 @@ export async function channelCommand(
   {
     try {
       await pairwise.syncMailboxes();
-    } catch (error) {
-      console.error(`Mailbox sync failed: ${error instanceof Error ? error.message : String(error)}`);
+    } catch {
+      log('sync_unavailable');
     }
     console.log(`Channel ${channelId} — protocol v2 encrypted mailbox`);
     for (const message of pairwise.listMessages(channelId)) {
@@ -86,12 +87,12 @@ export async function channelCommand(
         } else if (trimmed) {
           console.log('Unknown command. Use /disclose, /sync, /close, or /status');
         }
-      } catch (error) {
-        console.error(`  Error: ${error instanceof Error ? error.message : String(error)}`);
+      } catch {
+        log('channel_operation_failed');
       }
       rl.prompt();
     });
-    rl.on('close', () => store.close());
-    return;
+    await new Promise<void>((resolve) => rl.once('close', resolve));
+    store.close();
   }
 }

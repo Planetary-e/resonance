@@ -627,6 +627,95 @@ The live loopback control saw WebSocket sends on ordinary discovery before and a
 
 One executor (GPT-6, effort setting unavailable), no delegated work or independent protocol acceptance. First focused behavioral run passed after allowing loopback. One fixture correction replaced an ES2024 promise helper for ES2022. The initial wider run lacked the test CA and failed WSS publication before search. The composed run used the repository CA with TLS verification enabled. Shared weekly usage moved from 6% to 8% used (+2 percentage points across the account).
 
+## 2026-12-14 — #7, local CLI match history
+
+At `origin/development` (`8e38db60`), v2 already persists one encrypted notice
+per publication pair before acknowledgement. The CLI lists every row and rejects
+`matches --all`. For K1's duplicate-notification invariant, check that the default
+view contains pending notices and that `--all` includes the same notices plus
+handled, expired and withdrawn matches exactly once after restart. Fail on
+missing or repeated matches, disclosure of private data or a database rewrite
+during review. Use the existing store and local fixtures with focused CLI tests
+and a composed node regression. No new retained data, relay calls for listing,
+transport changes (#13/#14), budget changes, campaigns or KPI qualification.
+Account quota was unavailable at entry.
+
+Candidate `94d2ac7cfb3d7bd10f2b41bdf636a188993fe5b5` passed on macOS arm64,
+Node 24.19.0 and Vitest 4.1.11. The CLI test passed in isolation and the
+composed run passed 33/33 tests. The v2 integration followed consent through
+restart and channel close on a loopback relay. History also excluded matches
+later identified as local. Both views left the database modification time
+unchanged. TypeScript and CLI help passed.
+
+```sh
+node_modules/.bin/tsc -b packages/node --pretty false
+npm run resonance -- matches --help
+node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/{matches-cli,store,store-matches,store-publications,integration}.test.ts
+```
+
+Codex (GPT-6) ran the checks directly. The first focused and composed runs
+passed. Local review limited signature verification to matched publications.
+No independent protocol review or release qualification was attempted. Effort
+setting, usage and exit quota were unavailable.
+
+## Issue #10 · CLI publication coverage · 2026-12-14
+
+Starting at `origin/development` (`8e38db60`), desktop placement and volunteer
+replication already exist. The v2 CLI can reach only one relay and loses its
+address after publication. For K1 coverage under K5/K6 privacy constraints,
+test whether the CLI can send one signed record concurrently to explicit
+endpoints, retain encrypted per-item outcomes across restart, and withdraw
+even where the publication reply was lost. Fail this change if a partial
+failure hides a success, an invalid reply counts as success, or an endpoint
+receives original text, vectors or root identity. Check with loopback peers,
+store migration and CLI regressions. Bound selection to five distinct endpoints
+as on desktop, with existing transport rules and deadlines. No background
+retries, NAT (#13), channel fallback (#14), protocol changes, qualification
+campaigns or changes to suspended work. Shared weekly usage at entry was 6%.
+
+The CLI now records publication and withdrawal replies per URL and item.
+Two independent loopback relays returned the same publication in searches and
+neither returned it after withdrawal. Two additional test peers withheld their
+replies until both received the signed record. A third dropped its reply and
+remained eligible for withdrawal. The embedding engine was stubbed. A signed
+ACK reports a past response at a URL, without proving continued availability
+or independent operation. No protocol or production acceptance is claimed.
+
+Evidence applies to the source tree in this commit on macOS arm64 with Node
+24.19.0 and npm 11.17.0. TypeScript passed and 88 tests passed in 11 files.
+
+```sh
+node_modules/.bin/tsc -b packages/node --pretty false
+node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/{publish-relays.integration,command-model-lifetime,native-store-compatibility,store,store-matches,store-publications,upgrade-v2,upgrade-v2-command,relay-transport,relay-response.integration,integration}.test.ts
+```
+
+One GPT-6 executor, effort setting unavailable. The first fixture run hit
+the sandbox loopback restriction and a short test passphrase. A later test
+needed a type guard for the CLI parser. Both corrections passed locally.
+Shared weekly usage ended at 8% (+2 percentage points across the account).
+
+## Issue #10 integration with #5, #7 and #8 · 2026-12-14
+
+Merged development after #52, CLI diagnostics and match history through
+`ec3c7a56`, and consent recovery through `123c8e39`. The integrated CLI
+keeps relay addresses in command output and uses fixed diagnostic events
+for partial publication and failed withdrawal. Schema 6 adds only the two
+encrypted-history fields to publication storage. Offline review of v5 and
+v6 notices left the snapshot unchanged. Saved pending offers and acceptances
+remained handled in history across restart. Both SQLite implementations
+passed the v1 and v5 migration checks.
+
+The following commands passed on the source tree in this commit, macOS arm64
+and Node 24.19.0, with 100 tests across 14 files on the first integrated run.
+
+```sh
+npm run build
+node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/{matches-cli,cli-logging,pairwise-recovery.integration,publish-relays.integration,command-model-lifetime,native-store-compatibility,store,store-matches,store-publications,upgrade-v2,upgrade-v2-command,relay-transport,relay-response.integration,integration}.test.ts
+```
+
+One GPT-6 executor, effort setting unavailable. Shared weekly usage changed
+from 12% to 13% across the account during local integration.
+
 ## 2026-12-14 · Mobile pilot #16
 
 Base `origin/development` at `8e38db60`, clean worktree on `codex/issue-16`. The v0.5 mobile delivery blocker is optional relay notification while a phone is away. Keep the existing React/Capacitor clients from #42, offline FP32 assets, K5/K6 privacy boundaries, signed mailbox ownership and save-before-ACK. Fail closed if the OS cannot protect the vault. Aim to exercise two installations, a committed match and consent, isolated opaque wake delivery, opt-out, provider failure, expiry and ordinary recovery with push disabled. Check mobile and affected protocol/relay tests, TypeScript, bundle and available native tooling. No device identifiers in relay state, content in alerts, changes to NAT or route selection (#13/#14), production routing, stopped campaigns or threshold changes. Bound temporary registrations and outbound work within existing admission and resource checks. Local pilot evidence only. Account quota and runtime effort are unavailable at entry.
