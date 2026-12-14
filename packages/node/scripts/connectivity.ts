@@ -120,9 +120,13 @@ async function run() {
       const began = performance.now();
       // A lost direct ACK can make the sender report a deposit even when
       // the original commit arrived over ICE. Preserve both observations.
+      let wakeReceiver: (() => void) | undefined;
       const path = await manager.openDirect(id, ice, message => {
         const entry = report.inbound.at(-1);
-        if (entry?.sequence === message.sequence) entry.via = 'ice';
+        if (entry?.sequence === message.sequence) {
+          entry.via = 'ice';
+          wakeReceiver?.();
+        }
       });
       report.connections.push({ route: path, connectMs: Math.round(performance.now() - began) });
       await barrier(start ? 'reconnected' : 'connected');
@@ -144,7 +148,13 @@ async function run() {
         const deadline = performance.now() + 40_000;
         for (let poll = 0; report.inbound.length <= sequence; poll++) {
           check(poll < 20 && performance.now() < deadline);
-          await delay(1500);
+          // Wake on a committed ICE message. Sleeping the whole polling interval can
+          // make both peers query an offline relay while a direct reply is in flight.
+          await new Promise<void>(resolve => {
+            const timer = setTimeout(resolve, 1500);
+            wakeReceiver = () => { clearTimeout(timer); resolve(); };
+          });
+          wakeReceiver = undefined;
           if (report.inbound.length <= sequence) await manager.syncMailboxes(scope);
         }
         check(report.inbound[sequence].sequence === sequence);

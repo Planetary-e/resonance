@@ -121,7 +121,11 @@ export async function exchangeIce(
     await relay.depositRelationshipMailboxEnvelope(partnerRelationshipId!, localKeys, sealIce(channel, local, replyTo));
   }
   if (controlling) await send(null);
-  for (let attempt = 0; attempt < 20; attempt++) {
+  // ICE shares the default 30 reads/minute with delivery and acknowledgements.
+  // Keep the first fast retry and last probe at 19 s, leaving room for fallback
+  // even when a blocked peer never advertises a candidate and we reconnect.
+  for (const waitMs of [0, 1000, 2000, 4000, 5000, 7000]) {
+    if (waitMs) await delay(waitMs, undefined, { signal });
     checkActive();
     const { envelopes } = await relay.fetchRelationshipMailbox(localKeys);
     checkActive();
@@ -137,7 +141,6 @@ export async function exchangeIce(
       checkActive();
       return remote.description;
     }
-    await delay(1000, undefined, { signal });
   }
   throw new Error('No matching ICE response');
 }
