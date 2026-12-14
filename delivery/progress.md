@@ -606,3 +606,23 @@ The full healthy workload has two independently reproducible deficits. Even with
 ## Revised bandwidth and owner budgets
 
 **Revised DEC-026 preflight remains NO-GO at 1.5 MiB per good primary operation and 128 authorizations per owner.** The budget-only run delivered all four content exchanges and passed five of six primary operations at 5.555 MiB/good. The guarded run passed six of six primary operations and three of four content exchanges at 4.721 MiB/good. It converted four protected response slots into real authorizations, recorded zero protection refusals, and left 62 available. The missed response was retried before the requester’s poll reached the relay. The next retry arrived after the deadline. The isolated two-hop compact codec saved 10,888 DATA bytes per eligible exchange. Keeping the measured costs of fresh connections and relay discovery puts the complete burst scenario near 1.97 MiB/good before the remaining costs. Both native packet audits reconciled, and the original strict socket verifier remains red. [Revised runs](../docs/handover/2026-12-06/dec026-revised-budget/README.md) · [Two-hop codec measurement](../docs/handover/2026-12-06/dec026-fixed-prefix-measured/README.md)
+
+## 2026-12-14 — Desktop local search refinement (#49)
+
+At `8e38db6007361dcbb5224b7464337174ec36b72e` on development, desktop search verifies leased indexes but a second description requires a second relay query. For K5/K6, test whether the original top ten can be privately reordered using the initialized local model and existing fingerprint threshold. Keep one opt-in snapshot per authenticated session for at most two minutes and one inference. Return only ordered IDs with unknown remote freshness. Preserve ordinary and held search, require independent authorization for contact, and exclude transport (#13/#14), product wording, precision qualification and stopped campaigns.
+
+Reject on any additional outbound or deferred operation, disclosure of private inputs or scores, acceptance of an expired, withdrawn, foreign or unreturned candidate, or reuse after cancellation, token rotation or lock. Check authenticated desktop requests with synthetic signed indexes, disconnection and reconnection, plus affected regressions. Use existing input, inference and operation limits. Record evidence here. Entry shared weekly usage was 6% used. No new budget or gate closure.
+
+### Local verification
+
+Candidate `bacbb3b6df0c140a00da880c6b68b2f31aa7cc9a` passed 54/54 tests in seven files in 50.26 s on macOS arm64, Node 24.19.0, Vitest 4.1.11. Both affected-source TypeScript 5.9.3 checks passed. Run from the repository root in zsh with loopback access.
+
+```sh
+NODE_EXTRA_CA_CERTS=packages/relay/src/__tests__/fixtures/tls/test-ca.crt node_modules/.bin/vitest run --maxWorkers=1 packages/app/src/server/__tests__/{local-search-refinement.integration,partial-withdrawal.integration,partner-generation-recovery.integration,publication-outbox.integration,local-api-lifetime,local-http-boundary.integration,client-held-session}.test.ts
+node_modules/.bin/tsc --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --skipLibCheck --esModuleInterop --resolveJsonModule packages/app/src/server/api.ts packages/app/src/server/__tests__/{local-search-refinement,partial-withdrawal}.integration.test.ts
+node_modules/.bin/tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --strict --skipLibCheck --esModuleInterop --resolveJsonModule packages/app/src/api.client.ts
+```
+
+The live loopback control saw WebSocket sends on ordinary discovery before and after the test interval. With the runtime disconnected, two signed offers reversed order. There were zero sends during refinement and the first reconnected maintenance run, zero repeated searches and empty outboxes. Tests covered a replacement generation, truncation, local withdrawal during failed propagation, expiry, cancellation during inference, token rotation, lock and an independently refused introduction. The API and [limits](../docs/developers/v0.4-desktop-http-security.md#local-refinement-of-a-recent-search-49) apply to client-held discovery. Fixed vectors isolate integration behavior. Precision and packet-level privacy remain unmeasured.
+
+One executor (GPT-6, effort setting unavailable), no delegated work or independent protocol acceptance. First focused behavioral run passed after allowing loopback. One fixture correction replaced an ES2024 promise helper for ES2022. The initial wider run lacked the test CA and failed WSS publication before search. The composed run used the repository CA with TLS verification enabled. Shared weekly usage moved from 6% to 8% used (+2 percentage points across the account).
