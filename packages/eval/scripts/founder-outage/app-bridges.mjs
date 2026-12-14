@@ -11,7 +11,7 @@ import { createRelayServer } from '@resonance/relay';
 import { createRelayContactHintV1 } from '@resonance/core';
 import { loadOrCreateRelayIdentity } from '../../../relay/src/relay-identity-store.ts';
 import { recentBridgeInvitation } from '../../../mobile/src/bridge-client.ts';
-import { makePost, recover, connect } from '../../../mobile/src/exchange.ts';
+import { makePost, recover, connect, stopMatching } from '../../../mobile/src/exchange.ts';
 const root = await mkdtemp(join(tmpdir(), 'resonance-app-bridges-'));
 const directoryKey = randomBytes(32).toString('hex');
 const pass = 'disposable-fixture-only';
@@ -152,12 +152,24 @@ try {
   await connect(offer,offer.matches[0],save);
   await recover(restored,save);
   assert.equal(restored.matches[0].connected,true);
+  // The original bridge is offline. Resume a queued withdrawal through
+  // the surviving entry and require the original store to retain it.
+  await assert.rejects(stopMatching(restored, () => { throw new Error('device full'); }), /device full/);
+  assert.ok(restored.withdrawal);
+  save(restored);
+  const pending = structuredClone(disk.get(restored.record.publicationId));
+  const beforeWithdrawal = storage.getStats().retained_tombstones;
+  await recover(pending,save);
+  assert.equal(pending.withdrawn,true);
+  assert.equal(pending.bridgeTarget,servingId);
+  assert.equal(pending.bridgeRotation.relayId,bId);
+  assert.equal(storage.getStats().retained_tombstones,beforeWithdrawal+1);
   const unavailable = makePost('Pinned unavailable', 'need', fixed, invitation);
   unavailable.bridgeTarget = aId;
   await assert.rejects(recover(unavailable,save));
   assert.equal(unavailable.published,false);
   assert.equal(unavailable.bridgeTarget,aId);
-  console.log('PASS: rotated between live WSS bridges, handled vault failure and founder loss, recovered match and consent with original storage identity');
+  console.log('PASS: rotated between live WSS bridges, handled vault failure and founder loss, recovered match, consent and withdrawal with original storage identity');
 } finally {
   await storage.stop(); await second.stop(); await first.stop();
   await rm(root,{recursive:true,force:true});

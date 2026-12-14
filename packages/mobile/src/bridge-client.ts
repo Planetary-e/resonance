@@ -3,7 +3,7 @@ import { ticketSponsor, bridgePin, bridgeOrigin, bridgeEndpoint, bridgeHints, re
 import { createPrivateRequestV1, serializePrivateRequestLayerV1, parsePrivateResponseV1, openPrivateResponseV1 } from '../../core/src/private-envelope';
 import { parseMessage, verifyMessage } from '../../core/src/protocol';
 import type { Post } from './exchange';
-import { newBridgeSeed, orderBridgeHints } from './bridge-rotation';
+import { initialBridge, newBridgeSeed, orderBridgeHints } from './bridge-rotation';
 
 export class BridgeStateError extends Error {
   constructor(cause: unknown) {
@@ -13,7 +13,7 @@ export class BridgeStateError extends Error {
 
 // Keep only the most recent signed directory in memory. A failed transfer
 // immediately invalidates it. Application relaunch always challenges the peer.
-let recent: {seed: string; endpoint: string; catalog: BridgeCatalog; ticket?: string; until: number} | undefined;
+let recent: {seed: string; endpoint: string; catalog: BridgeCatalog; defaultTarget: string; ticket?: string; until: number} | undefined;
 
 function request(endpoint: string, raw: string, timeoutMs: number): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -54,17 +54,26 @@ export async function exchangeThroughBridge(post: Post, save: (p: Post) => void,
     if (Array.isArray(saved)) saved.slice(0, 16).forEach(remember);
   } catch { /* The configured introduction also works without a cache. */ }
 
-  // Freeze one choice for the exchange. A first invitation still gets the
-  // first attempt. Only the entry changes on subsequent days.
+  // Cold invitations still go first. A warm directory supplies candidates,
+  // not a shared preference inherited from the last successful post.
   const day = Math.floor(Date.now() / 86400000);
   const introduction = recent?.seed === community && recent.until > Date.now() ? recent : undefined;
-  if (introduction) {
-    for (const peer of bridgeHints(introduction.catalog.peers)) remember(peer);
-  }
+  const peers = introduction ? bridgeHints(introduction.catalog.peers.filter(p => p.expiresAt > Date.now())) : [];
+  for (const peer of peers) remember(peer);
+  const selectionSeed = post.bridgeRotation?.seed ?? newBridgeSeed();
   if (post.bridgeRotation || introduction) {
     const order = [...hints.values()];
     if (post.bridgeRotation) orderBridgeHints(order, post.bridgeRotation, day);
-    else order.sort((a, b) => Number(b.endpoint === introduction?.endpoint) - Number(a.endpoint === introduction?.endpoint));
+    else if (introduction) {
+      // Only draw from current signed contacts that survived the endpoint
+      // pins and contact cap. Cached hints alone are fallback routes.
+      const eligible = peers.filter(p => hints.get(p.endpoint)?.relayId === p.relayId);
+      const first = initialBridge(eligible, selectionSeed, day);
+      const selected = eligible.find(p => p.relayId === first);
+      const priority = (hint: BridgeHint) => hint.endpoint === selected?.endpoint ? 0
+        : hint.endpoint === introduction.endpoint ? 1 : 2;
+      order.sort((a, b) => priority(a) - priority(b));
+    }
     hints.clear();
     for (const hint of order) hints.set(hint.endpoint, hint);
   }
@@ -85,7 +94,10 @@ export async function exchangeThroughBridge(post: Post, save: (p: Post) => void,
         const contacts = [...hints.values()].sort((a, b) => a.endpoint.localeCompare(b.endpoint));
         localStorage.setItem(cacheKey, JSON.stringify(contacts));
       } catch { /* Session routes still work. */ }
-      const target = destination ? c.targets.find(k => k.relayId === destination) : c.targets[0];
+      // A different bridge may list unrelated storage first. Try the original
+      // default through the elected entry, then fall back to the introduction.
+      const preferred = destination ?? introduction?.defaultTarget;
+      const target = preferred ? c.targets.find(k => k.relayId === preferred) : c.targets[0];
       if (!target) continue;
       if (!post.bridgeTarget) {
         destination = target.relayId;
@@ -103,7 +115,8 @@ export async function exchangeThroughBridge(post: Post, save: (p: Post) => void,
       const issued = (reply.payload as { publicRelayTicket?: string })?.publicRelayTicket;
       const ticket = reply.type === 'mailbox_response' && ticketSponsor(issued, c.entry.relayId) === reply.from
         ? issued : (cached?.seed === community && cached.endpoint === hint.endpoint && cached.catalog.entry.relayId === relayId ? cached.ticket : undefined);
-      recent = {ticket, seed:community, endpoint:hint.endpoint, catalog:c,
+      const defaultTarget = c.targets.find(k => k.relayId === introduction?.defaultTarget) ?? c.targets[0];
+      recent = {ticket, seed:community, endpoint:hint.endpoint, catalog:c, defaultTarget:defaultTarget.relayId,
         until: reusable ? cached.until : Math.min(Date.now()+30000, c.entry.expiresAt, ...c.targets.map(k=>k.expiresAt))};
     } catch (e) {
       if (e instanceof BridgeStateError) throw e;
@@ -122,7 +135,7 @@ export async function exchangeThroughBridge(post: Post, save: (p: Post) => void,
     const previous = post.bridgeRotation;
     if (!previous || previous.relayId !== relayId || previous.day < day) {
       post.bridgeRotation = {
-        seed: previous?.seed ?? newBridgeSeed(),
+        seed: selectionSeed,
         day: Math.max(day, previous?.day ?? day), relayId,
       };
       try { save(post); } catch (error) { post.bridgeRotation = previous; throw new BridgeStateError(error); }
