@@ -1,5 +1,5 @@
 /**
- * resonance matches — List pending match notifications.
+ * resonance matches [--all] — Review local protocol v2 match notifications.
  */
 
 import { createInterface } from 'node:readline';
@@ -14,7 +14,7 @@ async function promptPassword(prompt: string): Promise<string> {
   });
 }
 
-export async function matchesCommand(options: { password?: string }): Promise<void> {
+export async function matchesCommand(options: { password?: string; all?: boolean }): Promise<void> {
   const mgr = createIdentityManager();
   if (!mgr.exists()) {
     console.error('No identity found. Run "resonance init" first.');
@@ -26,17 +26,23 @@ export async function matchesCommand(options: { password?: string }): Promise<vo
   const identity = await mgr.load(password);
   const store = await openStoreAsync(getDbPath(), deriveStoreKey(identity));
 
-  const matches = store.listMailboxMatches();
-  store.close();
+  let matches;
+  try {
+    matches = store.listMatchNotifications({ all: options.all });
+  } finally {
+    // Never overwrite a newer inbox snapshot just to display history.
+    store.close({ persist: false });
+  }
 
   if (matches.length === 0) {
-    console.log('No matches found.');
+    console.log(options.all ? 'No matches found.' : 'No pending matches. Run "resonance matches --all" to review history.');
     return;
   }
 
   console.log(`\n${matches.length} match(es):\n`);
   for (const m of matches) {
     console.log(`  ${m.matchId}`);
+    console.log(`    Status:     ${m.status}`);
     console.log(`    Partner:    ${m.partnerPublicationId}`);
     console.log(`    Similarity: ${m.similarity.toFixed(3)}`);
     console.log(`    Created:    ${m.createdAt}`);

@@ -626,3 +626,34 @@ node_modules/.bin/tsc --noEmit --target ES2022 --module ESNext --moduleResolutio
 The live loopback control saw WebSocket sends on ordinary discovery before and after the test interval. With the runtime disconnected, two signed offers reversed order. There were zero sends during refinement and the first reconnected maintenance run, zero repeated searches and empty outboxes. Tests covered a replacement generation, truncation, local withdrawal during failed propagation, expiry, cancellation during inference, token rotation, lock and an independently refused introduction. The API and [limits](../docs/developers/v0.4-desktop-http-security.md#local-refinement-of-a-recent-search-49) apply to client-held discovery. Fixed vectors isolate integration behavior. Precision and packet-level privacy remain unmeasured.
 
 One executor (GPT-6, effort setting unavailable), no delegated work or independent protocol acceptance. First focused behavioral run passed after allowing loopback. One fixture correction replaced an ES2024 promise helper for ES2022. The initial wider run lacked the test CA and failed WSS publication before search. The composed run used the repository CA with TLS verification enabled. Shared weekly usage moved from 6% to 8% used (+2 percentage points across the account).
+
+## 2026-12-14 — #7, local CLI match history
+
+At `origin/development` (`8e38db60`), v2 already persists one encrypted notice
+per publication pair before acknowledgement. The CLI lists every row and rejects
+`matches --all`. For K1's duplicate-notification invariant, check that the default
+view contains pending notices and that `--all` includes the same notices plus
+handled, expired and withdrawn matches exactly once after restart. Fail on
+missing or repeated matches, disclosure of private data or a database rewrite
+during review. Use the existing store and local fixtures with focused CLI tests
+and a composed node regression. No new retained data, relay calls for listing,
+transport changes (#13/#14), budget changes, campaigns or KPI qualification.
+Account quota was unavailable at entry.
+
+Candidate `94d2ac7cfb3d7bd10f2b41bdf636a188993fe5b5` passed on macOS arm64,
+Node 24.19.0 and Vitest 4.1.11. The CLI test passed in isolation and the
+composed run passed 33/33 tests. The v2 integration followed consent through
+restart and channel close on a loopback relay. History also excluded matches
+later identified as local. Both views left the database modification time
+unchanged. TypeScript and CLI help passed.
+
+```sh
+node_modules/.bin/tsc -b packages/node --pretty false
+npm run resonance -- matches --help
+node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/{matches-cli,store,store-matches,store-publications,integration}.test.ts
+```
+
+Codex (GPT-6) ran the checks directly. The first focused and composed runs
+passed. Local review limited signature verification to matched publications.
+No independent protocol review or release qualification was attempted. Effort
+setting, usage and exit quota were unavailable.

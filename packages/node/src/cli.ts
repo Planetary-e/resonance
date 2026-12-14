@@ -78,7 +78,8 @@ program
 
 program
   .command('matches')
-  .description('List match notifications')
+  .description('List pending match notifications stored locally')
+  .option('--all', 'Include handled and inactive matches from local history')
   .option('--password <password>', 'Password to unlock identity')
   .action(matchesCommand);
 
