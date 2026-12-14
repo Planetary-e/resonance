@@ -776,3 +776,5 @@ export * from './client-held-wire-diagnostics.js';
 export * from './client-held-protocol-diagnostics.js';
 
 export * from './bridge-discovery.js';
+
+export { WAKE_LIFETIME_MS, validWakeTicket, sealWakeTicket, openWakeTicket, type PushAddress } from './mobile-wake.js';

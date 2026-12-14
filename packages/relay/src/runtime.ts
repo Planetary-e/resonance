@@ -1,3 +1,4 @@
+import { gatewaySender } from './mobile-wake.js';
 import { bridgePolicy } from './bridge-gateway.js';
 /**
  * Relay server entry point. Configured via environment variables.
@@ -311,6 +312,8 @@ function shutdown(code: number): Promise<void> {
 }
 try {
   server = createRelayServer({
+    mobileWake: process.env.RELAY_MOBILE_WAKE_FILE
+      ? gatewaySender(readOperatorJson(process.env.RELAY_MOBILE_WAKE_FILE, 4096), socket => resourceMeter.observe(socket)) : undefined,
     tls,
     identityPassphrase: readRelayIdentityPassphrase(process.env.RELAY_IDENTITY_PASSPHRASE, process.env.RELAY_IDENTITY_PASSPHRASE_FILE),
     port: relayPort,

@@ -1,3 +1,4 @@
+import { sealWakeTicket, WAKE_LIFETIME_MS, type PushAddress } from '../../core/src/mobile-wake';
 import { bridgeOrigin, BridgeStateError, exchangeThroughBridge } from './bridge-client';
 import type { BridgeRotation } from './bridge-rotation';
 import { generatePublicationKeyMaterial, createPublicationRecord, createPublicationOperationFrame, createPublicationTombstone, type PublicationTombstone, type PublicationRecord, type PublicationKeyMaterial } from '../../core/src/protocol-v2';
@@ -50,8 +51,10 @@ async function exchange(post: Post, save: (post: Post) => void, frame: unknown, 
     return reply;
   }
   return new Promise((resolve, reject) => {
+    const remaining = deadline === undefined ? 12000 : Math.min(12000, deadline - Date.now());
+    if (remaining <= 0) return reject(new Error('The network took too long to reply.'));
     const socket = new WebSocket(relay);
-    const timer = setTimeout(() => finish(new Error('The network took too long to reply.')), 12000);
+    const timer = setTimeout(() => finish(new Error('The network took too long to reply.')), remaining);
     function finish(error?: Error, message?: Message) {
       clearTimeout(timer);
       socket.onclose = socket.onerror = socket.onmessage = socket.onopen = null;
@@ -105,9 +108,12 @@ export async function stopMatching(post: Post, save: (post: Post) => void) {
   save(post);
 }
 
+export type MobilePush = { publicKey: string; address: PushAddress };
+const supported = new WeakSet<Post>();
+
 // A relay acknowledgement can remove an envelope. Always commit the recovered
 // match or consent locally first, including across a crash between these steps.
-export async function recover(post: Post, save: (post: Post) => void) {
+export async function recover(post: Post, save: (post: Post) => void, push?: MobilePush) {
   if (post.withdrawn || post.record.expiresAt <= Date.now()) return;
   if (post.withdrawal) return stopMatching(post, save);
   if (!post.published) {
@@ -115,27 +121,67 @@ export async function recover(post: Post, save: (post: Post) => void) {
     post.published = true;
     save(post);
   }
-  const request = createMailboxRequest('fetch', post.record, post.keys);
-  const destinations = [post.bridgeTarget, ...(bridgeOrigin(post.relay) ? post.replicaRelayIds ?? [] : [])];
-  let reply: Message | undefined;
-  let failure: unknown;
-  const deadline = Date.now() + 18000;
-  for (const id of destinations) {
+  const deadline = Date.now() + (bridgeOrigin(post.relay) ? 18000 : 12000);
+  const ordinary = createMailboxRequest('fetch', post.record, post.keys);
+  const origin = post.bridgeTarget;
+  const destinations = [origin, ...(bridgeOrigin(post.relay) ? post.replicaRelayIds ?? [] : [])];
+
+  async function read(id: string | undefined, request: typeof ordinary, until: number) {
+    const reply = await exchange(post, save, createMailboxRequestFrame(request), request.requestId, id, until);
+    const page = reply.payload as MailboxResponsePayload;
+    if (reply.type !== 'mailbox_response' || page.mailboxId !== post.keys.mailboxId ||
+        page.requestId !== request.requestId || !Array.isArray(page.envelopes))
+      throw new Error('Unexpected inbox response.');
+    return reply;
+  }
+
+  // A ticket is valid for one origin only. Reserve time for a normal read
+  // if an upgraded relay is replaced or declines the optional extension.
+  async function register(config: MobilePush) {
     try {
-      const candidate = await exchange(post, save, createMailboxRequestFrame(request), request.requestId, id, deadline);
-      const inbox = candidate.payload as MailboxResponsePayload;
-      if (candidate.type !== 'mailbox_response' || inbox.mailboxId !== post.keys.mailboxId ||
-          inbox.requestId !== request.requestId || !Array.isArray(inbox.envelopes))
-        throw new Error('Unexpected inbox response.');
-      reply = candidate;
-      if (id === post.bridgeTarget || inbox.envelopes.length) break;
+      const expiresAt = Math.min(post.record.expiresAt, Date.now() + WAKE_LIFETIME_MS);
+      const ticket = await sealWakeTicket(config.publicKey, config.address, expiresAt);
+      const request = createMailboxRequest('fetch', post.record, post.keys, [], Date.now(), ticket);
+      return await read(origin, request, Math.min(deadline, Date.now() + 4000));
     } catch (error) {
+      // The bridge already authenticated a reply. Retrying an accepted
+      // exchange cannot repair a failed local rotation write.
       if (error instanceof BridgeStateError) throw error;
-      if (error instanceof RelayDeclined && (id === post.bridgeTarget || error.message !== 'unknown_mailbox')) throw error;
-      failure = error;
+      supported.delete(post);
+      return undefined;
+    }
+  }
+
+  const known = supported.has(post);
+  let reply = push && known ? await register(push) : undefined;
+  let failure: unknown;
+  if (!reply) {
+    for (const id of destinations) {
+      try {
+        reply = await read(id, ordinary, deadline);
+        if (id === origin || (reply.payload as MailboxResponsePayload).envelopes.length) break;
+      } catch (error) {
+        if (error instanceof BridgeStateError) throw error;
+        if (error instanceof RelayDeclined && (id === origin || error.message !== 'unknown_mailbox')) throw error;
+        failure = error;
+      }
     }
   }
   if (!reply) throw failure ?? new Error('Inbox unavailable');
+  const atOrigin = !post.bridgeTarget || reply.from === post.bridgeTarget;
+  const advertised = (reply.payload as MailboxResponsePayload).mobileWake === true;
+  if (atOrigin && advertised) supported.add(post);
+  else if (atOrigin) supported.delete(post);
+  await commitPage(post, save, reply);
+  if (push && !known && atOrigin && advertised && Date.now() < deadline) {
+    // The first normal read already succeeded. Only the optional registration
+    // can fail silently. Persist any intervening envelopes before ACK as usual.
+    const extra = await register(push);
+    if (extra) await commitPage(post, save, extra);
+  }
+}
+
+async function commitPage(post: Post, save: (post: Post) => void, reply: Message) {
   const page = reply.payload as MailboxResponsePayload;
   if (post.bridgeTarget && reply.from === post.bridgeTarget && Array.isArray(page.replicaRelayIds)) {
     post.replicaRelayIds = [...new Set(page.replicaRelayIds.slice(0,5).filter(id =>

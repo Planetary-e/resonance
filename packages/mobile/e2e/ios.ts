@@ -8,11 +8,21 @@ import { fileURLToPath } from 'node:url';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
+import { openWakeTicket } from '@resonance/core';
 import { createRelayServer } from '@resonance/relay';
 import { build } from 'vite';
 
 const [requester, helper] = process.argv.slice(2);
 if (!requester || !helper || requester === helper) throw new Error('Supply two different booted simulator IDs.');
+// Exercise WebKit HPKE and the real relay without registering a device
+// or contacting Apple. Deliberately drop the resulting wake.
+const gateway = process.argv.includes('--wake')
+  ? await crypto.subtle.generateKey({name:'ECDH', namedCurve:'P-256'}, true, ['deriveBits']) : undefined;
+const push = gateway ? {
+  publicKey: Buffer.from(await crypto.subtle.exportKey('raw', gateway.publicKey)).toString('base64'),
+  address: {provider:'apns', token:'ab'.repeat(32)},
+} : undefined;
+const tickets: string[] = [];
 const mobile = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = await mkdtemp(join(tmpdir(), 'resonance-mobile-e2e-'));
 const app = join(dir, 'Exchange.app');
@@ -35,7 +45,7 @@ const endpoint = 'ws://127.0.0.1:' + port + '/';
 
 function sim(...args: string[]) { execFileSync('xcrun', ['simctl', ...args], { stdio: 'inherit' }); }
 async function install(device: string, role: string) {
-  await writeFile(join(app, 'public/scenario.json'), JSON.stringify({ evidence, role, relay: endpoint }));
+  await writeFile(join(app, 'public/scenario.json'), JSON.stringify({ evidence, role, relay: endpoint, push: role === 'need' ? push : undefined }));
   execFileSync('codesign', ['-f', '-s', '-', app]);
   sim('install', device, app);
 }
@@ -63,6 +73,7 @@ try {
   const { volunteerId } = await phase(requester, 'need', 'saved offline');
   if (!volunteerId) throw new Error('Missing volunteer identity');
   relay = createRelayServer({ host:'127.0.0.1', port, persistDir:join(dir, 'relay'),
+    mobileWake: gateway ? async ticket => { tickets.push(ticket); } : undefined,
     inboundReplicaTargetIds:[volunteerId], replicaRepairIntervalMs:250,
     relayDiscovery:{endpoints:[endpoint], reachability:'direct', supportedGroups:['public'],
       storage:{capacityBytes:1000000, availableBytes:800000}},
@@ -71,6 +82,12 @@ try {
   await phase(requester, 'need', 'published');
   sim('terminate', requester, bundleId);
   const {matchId: match, publicationId} = await phase(helper, 'offer', 'requested');
+  if (gateway && push) {
+    if (tickets.length !== 1) throw new Error('Expected one coalesced wake');
+    const address = await openWakeTicket(gateway.privateKey, tickets[0], Date.now());
+    if (address.provider !== 'apns' || address.token !== push.address.token) throw new Error('Wrong wake recipient');
+    console.log('Verified and dropped one opaque wake while requester was terminated');
+  }
   if (!match || (await phase(requester, 'need', 'connected')).matchId !== match ||
       (await phase(helper, 'offer', 'connected')).matchId !== match) throw new Error('The devices disagree about the connection.');
   if (!publicationId) throw new Error('Missing helper publication');

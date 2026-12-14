@@ -1,5 +1,6 @@
 /** Encrypted, independently acknowledged match mailboxes for protocol v2. */
 
+import { validWakeTicket } from './mobile-wake.js';
 import {
   boxDecrypt,
   boxEncrypt,
@@ -89,6 +90,7 @@ export interface MailboxRequestBody {
   kind: 'mailbox-request';
   requestId: string;
   action: 'fetch' | 'ack';
+  wakeTicket?: string;
   publicationId: string;
   publicationKey: string;
   mailboxId: string;
@@ -130,6 +132,7 @@ export interface MailboxDepositFrame {
 }
 
 export interface MailboxResponsePayload {
+  mobileWake?: true;
   replicaRelayIds?: string[];
   publicRelayTicket?: string;
   requestId: string;
@@ -341,6 +344,7 @@ export function createMailboxRequest(
   keys: PublicationKeyMaterial,
   envelopeIds: string[] = [],
   timestamp = Date.now(),
+  wakeTicket?: string,
 ): MailboxRequest {
   if (!verifyPublicationRecord(record)
     || record.publicationId !== keys.publicationId
@@ -353,6 +357,7 @@ export function createMailboxRequest(
     kind: 'mailbox-request',
     requestId: derivedId('req', encodeBase64(generateEphemeralKeyPair().publicKey)),
     action,
+    ...(wakeTicket === undefined ? {} : {wakeTicket}),
     publicationId: record.publicationId,
     publicationKey: record.publicationKey,
     mailboxId: record.mailbox.id,
@@ -368,6 +373,7 @@ export function createMailboxRequest(
 
 export function verifyMailboxRequest(value: unknown): value is MailboxRequest {
   if (!isObject(value) || !hasOnlyKeys(value, [
+    ...('wakeTicket' in value ? ['wakeTicket'] : []),
     'action', 'envelopeIds', 'kind', 'mailboxId', 'publicationId',
     'publicationKey', 'requestId', 'signature', 'timestamp', 'version',
   ])) return false;
@@ -545,11 +551,13 @@ function verifyMatchNoticePayload(value: unknown): value is MatchNoticePayload {
 
 function isMailboxRequestBody(value: unknown): value is MailboxRequestBody {
   if (!isObject(value) || !hasOnlyKeys(value, [
+    ...('wakeTicket' in value ? ['wakeTicket'] : []),
     'action', 'envelopeIds', 'kind', 'mailboxId', 'publicationId',
     'publicationKey', 'requestId', 'timestamp', 'version',
   ])) return false;
   if (value.version !== PROTOCOL_V2_VERSION || value.kind !== 'mailbox-request') return false;
   if (value.action !== 'fetch' && value.action !== 'ack') return false;
+  if ('wakeTicket' in value && (value.action !== 'fetch' || !validWakeTicket(value.wakeTicket))) return false;
   if (!isOpaqueId(value.requestId, 'req') || !isOpaqueId(value.publicationId, 'pub')) return false;
   if (!isBase64OfLength(value.publicationKey, 32)
     || !idMatchesKey(value.publicationId, 'pub', value.publicationKey)) return false;

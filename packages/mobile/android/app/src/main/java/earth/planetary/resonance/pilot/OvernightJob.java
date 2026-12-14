@@ -43,7 +43,7 @@ public class OvernightJob extends JobService {
     @Override public boolean onStartJob(JobParameters params) {
         if (!eligible()) { Log.i("ResonanceJob", "Grant skipped by power or network policy"); return false; }
         try {
-            JSONObject enrollment = new OvernightEnrollment(this).read();
+            JSONObject enrollment = DeviceSecret.overnight(this).read();
             grant = params;
             current = this;
             power = new BroadcastReceiver() {

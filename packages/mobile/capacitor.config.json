@@ -2,5 +2,8 @@
   "appId": "earth.planetary.resonance.pilot",
   "appName": "Resonance",
   "loggingBehavior": "none",
+  "android": {
+    "includePlugins": ["@capacitor/app", "@capacitor/network", "@capacitor/push-notifications"]
+  },
   "webDir": "dist"
 }

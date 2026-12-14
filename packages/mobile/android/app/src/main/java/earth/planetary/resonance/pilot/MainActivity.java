@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(VaultPlugin.class);
         registerPlugin(RelayPowerPlugin.class);
         registerPlugin(OvernightPlugin.class);
         super.onCreate(savedInstanceState);
