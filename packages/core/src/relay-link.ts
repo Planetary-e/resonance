@@ -1,6 +1,5 @@
 /** Signed handshake for long-lived relay-to-relay WebSocket links. */
 
-import { randomBytes } from 'node:crypto';
 import {
   decodeBase64,
   decodeUTF8,
@@ -26,7 +25,7 @@ export const RELAY_LINK_ACCEPT_FRAME_TYPE = 'relay_link_accept' as const;
 export const RELAY_LINK_CHALLENGE_REQUEST_FRAME_TYPE = 'relay_link_challenge_request' as const;
 export const RELAY_LINK_CHALLENGE_FRAME_TYPE = 'relay_link_challenge' as const;
 export const MAX_RELAY_LINK_HANDSHAKE_LIFETIME_MS = 60_000;
-const MAX_LINK_CHALLENGE_LIFETIME_MS = 10_000;
+export const MAX_LINK_CHALLENGE_LIFETIME_MS = 10_000;
 
 const LINK_OPEN_DOMAIN = 'resonance:relay-link:v1:open';
 const LINK_ACCEPT_DOMAIN = 'resonance:relay-link:v1:accept';
@@ -82,7 +81,7 @@ export function createRelayLinkChallengeV1(now = Date.now()): RelayLinkChallenge
   return {
     type: RELAY_LINK_CHALLENGE_FRAME_TYPE,
     version: RELAY_LINK_VERSION,
-    nonce: randomBytes(24).toString('base64url'),
+    nonce: encodeBase64(crypto.getRandomValues(new Uint8Array(24))).replace(/\+/g, '-').replace(/\//g, '_'),
     expiresAt: now + MAX_LINK_CHALLENGE_LIFETIME_MS,
   };
 }

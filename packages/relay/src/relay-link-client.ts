@@ -14,7 +14,7 @@ import {
   RELAY_REPLICA_INVENTORY_REQUEST_FRAME_TYPE,
   RELAY_REPLICA_RECONCILIATION_REQUEST_FRAME_TYPE,
   RELAY_REPLICA_PUT_FRAME_TYPE,
-  RELAY_REPLICA_HANDOFF_REQUEST_FRAME_TYPE,
+  RELAY_REPLICA_HANDOFF_REQUEST_FRAME_TYPE, RELAY_REPLICA_HANDOFF_RESPONSE_FRAME_TYPE,
   RELAY_REPLICA_INVENTORY_RESPONSE_FRAME_TYPE,
   RELAY_REPLICA_RECONCILIATION_RESPONSE_FRAME_TYPE,
   RELAY_REPLICA_RECEIPT_FRAME_TYPE,
@@ -114,6 +114,7 @@ const MAX_PENDING_MAILBOX_SYNCS = 32;
 const DEFAULT_DESCRIPTOR_REFRESH_INTERVAL_MS = 60_000;
 
 export interface RelayLinkClientOptions {
+  onAuthenticatedLink?: (peer: RelayDescriptorV1, linkId: string, socket: WebSocket) => void;
   /** Cancels the entire connection, including an unfinished handshake. */
   signal?: AbortSignal;
   /** Explicitly pinned history traffic; attached only after the signed handshake. */
@@ -151,6 +152,7 @@ export interface RelayLinkConnection {
   readonly remoteDescriptor: RelayDescriptorV1;
   readonly openedAt: number;
   readonly closed: Promise<RelayLinkClose>;
+  handoffSocket(): WebSocket;
   isOpen(): boolean;
   placeReplica(operation: PublicationOperation): Promise<RelayReplicaReceiptV1>;
   checkReplica(receipt: RelayReplicaReceiptV1): Promise<RelayReplicaInventoryResponseV1>;
@@ -379,7 +381,7 @@ export function connectRelayLinkV1(
           else options.historyLinks.handle(raw, acceptedRemoteDescriptor.relayId, socket);
           return;
         }
-        if (candidate.type === RELAY_REPLICA_PUT_FRAME_TYPE
+        if (candidate.type === RELAY_REPLICA_HANDOFF_RESPONSE_FRAME_TYPE || candidate.type === RELAY_REPLICA_PUT_FRAME_TYPE
           || candidate.type === RELAY_REPLICA_INVENTORY_REQUEST_FRAME_TYPE
           || candidate.type === RELAY_REPLICA_INVENTORY_BATCH_REQUEST_FRAME_TYPE
           || candidate.type === RELAY_REPLICA_RECONCILIATION_REQUEST_FRAME_TYPE
@@ -618,6 +620,7 @@ export function connectRelayLinkV1(
         }
 
         if (performance.now() >= handshakeDeadline) throw new Error('Relay link handshake timed out');
+        options.onAuthenticatedLink?.(remoteDescriptor, request.linkId, socket);
         options.historyLinks?.attach(remoteDescriptor.relayId, socket);
         accepted = true;
         acceptedRemoteDescriptor = remoteDescriptor;
@@ -648,6 +651,7 @@ export function connectRelayLinkV1(
           remoteDescriptor,
           openedAt: receivedAt,
           closed,
+          handoffSocket: () => socket,
           isOpen: () => socket.readyState === WebSocket.OPEN,
           placeReplica: (operation) => {
             if (socket.readyState !== WebSocket.OPEN) {
@@ -850,7 +854,7 @@ export function connectRelayLinkV1(
               return Promise.reject(new Error('Relay link is not open'));
             }
             if (!remoteDescriptor.capabilities.answersQueries
-              || !remoteDescriptor.capabilities.forwardsQueries
+              || (remainingHops > 0 && !remoteDescriptor.capabilities.forwardsQueries)
               || !remoteDescriptor.supportedGroups.includes(search.groupId)) {
               return Promise.reject(new Error('Remote relay does not advertise query routing'));
             }
@@ -1051,6 +1055,16 @@ export class RelayLinkManager {
     }
   }
 
+  addBridge(hint: RelayContactHintV1) {
+    if (!hint.expectedRelayId || !verifyRelayContactHintV1(hint) ||
+        this.targets.length >= 32 || this.targets.some(t=>t.endpoint === hint.endpoint)) return;
+    this.targets.push(hint);
+    this.schedule(hint, 0);
+  }
+  handoffSocket(id: string) {
+    const endpoint = this.relayEndpoints.get(id);
+    return endpoint ? this.connections.get(endpoint)?.handoffSocket() : undefined;
+  }
   start(): void {
     if (this.running) return;
     this.running = true;
@@ -1100,7 +1114,9 @@ export class RelayLinkManager {
     }
     const results = await Promise.allSettled(
       [...this.connections.values()]
-        .filter(connection => requested.has(connection.remoteDescriptor.relayId))
+        .filter(connection => requested.has(connection.remoteDescriptor.relayId)
+          && (operation.kind === 'publication-tombstone'
+            || connection.remoteDescriptor.supportedGroups.includes(operation.groupId)))
         .map(connection => connection.placeReplica(operation)),
     );
     const receipts: RelayReplicaReceiptV1[] = [];

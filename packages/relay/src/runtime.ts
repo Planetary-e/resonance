@@ -1,3 +1,4 @@
+import { bridgePolicy } from './bridge-gateway.js';
 /**
  * Relay server entry point. Configured via environment variables.
  */
@@ -75,7 +76,8 @@ const configuredHints = [...hintMap.values()];
 const bootstrapHints = parseList(process.env.RELAY_BOOTSTRAP_CONTACTS).map(endpoint => (
   createRelayContactHintV1('bootstrap', endpoint)
 ));
-const discoveryEnabled = process.env.RELAY_DISCOVERY === 'true'
+const bridgeSeeds = parseList(process.env.RELAY_BRIDGE_SEEDS);
+const discoveryEnabled = bridgeSeeds.length > 0 || process.env.RELAY_DISCOVERY === 'true'
   || Boolean(process.env.RELAY_ADMISSION_HISTORY_LINKS_FILE) || !!historyBridgeConfig
   || publicEndpoints.length > 0
   || configuredHints.length > 0
@@ -312,6 +314,12 @@ try {
     tls,
     identityPassphrase: readRelayIdentityPassphrase(process.env.RELAY_IDENTITY_PASSPHRASE, process.env.RELAY_IDENTITY_PASSPHRASE_FILE),
     port: relayPort,
+    bridgeSeeds,
+    bridge: process.env.RELAY_BRIDGE_FILE ? bridgePolicy(readOperatorJson(process.env.RELAY_BRIDGE_FILE, 16384))
+      : process.env.RELAY_BRIDGE_ENABLED === 'true' ? bridgePolicy({
+      targetIds: parseList(process.env.RELAY_BRIDGE_TARGET_IDS),
+      peerIds: parseList(process.env.RELAY_BRIDGE_PEER_IDS),
+    }) : undefined,
     host: relayHost,
     persistDir: relayDataDir,
     admissionVerifier: deferred?.verifier ?? admissionVerifier,

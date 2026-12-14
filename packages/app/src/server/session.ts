@@ -1,3 +1,4 @@
+import { bridgeOrigin } from '@resonance/core';
 import { clientHeldContentPollMs } from './client-held-poll-budget.js';
 /**
  * Session management: holds identity, store, relay client, channel manager.
@@ -118,6 +119,7 @@ import { runDesktopHistoryRecovery, parseRelayHistoryRecoveryInput, type RelayHi
 import { runDesktopHistorySetup, parseRelayHistorySetupInput, type RelayHistorySetupInput } from './history-setup.js';
 import { runDesktopPolicyObserverSetup, parseRelayPolicyObserverSetupInput } from './policy-observer-setup.js';
 import { runDesktopPolicyObserverRecovery, parseRelayPolicyObserverRecoveryInput, type RelayPolicyObserverRecoveryAction } from './policy-observer-recovery.js';
+import { LocalSearchRefinement, rankSearchHits } from './local-search-refinement.js';
 import { revokeSessionToken } from './local-session-auth.js';
 import { withRelayVolunteerActivation, volunteerActivationServiceFiles, parseRelayVolunteerActivationInput, parseRelayVolunteerBinding,
   type RelayVolunteerActivationInput, type RelayVolunteerBinding } from './history-volunteer-activation.js';
@@ -156,6 +158,7 @@ export interface Session {
     followup?: Promise<void>;
   };
   clientHeldState: ClientHeldSessionState;
+  localRefinement: LocalSearchRefinement;
   clientHeldSearchIndexes: Map<string, LeasedIndexV1>;
   clientHeldDiscovery: { refreshRequired: boolean; failures: number; nextAttemptAt: number };
 }
@@ -590,7 +593,7 @@ async function startRelayModeUnlocked(
       .split(',').map(value => value.trim()).filter(Boolean);
   if (contacts.length > 16 || new Set(contacts).size !== contacts.length
     || contacts.some(value => {
-      try { assertSecureRelayTransportEndpoint(value); return false; }
+      try { assertSecureRelayTransportEndpoint(bridgeOrigin(value) ?? value); return false; }
       catch { return true; }
     })) throw new Error('Relay contacts must be up to 16 distinct endpoints; public contacts require wss://');
   const controls = validateOwnerControls(requestedControls ?? previous.controls ?? {});
@@ -827,7 +830,7 @@ export function planRelayStorageActivation(input: unknown, signal?: AbortSignal)
       ...volunteerActivationServiceFiles(config), ...policyObserverActivationServiceFiles(config) });
     const contacts = config.contacts ?? [];
     if (contacts.length > 16 || new Set(contacts).size !== contacts.length) throw new Error('Relay contacts must be distinct and bounded');
-    for (const contact of contacts) assertSecureRelayTransportEndpoint(contact);
+    for (const contact of contacts) assertSecureRelayTransportEndpoint(bridgeOrigin(contact) ?? contact);
     return openDesktopStorageActivationReview({ dataDirectory: getDataDir(), config, signal: combined, saveConfig: saveRelayConfig,
       service: { ...runtime, dataDir: getDataDir(), port: config.port, contacts, controls: validateOwnerControls(config.controls ?? {}),
         adminKey: config.adminKey ?? randomBytes(32).toString('base64url') } });
@@ -1283,6 +1286,7 @@ async function unlockSessionOnce(password: string, relayUrl: string, signal: Abo
     identityMgr: mgr, remoteRelayUrls: uniqueRemoteUrls, publicationOutbox, requestOutbox, privatePublicationRoute, admissionWallet, walletProofStorage,
     experimentalOwnerReplyBudget,
     clientHeldRuntime: clientHeldRuntime!, clientHeldState: clientHeldState!, clientHeldSearchIndexes: new Map(),
+    localRefinement: new LocalSearchRefinement(),
     clientHeldDiscovery: { refreshRequired: false, failures: 0, nextAttemptAt: 0 },
     clientHeldMaintenance: { controller: new AbortController(), pending: new Set(), byRun: new WeakMap() },
   };
@@ -1825,12 +1829,14 @@ export async function completeAdmissionIssuance(response: unknown) {
 }
 export function cancelAdmissionIssuance() { session!.admissionWallet.cancelIssuance(); }
 
-export async function searchRelay(text: string, type: ItemType, signal?: AbortSignal): Promise<{
+export async function searchRelay(text: string, type: ItemType, signal?: AbortSignal, localRefinement = false): Promise<{
+  refinement?: { handle: string; expiresAt: number };
   results: Array<{ publicationId: string; similarity: number; itemType: string }>;
   rejectedRoutes: ClientHeldRejectedRoute[];
 }> {
   const s = session!;
   assertEmbeddingText(text); signal?.throwIfAborted();
+  if (localRefinement && !clientHeldEnabled()) throw new Error('Local refinement requires client-held discovery');
   const embedding = await s.engine.embedForMatching(text, type, 'search_document', { signal });
   signal?.throwIfAborted();
   if (session !== s) throw new Error('Session locked before search');
@@ -1854,6 +1860,17 @@ export async function searchRelay(text: string, type: ItemType, signal?: AbortSi
         && isLeasedIndexActiveV1(operation, Date.now())
         && operation.groupId === 'public' && operation.fingerprint.epoch === 'pilot-static-v1'
         && operation.itemType === (type === 'need' ? 'offer' : 'need'));
+      const hits = rankSearchHits(hash, activeOperations);
+      const results = hits.map(({ index, similarity }) => ({
+        publicationId: index.publicationId, itemType: index.itemType, similarity,
+      }));
+      if (localRefinement) {
+        // A subsequent authorized introduction must perform its own lookup.
+        for (const { publicationId } of results) s.clientHeldSearchIndexes.delete(publicationId);
+        const refinement = s.localRefinement.open(type, hits.map(hit => hit.index));
+        relayActivity = 'succeeded';
+        return { results, rejectedRoutes, refinement };
+      }
       for (const id of s.clientHeldSearchIndexes.keys()) {
         if (s.clientHeldRuntime.isLocallyWithdrawn(id)) s.clientHeldSearchIndexes.delete(id);
       }
@@ -1864,15 +1881,6 @@ export async function searchRelay(text: string, type: ItemType, signal?: AbortSi
           s.clientHeldSearchIndexes.delete(publicationId);
         }
       }
-      const results = activeOperations.map(operation => ({
-          publicationId: operation.publicationId,
-          itemType: operation.itemType,
-          similarity: hammingSimilarity(hash, decodeBase64(operation.fingerprint.value)),
-        }))
-        .filter(result => result.similarity >= 0.65)
-        .sort((first, second) => second.similarity - first.similarity
-          || first.publicationId.localeCompare(second.publicationId))
-        .slice(0, 10);
       relayActivity = 'succeeded';
       return { results, rejectedRoutes };
     }
@@ -1933,7 +1941,7 @@ async function findClientHeldIndex(s: Session, fingerprint: string, itemType: It
   const operation = operations.find(candidate => candidate.publicationId === publicationId
     && !s.clientHeldRuntime.isLocallyWithdrawn(publicationId) && isLeasedIndexActiveV1(candidate, Date.now()));
   if (!operation) {
-    throw new Error(`Active client-held publication generation is unavailable for ${publicationId}: ${JSON.stringify({ operation, operations, itemType })}`);
+    throw new Error(`Active client-held publication generation is unavailable for ${publicationId}`);
   }
   s.clientHeldSearchIndexes.set(operation.publicationId, operation);
   return operation;

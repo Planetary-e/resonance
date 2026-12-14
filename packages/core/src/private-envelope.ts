@@ -1,6 +1,6 @@
 /** Bounded HPKE layers for one private request through two volunteer relays. */
 
-import { randomBytes } from 'node:crypto';
+import nacl from 'tweetnacl';
 import { Aes128Gcm, CipherSuite, DhkemP256HkdfSha256, HkdfSha256 } from '@hpke/core';
 import {
   decodeBase64, decodeUTF8, didToPublicKey, encodeBase64, encodeUTF8, publicKeyToDid,
@@ -213,7 +213,7 @@ export async function createPrivateRequestV1(
     destination.expiresAt,
   );
   if (expiresAt <= now) throw new Error('Private request keys expire too soon');
-  const requestId = base64url(randomBytes(16));
+  const requestId = base64url(nacl.randomBytes(16));
   const responseKeys = await suite.kem.generateKeyPair();
   const responseKey = encodeBase64(new Uint8Array(
     await suite.kem.serializePublicKey(responseKeys.publicKey),
@@ -446,7 +446,7 @@ async function openLayer(
 function padPlaintext(plaintext: Uint8Array): Uint8Array {
   const bucket = PADDED_PLAINTEXT_BUCKETS.find(size => plaintext.length + PADDED_LENGTH_BYTES <= size);
   if (!bucket) throw new Error('Private payload exceeds padding capacity');
-  const padded = randomBytes(bucket);
+  const padded = nacl.randomBytes(bucket);
   const view = new DataView(padded.buffer, padded.byteOffset, padded.byteLength);
   view.setUint32(0, plaintext.length);
   padded.set(plaintext, PADDED_LENGTH_BYTES);

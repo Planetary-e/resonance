@@ -255,8 +255,19 @@ export async function search(
   text: string,
   type: 'need' | 'offer',
   delivery: 'send' | 'hold' = 'send',
-): Promise<{ results?: SearchResult[]; saved?: string; error?: string }> {
-  return api('POST', '/api/search', { text, type, delivery });
+  localRefinement?: boolean,
+): Promise<{ results?: SearchResult[]; saved?: string; refinement?: { handle: string; expiresAt: number }; error?: string }> {
+  return api('POST', '/api/search', { text, type, delivery, localRefinement });
+}
+
+export async function refineSearch(handle: string, clarification: string): Promise<{
+  publicationIds?: string[]; remoteFreshness?: 'unknown'; requiresAuthorizedCheck?: true; error?: string;
+}> {
+  return api('POST', '/api/search/refine', { handle, clarification });
+}
+
+export async function cancelSearchRefinement(handle: string): Promise<{ cancelled?: true; error?: string }> {
+  return api('POST', '/api/search/refine/cancel', { handle });
 }
 
 // ============================================================================

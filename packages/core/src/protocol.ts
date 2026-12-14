@@ -201,7 +201,7 @@ export function verifyMessage(message: Message, publicKey?: Uint8Array): boolean
  * Validates that required fields are present.
  */
 export function parseMessage(raw: string): Message {
-  if (typeof raw !== 'string' || Buffer.byteLength(raw, 'utf8') > MAX_SIGNED_MESSAGE_BYTES) {
+  if (typeof raw !== 'string' || (typeof Buffer === 'undefined' ? new TextEncoder().encode(raw).byteLength : Buffer.byteLength(raw, 'utf8')) > MAX_SIGNED_MESSAGE_BYTES) {
     throw new Error('Signed message exceeds the maximum size');
   }
   const parsed = JSON.parse(raw);
@@ -230,7 +230,7 @@ export function parseMessage(raw: string): Message {
  */
 export function serializeMessage(message: Message): string {
   const raw = JSON.stringify(message);
-  if (Buffer.byteLength(raw, 'utf8') > MAX_SIGNED_MESSAGE_BYTES) {
+  if ((typeof Buffer === 'undefined' ? new TextEncoder().encode(raw).byteLength : Buffer.byteLength(raw, 'utf8')) > MAX_SIGNED_MESSAGE_BYTES) {
     throw new Error('Signed message exceeds the maximum size');
   }
   return raw;

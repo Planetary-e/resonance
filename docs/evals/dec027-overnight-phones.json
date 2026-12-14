@@ -1,0 +1,511 @@
+{
+  "trials": 500,
+  "first_seed": 2700,
+  "offered_jobs": 1800,
+  "scenarios": {
+    "synchronized": {
+      "stats": {
+        "jobs": {
+          "mean": 744.424,
+          "median": 744.0,
+          "p10": 727,
+          "p90": 764
+        },
+        "complete_posts": {
+          "mean": 0,
+          "median": 0.0,
+          "p10": 0,
+          "p90": 0
+        },
+        "storing_phones": {
+          "mean": 41.314,
+          "median": 41.0,
+          "p10": 38,
+          "p90": 44
+        },
+        "afternoon_serving": {
+          "mean": 3.58,
+          "median": 3.0,
+          "p10": 1,
+          "p90": 6
+        },
+        "afternoon_copies": {
+          "mean": 28.446,
+          "median": 26.0,
+          "p10": 0,
+          "p90": 64
+        },
+        "afternoon_posts": {
+          "mean": 28.274,
+          "median": 26.0,
+          "p10": 0,
+          "p90": 64
+        },
+        "afternoon_three": {
+          "mean": 0,
+          "median": 0.0,
+          "p10": 0,
+          "p90": 0
+        },
+        "phone_bytes": {
+          "mean": 38709.8,
+          "median": 38794.37,
+          "p10": 37071.59,
+          "p90": 40198.88
+        },
+        "phone_mWh": {
+          "mean": 4.807,
+          "median": 4.821,
+          "p10": 4.607,
+          "p90": 4.987
+        },
+        "p95_phone_mWh": {
+          "mean": 10.229,
+          "median": 10.278,
+          "p10": 9.278,
+          "p90": 11.278
+        },
+        "p95_phone_bytes": {
+          "mean": 81712.992,
+          "median": 82080.0,
+          "p10": 73888,
+          "p90": 90272
+        },
+        "attempts": {
+          "mean": 595.206,
+          "median": 597.0,
+          "p10": 556,
+          "p90": 630
+        },
+        "busy": {
+          "mean": 544.796,
+          "median": 547.0,
+          "p10": 507,
+          "p90": 579
+        }
+      },
+      "all_jobs_nights": 0,
+      "zero_afternoon_nights": 100
+    },
+    "staggered": {
+      "stats": {
+        "jobs": {
+          "mean": 1800,
+          "median": 1800.0,
+          "p10": 1800,
+          "p90": 1800
+        },
+        "complete_posts": {
+          "mean": 600,
+          "median": 600.0,
+          "p10": 600,
+          "p90": 600
+        },
+        "storing_phones": {
+          "mean": 80.046,
+          "median": 80.0,
+          "p10": 76,
+          "p90": 83
+        },
+        "afternoon_serving": {
+          "mean": 3.58,
+          "median": 3.0,
+          "p10": 1,
+          "p90": 6
+        },
+        "afternoon_copies": {
+          "mean": 67.792,
+          "median": 64.0,
+          "p10": 16,
+          "p90": 126
+        },
+        "afternoon_posts": {
+          "mean": 65.608,
+          "median": 64.0,
+          "p10": 16,
+          "p90": 114
+        },
+        "afternoon_three": {
+          "mean": 0,
+          "median": 0.0,
+          "p10": 0,
+          "p90": 0
+        },
+        "phone_bytes": {
+          "mean": 43931.208,
+          "median": 43947.92,
+          "p10": 43374.48,
+          "p90": 44439.44
+        },
+        "phone_mWh": {
+          "mean": 6.141,
+          "median": 6.146,
+          "p10": 5.998,
+          "p90": 6.273
+        },
+        "p95_phone_mWh": {
+          "mean": 10.925,
+          "median": 10.889,
+          "p10": 10.889,
+          "p90": 10.889
+        },
+        "p95_phone_bytes": {
+          "mean": 78499.728,
+          "median": 77984.0,
+          "p10": 77984,
+          "p90": 77984
+        },
+        "attempts": {
+          "mean": 226.592,
+          "median": 227.0,
+          "p10": 213,
+          "p90": 239
+        },
+        "busy": {
+          "mean": 0.088,
+          "median": 0.0,
+          "p10": 0,
+          "p90": 0
+        }
+      },
+      "all_jobs_nights": 500,
+      "zero_afternoon_nights": 26
+    },
+    "os_spreads_starts": {
+      "stats": {
+        "jobs": {
+          "mean": 1800,
+          "median": 1800.0,
+          "p10": 1800,
+          "p90": 1800
+        },
+        "complete_posts": {
+          "mean": 600,
+          "median": 600.0,
+          "p10": 600,
+          "p90": 600
+        },
+        "storing_phones": {
+          "mean": 79.854,
+          "median": 80.0,
+          "p10": 76,
+          "p90": 84
+        },
+        "afternoon_serving": {
+          "mean": 3.58,
+          "median": 3.0,
+          "p10": 1,
+          "p90": 6
+        },
+        "afternoon_copies": {
+          "mean": 67.624,
+          "median": 64.0,
+          "p10": 16,
+          "p90": 128
+        },
+        "afternoon_posts": {
+          "mean": 64.864,
+          "median": 64.0,
+          "p10": 16,
+          "p90": 112
+        },
+        "afternoon_three": {
+          "mean": 0.012,
+          "median": 0.0,
+          "p10": 0,
+          "p90": 0
+        },
+        "phone_bytes": {
+          "mean": 43973.479,
+          "median": 43988.88,
+          "p10": 43415.44,
+          "p90": 44480.4
+        },
+        "phone_mWh": {
+          "mean": 6.146,
+          "median": 6.151,
+          "p10": 6.008,
+          "p90": 6.278
+        },
+        "p95_phone_mWh": {
+          "mean": 10.958,
+          "median": 10.889,
+          "p10": 10.889,
+          "p90": 10.889
+        },
+        "p95_phone_bytes": {
+          "mean": 78851.062,
+          "median": 77984.0,
+          "p10": 77984,
+          "p90": 77984
+        },
+        "attempts": {
+          "mean": 227.624,
+          "median": 228.0,
+          "p10": 214,
+          "p90": 240
+        },
+        "busy": {
+          "mean": 1.172,
+          "median": 1.0,
+          "p10": 0,
+          "p90": 3
+        }
+      },
+      "all_jobs_nights": 500,
+      "zero_afternoon_nights": 29
+    },
+    "staggered_shortage_of_grants": {
+      "stats": {
+        "jobs": {
+          "mean": 1792.686,
+          "median": 1800.0,
+          "p10": 1800,
+          "p90": 1800
+        },
+        "complete_posts": {
+          "mean": 592.744,
+          "median": 600.0,
+          "p10": 600,
+          "p90": 600
+        },
+        "storing_phones": {
+          "mean": 73.686,
+          "median": 74.0,
+          "p10": 70,
+          "p90": 78
+        },
+        "afternoon_serving": {
+          "mean": 3.58,
+          "median": 3.0,
+          "p10": 1,
+          "p90": 6
+        },
+        "afternoon_copies": {
+          "mean": 67.364,
+          "median": 64.0,
+          "p10": 16,
+          "p90": 128
+        },
+        "afternoon_posts": {
+          "mean": 65.046,
+          "median": 64.0,
+          "p10": 16,
+          "p90": 120
+        },
+        "afternoon_three": {
+          "mean": 0.032,
+          "median": 0.0,
+          "p10": 0,
+          "p90": 0
+        },
+        "phone_bytes": {
+          "mean": 39608.644,
+          "median": 39770.0,
+          "p10": 39278.48,
+          "p90": 40220.56
+        },
+        "phone_mWh": {
+          "mean": 5.049,
+          "median": 5.069,
+          "p10": 4.943,
+          "p90": 5.18
+        },
+        "p95_phone_mWh": {
+          "mean": 12.126,
+          "median": 13.167,
+          "p10": 9.833,
+          "p90": 13.167
+        },
+        "p95_phone_bytes": {
+          "mean": 95528.912,
+          "median": 104688.0,
+          "p10": 73888,
+          "p90": 104688
+        },
+        "attempts": {
+          "mean": 124.498,
+          "median": 125.0,
+          "p10": 113,
+          "p90": 136
+        },
+        "busy": {
+          "mean": 0.016,
+          "median": 0.0,
+          "p10": 0,
+          "p90": 0
+        }
+      },
+      "all_jobs_nights": 451,
+      "zero_afternoon_nights": 28
+    },
+    "staggered_less_afternoon_charging": {
+      "stats": {
+        "jobs": {
+          "mean": 1800,
+          "median": 1800.0,
+          "p10": 1800,
+          "p90": 1800
+        },
+        "complete_posts": {
+          "mean": 600,
+          "median": 600.0,
+          "p10": 600,
+          "p90": 600
+        },
+        "storing_phones": {
+          "mean": 80.046,
+          "median": 80.0,
+          "p10": 76,
+          "p90": 83
+        },
+        "afternoon_serving": {
+          "mean": 1.754,
+          "median": 2.0,
+          "p10": 0,
+          "p90": 3
+        },
+        "afternoon_copies": {
+          "mean": 33.168,
+          "median": 32.0,
+          "p10": 0,
+          "p90": 64
+        },
+        "afternoon_posts": {
+          "mean": 32.75,
+          "median": 32.0,
+          "p10": 0,
+          "p90": 64
+        },
+        "afternoon_three": {
+          "mean": 0,
+          "median": 0.0,
+          "p10": 0,
+          "p90": 0
+        },
+        "phone_bytes": {
+          "mean": 43931.208,
+          "median": 43947.92,
+          "p10": 43374.48,
+          "p90": 44439.44
+        },
+        "phone_mWh": {
+          "mean": 6.141,
+          "median": 6.146,
+          "p10": 5.998,
+          "p90": 6.273
+        },
+        "p95_phone_mWh": {
+          "mean": 10.925,
+          "median": 10.889,
+          "p10": 10.889,
+          "p90": 10.889
+        },
+        "p95_phone_bytes": {
+          "mean": 78499.728,
+          "median": 77984.0,
+          "p10": 77984,
+          "p90": 77984
+        },
+        "attempts": {
+          "mean": 226.592,
+          "median": 227.0,
+          "p10": 213,
+          "p90": 239
+        },
+        "busy": {
+          "mean": 0.088,
+          "median": 0.0,
+          "p10": 0,
+          "p90": 0
+        }
+      },
+      "all_jobs_nights": 500,
+      "zero_afternoon_nights": 110
+    },
+    "staggered_more_afternoon_charging": {
+      "stats": {
+        "jobs": {
+          "mean": 1800,
+          "median": 1800.0,
+          "p10": 1800,
+          "p90": 1800
+        },
+        "complete_posts": {
+          "mean": 600,
+          "median": 600.0,
+          "p10": 600,
+          "p90": 600
+        },
+        "storing_phones": {
+          "mean": 80.046,
+          "median": 80.0,
+          "p10": 76,
+          "p90": 83
+        },
+        "afternoon_serving": {
+          "mean": 7.078,
+          "median": 7.0,
+          "p10": 4,
+          "p90": 11
+        },
+        "afternoon_copies": {
+          "mean": 134.4,
+          "median": 128.0,
+          "p10": 64,
+          "p90": 208
+        },
+        "afternoon_posts": {
+          "mean": 125.252,
+          "median": 123.0,
+          "p10": 64,
+          "p90": 192
+        },
+        "afternoon_three": {
+          "mean": 0.188,
+          "median": 0.0,
+          "p10": 0,
+          "p90": 0
+        },
+        "phone_bytes": {
+          "mean": 43931.208,
+          "median": 43947.92,
+          "p10": 43374.48,
+          "p90": 44439.44
+        },
+        "phone_mWh": {
+          "mean": 6.141,
+          "median": 6.146,
+          "p10": 5.998,
+          "p90": 6.273
+        },
+        "p95_phone_mWh": {
+          "mean": 10.925,
+          "median": 10.889,
+          "p10": 10.889,
+          "p90": 10.889
+        },
+        "p95_phone_bytes": {
+          "mean": 78499.728,
+          "median": 77984.0,
+          "p10": 77984,
+          "p90": 77984
+        },
+        "attempts": {
+          "mean": 226.592,
+          "median": 227.0,
+          "p10": 213,
+          "p90": 239
+        },
+        "busy": {
+          "mean": 0.088,
+          "median": 0.0,
+          "p10": 0,
+          "p90": 0
+        }
+      },
+      "all_jobs_nights": 500,
+      "zero_afternoon_nights": 2
+    }
+  }
+}

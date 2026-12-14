@@ -1,0 +1,9 @@
+{
+  "attempts": 512,
+  "concurrency": 16,
+  "burstMs": 1207,
+  "verified": 60,
+  "limited": 452,
+  "other": 0,
+  "verifiedAfterCooldown": true
+}

@@ -1,0 +1,10 @@
+plugins {
+    id 'com.android.ai-pack'
+}
+
+aiPack {
+    packName = 'matching_model'
+    dynamicDelivery {
+        deliveryType = 'install-time'
+    }
+}

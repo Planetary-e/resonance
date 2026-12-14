@@ -54,7 +54,7 @@ export class EmbeddingInputError extends Error {
   constructor(message: string) { super(message); this.name = 'EmbeddingInputError'; }
 }
 export function assertEmbeddingText(text: unknown): asserts text is string {
-  if (typeof text !== 'string' || Buffer.byteLength(text, 'utf8') > MAX_EMBEDDING_TEXT_BYTES || !text.trim()) {
+  if (typeof text !== 'string' || (typeof Buffer === 'undefined' ? new TextEncoder().encode(text).byteLength : Buffer.byteLength(text, 'utf8')) > MAX_EMBEDDING_TEXT_BYTES || !text.trim()) {
     throw new EmbeddingInputError('Enter a nonempty description of at most 8 KB.');
   }
 }

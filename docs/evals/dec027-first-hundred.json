@@ -1,0 +1,260 @@
+{
+  "trials": 400,
+  "first_seed": 2700,
+  "scenarios": {
+    "single_server": {
+      "joined_median": 66.0,
+      "joined_p10_p90": [
+        60,
+        72
+      ],
+      "post_loss_direct_join_pct": 0.0,
+      "post_loss_invited_join_pct": 0.0,
+      "pre_loss_users_reconnected_pct": 0.0,
+      "return_session_success_pct": 0.0,
+      "three_reachable_pct_of_connected_sessions": null,
+      "active_every_final_day_trials": 0,
+      "three_seen_final_week_trials": 0,
+      "three_seen_every_final_day_trials": 0,
+      "total_counts": {
+        "direct_arrivals": 4545,
+        "invited_arrivals": 8624,
+        "joined": 26483,
+        "return_sessions": 146454,
+        "return_users": 20108
+      }
+    },
+    "current_single_url": {
+      "joined_median": 66.0,
+      "joined_p10_p90": [
+        60,
+        72
+      ],
+      "post_loss_direct_join_pct": 0.0,
+      "post_loss_invited_join_pct": 0.0,
+      "pre_loss_users_reconnected_pct": 0.0,
+      "return_session_success_pct": 0.0,
+      "three_reachable_pct_of_connected_sessions": null,
+      "active_every_final_day_trials": 0,
+      "three_seen_final_week_trials": 0,
+      "three_seen_every_final_day_trials": 0,
+      "total_counts": {
+        "direct_arrivals": 4545,
+        "invited_arrivals": 8624,
+        "joined": 26483,
+        "return_sessions": 146454,
+        "return_users": 20108
+      }
+    },
+    "sharing_only": {
+      "joined_median": 84.0,
+      "joined_p10_p90": [
+        78,
+        87
+      ],
+      "post_loss_direct_join_pct": 0.0,
+      "post_loss_invited_join_pct": 77.4,
+      "pre_loss_users_reconnected_pct": 100.0,
+      "return_session_success_pct": 100.0,
+      "three_reachable_pct_of_connected_sessions": 99.8,
+      "active_every_final_day_trials": 400,
+      "three_seen_final_week_trials": 400,
+      "three_seen_every_final_day_trials": 400,
+      "total_counts": {
+        "active_every_final_day": 400,
+        "connected_sessions": 192547,
+        "direct_arrivals": 4545,
+        "invited_arrivals": 8624,
+        "invited_joined": 6676,
+        "joined": 33226,
+        "return_ok": 146576,
+        "return_sessions": 146576,
+        "return_users": 20125,
+        "returned": 20125,
+        "three_daily": 400,
+        "three_final_week": 400,
+        "three_possible": 192091
+      }
+    },
+    "sharing_and_updated_app": {
+      "joined_median": 98.0,
+      "joined_p10_p90": [
+        96,
+        99
+      ],
+      "post_loss_direct_join_pct": 89.0,
+      "post_loss_invited_join_pct": 97.5,
+      "pre_loss_users_reconnected_pct": 100.0,
+      "return_session_success_pct": 100.0,
+      "three_reachable_pct_of_connected_sessions": 99.8,
+      "active_every_final_day_trials": 400,
+      "three_seen_final_week_trials": 400,
+      "three_seen_every_final_day_trials": 400,
+      "total_counts": {
+        "active_every_final_day": 400,
+        "connected_sessions": 232673,
+        "direct_arrivals": 4545,
+        "direct_joined": 4047,
+        "invited_arrivals": 8624,
+        "invited_joined": 8409,
+        "joined": 39076,
+        "return_ok": 146693,
+        "return_sessions": 146693,
+        "return_users": 20142,
+        "returned": 20142,
+        "three_daily": 400,
+        "three_final_week": 400,
+        "three_possible": 232114
+      }
+    },
+    "one_surviving_operator": {
+      "joined_median": 97.0,
+      "joined_p10_p90": [
+        95,
+        99
+      ],
+      "post_loss_direct_join_pct": 89.0,
+      "post_loss_invited_join_pct": 95.4,
+      "pre_loss_users_reconnected_pct": 99.9,
+      "return_session_success_pct": 98.0,
+      "three_reachable_pct_of_connected_sessions": 0.0,
+      "active_every_final_day_trials": 400,
+      "three_seen_final_week_trials": 0,
+      "three_seen_every_final_day_trials": 0,
+      "total_counts": {
+        "active_every_final_day": 400,
+        "connected_sessions": 227071,
+        "direct_arrivals": 4545,
+        "direct_joined": 4047,
+        "invited_arrivals": 8624,
+        "invited_joined": 8224,
+        "joined": 38887,
+        "return_ok": 143808,
+        "return_sessions": 146693,
+        "return_users": 20142,
+        "returned": 20121
+      }
+    },
+    "early_founder_loss": {
+      "joined_median": 74.0,
+      "joined_p10_p90": [
+        68,
+        80
+      ],
+      "post_loss_direct_join_pct": 57.5,
+      "post_loss_invited_join_pct": 74.3,
+      "pre_loss_users_reconnected_pct": 57.5,
+      "return_session_success_pct": 56.0,
+      "three_reachable_pct_of_connected_sessions": 0.0,
+      "active_every_final_day_trials": 400,
+      "three_seen_final_week_trials": 0,
+      "three_seen_every_final_day_trials": 0,
+      "total_counts": {
+        "active_every_final_day": 400,
+        "connected_sessions": 207680,
+        "direct_arrivals": 11137,
+        "direct_joined": 6401,
+        "invited_arrivals": 20736,
+        "invited_joined": 15403,
+        "joined": 29732,
+        "return_ok": 40232,
+        "return_sessions": 71809,
+        "return_users": 6932,
+        "returned": 3984
+      }
+    },
+    "community_2pct": {
+      "joined_median": 96.0,
+      "joined_p10_p90": [
+        64,
+        99
+      ],
+      "post_loss_direct_join_pct": 64.0,
+      "post_loss_invited_join_pct": 68.2,
+      "pre_loss_users_reconnected_pct": 67.3,
+      "return_session_success_pct": 66.7,
+      "three_reachable_pct_of_connected_sessions": 34.9,
+      "active_every_final_day_trials": 294,
+      "three_seen_final_week_trials": 119,
+      "three_seen_every_final_day_trials": 119,
+      "total_counts": {
+        "active_every_final_day": 294,
+        "connected_sessions": 157526,
+        "direct_arrivals": 4545,
+        "direct_joined": 2911,
+        "invited_arrivals": 8624,
+        "invited_joined": 5881,
+        "joined": 35356,
+        "return_ok": 97823,
+        "return_sessions": 146610,
+        "return_users": 20131,
+        "returned": 13546,
+        "three_daily": 119,
+        "three_final_week": 119,
+        "three_possible": 55052
+      }
+    },
+    "community_5pct": {
+      "joined_median": 98.0,
+      "joined_p10_p90": [
+        95,
+        99
+      ],
+      "post_loss_direct_join_pct": 85.9,
+      "post_loss_invited_join_pct": 93.4,
+      "pre_loss_users_reconnected_pct": 94.2,
+      "return_session_success_pct": 94.0,
+      "three_reachable_pct_of_connected_sessions": 80.7,
+      "active_every_final_day_trials": 389,
+      "three_seen_final_week_trials": 334,
+      "three_seen_every_final_day_trials": 334,
+      "total_counts": {
+        "active_every_final_day": 389,
+        "connected_sessions": 220107,
+        "direct_arrivals": 4545,
+        "direct_joined": 3904,
+        "invited_arrivals": 8624,
+        "invited_joined": 8055,
+        "joined": 38561,
+        "return_ok": 137902,
+        "return_sessions": 146688,
+        "return_users": 20141,
+        "returned": 18972,
+        "three_daily": 334,
+        "three_final_week": 334,
+        "three_possible": 177711
+      }
+    },
+    "common_provider_outage": {
+      "joined_median": 97.0,
+      "joined_p10_p90": [
+        94,
+        99
+      ],
+      "post_loss_direct_join_pct": 86.3,
+      "post_loss_invited_join_pct": 95.0,
+      "pre_loss_users_reconnected_pct": 94.5,
+      "return_session_success_pct": 85.0,
+      "three_reachable_pct_of_connected_sessions": 99.8,
+      "active_every_final_day_trials": 400,
+      "three_seen_final_week_trials": 400,
+      "three_seen_every_final_day_trials": 400,
+      "total_counts": {
+        "active_every_final_day": 400,
+        "connected_sessions": 203791,
+        "direct_arrivals": 4545,
+        "direct_joined": 3922,
+        "invited_arrivals": 8624,
+        "invited_joined": 8192,
+        "joined": 38727,
+        "return_ok": 124626,
+        "return_sessions": 146693,
+        "return_users": 20142,
+        "returned": 19029,
+        "three_daily": 400,
+        "three_final_week": 400,
+        "three_possible": 203309
+      }
+    }
+  }
+}

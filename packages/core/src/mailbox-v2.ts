@@ -130,6 +130,8 @@ export interface MailboxDepositFrame {
 }
 
 export interface MailboxResponsePayload {
+  replicaRelayIds?: string[];
+  publicRelayTicket?: string;
   requestId: string;
   mailboxId: string;
   envelopes: EncryptedMailboxEnvelope[];
