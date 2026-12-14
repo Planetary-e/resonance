@@ -1114,7 +1114,9 @@ export class RelayLinkManager {
     }
     const results = await Promise.allSettled(
       [...this.connections.values()]
-        .filter(connection => requested.has(connection.remoteDescriptor.relayId))
+        .filter(connection => requested.has(connection.remoteDescriptor.relayId)
+          && (operation.kind === 'publication-tombstone'
+            || connection.remoteDescriptor.supportedGroups.includes(operation.groupId)))
         .map(connection => connection.placeReplica(operation)),
     );
     const receipts: RelayReplicaReceiptV1[] = [];
