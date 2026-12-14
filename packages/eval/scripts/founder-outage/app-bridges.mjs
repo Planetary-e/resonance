@@ -82,6 +82,46 @@ try {
   await recover(need,save);
   assert.equal(need.bridgeTarget,servingId);
   assert.equal(need.published,true);
+  assert.equal(need.bridgeRotation.relayId, aId);
+  // Age only the saved selection. Both bridges, TLS and signed relay keys
+  // remain live. Observe the actual client sockets across the day boundary.
+  const originalSocket = globalThis.WebSocket;
+  const contacts = [];
+  globalThis.WebSocket = class extends originalSocket {
+    constructor(url, ...args) {
+      super(url, ...args);
+      contacts.push(url);
+    }
+  };
+  try {
+    const reopened = structuredClone(disk.get(need.record.publicationId));
+    reopened.bridgeRotation.day--;
+    // A local failure must not be interpreted as a reason to poll replicas.
+    reopened.replicaRelayIds = [aId];
+    const before = structuredClone(reopened.bridgeRotation);
+    await assert.rejects(recover(reopened, () => { throw new Error('device full'); }), /device full/);
+    assert.deepEqual(reopened.bridgeRotation, before);
+    assert.deepEqual(contacts, [b, b]); // one challenge and one request, no replay through A
+    delete reopened.replicaRelayIds;
+    contacts.length = 0;
+    await recover(reopened, save);
+    assert.deepEqual(contacts, [b]); // hot catalog
+    assert.equal(reopened.bridgeRotation.relayId, bId);
+    assert.deepEqual(reopened.bridgeRotation.seed, before.seed);
+    assert.equal(reopened.bridgeTarget, servingId);
+    assert.equal(recentBridgeInvitation(need.relay), b + '#bridges=' + bId);
+    assert.ok([...state.values()].every(value => !value.includes('bridgeRotation') && !value.includes('"seed"')));
+    // Rotate back while B is still healthy, then lose the selected entry.
+    reopened.bridgeRotation.day--;
+    contacts.length = 0;
+    await recover(reopened, save);
+    assert.deepEqual(contacts, [a, a]);
+    assert.equal(reopened.bridgeRotation.relayId, aId);
+    assert.equal(reopened.bridgeTarget, servingId);
+    Object.assign(need, reopened);
+  } finally {
+    globalThis.WebSocket = originalSocket;
+  }
   await first.stop();
   await storage.stop();
   storage = startStorage();
@@ -117,7 +157,7 @@ try {
   await assert.rejects(recover(unavailable,save));
   assert.equal(unavailable.published,false);
   assert.equal(unavailable.bridgeTarget,aId);
-  console.log('PASS: discovered and registered with two WSS bridges, lost founder, published, recovered match and consent with original storage identity');
+  console.log('PASS: rotated between live WSS bridges, handled vault failure and founder loss, recovered match and consent with original storage identity');
 } finally {
   await storage.stop(); await second.stop(); await first.stop();
   await rm(root,{recursive:true,force:true});

@@ -11,6 +11,7 @@ import { createMessage, generateIdentity, createMailboxRequest, encodeBase64, op
 import { MobileWakes, gatewaySender } from '../../../relay/src/mobile-wake';
 import { wakeGateway } from '../../gateway/server';
 import { applePayload, googlePayload } from '../../gateway/providers';
+import * as bridge from '../bridge-client';
 import { connect, makePost, recover, type Post } from '../exchange';
 
 const apns: PushAddress = {provider:'apns', token:'aa'.repeat(32)};
@@ -169,4 +170,27 @@ it.each(['decline', 'close'])('keeps ordinary reads available when the relay sta
     await recover(post, () => {}, push);
     expect(reads).toEqual(['ordinary','ticket','ordinary','ticket','ordinary']);
   } finally { server.close(); }
+});
+
+it.each([false, true])('never retries a failed bridge rotation write during ticket registration (known support: %s)', async known => {
+  const identity = generateIdentity();
+  const {publicKey} = await gatewayKeys();
+  const post = makePost('private', 'need', new Uint8Array(64), 'wss://entry.example/#bridges');
+  post.published = true;
+  post.bridgeTarget = identity.did;
+  post.replicaRelayIds = [generateIdentity().did];
+  const reads: string[] = [];
+  const exchange = vi.spyOn(bridge, 'exchangeThroughBridge').mockImplementation(async (_, __, frame) => {
+    const {request} = frame as {request: ReturnType<typeof createMailboxRequest>};
+    reads.push(request.wakeTicket ? 'ticket' : 'ordinary');
+    if (request.wakeTicket) throw new bridge.BridgeStateError(new Error('device full'));
+    return createMessage('mailbox_response', {
+      requestId: request.requestId, mailboxId: request.mailboxId, envelopes: [], mobileWake: true,
+    }, identity);
+  });
+  try {
+    if (known) await recover(post, () => {});
+    await expect(recover(post, () => {}, {publicKey, address: apns})).rejects.toThrow('device full');
+    expect(reads).toEqual(['ordinary', 'ticket']);
+  } finally { exchange.mockRestore(); }
 });

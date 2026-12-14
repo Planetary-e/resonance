@@ -3,6 +3,13 @@ import { ticketSponsor, bridgePin, bridgeOrigin, bridgeEndpoint, bridgeHints, re
 import { createPrivateRequestV1, serializePrivateRequestLayerV1, parsePrivateResponseV1, openPrivateResponseV1 } from '../../core/src/private-envelope';
 import { parseMessage, verifyMessage } from '../../core/src/protocol';
 import type { Post } from './exchange';
+import { orderBridgeHints } from './bridge-rotation';
+
+export class BridgeStateError extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : 'Could not save the bridge selection', { cause });
+  }
+}
 
 // Keep only the most recent signed directory in memory. A failed transfer
 // immediately invalidates it. Application relaunch always challenges the peer.
@@ -39,7 +46,7 @@ export async function exchangeThroughBridge(post: Post, save: (p: Post) => void,
   function remember(hint: BridgeHint) {
     const endpoint = bridgeEndpoint(hint.endpoint);
     const old = hints.get(endpoint);
-    if (!hint.relayId || (old?.relayId && old.relayId !== hint.relayId) || (!old && hints.size >= 16)) return;
+    if (typeof hint.relayId !== 'string' || !hint.relayId || (old?.relayId && old.relayId !== hint.relayId) || (!old && hints.size >= 16)) return;
     hints.set(endpoint, {endpoint, relayId:hint.relayId});
   }
   try {
@@ -47,8 +54,17 @@ export async function exchangeThroughBridge(post: Post, save: (p: Post) => void,
     if (Array.isArray(saved)) saved.slice(0, 16).forEach(remember);
   } catch { /* The configured introduction also works without a cache. */ }
 
-  if (recent?.seed === community && hints.has(recent.endpoint)) {
-    const order = [...hints.values()].sort((a,b) => Number(b.endpoint === recent?.endpoint) - Number(a.endpoint === recent?.endpoint));
+  // Freeze one choice for the exchange. A first invitation still gets the
+  // first attempt. Only the entry changes on subsequent days.
+  const day = Math.floor(Date.now() / 86400000);
+  const introduction = recent?.seed === community && recent.until > Date.now() ? recent : undefined;
+  if (introduction) {
+    for (const peer of bridgeHints(introduction.catalog.peers)) remember(peer);
+  }
+  if (post.bridgeRotation || introduction) {
+    const order = [...hints.values()];
+    if (post.bridgeRotation) orderBridgeHints(order, post.bridgeRotation, day);
+    else order.sort((a, b) => Number(b.endpoint === introduction?.endpoint) - Number(a.endpoint === introduction?.endpoint));
     hints.clear();
     for (const hint of order) hints.set(hint.endpoint, hint);
   }
@@ -57,31 +73,40 @@ export async function exchangeThroughBridge(post: Post, save: (p: Post) => void,
   for (const hint of hints.values()) {
     if (end <= Date.now()) break;
     const cached = recent;
-    const reusable = cached?.seed === community && cached.endpoint === hint.endpoint && cached.until > Date.now();
+    const reusable = cached?.seed === community && cached.endpoint === hint.endpoint && cached.until > Date.now()
+      && (!hint.relayId || cached.catalog.entry.relayId === hint.relayId);
+    let reply: ReturnType<typeof parseMessage>;
+    let relayId: string;
     try {
       const c = reusable ? cached.catalog : await readBridgeCatalog(hint, (url, raw) => request(url, raw, Math.min(2200, end - Date.now())));
       for (const peer of bridgeHints(c.peers)) remember(peer);
-      try { localStorage.setItem(cacheKey, JSON.stringify([...hints.values()])); } catch { /* Session routes still work. */ }
+      // The public contact cache must not encode the post's private preference.
+      try {
+        const contacts = [...hints.values()].sort((a, b) => a.endpoint.localeCompare(b.endpoint));
+        localStorage.setItem(cacheKey, JSON.stringify(contacts));
+      } catch { /* Session routes still work. */ }
       const target = destination ? c.targets.find(k => k.relayId === destination) : c.targets[0];
       if (!target) continue;
       if (!post.bridgeTarget) {
         destination = target.relayId;
         post.bridgeTarget = target.relayId;
         // An ambiguous write must always retry against the very same destination.
-        try { save(post); } catch (error) { delete post.bridgeTarget; throw error; }
+        try { save(post); } catch (error) { delete post.bridgeTarget; throw new BridgeStateError(error); }
       }
       const sealed = await createPrivateRequestV1(new TextEncoder().encode(JSON.stringify(frame)), c.entry, target);
+      if (end <= Date.now()) break;
       const raw = await request(hint.endpoint, serializePrivateRequestLayerV1(sealed.request), Math.max(1, Math.min(9000, end - Date.now())));
       const bytes = await openPrivateResponseV1(parsePrivateResponseV1(raw), sealed.responsePrivateKey, sealed.request.requestId, target.relayId);
-      const reply = parseMessage(new TextDecoder().decode(bytes));
+      reply = parseMessage(new TextDecoder().decode(bytes));
       if (!verifyMessage(reply) || reply.from !== target.relayId) throw new Error('Unverified storage relay reply');
+      relayId = c.entry.relayId;
       const issued = (reply.payload as { publicRelayTicket?: string })?.publicRelayTicket;
       const ticket = reply.type === 'mailbox_response' && ticketSponsor(issued, c.entry.relayId) === reply.from
-        ? issued : (cached?.seed === community && cached.endpoint === hint.endpoint ? cached.ticket : undefined);
+        ? issued : (cached?.seed === community && cached.endpoint === hint.endpoint && cached.catalog.entry.relayId === relayId ? cached.ticket : undefined);
       recent = {ticket, seed:community, endpoint:hint.endpoint, catalog:c,
         until: reusable ? cached.until : Math.min(Date.now()+30000, c.entry.expiresAt, ...c.targets.map(k=>k.expiresAt))};
-      return reply;
     } catch (e) {
+      if (e instanceof BridgeStateError) throw e;
       if (recent?.endpoint === hint.endpoint) recent = undefined;
       if (reusable) {
         // A storage restart rotates its encryption key. Re-challenge this bridge
@@ -90,7 +115,19 @@ export async function exchangeThroughBridge(post: Post, save: (p: Post) => void,
         hints.set(hint.endpoint, hint);
       }
       lastError = e;
+      continue;
     }
+    // Record the actual authenticated path, including any outage fallback.
+    // A vault failure must not trigger a network retry of an accepted operation.
+    const previous = post.bridgeRotation;
+    if (!previous || previous.relayId !== relayId || previous.day < day) {
+      post.bridgeRotation = {
+        seed: previous?.seed ?? crypto.getRandomValues(new Uint8Array(32)),
+        day: Math.max(day, previous?.day ?? day), relayId,
+      };
+      try { save(post); } catch (error) { post.bridgeRotation = previous; throw new BridgeStateError(error); }
+    }
+    return reply;
   }
   throw lastError ?? new Error('Waiting for a bridge to your storage relay.');
 }
