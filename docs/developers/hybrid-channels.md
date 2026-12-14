@@ -191,3 +191,65 @@ after recovery. Only `one` and `two` reach the recipient.
 The second case reopens a classical channel under strict policy and releases
 nothing. These checks cover the application boundary only. They do not qualify
 physical devices, deployment or any v0.4 resource gate.
+
+## Node v2 invitation review (#71)
+
+Node applications can require an owner decision for each new match. Set the
+publication policy **before the first mailbox sync**. The default is
+`automatic` for existing applications. Use that policy only for publications
+where the owner authorizes automatic responses. The policy survives restart
+and applies to all managers using the same store, including unscoped syncs.
+
+```ts
+const manager = createPairwiseChannelManagerV2(store, relayClient);
+manager.setInvitationPolicy(publicationId, 'review');
+await manager.syncMailboxes({
+  publicationIds: [publicationId], relationshipIds: [], receiveOnly: true,
+});
+const pending = manager.listPendingInvitations(publicationId);
+```
+
+Show the owner the partner publication, similarity, expiry and suite. Pass
+back both IDs from the selected row when the owner acts.
+
+```ts
+if (decision === 'accept') {
+  await manager.acceptInvitation(selected.matchId, selected.offerId);
+} else if (decision === 'decline') {
+  manager.declineInvitation(selected.matchId, selected.offerId);
+}
+```
+
+- Review saves the authenticated offer encrypted before acknowledging its
+  envelope. Listing works offline. A pending invitation has no channel,
+  relationship keys or direct path. The first live offer stays pinned across
+  duplicate delivery and changes back to `automatic`. A stale selection
+  cannot approve its replacement.
+- `receiveOnly` suppresses pending relationship sends. It has no effect on
+  consent. An explicit `initiate(matchId)` authorizes that outgoing match,
+  including crossed offers. It cannot bypass a stored invitation. Existing
+  channels and previously authorized negotiations keep their original consent.
+- Approval persists the exact response before deposit. If the receipt is
+  lost, retry an `accept-pending` response with `initiate(matchId)`. Expiry,
+  local withdrawal and the configured hybrid policy are checked before
+  approval. A relay that knows the peer has withdrawn its publication rejects
+  the deposit. A failed deposit cannot activate the local channel.
+- Call `manager.cancelPending(matchId)` for `offer-pending`, `offer-sent`
+  or `accept-pending`. Cancellation and decline are final for that match on
+  this profile, including late replies and new offer IDs. They are local
+  decisions. V2 has no recall message for a deposit already sent to a peer.
+  Use `close(channelId)` for an active channel.
+- Channel approval grants no task permissions and sends no disclosures.
+  Applications must independently authorize any task, `sendDisclosure` or
+  `openDirect` call. No consent wire format changes are required.
+
+The Node store migrates existing profiles to schema 7 on the next persisted
+write. Keep a single writer per profile and upgrade readers before use.
+Older readers reject schema 7. The review policy, match identifiers and
+refusal markers are local database metadata. Signed offer contents use the
+same field encryption as the existing match notices.
+
+The focused `pairwise-recovery.integration.test.ts` regressions use synthetic
+matches on a loopback relay. They check two offers on one publication, lost
+receipts, restart, refusal, cancellation, expiry and withdrawal with automatic
+and reviewed consent. These checks cover local consent only.

@@ -41,7 +41,7 @@ for (const [first, second] of [['0', '1'], ['1', '0']]) {
     store.insertItem({ id: 'one', type: 'need', rawText: secret, embedding, privacyLevel: 'medium' });
     store.insertPublication('one', initial.record, initial.keys); store.updateItemStatus('one', 'published'); store.close();
     const before = await inspect(file);
-    expect(before).toMatchObject({ schema: 6, integrity: 'ok', foreignKeys: [] });
+    expect(before).toMatchObject({ schema: 7, integrity: 'ok', foreignKeys: [] });
     const raw = readFileSync(file);
     for (const bytes of [Buffer.from(secret), Buffer.from(embedding.buffer), Buffer.from(initial.keys.signingKeyPair.secretKey), Buffer.from(initial.keys.mailboxKeyPair.secretKey), Buffer.from(encodeBase64(initial.keys.signingKeyPair.secretKey))]) expect(raw.includes(bytes)).toBe(false);
     backend(second); store = await openStoreAsync(file, key);
@@ -76,12 +76,12 @@ for (const selected of ['0', '1']) {
     backend(selected === '1' ? '0' : '1'); const file = path();
     let store = await openStoreAsync(file, key);
     store.insertItem({ id: 'legacy', type: 'need', rawText: 'legacy private original', embedding, privacyLevel: 'medium' }); store.close();
-    await inspect(file, 'DROP TABLE publication_secrets; DROP TABLE mailbox_matches; DROP TABLE pairwise_channels; DROP TABLE mailbox_receipts; DROP TABLE pairwise_messages; UPDATE schema_version SET version=1');
+    await inspect(file, 'DROP TABLE invitation_review; DROP TABLE pairwise_invitations; DROP TABLE publication_secrets; DROP TABLE mailbox_matches; DROP TABLE pairwise_channels; DROP TABLE mailbox_receipts; DROP TABLE pairwise_messages; UPDATE schema_version SET version=1');
     const before = await inspect(file); expect(before.schema).toBe(1);
     backend(selected); store = await openStoreAsync(file, key);
     expect(store.getItem('legacy')).toMatchObject({ rawText: 'legacy private original', embedding });
     const { record, keys } = publication(); store.insertPublication('legacy', record, keys); store.close();
-    const after = await inspect(file); expect(after.schema).toBe(6); expect(after.fields).toEqual(before.fields);
+    const after = await inspect(file); expect(after.schema).toBe(7); expect(after.fields).toEqual(before.fields);
     backend(selected === '1' ? '0' : '1'); store = await openStoreAsync(file, key);
     expect(store.getPublicationForItem('legacy')).toMatchObject({ record, keys }); store.close();
   });
@@ -93,7 +93,8 @@ for (const selected of ['0', '1']) {
     store.insertPublication('existing', record, keys);
     store.updateItemStatus('existing', 'published');
     store.close();
-    await inspect(file, `ALTER TABLE publication_secrets DROP COLUMN relays_encrypted;
+    await inspect(file, `DROP TABLE invitation_review; DROP TABLE pairwise_invitations;
+      ALTER TABLE publication_secrets DROP COLUMN relays_encrypted;
       ALTER TABLE publication_secrets DROP COLUMN relays_nonce;
       UPDATE schema_version SET version=5`);
     store = await openStoreAsync(file, key);
@@ -115,7 +116,7 @@ for (const selected of ['0', '1']) {
   });
   it(`rejects future schema and corrupt snapshots without replacing bytes (${selected})`, async () => {
     backend(selected); const file = path(); const store = await openStoreAsync(file, key); store.close();
-    await inspect(file, 'UPDATE schema_version SET version=7'); const before = readFileSync(file);
+    await inspect(file, 'UPDATE schema_version SET version=8'); const before = readFileSync(file);
     await expect(openStoreAsync(file, key)).rejects.toThrow('newer'); expect(readFileSync(file)).toEqual(before);
     writeFileSync(file, 'invalid SQLite snapshot');
     await expect(openStoreAsync(file, key)).rejects.toThrow(); expect(readFileSync(file).toString()).toBe('invalid SQLite snapshot');

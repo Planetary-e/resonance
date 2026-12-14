@@ -15,24 +15,27 @@ it.each([false, true])('replicates on an approved phone and withdraws on return 
     onTestFinished(() => { vi.unstubAllEnvs(); });
   }
   const dir = await mkdtemp(join(tmpdir(), 'mobile-volunteer-'));
-  const port = 42000 + Math.floor(Math.random() * 10000);
-  const endpoint = 'ws://127.0.0.1:' + port + '/';
+  const placeholder = 'ws://127.0.0.1:0/';
   const disk = new Map<string, unknown>();
   const vault = {
     readVolunteer<T>(key: string) { return structuredClone(disk.get(key) ?? null) as T | null; },
     saveVolunteer(key: string, value: unknown) { disk.set(key, structuredClone(value)); },
   };
-  const load = () => volunteerStore(vault, endpoint);
-  const id = load().state.identity.did;
-  const server = createRelayServer({ host:'127.0.0.1', port, persistDir:dir,
+  // Approve the phone before the OS assigns the relay's listening port.
+  const identity = generateIdentity();
+  const id = identity.did;
+  const server = createRelayServer({ host:'127.0.0.1', port:0, persistDir:dir,
     inboundReplicaTargetIds:[id], replicaRepairIntervalMs:250,
-    relayDiscovery:{endpoints:[endpoint], reachability:'direct', supportedGroups:['public'],
+    relayDiscovery:{endpoints:[placeholder], reachability:'direct', supportedGroups:['public'],
       storage:{capacityBytes:1000000, availableBytes:800000}},
   });
   const wait = (check: () => void) => vi.waitFor(check, {timeout:10000, interval:100});
   let stop: (() => void) | undefined;
   try {
     await server.start();
+    const endpoint = 'ws://127.0.0.1:' + server.getListeningPort() + '/';
+    vault.saveVolunteer(endpoint, { identity, records: [] });
+    const load = () => volunteerStore(vault, endpoint);
     const firstStore = load();
     const fingerprint = new Uint8Array(64).fill(13);
     const phoneOnly = makePost('Volunteer search fixture', 'offer', fingerprint, endpoint);

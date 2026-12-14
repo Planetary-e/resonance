@@ -34,6 +34,7 @@ import { readIce, type IceConfig } from './ice-signaling.js';
 import { cancelAttempts, guardsDispatch, trackAttempt } from './relationship-dispatch.js';
 import type { RelayClient } from './relay-client.js';
 import type {
+  InvitationPolicy,
   LocalStore,
   StoredMailboxMatch,
   StoredPairwiseChannel,
@@ -85,7 +86,22 @@ export interface MailboxSyncScope {
   /** A direct session must not flush a previous unconfirmed send via the relay at startup. */
   receiveOnly?: boolean;
 }
+export interface PendingInvitation {
+  matchId: string;
+  offerId: string;
+  partnerPublicationId: string;
+  similarity: number;
+  expiresAt: number;
+  hybrid: boolean;
+}
+
 export interface PairwiseChannelManagerV2 {
+  setInvitationPolicy(publicationId: string, policy: InvitationPolicy): void;
+  getInvitationPolicy(publicationId: string): InvitationPolicy;
+  listPendingInvitations(publicationId: string): PendingInvitation[];
+  acceptInvitation(matchId: string, offerId: string): Promise<StoredPairwiseChannel>;
+  declineInvitation(matchId: string, offerId: string): void;
+  cancelPending(matchId: string): void;
   /** Return true only for an authenticated operation durably received here. */
   receiveDirect(channelId: string, operation: ChannelOperationV2): boolean;
   getTransportQuality(channelId: string): PairwiseTransportQuality | null;
@@ -160,10 +176,25 @@ export function createPairwiseChannelManagerV2(
 
   function publicationForMatch(match: StoredMailboxMatch): StoredPublication {
     const publication = store.getPublication(match.publicationId);
-    if (!publication || publication.tombstone) {
+    if (!publication || publication.tombstone
+      || Math.min(publication.record.expiresAt, match.notice.payload.expiresAt) <= Date.now()) {
       throw new Error(`Active local publication is unavailable for match ${match.matchId}`);
     }
     return publication;
+  }
+
+  function pendingOffer(matchId: string, offerId: string): ConsentOfferV2 {
+    const invitation = store.getInvitation(matchId);
+    if (invitation?.status !== 'pending' || invitation.offer.messageId !== offerId) {
+      throw new Error('No matching pending invitation');
+    }
+    return invitation.offer;
+  }
+
+  function currentChannel(matchId: string): StoredPairwiseChannel {
+    const current = store.getPairwiseChannelByMatchId(matchId);
+    if (!current) throw new Error('Pending consent was cancelled');
+    return current;
   }
 
   function partnerRecipient(match: StoredMailboxMatch): PublicationMailboxRecipient {
@@ -183,7 +214,9 @@ export function createPairwiseChannelManagerV2(
       || message.senderPublicationKey !== match.notice.payload.partnerPublicationKey) {
       throw new RejectedConsent('Relationship message is not from the matched publication');
     }
-    if (message.expiresAt <= Date.now()) throw new RejectedConsent('Relationship message has expired');
+    if (message.expiresAt <= Date.now() || match.notice.payload.expiresAt <= Date.now()) {
+      throw new RejectedConsent('Relationship message has expired');
+    }
   }
 
   // Crossed offers and late responses may confirm the original binding, never rotate it.
@@ -213,8 +246,10 @@ export function createPairwiseChannelManagerV2(
       publication.keys,
       envelope,
     );
-    const current = store.getPairwiseChannelByMatchId(match.matchId)!;
-    if (current.status !== 'accept-pending' || current.accept?.messageId !== acceptance.messageId) return false;
+    const current = store.getPairwiseChannelByMatchId(match.matchId);
+    if (current?.status !== 'accept-pending' || current.accept?.messageId !== acceptance.messageId) return false;
+    publicationForMatch(match);
+    if (acceptance.expiresAt <= Date.now()) throw new Error('Consent acceptance has expired');
     store.upsertPairwiseChannel({ ...current, status: 'active', updatedAt: new Date().toISOString() });
     return true;
   }
@@ -223,8 +258,16 @@ export function createPairwiseChannelManagerV2(
     offer: ConsentOfferV2,
     publication: StoredPublication,
     match: StoredMailboxMatch,
+    approved = false,
   ): Promise<boolean> {
     const existing = store.getPairwiseChannelByMatchId(match.matchId);
+    const invitation = store.getInvitation(match.matchId);
+    if (invitation && invitation.status !== 'pending') throw new RejectedConsent('Consent refused');
+    if (!approved && !existing && (invitation || store.getInvitationPolicy(match.publicationId) === 'review')) {
+      // Pin the first live offer. A later sync or policy change cannot approve or replace it.
+      if (!invitation || invitation.offer.expiresAt <= Date.now()) store.saveInvitation(offer);
+      return false;
+    }
     if (existing) checkEstablishedBinding(existing, offer);
     if (existing?.status === 'closed' || existing?.status === 'closing') return false;
 
@@ -292,6 +335,7 @@ export function createPairwiseChannelManagerV2(
     if (existing?.role !== 'initiator' || existing.offer.messageId !== acceptance.offerId) {
       throw new RejectedConsent('Consent acceptance does not reference a local offer');
     }
+    if (existing.offer.expiresAt <= Date.now()) throw new RejectedConsent('Local offer has expired');
     if (acceptance.recipientRelationshipId !== existing.localKeys.relationshipId) {
       throw new RejectedConsent('Consent acceptance targets a different relationship identity');
     }
@@ -510,7 +554,9 @@ export function createPairwiseChannelManagerV2(
     let processed = 0;
     for (const listed of store.listPairwiseChannels()) {
       if (scope && !scope.relationshipIds.includes(listed.localKeys.relationshipId)) continue;
-      let channel = store.getPairwiseChannelByMatchId(listed.matchId)!;
+      let channel = store.getPairwiseChannelByMatchId(listed.matchId);
+      // A pending negotiation may have been cancelled while syncing another channel.
+      if (!channel) continue;
       if (channel.pendingOutbound && !scope?.receiveOnly) channel = await flushPending(retireExpired(channel));
       if (!channel.channelId || !channel.partnerRelationshipId || !channel.partnerRelationshipKey
         || !channel.sharedKey || channel.status === 'accept-pending') continue;
@@ -602,6 +648,41 @@ export function createPairwiseChannelManagerV2(
   }
 
   return {
+    setInvitationPolicy: store.setInvitationPolicy,
+    getInvitationPolicy: store.getInvitationPolicy,
+    listPendingInvitations(publicationId) {
+      const publication = store.getPublication(publicationId);
+      if (!publication || publication.tombstone) return [];
+      const invitations: PendingInvitation[] = [];
+      for (const match of store.listMailboxMatches()) {
+        if (match.publicationId !== publicationId) continue;
+        const invitation = store.getInvitation(match.matchId);
+        if (invitation?.status !== 'pending') continue;
+        const { offer } = invitation;
+        const expiresAt = Math.min(offer.expiresAt, match.notice.payload.expiresAt, publication.record.expiresAt);
+        if (expiresAt <= Date.now()) continue;
+        const { matchId, partnerPublicationId, similarity } = match;
+        invitations.push({ matchId, partnerPublicationId, similarity, expiresAt,
+          offerId: offer.messageId, hybrid: !!offer.hybrid });
+      }
+      return invitations;
+    },
+    async acceptInvitation(matchId, offerId) {
+      const offer = pendingOffer(matchId, offerId);
+      const match = findMatch(matchId, offer.recipientPublicationId);
+      const publication = publicationForMatch(match);
+      verifyCounterparty(offer, match);
+      if (requireHybrid && !offer.hybrid) throw new Error('Cannot accept classical offer under hybrid policy');
+      await handleOffer(offer, publication, match, true);
+      return currentChannel(matchId);
+    },
+    declineInvitation(matchId, offerId) {
+      pendingOffer(matchId, offerId);
+      store.refuseInvitation(matchId, 'declined');
+    },
+    cancelPending(matchId) {
+      store.refuseInvitation(matchId, 'cancelled');
+    },
     getTransportQuality: transport.getQuality,
     receiveDirect(channelId, operation) {
       if (relayClient.allowsDirectChannels !== true || !directFor?.(channelId)) return false;
@@ -641,6 +722,9 @@ export function createPairwiseChannelManagerV2(
       }
     },
     async initiate(matchId: string): Promise<StoredPairwiseChannel> {
+      const invitation = store.getInvitation(matchId);
+      if (invitation?.status === 'pending') throw new Error('Use acceptInvitation to approve the pending offer');
+      if (invitation) throw new Error('Consent was ' + invitation.status);
       const match = findMatch(matchId);
       const publication = publicationForMatch(match);
       const recipient = partnerRecipient(match);
@@ -708,12 +792,12 @@ export function createPairwiseChannelManagerV2(
           publication.keys,
           envelope,
         );
-        const current = store.getPairwiseChannelByMatchId(matchId)!;
+        const current = currentChannel(matchId);
         if (current.status === 'offer-pending' && current.offer.messageId === channel.offer.messageId) {
           store.upsertPairwiseChannel({ ...current, status: 'offer-sent', updatedAt: new Date().toISOString() });
         }
       }
-      return store.getPairwiseChannelByMatchId(matchId)!;
+      return currentChannel(matchId);
     },
 
     async syncMailboxes(scope?: MailboxSyncScope): Promise<PairwiseChannelSyncResult> {
@@ -736,8 +820,13 @@ export function createPairwiseChannelManagerV2(
           const match = findMatch(message.matchId, publication.publicationId);
           try {
             verifyCounterparty(message, match);
+            // The publication can be withdrawn during fetch or a preceding deposit.
+            const local = store.getPublication(match.publicationId);
+            if (!local || local.tombstone || local.record.expiresAt <= Date.now()) {
+              throw new RejectedConsent('Local publication is no longer active');
+            }
             const activated = message.kind === 'consent-offer'
-              ? await handleOffer(message, publication, match)
+              ? await handleOffer(message, local, match)
               : handleAcceptance(message, match);
             store.recordMailboxReceipt(envelopeId, publication.record.mailbox.id, 'relationship-message');
             messagesProcessed++;
