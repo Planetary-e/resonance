@@ -205,8 +205,9 @@ Return compact tool output; inspect complete logs only around a failure. Prefer
 status notifications or a bounded completion check over repeated CI polling.
 Commit coherent reviewed changes and push a stable candidate once, allowing its
 CI to finish. Do not trigger installers or merge without existing authorization.
-Routine CI uses macOS by default. Keep the optional all_platforms compatibility
-checks manual. A v* tag prepares a draft. Publishing a GitHub release runs the
+PRs and main pushes run quick checks on Linux. Full validation runs nightly
+on development at 02:17 UTC, on published releases and on manual dispatch.
+Full validation defaults to macOS with manual all_platforms compatibility checks. A v* tag prepares a draft. Publishing a GitHub release runs the
 three desktop installer builds and the Android pilot emulator checks.
 
 ## Cost and stopping
