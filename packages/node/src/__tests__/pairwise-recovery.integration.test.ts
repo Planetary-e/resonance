@@ -44,6 +44,7 @@ async function pair() {
       reopen: async () => { store.close(); store = await open(); },
       publication: { publicationIds: [record.publicationId], relationshipIds: [] },
       matchId: () => store.listMailboxMatches()[0].matchId,
+      notifications: (all = false) => store.listMatchNotifications({ all }),
     };
   }
   const alice = await peer('offer');
@@ -67,6 +68,8 @@ it('recovers the exact consent after disconnect, relay restart and lost acceptan
   const saved = offline.getByMatchId(match)!;
   expect(saved.status).toBe('offer-pending');
   await alice.reopen();
+  expect(alice.notifications()).toEqual([]);
+  expect(alice.notifications(true)).toMatchObject([{ matchId: match, status: 'handled' }]);
   const offered = await alice.manager().initiate(match);
   expect(offered.offer).toEqual(saved.offer);
   expect(offered.status).toBe('offer-sent');
@@ -86,6 +89,8 @@ it('recovers the exact consent after disconnect, relay restart and lost acceptan
   expect(interrupted.getTransportQuality(pending.channelId!)).toBeNull();
   await expect(interrupted.sendDisclosure(pending.channelId!, 'too soon', 'general')).rejects.toThrow('not active');
   await bob.reopen();
+  expect(bob.notifications()).toEqual([]);
+  expect(bob.notifications(true)).toMatchObject([{ matchId: match, status: 'handled' }]);
   await restart();
   await bob.manager().syncMailboxes({ publicationIds: [], relationshipIds: [] });
   expect(bob.manager().getByMatchId(match)?.status).toBe('accept-pending');

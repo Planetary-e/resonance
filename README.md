@@ -74,6 +74,33 @@ npm run resonance -- publish --type offer --relay ws://127.0.0.1:9090 \
   "I can lend a bike pump this weekend"
 ```
 
+To reach several relays, repeat `--relay` with up to five distinct URLs. Each receives the same signed v2 fingerprint record and can correlate that publication with its other copies. The original text and both embedding vectors stay local.
+
+```sh
+npm run resonance -- publish --relay wss://one.example.org --relay wss://two.example.org "I need a bike pump"
+npm run resonance -- status --relays
+npm run resonance -- withdraw <item-id>
+```
+
+`status --relays` shows the last replies by item and URL. An acknowledgement records a successful write at that time. A lost reply leaves the result unconfirmed. One acknowledgement marks the item published, and an incomplete set returns exit code 1. Check the history before publishing again, since a new `publish` creates a new item. Use `inbox --relay <url>` separately for each relay.
+
+By default, `withdraw` sends the same signed withdrawal to every tracked destination that still needs to acknowledge it, including those with a lost publication reply. Repeat the command to retry outstanding withdrawals. An explicit `--relay` limits the attempt to the named destinations. For older items without a recorded address, specify the original relay or the CLI uses `ws://localhost:9090`.
+
+Run `npm run resonance -- inbox` to sync encrypted notices. Then use
+`npm run resonance -- matches` to see pending matches or
+`npm run resonance -- matches --all` to review local history, newest first.
+Both views work offline. A match is pending while the notice and local
+publication are valid and consent has yet to start. A saved consent offer
+or channel counts as handled, even after the channel closes. Reading the
+list leaves the status unchanged.
+
+The CLI writes JSON diagnostics to stderr. Use `--log-level debug|info|warn|error`
+to select the minimum severity (default `info`). To keep a local copy, choose a
+dedicated private directory. For example, run
+`npm run --silent resonance -- --log-level debug --log-dir "$HOME/.resonance/cli-logs" status`.
+The CLI rotates two files of up to 1 MiB each. Logs reveal command names and
+timing. Keep them private. [CLI diagnostics and limits](docs/developers/v0.4-relay-diagnostics.md#personal-node-cli-diagnostics-8-december-14-2026)
+
 **Desktop.** Install the Tauri 2 prerequisites for your platform, then run `npx tauri dev` from `packages/app`. The desktop development backend uses port 9091 for its local relay. [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) · [Desktop beta testing guide](docs/testing/v0.3-beta-pilot.md)
 
 ## Privacy and pilot evidence
@@ -86,7 +113,7 @@ The experimental private transport divides what relays can observe. The entry se
 
 DEC-026 evaluates delivery against **1.5 MiB per successful primary operation** and **128 authorizations per owner lifetime**. The traffic accounting includes retries, failures, and background work. Finishing the default desktop exchange with three receipts and meeting the ten-second recovery deadline across outages are separate checks. [Budget definition](delivery/decisions/DEC-026.md) · [Recovery measurements](docs/handover/2026-12-07/dec026-partial-outage/README.md)
 
-From the repository root, `npm run eval:quick` runs the quick evaluation suite. The [evaluation workspace](packages/eval/package.json) lists focused commands for embedding resources, fingerprint leakage, private timing, and witness availability. The [qualification cases](delivery/evals/cases.json) specify workloads and acceptance criteria. The consolidated capability harness has a separate baseline of 56 passing smoke cases across eight suites on revision `de51a006`. Its restoration to `development` is tracked in [PR #41](https://github.com/Planetary-e/resonance/pull/41).
+From the repository root, `npm run eval:quick` runs the quick evaluation suite. The [evaluation workspace](packages/eval/package.json) lists focused commands for embedding resources, fingerprint leakage, private timing, and witness availability. The [qualification cases](delivery/evals/cases.json) specify workloads and acceptance criteria. The consolidated capability harness has a separate baseline of 56 passing smoke cases across eight suites on revision `de51a006`. See the [platform evaluation corpus and regression harness](eval-corpus/README.md) for reproduction and comparison instructions.
 
 | Question | Where to check |
 | --- | --- |

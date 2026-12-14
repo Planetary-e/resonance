@@ -606,3 +606,112 @@ The full healthy workload has two independently reproducible deficits. Even with
 ## Revised bandwidth and owner budgets
 
 **Revised DEC-026 preflight remains NO-GO at 1.5 MiB per good primary operation and 128 authorizations per owner.** The budget-only run delivered all four content exchanges and passed five of six primary operations at 5.555 MiB/good. The guarded run passed six of six primary operations and three of four content exchanges at 4.721 MiB/good. It converted four protected response slots into real authorizations, recorded zero protection refusals, and left 62 available. The missed response was retried before the requester’s poll reached the relay. The next retry arrived after the deadline. The isolated two-hop compact codec saved 10,888 DATA bytes per eligible exchange. Keeping the measured costs of fresh connections and relay discovery puts the complete burst scenario near 1.97 MiB/good before the remaining costs. Both native packet audits reconciled, and the original strict socket verifier remains red. [Revised runs](../docs/handover/2026-12-06/dec026-revised-budget/README.md) · [Two-hop codec measurement](../docs/handover/2026-12-06/dec026-fixed-prefix-measured/README.md)
+
+## 2026-12-14 — Desktop local search refinement (#49)
+
+At `8e38db6007361dcbb5224b7464337174ec36b72e` on development, desktop search verifies leased indexes but a second description requires a second relay query. For K5/K6, test whether the original top ten can be privately reordered using the initialized local model and existing fingerprint threshold. Keep one opt-in snapshot per authenticated session for at most two minutes and one inference. Return only ordered IDs with unknown remote freshness. Preserve ordinary and held search, require independent authorization for contact, and exclude transport (#13/#14), product wording, precision qualification and stopped campaigns.
+
+Reject on any additional outbound or deferred operation, disclosure of private inputs or scores, acceptance of an expired, withdrawn, foreign or unreturned candidate, or reuse after cancellation, token rotation or lock. Check authenticated desktop requests with synthetic signed indexes, disconnection and reconnection, plus affected regressions. Use existing input, inference and operation limits. Record evidence here. Entry shared weekly usage was 6% used. No new budget or gate closure.
+
+### Local verification
+
+Candidate `bacbb3b6df0c140a00da880c6b68b2f31aa7cc9a` passed 54/54 tests in seven files in 50.26 s on macOS arm64, Node 24.19.0, Vitest 4.1.11. Both affected-source TypeScript 5.9.3 checks passed. Run from the repository root in zsh with loopback access.
+
+```sh
+NODE_EXTRA_CA_CERTS=packages/relay/src/__tests__/fixtures/tls/test-ca.crt node_modules/.bin/vitest run --maxWorkers=1 packages/app/src/server/__tests__/{local-search-refinement.integration,partial-withdrawal.integration,partner-generation-recovery.integration,publication-outbox.integration,local-api-lifetime,local-http-boundary.integration,client-held-session}.test.ts
+node_modules/.bin/tsc --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --skipLibCheck --esModuleInterop --resolveJsonModule packages/app/src/server/api.ts packages/app/src/server/__tests__/{local-search-refinement,partial-withdrawal}.integration.test.ts
+node_modules/.bin/tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --strict --skipLibCheck --esModuleInterop --resolveJsonModule packages/app/src/api.client.ts
+```
+
+The live loopback control saw WebSocket sends on ordinary discovery before and after the test interval. With the runtime disconnected, two signed offers reversed order. There were zero sends during refinement and the first reconnected maintenance run, zero repeated searches and empty outboxes. Tests covered a replacement generation, truncation, local withdrawal during failed propagation, expiry, cancellation during inference, token rotation, lock and an independently refused introduction. The API and [limits](../docs/developers/v0.4-desktop-http-security.md#local-refinement-of-a-recent-search-49) apply to client-held discovery. Fixed vectors isolate integration behavior. Precision and packet-level privacy remain unmeasured.
+
+One executor (GPT-6, effort setting unavailable), no delegated work or independent protocol acceptance. First focused behavioral run passed after allowing loopback. One fixture correction replaced an ES2024 promise helper for ES2022. The initial wider run lacked the test CA and failed WSS publication before search. The composed run used the repository CA with TLS verification enabled. Shared weekly usage moved from 6% to 8% used (+2 percentage points across the account).
+
+## 2026-12-14 — #7, local CLI match history
+
+At `origin/development` (`8e38db60`), v2 already persists one encrypted notice
+per publication pair before acknowledgement. The CLI lists every row and rejects
+`matches --all`. For K1's duplicate-notification invariant, check that the default
+view contains pending notices and that `--all` includes the same notices plus
+handled, expired and withdrawn matches exactly once after restart. Fail on
+missing or repeated matches, disclosure of private data or a database rewrite
+during review. Use the existing store and local fixtures with focused CLI tests
+and a composed node regression. No new retained data, relay calls for listing,
+transport changes (#13/#14), budget changes, campaigns or KPI qualification.
+Account quota was unavailable at entry.
+
+Candidate `94d2ac7cfb3d7bd10f2b41bdf636a188993fe5b5` passed on macOS arm64,
+Node 24.19.0 and Vitest 4.1.11. The CLI test passed in isolation and the
+composed run passed 33/33 tests. The v2 integration followed consent through
+restart and channel close on a loopback relay. History also excluded matches
+later identified as local. Both views left the database modification time
+unchanged. TypeScript and CLI help passed.
+
+```sh
+node_modules/.bin/tsc -b packages/node --pretty false
+npm run resonance -- matches --help
+node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/{matches-cli,store,store-matches,store-publications,integration}.test.ts
+```
+
+Codex (GPT-6) ran the checks directly. The first focused and composed runs
+passed. Local review limited signature verification to matched publications.
+No independent protocol review or release qualification was attempted. Effort
+setting, usage and exit quota were unavailable.
+
+## Issue #10 · CLI publication coverage · 2026-12-14
+
+Starting at `origin/development` (`8e38db60`), desktop placement and volunteer
+replication already exist. The v2 CLI can reach only one relay and loses its
+address after publication. For K1 coverage under K5/K6 privacy constraints,
+test whether the CLI can send one signed record concurrently to explicit
+endpoints, retain encrypted per-item outcomes across restart, and withdraw
+even where the publication reply was lost. Fail this change if a partial
+failure hides a success, an invalid reply counts as success, or an endpoint
+receives original text, vectors or root identity. Check with loopback peers,
+store migration and CLI regressions. Bound selection to five distinct endpoints
+as on desktop, with existing transport rules and deadlines. No background
+retries, NAT (#13), channel fallback (#14), protocol changes, qualification
+campaigns or changes to suspended work. Shared weekly usage at entry was 6%.
+
+The CLI now records publication and withdrawal replies per URL and item.
+Two independent loopback relays returned the same publication in searches and
+neither returned it after withdrawal. Two additional test peers withheld their
+replies until both received the signed record. A third dropped its reply and
+remained eligible for withdrawal. The embedding engine was stubbed. A signed
+ACK reports a past response at a URL, without proving continued availability
+or independent operation. No protocol or production acceptance is claimed.
+
+Evidence applies to the source tree in this commit on macOS arm64 with Node
+24.19.0 and npm 11.17.0. TypeScript passed and 88 tests passed in 11 files.
+
+```sh
+node_modules/.bin/tsc -b packages/node --pretty false
+node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/{publish-relays.integration,command-model-lifetime,native-store-compatibility,store,store-matches,store-publications,upgrade-v2,upgrade-v2-command,relay-transport,relay-response.integration,integration}.test.ts
+```
+
+One GPT-6 executor, effort setting unavailable. The first fixture run hit
+the sandbox loopback restriction and a short test passphrase. A later test
+needed a type guard for the CLI parser. Both corrections passed locally.
+Shared weekly usage ended at 8% (+2 percentage points across the account).
+
+## Issue #10 integration with #5, #7 and #8 · 2026-12-14
+
+Merged development after #52, CLI diagnostics and match history through
+`ec3c7a56`, and consent recovery through `123c8e39`. The integrated CLI
+keeps relay addresses in command output and uses fixed diagnostic events
+for partial publication and failed withdrawal. Schema 6 adds only the two
+encrypted-history fields to publication storage. Offline review of v5 and
+v6 notices left the snapshot unchanged. Saved pending offers and acceptances
+remained handled in history across restart. Both SQLite implementations
+passed the v1 and v5 migration checks.
+
+The following commands passed on the source tree in this commit, macOS arm64
+and Node 24.19.0, with 100 tests across 14 files on the first integrated run.
+
+```sh
+npm run build
+node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/{matches-cli,cli-logging,pairwise-recovery.integration,publish-relays.integration,command-model-lifetime,native-store-compatibility,store,store-matches,store-publications,upgrade-v2,upgrade-v2-command,relay-transport,relay-response.integration,integration}.test.ts
+```
+
+One GPT-6 executor, effort setting unavailable. Shared weekly usage changed
+from 12% to 13% across the account during local integration.

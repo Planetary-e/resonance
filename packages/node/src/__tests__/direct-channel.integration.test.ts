@@ -1,16 +1,20 @@
+import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { createSocket, type Socket } from 'node:dgram';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, it, vi } from 'vitest';
 import { Message, methods, classes, parseMessage } from 'werift-ice';
 import { createPublicationRecord, generatePublicationKeyMaterial } from '@resonance/core';
 import { createRelayServer } from '@resonance/relay';
 import { createPairwiseChannelManagerV2 } from '../pairwise-channel-v2.js';
 import { createRelayClient } from '../relay-client.js';
-import { openStoreAsync } from '../store.js';
+import { DB_FILENAME, deriveStoreKey, IDENTITY_FILENAME } from '../config.js';
+import { createIdentityManager } from '../identity.js';
+import { openStoreAsync, type StoredPairwiseChannel } from '../store.js';
 import { allowedEndpoint, readIce, sealIce, validDescription } from '../ice-signaling.js';
 
 const host = '127.0.0.1';
@@ -106,8 +110,71 @@ async function traversalServer(blocked: boolean) {
   };
 }
 
-it.each(['udp', 'turn', 'fallback', 'offline', 'negotiation', 'revoked'] as const)('handles v2 transport after consent (%s)', async scenario => {
-  const path = scenario === 'udp' || scenario === 'negotiation' ? 'udp' : 'turn';
+async function exerciseCli(channel: StoredPairwiseChannel, relayUrl: string, traversal: Awaited<ReturnType<typeof traversalServer>>,
+  peer: ReturnType<typeof createPairwiseChannelManagerV2>) {
+  const data = mkdtempSync(join(tmpdir(), 'ice-cli-'));
+  const password = 'local-test-password';
+  const id = channel.channelId!;
+  const config = join(data, 'private-ice.json');
+  const logs = join(data, 'logs');
+  async function run(input: string) {
+    const child = spawn(process.execPath, ['--import', 'tsx', fileURLToPath(new URL('../cli.ts', import.meta.url)),
+      '--log-dir', logs, '--log-level', 'debug', 'channel', id, '--relay', relayUrl, '--password', password, '--ice', config],
+    { env: { ...process.env, RESONANCE_DATA_DIR: data }, timeout: 25_000 });
+    let stdout = '', stderr = '';
+    child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
+    child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
+    const finished = once(child, 'close');
+    child.stdin.end(input);
+    const [code] = await finished;
+    const events = stderr.trim().split('\n').map(line => JSON.parse(line).event);
+    return { code, stdout, stderr, events };
+  }
+  try {
+    const identity = await createIdentityManager(join(data, IDENTITY_FILENAME)).create(password);
+    const store = await openStoreAsync(join(data, DB_FILENAME), deriveStoreKey(identity));
+    store.upsertPairwiseChannel(channel);
+    store.close();
+    writeFileSync(config, 'invalid secret configuration');
+    const invalid = await run('');
+    expect(invalid).toMatchObject({ code: 1, events: ['command_started', 'ice_unavailable'] });
+    expect(traversal.stats.bindings).toBe(0);
+    writeFileSync(config, JSON.stringify(traversal.config));
+    const [result, path] = await Promise.all([
+      run('/status\n/disclose general private disclosure\n/sync\n/close\n'),
+      peer.openDirect(id, traversal.config),
+    ]);
+    expect(path).toBe(traversal.stats.dropAcks ? 'turn' : 'udp');
+    expect(result).toMatchObject({ code: 0, events: ['command_started', 'command_completed'] });
+    expect(result.stdout).toContain(`ICE (${path})`);
+    if (traversal.stats.dropAcks) {
+      expect(traversal.stats.dropped).toBeGreaterThan(0);
+      expect(result.stdout).toContain('Sent [general, relay-bridged]');
+      // Only the close is new. The disclosure already arrived over TURN.
+      expect((await peer.syncMailboxes()).channelOperationsProcessed).toBe(1);
+    } else {
+      expect(result.stdout).toContain('Sent [general, direct]');
+    }
+    expect(result.stdout).toContain('State: active');
+    expect(result.stdout).toContain('Processed 0 channel operation(s)');
+    expect(result.stdout).toContain('Channel closed.');
+    expect(peer.listMessages(id)).toMatchObject([
+      { direction: 'received', content: { text: 'private disclosure' } }, { kind: 'close' },
+    ]);
+    const diagnostics = readFileSync(join(logs, 'current.ndjson'), 'utf8');
+    expect(diagnostics).toBe(invalid.stderr + result.stderr);
+    for (const secret of [config, host, id, password, 'private disclosure', 'secret configuration',
+      traversal.config.turn?.password ?? 'local-test']) {
+      expect(diagnostics).not.toContain(secret);
+    }
+  } finally {
+    rmSync(data, { recursive: true, force: true });
+  }
+}
+
+it.each(['udp', 'turn', 'fallback', 'offline', 'negotiation', 'revoked', 'cli', 'cli-fallback'] as const)(
+  'handles v2 transport after consent (%s)', async scenario => {
+  const path = scenario === 'udp' || scenario === 'negotiation' || scenario === 'cli' ? 'udp' : 'turn';
   const traversal = await traversalServer(path === 'turn');
   const persistDir = mkdtempSync(join(tmpdir(), 'resonance-ice-'));
   const server = createRelayServer({ host, port: 0, persistDir });
@@ -159,6 +226,11 @@ it.each(['udp', 'turn', 'fallback', 'offline', 'negotiation', 'revoked'] as cons
     const bob = b.manager.getByMatchId(matchId)!;
     id = alice.channelId!;
     expect(bob).toMatchObject({ status: 'active', channelId: id, accept: pendingConsent.accept });
+    if (scenario === 'cli' || scenario === 'cli-fallback') {
+      traversal.stats.dropAcks = scenario === 'cli-fallback';
+      await exerciseCli(alice, relayUrl, traversal, b.manager);
+      return;
+    }
     const guarded = createRelayClient({ relayUrl, assertDirectExchangeAllowed() { throw new Error('revoked'); } });
     await expect(createPairwiseChannelManagerV2(a.store, guarded).openDirect(id, traversal.config))
       .rejects.toThrow(/non-private/);

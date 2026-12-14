@@ -3,6 +3,7 @@
  * to v0.1 items.
  */
 
+import { log } from '../cli-logger.js';
 import {
   chmodSync,
   copyFileSync,
@@ -18,7 +19,8 @@ import {
   getIdentityPath,
 } from '../config.js';
 import { createIdentityManager } from '../identity.js';
-import { createRelayClient } from '../relay-client.js';
+import { deliverPublication } from './publication-delivery.js';
+import { publicationUrls } from '../publication-relays.js';
 import { openStoreAsync, type LocalStore } from '../store.js';
 import { upgradeLegacyItemsToV2 } from '../upgrade-v2.js';
 
@@ -54,7 +56,7 @@ export async function upgradeV2Command(options: {
 }): Promise<void> {
   const manager = createIdentityManager();
   if (!manager.exists() || !existsSync(getDbPath())) {
-    console.error('No complete local state found. Run "resonance init" first.');
+    log('state_missing');
     process.exitCode = 1;
     return;
   }
@@ -69,13 +71,15 @@ export async function upgradeV2Command(options: {
     const backupDirectory = backupLocalState();
     store = await openStoreAsync(getDbPath(), deriveStoreKey(identity));
 
-    const relayUrl = options.relay ?? 'ws://localhost:9090';
-    const client = options.localOnly ? null : createRelayClient({ relayUrl });
+    const opened = store;
+    const [url] = options.localOnly ? [] : publicationUrls(options.relay);
     const report = await upgradeLegacyItemsToV2(store, {
       groupId: options.group ?? 'public',
-      submit: client
-        ? (record) => client.submitPublicationOperation(record)
-        : undefined,
+      submit: url ? async (record, itemId) => {
+        const relays = await deliverPublication(opened, itemId, record, url);
+        const accepted = relays.some(r => r.url === url && r.publish === 'acknowledged');
+        return { status: accepted ? 'ok' : 'error' };
+      } : undefined,
     });
 
     console.log('\nProtocol v2 local-data upgrade complete.');
@@ -88,9 +92,10 @@ export async function upgradeV2Command(options: {
     console.log(`  Withdrawn skipped:  ${report.withdrawnSkipped}`);
 
     if (report.errors.length > 0) {
-      console.error('\nItems requiring retry:');
+      log('upgrade_incomplete');
+      console.log('\nItems requiring retry:');
       for (const error of report.errors) {
-        console.error(`  ${error.itemId}: ${error.message}`);
+        console.log(`  ${error.itemId}`);
       }
       process.exitCode = 1;
     }

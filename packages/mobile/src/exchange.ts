@@ -1,4 +1,5 @@
-import { bridgeOrigin, exchangeThroughBridge } from './bridge-client';
+import { bridgeOrigin, BridgeStateError, exchangeThroughBridge } from './bridge-client';
+import type { BridgeRotation } from './bridge-rotation';
 import { generatePublicationKeyMaterial, createPublicationRecord, createPublicationOperationFrame, createPublicationTombstone, type PublicationTombstone, type PublicationRecord, type PublicationKeyMaterial } from '../../core/src/protocol-v2';
 import { createMailboxRequest, createMailboxRequestFrame, createMailboxDepositRequest, createMailboxDepositFrame, decryptMatchNotice, decryptRelationshipMessage, encryptRelationshipMessage, type MailboxResponsePayload, type MatchNoticePayload } from '../../core/src/mailbox-v2';
 import { generateRelationshipKeyMaterial, createConsentOfferV2, createConsentAcceptV2, createPairwiseChannelId, type RelationshipKeyMaterial, type RelationshipMessageV2, type ConsentOfferV2 } from '../../core/src/relationship-v2';
@@ -17,6 +18,7 @@ export interface Post {
   text: string;
   relay: string;
   bridgeTarget?: string;
+  bridgeRotation?: BridgeRotation;
   replicaRelayIds?: string[];
   record: PublicationRecord;
   keys: PublicationKeyMaterial;
@@ -128,6 +130,7 @@ export async function recover(post: Post, save: (post: Post) => void) {
       reply = candidate;
       if (id === post.bridgeTarget || inbox.envelopes.length) break;
     } catch (error) {
+      if (error instanceof BridgeStateError) throw error;
       if (error instanceof RelayDeclined && (id === post.bridgeTarget || error.message !== 'unknown_mailbox')) throw error;
       failure = error;
     }

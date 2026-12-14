@@ -1,11 +1,12 @@
 /**
  * Encrypted local data store backed by SQLite (sql.js — pure WASM, no native code).
  *
- * Sensitive fields (raw_text, embedding) are encrypted with secretbox
- * using a key derived from the user's identity. Perturbed embeddings
- * are stored unencrypted since they're public data sent to relays.
+ * Sensitive fields (raw text, embedding, relay history) use secretbox
+ * with an identity-derived key. The legacy perturbed column is unencrypted.
+ * Protocol v2 sends only the signed fingerprint record.
  */
 
+import { validatePublicationRelays, type PublicationRelay } from './publication-relays.js';
 import initSqlJs from 'sql.js';
 import { openNativeMemoryStoreDatabase, type LocalStoreDatabase } from './local-store-database.js';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -117,6 +118,14 @@ export interface StoredMailboxMatch {
   createdAt: string;
 }
 
+export interface LocalMatchNotification {
+  matchId: string;
+  partnerPublicationId: string;
+  similarity: number;
+  createdAt: string;
+  status: 'pending' | 'handled' | 'unavailable' | PublicationTombstone['reason'];
+}
+
 export interface StoredPairwiseChannel {
   channelId: string | null;
   matchId: string;
@@ -160,9 +169,12 @@ export interface LocalStore {
   getPublication(publicationId: string): StoredPublication | null;
   getPublicationForItem(itemId: string): StoredPublication | null;
   setPublicationTombstone(itemId: string, tombstone: PublicationTombstone): void;
+  getPublicationRelays(itemId: string): PublicationRelay[];
+  setPublicationRelays(itemId: string, relays: PublicationRelay[]): void;
   listPublications(): StoredPublication[];
   insertMailboxMatch(itemId: string, notice: Message<MatchNoticePayload>): boolean;
   listMailboxMatches(): StoredMailboxMatch[];
+  listMatchNotifications(options?: { all?: boolean }): LocalMatchNotification[];
   upsertPairwiseChannel(channel: StoredPairwiseChannel): void;
   getPairwiseChannelByMatchId(matchId: string): StoredPairwiseChannel | null;
   listPairwiseChannels(): StoredPairwiseChannel[];
@@ -190,7 +202,7 @@ export interface LocalStore {
   updateChannelStatus(id: string, status: StoredChannel['status']): void;
   updateChannelSharedKey(id: string, sharedKey: Uint8Array): void;
 
-  close(): void;
+  close(options?: { persist?: boolean }): void;
 }
 
 // --- Schema ---
@@ -353,7 +365,7 @@ function migrate(db: LocalStoreDatabase): void {
 
   const versionRow = queryOne(db, 'SELECT version FROM schema_version LIMIT 1');
   const version = Number(versionRow?.version ?? 0);
-  if (version > 5) throw new Error(`Database schema version ${version} is newer than this client supports`);
+  if (version > 6) throw new Error(`Database schema version ${version} is newer than this client supports`);
 
   if (version < 2) {
     db.run('BEGIN');
@@ -396,6 +408,19 @@ function migrate(db: LocalStoreDatabase): void {
     try {
       db.run(SCHEMA_V5);
       db.run('UPDATE schema_version SET version = 5');
+      db.run('COMMIT');
+    } catch (error) {
+      db.run('ROLLBACK');
+      throw error;
+    }
+  }
+
+  if (version < 6) {
+    db.run('BEGIN');
+    try {
+      db.run('ALTER TABLE publication_secrets ADD COLUMN relays_encrypted BLOB');
+      db.run('ALTER TABLE publication_secrets ADD COLUMN relays_nonce BLOB');
+      db.run('UPDATE schema_version SET version = 6');
       db.run('COMMIT');
     } catch (error) {
       db.run('ROLLBACK');
@@ -502,7 +527,7 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
     };
   }
 
-  function decryptPublicationRow(row: Record<string, any>): StoredPublication {
+  function readPublicationMetadata(row: Record<string, any>) {
     const record: unknown = JSON.parse(row.record_json as string);
     if (!verifyPublicationRecord(record)) throw new Error('Stored publication record is invalid');
 
@@ -514,7 +539,11 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
       }
       tombstone = parsed;
     }
+    return { record, tombstone };
+  }
 
+  function decryptPublicationRow(row: Record<string, any>): StoredPublication {
+    const { record, tombstone } = readPublicationMetadata(row);
     const signingSecret = decryptField(
       new Uint8Array(row.signing_secret_encrypted),
       new Uint8Array(row.signing_secret_nonce),
@@ -848,6 +877,29 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
       }
     },
 
+    getPublicationRelays(itemId: string): PublicationRelay[] {
+      const row = queryOne(db,
+        'SELECT publication_id, relays_encrypted, relays_nonce FROM publication_secrets WHERE item_id = ?', [itemId]);
+      if (!row || (row.relays_encrypted === null && row.relays_nonce === null)) return [];
+      const data = JSON.parse(encodeUTF8(decryptField(row.relays_encrypted, row.relays_nonce, key)));
+      if (data.itemId !== itemId || data.publicationId !== row.publication_id) {
+        throw new Error('Relay history does not belong to this publication');
+      }
+      validatePublicationRelays(data.relays);
+      return data.relays;
+    },
+
+    setPublicationRelays(itemId: string, relays: PublicationRelay[]): void {
+      validatePublicationRelays(relays);
+      const row = queryOne(db, 'SELECT publication_id FROM publication_secrets WHERE item_id = ?', [itemId]);
+      if (!row) throw new Error('Missing publication for relay history');
+      const data = JSON.stringify({ itemId, publicationId: row.publication_id, relays });
+      const { encrypted, nonce } = encryptField(decodeUTF8(data), key);
+      db.run('UPDATE publication_secrets SET relays_encrypted = ?, relays_nonce = ? WHERE item_id = ?',
+        [encrypted, nonce, itemId]);
+      persist();
+    },
+
     getPublication(publicationId: string): StoredPublication | null {
       const row = queryOne(db, 'SELECT * FROM publication_secrets WHERE publication_id = ?', [publicationId]);
       return row ? decryptPublicationRow(row) : null;
@@ -911,6 +963,40 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
     listMailboxMatches(): StoredMailboxMatch[] {
       return queryAll(db, 'SELECT * FROM mailbox_matches ORDER BY created_at DESC')
         .map(decryptMailboxMatchRow);
+    },
+
+    listMatchNotifications({ all = false } = {}): LocalMatchNotification[] {
+      // Derive the view without opening publication secrets or channel keys.
+      const ownIds = new Set(queryAll(db, 'SELECT publication_id FROM publication_secrets')
+        .map(row => row.publication_id as string));
+      const publications = new Map(queryAll(db, `
+        SELECT record_json, tombstone_json FROM publication_secrets
+        WHERE publication_id IN (SELECT publication_id FROM mailbox_matches)
+      `).map(row => {
+        const { record, tombstone } = readPublicationMetadata(row);
+        return [record.publicationId, { expiresAt: record.expiresAt, reason: tombstone?.reason }];
+      }));
+      const now = Date.now();
+      const notifications: LocalMatchNotification[] = [];
+      const rows = queryAll(db, `SELECT m.*, c.match_id AS handled
+        FROM mailbox_matches m LEFT JOIN pairwise_channels c ON c.match_id = m.match_id
+        ORDER BY m.created_at DESC, m.rowid DESC`);
+      for (const row of rows) {
+        const match = decryptMailboxMatchRow(row);
+        // Old snapshots can predate the self-match check on insertion.
+        if (ownIds.has(match.partnerPublicationId)) continue;
+        const publication = publications.get(match.publicationId);
+        let status: LocalMatchNotification['status'] = 'pending';
+        if (row.handled) status = 'handled';
+        else if (!publication) status = 'unavailable';
+        else if (publication.reason) status = publication.reason;
+        else if (Math.min(publication.expiresAt, match.notice.payload.expiresAt) <= now) status = 'expired';
+        if (all || status === 'pending') {
+          const { matchId, partnerPublicationId, similarity, createdAt } = match;
+          notifications.push({ matchId, partnerPublicationId, similarity, createdAt, status });
+        }
+      }
+      return notifications;
     },
 
     upsertPairwiseChannel(channel: StoredPairwiseChannel): void {
@@ -1062,8 +1148,8 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
       persist();
     },
 
-    close(): void {
-      persist();
+    close({ persist: saveSnapshot = true } = {}): void {
+      if (saveSnapshot) persist();
       db.close();
     },
   };

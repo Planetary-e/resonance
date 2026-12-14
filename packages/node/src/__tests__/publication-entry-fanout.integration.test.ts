@@ -22,8 +22,11 @@ it.each(['ordinary', 'shared', 'lookup', 'lookup-expiry', 'attributed', 'late', 
     const root = mkdtempSync(join(tmpdir(), 'entry-fanout-'));
     const relays: ReturnType<typeof createRelayServer>[] = [];
     const clients: ReturnType<typeof createRelayClient>[] = [];
-    const connects: number[] = [];
-    const observe = ({ socket }: { socket: Socket }) => socket.once('connect', () => connects.push(socket.remotePort!));
+    // IPv4 and IPv6 loopback listeners can be assigned the same ephemeral port.
+    const connects: { address: string; port: number }[] = [];
+    const observe = ({ socket }: { socket: Socket }) => socket.once('connect', () => {
+      connects.push({ address: socket.remoteAddress!, port: socket.remotePort! });
+    });
     const observeSocket = (message: unknown) => observe(message as { socket: Socket });
     channel('net.client.socket').subscribe(observeSocket);
     const physicalEntryObservers = new Set<string>();
@@ -66,6 +69,11 @@ it.each(['ordinary', 'shared', 'lookup', 'lookup-expiry', 'attributed', 'late', 
       const identity = core.generateIdentity();
       const entry = relays[0];
       const entryPort = entry.getListeningPort()!;
+      const connectionsTo = (relay: typeof entry) => {
+        const address = relay === entry ? '127.0.0.1' : '::1';
+        const port = relay.getListeningPort();
+        return connects.filter(peer => peer.address === address && peer.port === port);
+      };
       const fronts = relays.slice(1).map(relay => ({ relayId: relay.getRelayDescriptor()!.relayId, relayUrl: `wss://[::1]:${relay.getListeningPort()}/` }));
       for (const [i, front] of fronts.entries()) {
         entry.observeRelayDescriptor(relays[i + 1].getRelayDescriptor()!);
@@ -136,10 +144,10 @@ it.each(['ordinary', 'shared', 'lookup', 'lookup-expiry', 'attributed', 'late', 
         } else for (let i = 0; i < count; i++) expect(replies[i]).toEqual({ status: 'fulfilled', value: [] });
         const shared = !mode.endsWith('ordinary') && !mode.endsWith('late');
         const entryConnections = shared ? 2 * count + 1 : 3 * count;
-        expect(connects.filter(port => port === entryPort)).toHaveLength(entryConnections);
+        expect(connectionsTo(entry)).toHaveLength(entryConnections);
         expect(discoveryCharges).toBe(entryConnections + 2 * count);
         expect(admissions).toBe(count); expect(writeCharges).toBe(0);
-        for (let i = 0; i < fronts.length; i++) expect(connects.filter(port => port === relays[i + 1].getListeningPort())).toHaveLength(i < count ? 2 : 0);
+        for (let i = 0; i < fronts.length; i++) expect(connectionsTo(relays[i + 1])).toHaveLength(i < count ? 2 : 0);
         return;
       }
       if (mode.startsWith('mailbox-')) {
@@ -222,7 +230,7 @@ it.each(['ordinary', 'shared', 'lookup', 'lookup-expiry', 'attributed', 'late', 
             expect(connects).toHaveLength(0);
             expect(discoveryCharges).toBe(0);
           } else {
-            expect(connects).toEqual([entryPort]);
+            expect(connects).toEqual([{ address: '127.0.0.1', port: entryPort }]);
             expect(discoveryCharges).toBe(mode === 'mailbox-tls-upgrade' ? 0 : 1);
           }
           expect(settled.every(result => result.status === 'rejected')).toBe(true);
@@ -238,10 +246,10 @@ it.each(['ordinary', 'shared', 'lookup', 'lookup-expiry', 'attributed', 'late', 
         expect(writeCharges).toBe(0);
         const entryConnections = mode === 'mailbox-baseline' ? 3 * expected : 2 * expected + 1;
         const retries = mode === 'mailbox-mixed' ? 1 : 0;
-        expect(connects.filter(port => port === entryPort)).toHaveLength(entryConnections + retries);
+        expect(connectionsTo(entry)).toHaveLength(entryConnections + retries);
         expect(discoveryCharges).toBe(entryConnections + 2 * expected + 2 * retries);
         for (let i = 0; i < fronts.length; i++) {
-          expect(connects.filter(port => port === relays[i + 1].getListeningPort())).toHaveLength(i < expected ? 2 + (i === 1 ? retries : 0) : 0);
+          expect(connectionsTo(relays[i + 1])).toHaveLength(i < expected ? 2 + (i === 1 ? retries : 0) : 0);
         }
         return;
       }
@@ -264,7 +272,7 @@ it.each(['ordinary', 'shared', 'lookup', 'lookup-expiry', 'attributed', 'late', 
         expect(admissions).toBe(0);
         expect(writeCharges).toBe(0);
         expect(discoveryCharges).toBe(1);
-        for (const relay of relays.slice(1)) expect(connects.filter(port => port === relay.getListeningPort())).toHaveLength(0);
+        for (const relay of relays.slice(1)) expect(connectionsTo(relay)).toHaveLength(0);
         return;
       }
       if (mode === 'lookup') {
@@ -287,8 +295,8 @@ it.each(['ordinary', 'shared', 'lookup', 'lookup-expiry', 'attributed', 'late', 
       }
       expect(admissions).toBe(3);
       expect(discoveryCharges).toBe(shared ? 13 : 15);
-      expect(connects.filter(port => port === entryPort)).toHaveLength(shared ? 7 : 9);
-      for (const relay of relays.slice(1)) expect(connects.filter(port => port === relay.getListeningPort())).toHaveLength(2);
+      expect(connectionsTo(entry)).toHaveLength(shared ? 7 : 9);
+      for (const relay of relays.slice(1)) expect(connectionsTo(relay)).toHaveLength(2);
     } finally {
       if (mode === 'attributed') core.setClientHeldDiagnosticObserver(undefined);
       channel('net.client.socket').unsubscribe(observeSocket);

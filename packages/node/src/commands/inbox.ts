@@ -1,5 +1,6 @@
 /** Fetch, persist, and acknowledge encrypted protocol v2 match notices. */
 
+import { log } from '../cli-logger.js';
 import { createInterface } from 'node:readline';
 import { deriveStoreKey, getDbPath } from '../config.js';
 import { createIdentityManager } from '../identity.js';
@@ -18,7 +19,7 @@ async function promptPassword(prompt: string): Promise<string> {
 export async function inboxCommand(options: { password?: string; relay?: string }): Promise<void> {
   const manager = createIdentityManager();
   if (!manager.exists()) {
-    console.error('No identity found. Run "resonance init" first.');
+    log('identity_missing');
     process.exitCode = 1;
     return;
   }
@@ -43,8 +44,8 @@ export async function inboxCommand(options: { password?: string; relay?: string 
     for (const channel of pairwise.list()) {
       console.log(`  channel ${channel.channelId ?? channel.localKeys.relationshipId}  ${channel.status}`);
     }
-  } catch (error) {
-    console.error(`Mailbox sync failed: ${error instanceof Error ? error.message : String(error)}`);
+  } catch {
+    log('sync_failed');
     process.exitCode = 1;
   } finally {
     store.close();

@@ -460,6 +460,7 @@ describe('protocol v2 node-to-relay flow', () => {
     await aliceChannels.syncMailboxes();
     await bobChannels.syncMailboxes();
     const matchId = aliceStore.listMailboxMatches()[0].matchId;
+    expect(aliceStore.listMatchNotifications()).toMatchObject([{ matchId, status: 'pending' }]);
 
     const offered = await aliceChannels.initiate(matchId);
     expect(offered.status).toBe('offer-sent');
@@ -471,6 +472,8 @@ describe('protocol v2 node-to-relay flow', () => {
     aliceStore = await openStoreAsync(aliceDb, aliceStoreKey);
     aliceChannels = createPairwiseChannelManagerV2(aliceStore, aliceClient);
     expect(aliceChannels.getByMatchId(matchId)?.localKeys.relationshipId).toBe(relationshipId);
+    expect(aliceStore.listMatchNotifications()).toEqual([]);
+    expect(aliceStore.listMatchNotifications({ all: true })).toMatchObject([{ matchId, status: 'handled' }]);
 
     const bobSync = await bobChannels.syncMailboxes({ publicationIds: [bobRecord.publicationId], relationshipIds: [] });
     expect(bobSync.channelsActivated).toBe(1);
@@ -481,6 +484,7 @@ describe('protocol v2 node-to-relay flow', () => {
     const bobChannel = bobChannels.getByMatchId(matchId)!;
     expect(aliceChannel.status).toBe('active');
     expect(bobChannel.status).toBe('active');
+    expect(bobStore.listMatchNotifications()).toEqual([]);
     expect(aliceChannel.channelId).toBe(bobChannel.channelId);
     expect(Array.from(aliceChannel.sharedKey!)).toEqual(Array.from(bobChannel.sharedKey!));
     expect(aliceChannel.localKeys.relationshipId).not.toBe(bobChannel.localKeys.relationshipId);
@@ -585,6 +589,8 @@ describe('protocol v2 node-to-relay flow', () => {
     const aliceCloseSync = await aliceChannels.syncMailboxes();
     expect(aliceCloseSync.channelOperationsProcessed).toBe(1);
     expect(aliceChannels.getByMatchId(matchId)?.status).toBe('closed');
+    expect(aliceStore.listMatchNotifications()).toEqual([]);
+    expect(aliceStore.listMatchNotifications({ all: true })).toMatchObject([{ matchId, status: 'handled' }]);
     expect(aliceChannels.listMessages(aliceChannel.channelId!)).toEqual([
       expect.objectContaining({ direction: 'sent', sequence: 0, kind: 'disclosure' }),
       expect.objectContaining({ direction: 'sent', sequence: 1, kind: 'disclosure' }),
