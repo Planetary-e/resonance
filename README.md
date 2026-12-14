@@ -74,6 +74,13 @@ npm run resonance -- publish --type offer --relay ws://127.0.0.1:9090 \
   "I can lend a bike pump this weekend"
 ```
 
+The CLI writes JSON diagnostics to stderr. Use `--log-level debug|info|warn|error`
+to select the minimum severity (default `info`). To keep a local copy, choose a
+dedicated private directory. For example, run
+`npm run --silent resonance -- --log-level debug --log-dir "$HOME/.resonance/cli-logs" status`.
+The CLI rotates two files of up to 1 MiB each. Logs reveal command names and
+timing. Keep them private. [CLI diagnostics and limits](docs/developers/v0.4-relay-diagnostics.md#personal-node-cli-diagnostics-8-december-14-2026)
+
 **Desktop.** Install the Tauri 2 prerequisites for your platform, then run `npx tauri dev` from `packages/app`. The desktop development backend uses port 9091 for its local relay. [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) · [Desktop beta testing guide](docs/testing/v0.3-beta-pilot.md)
 
 ## Privacy and pilot evidence
