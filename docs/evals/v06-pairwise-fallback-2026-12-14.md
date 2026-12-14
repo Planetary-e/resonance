@@ -333,3 +333,23 @@ npm run build
 NODE_EXTRA_CA_CERTS="$PWD/packages/relay/src/__tests__/fixtures/tls/test-ca.crt" node_modules/.bin/vitest run --maxWorkers=1 packages/core/src/__tests__/{channel-v2,content-delivery-v1}.test.ts packages/node/src/__tests__/{application-messages.integration,store-snapshot.integration,store,store-publications,native-store-compatibility,pairwise-recovery.integration,pairwise-transport-v2,direct-channel.integration,hybrid-responses.integration,matches-cli}.test.ts
 RESONANCE_EXPERIMENTAL_NATIVE_LOCAL_STORE=1 node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/application-messages.integration.test.ts packages/node/src/__tests__/store-snapshot.integration.test.ts
 ```
+
+### Combined invitation and application checks
+
+The initial PR run on `f197fe3a` passed 509 tests and failed the mobile
+volunteer test on an occupied loopback port. The #71 stack at `0151b93f`
+already includes the OS-assigned port fix. On `788fcc4f`, the shared pair
+fixture preserves all the invitation, withdrawal, expiry and first-contact
+test bodies. Schema 8 adds application rows after the schema 7 invitation
+tables. Both SQLite implementations preserve an existing review policy.
+A reviewed and accepted invitation still requires separate application opt-in.
+
+The build passed, followed by 114/114 affected tests, 3/3 mobile volunteer
+checks, and 14/14 application and interruption checks on native SQLite.
+
+```sh
+npm run build
+NODE_EXTRA_CA_CERTS="$PWD/packages/relay/src/__tests__/fixtures/tls/test-ca.crt" node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/{pairwise-recovery.integration,application-messages.integration,store-snapshot.integration,native-store-compatibility,store,store-publications,matches-cli,pairwise-transport-v2}.test.ts
+NODE_EXTRA_CA_CERTS="$PWD/packages/relay/src/__tests__/fixtures/tls/test-ca.crt" node_modules/.bin/vitest run --maxWorkers=1 packages/mobile/src/__tests__/volunteer.test.ts
+RESONANCE_EXPERIMENTAL_NATIVE_LOCAL_STORE=1 node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/application-messages.integration.test.ts packages/node/src/__tests__/store-snapshot.integration.test.ts
+```
