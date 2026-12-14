@@ -134,3 +134,54 @@ delivery and withholds its ACK. Exactly one ACK was dropped. No mailbox copy
 appeared and the sender retained its pending operation with uncertain outcome.
 Independent follow-up accepted this correction. No account quota was available
 for the integration or review. Local traversal does not qualify public networks.
+
+### Combined CLI and mobile lockfile
+
+The next authorized integration brought in the CLI and publication changes
+through `333c7286` (#13 including `046b1bc6` from #10) and the mobile changes
+through `dcaaf2f0` (#16). The combined tree at `c1e2ee1a` has the same
+`package-lock.json` blob as development at `bb947799`,
+`19ac5f53eced9a8da3b643dc790ae27b6b4c3b99`. The offline clean install with
+scripts enabled installed 291 packages including werift-ice 0.2.3 and
+@capacitor/push-notifications 9.0.2. The root TypeScript build and mobile
+type check passed. The mobile provider tests use local substitutes.
+
+The first run passed 168 of 169 checks. The CLI test had already verified
+direct delivery of the disclosure but assumed its close would use UDP too.
+The trace recorded a mailbox deposit 1.04 seconds after disclosure creation.
+A slow acknowledgement can place the next operation in the mailbox. The
+corrected test requires the live disclosure before mailbox sync, checks the
+exact number of new operations on sync and requires a single received close
+at sequence 1 with no remaining relay envelopes. The TURN control with lost
+acknowledgements requires the close to arrive by mailbox. Neither the delivery
+policy nor any timeout changed. Both cases check the diagnostics for leaks.
+
+```sh
+npm ci --offline --no-audit --no-fund
+npm run build
+./node_modules/.bin/tsc --noEmit -p packages/mobile/tsconfig.json
+NODE_EXTRA_CA_CERTS="$PWD/packages/relay/src/__tests__/fixtures/tls/test-ca.crt" ./node_modules/.bin/vitest run --maxWorkers=1 \
+  packages/core/src/__tests__/channel-v2.test.ts \
+  packages/core/src/__tests__/relationship-v2.test.ts \
+  packages/node/src/__tests__/pairwise-transport-v2.test.ts \
+  packages/node/src/__tests__/integration.test.ts \
+  packages/node/src/__tests__/relay-transport.test.ts \
+  packages/node/src/__tests__/private-client-deadline.test.ts \
+  packages/node/src/__tests__/private-relay-client.integration.test.ts \
+  packages/node/src/__tests__/store.test.ts \
+  packages/node/src/__tests__/native-store-compatibility.test.ts \
+  packages/node/src/__tests__/direct-channel.integration.test.ts \
+  packages/node/src/__tests__/pairwise-recovery.integration.test.ts \
+  packages/node/src/__tests__/relationship-mailbox-fallback.integration.test.ts \
+  packages/node/src/__tests__/cli-logging.test.ts \
+  packages/node/src/__tests__/command-model-lifetime.test.ts \
+  packages/node/src/__tests__/matches-cli.test.ts \
+  packages/node/src/__tests__/publish-relays.integration.test.ts \
+  packages/node/src/__tests__/store-publications.test.ts \
+  packages/node/src/__tests__/publication-entry-fanout.integration.test.ts \
+  packages/mobile/src/__tests__/
+```
+
+The corrected run passed **169/169 tests across 29 files** in 158.24 seconds
+with test blob `4c7bbbf7c398f070cf0e913fb522f7e3141c9b0e` on the combined
+tree. No external traversal, push provider or device service was used.

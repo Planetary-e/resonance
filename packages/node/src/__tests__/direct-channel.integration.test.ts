@@ -147,19 +147,26 @@ async function exerciseCli(channel: StoredPairwiseChannel, relayUrl: string, tra
     expect(path).toBe(traversal.stats.dropAcks ? 'turn' : 'udp');
     expect(result).toMatchObject({ code: 0, events: ['command_started', 'command_completed'] });
     expect(result.stdout).toContain(`ICE (${path})`);
+    // Both paths must deliver the disclosure to the live receiver before mailbox sync.
+    const beforeSync = peer.listMessages(id);
+    expect(beforeSync[0]).toMatchObject({ sequence: 0, direction: 'received', content: { text: 'private disclosure' } });
     if (traversal.stats.dropAcks) {
       expect(traversal.stats.dropped).toBeGreaterThan(0);
       expect(result.stdout).toContain('Sent [general, relay-bridged]');
-      // Only the close is new. The disclosure already arrived over TURN.
-      expect((await peer.syncMailboxes()).channelOperationsProcessed).toBe(1);
+      expect(beforeSync).toHaveLength(1);
     } else {
       expect(result.stdout).toContain('Sent [general, direct]');
     }
+    // A slow but valid UDP receipt can also put the following close on the
+    // mailbox. Only the close may be new, never the already delivered message.
+    expect((await peer.syncMailboxes()).channelOperationsProcessed).toBe(2 - beforeSync.length);
+    expect(peer.getByChannelId(id)).toMatchObject({ status: 'closed', lastInboundSequence: 1 });
     expect(result.stdout).toContain('State: active');
     expect(result.stdout).toContain('Processed 0 channel operation(s)');
     expect(result.stdout).toContain('Channel closed.');
     expect(peer.listMessages(id)).toMatchObject([
-      { direction: 'received', content: { text: 'private disclosure' } }, { kind: 'close' },
+      { direction: 'received', content: { text: 'private disclosure' } },
+      { kind: 'close', sequence: 1, direction: 'received' },
     ]);
     const diagnostics = readFileSync(join(logs, 'current.ndjson'), 'utf8');
     expect(diagnostics).toBe(invalid.stderr + result.stderr);
@@ -229,6 +236,7 @@ it.each(['udp', 'turn', 'fallback', 'offline', 'negotiation', 'revoked', 'cli', 
     if (scenario === 'cli' || scenario === 'cli-fallback') {
       traversal.stats.dropAcks = scenario === 'cli-fallback';
       await exerciseCli(alice, relayUrl, traversal, b.manager);
+      expect(server.getStats().mailbox_envelopes).toBe(0);
       return;
     }
     const guarded = createRelayClient({ relayUrl, assertDirectExchangeAllowed() { throw new Error('revoked'); } });
