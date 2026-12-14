@@ -113,6 +113,25 @@ The recipient checks the message against its stored match notice, including the 
 
 The relay validates that the deposit is signed by an active publication and targets the active partner publication's mailbox. The encrypted payload hides relationship identities, channel public keys, and consent contents. Delivery is idempotent by envelope identifier. A recipient persists channel state and a delivery receipt before acknowledging the relay, so restarts cannot force it to rotate keys or lose an accepted channel.
 
+### Recovering an interrupted exchange
+
+The CLI and desktop publication-mailbox manager keep the signed offer in
+`offer-pending` until the relay confirms its deposit. Use **Open Secure Channel**
+again or repeat `resonance connect <matchId>` to retry it. An `offer-sent`
+channel still awaits the peer. Neither reopening the store nor checking a
+mailbox initiates a new offer.
+
+The responder saves the signed acceptance in `accept-pending`. A failed deposit
+leaves the incoming offer unacknowledged. Checking that publication mailbox
+again or explicitly connecting retries the saved acceptance. The channel can
+carry disclosures after the deposit succeeds or a valid acceptance of a
+crossed local offer arrives. Late consent cannot change established keys or
+reopen a closing or closed channel.
+
+Retries reuse the signed consent, keys and envelope ID within their original
+validity. Fresh transport requests can require new admission. Recovery assumes
+the encrypted local state and the relay's durable journal survive.
+
 ## Pairwise Messaging
 
 Each consent message also carries a fresh relationship mailbox ID and X25519 public key inside the publication-mailbox ciphertext. The relationship mailbox is separate from both publication mailboxes. Once consent completes, neither publication identifier nor publication mailbox appears in channel traffic.

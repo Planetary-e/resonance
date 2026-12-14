@@ -123,7 +123,7 @@ export interface StoredPairwiseChannel {
   localPublicationId: string;
   partnerPublicationId: string;
   role: 'initiator' | 'responder';
-  status: 'offer-sent' | 'active' | 'closing' | 'closed';
+  status: 'offer-pending' | 'offer-sent' | 'accept-pending' | 'active' | 'closing' | 'closed';
   localKeys: RelationshipKeyMaterial;
   partnerRelationshipId: string | null;
   partnerRelationshipKey: string | null;
@@ -645,7 +645,7 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
       || typeof channel.localPublicationId !== 'string'
       || typeof channel.partnerPublicationId !== 'string'
       || (channel.role !== 'initiator' && channel.role !== 'responder')
-      || !['offer-sent', 'active', 'closing', 'closed'].includes(channel.status)
+      || !['offer-pending', 'offer-sent', 'accept-pending', 'active', 'closing', 'closed'].includes(channel.status)
       || !verifyConsentOfferV2(channel.offer)
       || (channel.accept !== null && !verifyConsentAcceptV2(channel.accept))
       || channel.offer.matchId !== channel.matchId
@@ -666,14 +666,26 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
       || typeof channel.updatedAt !== 'string') {
       throw new Error('Invalid pairwise channel state');
     }
-    if ((channel.status === 'active' || channel.status === 'closing' || channel.status === 'closed') && (!channel.channelId
+    if (channel.status === 'offer-pending' || channel.status === 'offer-sent') {
+      if (channel.role !== 'initiator' || channel.channelId || channel.accept || channel.pendingOutbound
+        || channel.offer.senderRelationshipId !== channel.localKeys.relationshipId) {
+        throw new Error('Invalid pending pairwise offer');
+      }
+    } else if (!channel.channelId
       || !channel.partnerRelationshipId
       || !channel.partnerRelationshipKey
       || !channel.partnerChannelKey
       || !channel.partnerMailbox
       || !channel.sharedKey
-      || channel.sharedKey.length !== 32)) {
+      || channel.sharedKey.length !== 32) {
       throw new Error('Active pairwise channel is missing established key material');
+    }
+    if (channel.status === 'accept-pending' && (channel.pendingOutbound
+      || channel.accept?.channelId !== channel.channelId
+      || channel.accept.senderRelationshipId !== channel.localKeys.relationshipId
+      || channel.accept.recipientRelationshipId !== channel.partnerRelationshipId
+      || channel.accept.matchId !== channel.matchId)) {
+      throw new Error('Invalid pending pairwise acceptance');
     }
     if (channel.pendingOutbound && (channel.pendingOutbound.channelId !== channel.channelId
       || channel.pendingOutbound.senderRelationshipId !== channel.localKeys.relationshipId
