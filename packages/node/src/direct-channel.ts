@@ -68,9 +68,9 @@ export function openDirectChannel(
     worker.postMessage({ remote });
   }
 
-  function post(plain: Buffer) {
+  function post(plain: Buffer, expiresAt?: number) {
     const { nonce, ciphertext } = secretboxEncrypt(plain, outbound!);
-    worker.postMessage({ packet: Buffer.concat([Buffer.of(0x80), nonce, ciphertext]) });
+    worker.postMessage({ expiresAt, packet: Buffer.concat([Buffer.of(0x80), nonce, ciphertext]) });
   }
 
   // Encrypted header: chunk count (zero for ACK), index, fixed-length v2 message ID.
@@ -122,9 +122,10 @@ export function openDirectChannel(
       const ack = Promise.withResolvers<void>();
       pending = { id: operation.messageId, ack: ack.resolve, fail: () => ack.reject(new Error('Direct delivery unconfirmed')) };
       const transmit = () => {
-        if (!relay.allowsDirectChannels) return stop();
+        if (!relay.allowsDirectChannels || Date.now() >= operation.expiresAt) return stop();
         for (let i = 0; i < count; i++) {
-          post(Buffer.concat([Buffer.of(count, i), Buffer.from(operation.messageId), body.subarray(i * CHUNK, (i + 1) * CHUNK)]));
+          const part = body.subarray(i * CHUNK, (i + 1) * CHUNK);
+          post(Buffer.concat([Buffer.of(count, i), Buffer.from(operation.messageId), part]), operation.expiresAt);
         }
       };
       const retry = setInterval(transmit, 1000);

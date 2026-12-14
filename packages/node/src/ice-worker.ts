@@ -56,7 +56,7 @@ const candidates = ice.localCandidates
   .map(({ host, port, type }) => ({ host, port, type }));
 port.postMessage({ description: { username: ice.localUsername, password: ice.localPassword, candidates } });
 
-port.on('message', async (event: { remote?: IceDescription; packet?: Uint8Array }) => {
+port.on('message', async (event: { remote?: IceDescription; packet?: Uint8Array; expiresAt?: number }) => {
   if (event.remote && !remote) {
     remote = event.remote;
     ice.setRemoteParams({ usernameFragment: remote.username, password: remote.password, iceLite: false });
@@ -69,7 +69,7 @@ port.on('message', async (event: { remote?: IceDescription; packet?: Uint8Array 
     const pair = ice.nominated!;
     port.postMessage({ path: pair.localCandidate.type === 'relay' || pair.remoteCandidate.type === 'relay'
       ? 'turn' : 'udp' });
-  } else if (event.packet) {
+  } else if (event.packet && (event.expiresAt === undefined || Date.now() < event.expiresAt)) {
     await ice.send(Buffer.from(event.packet));
   }
 });
