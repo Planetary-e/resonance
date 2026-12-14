@@ -1,5 +1,14 @@
 # Working on Resonance
 
+## Standing issue workflow
+
+Follow the [issue lifecycle](docs/developers/issue-lifecycle.md) for every
+Planetary-e/resonance fix. Coordinate one chat, worktree and branch per issue.
+Integrate verified fixes into `development` in dependency order. Check the
+merged result against the issue and close it as completed only when all
+acceptance criteria have evidence and CI is green. Keep partial issues open.
+Archive finished fix chats after confirming integration and preserving work.
+
 > **DEC-026 follow-up:** Independent review accepted the bounded socket-stream
 > instrumentation correction. The transport forecast remains NO-GO pending
 > independent packet evidence. See [the final correction and checks](docs/evals/v04-dec026-private-session-preflight-no-go-2026-12-04.md#follow-up-review-and-final-validation).
