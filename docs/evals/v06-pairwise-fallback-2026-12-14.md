@@ -226,3 +226,18 @@ NODE_EXTRA_CA_CERTS="$PWD/packages/relay/src/__tests__/fixtures/tls/test-ca.crt"
 The corrected run passed **169/169 tests across 29 files** in 158.24 seconds
 with test blob `4c7bbbf7c398f070cf0e913fb522f7e3141c9b0e` on the combined
 tree. No external traversal, push provider or device service was used.
+
+## #68 · Withdrawal of a pending disclosure
+
+Frozen at development `89004dc2` before implementation. The K1/K6 consent
+boundary is a synchronous, durable local stop for one pending v2 disclosure.
+Reproduce offline close followed by reconnection. Require no network during
+cancellation, no later resend on either route, durable distinction between
+pre-dispatch denial and possible prior delivery, and authenticated terminal
+progress with or without prior receipt. Keep ordinary retry policy, unrelated
+channels, committed peer history, existing ten-second budget and strict
+sequence checks outside the explicitly cancelled slot. Exercise synthetic
+classic and hybrid stores, direct fallback, loopback mail, races and reopen.
+#69 owns general inbound closure. #70 owns owner-defined deadlines. No remote
+recall, stopped campaign, resource change or KPI qualification. Quota and
+prior effort unavailable.

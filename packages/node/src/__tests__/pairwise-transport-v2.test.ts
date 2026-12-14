@@ -1,3 +1,10 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DB_FILENAME, deriveStoreKey, IDENTITY_FILENAME } from '../config.js';
+import { createIdentityManager } from '../identity.js';
 import { randomBytes } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -244,4 +251,141 @@ describe('v2 pairwise channel delivery', () => {
       });
     }
   });
+});
+
+describe('terminal disclosure cancellation', () => {
+  it.each([true, false])('stops direct fallback across managers (committed=%s)', async committed => {
+    const { id, sender, receiver, send, deposit, stop, a, relay } = await pair();
+    const delayed = Promise.withResolvers<void>();
+    send.mockImplementationOnce(operation => {
+      if (committed) expect(receiver.receiveDirect(id, operation)).toBe(true);
+      return delayed.promise;
+    });
+    const sending = sender.sendDisclosure(id, 'synthetic', 'general');
+    const other = createPairwiseChannelManagerV2(a, relay);
+    expect(other.cancelAndClose(id)).toBe('unknown');
+    await expect(sending).rejects.toMatchObject({ outcome: 'unknown' });
+    delayed.resolve();
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(deposit).not.toHaveBeenCalled();
+    await expect(sender.sendDisclosure(id, 'synthetic', 'general')).rejects.toThrow('not active');
+    expect(deposit).not.toHaveBeenCalled();
+    const close = other.getByChannelId(id)!.pendingOutbound!;
+    expect(close.kind).toBe('channel-close');
+    expect(receiver.receiveDirect(id, close)).toBe(true);
+    expect(receiver.receiveDirect(id, close)).toBe(true);
+    expect(receiver.receiveDirect(id, send.mock.calls[0][0])).toBe(committed);
+    expect(receiver.listMessages(id).map(m => m.kind)).toEqual(committed ? ['disclosure', 'close'] : ['close']);
+    expect(receiver.getByChannelId(id)?.lastInboundSequence).toBe(1);
+  });
+
+  it('keeps prior uncertainty across a denied retry, ignores late ACKs and isolates another channel', async () => {
+    const { id, a, relay, deposit, sender, allowDirect } = await pair();
+    const other = await pair();
+    a.upsertPairwiseChannel(other.sender.getByChannelId(other.id)!);
+    allowDirect.mockReturnValue(false);
+    const late = Promise.withResolvers<{ ref: string; status: 'ok' }>();
+    deposit.mockReturnValueOnce(late.promise);
+    const pending = sender.sendDisclosure(id, 'synthetic', 'specific');
+    const deny = createRelayClient({
+      relayUrl: 'ws://127.0.0.1:9090', assertDirectExchangeAllowed() { throw new Error('denied'); },
+    });
+    const second = createPairwiseChannelManagerV2(a, deny);
+    await expect(second.close(id)).rejects.toThrow('denied');
+    expect(second.cancelAndClose(id)).toBe('unknown');
+    deny.disconnect();
+    late.resolve({ ref: 'relay', status: 'ok' });
+    await expect(pending).rejects.toThrow('cancelled');
+    expect(sender.getByChannelId(id)?.pendingOutbound?.kind).toBe('channel-close');
+    expect(sender.listMessages(id).map(m => m.kind)).toEqual(['close']);
+    await sender.sendDisclosure(other.id, 'synthetic', 'specific');
+    expect(sender.getByChannelId(other.id)?.status).toBe('active');
+    expect(deposit).toHaveBeenCalledTimes(2);
+    expect(() => sender.cancelAndClose(other.id)).toThrow('No pending');
+    expect(relay.fetchRelationshipMailbox).not.toHaveBeenCalled();
+  });
+
+  it('treats a pre-upgrade pending record as uncertain and cannot skip a second missing slot', async () => {
+    const { id, a, sender, receiver, relay } = await pair();
+    const original = sender.getByChannelId(id)!;
+    a.upsertPairwiseChannel({ ...original, nextOutboundSequence: 1 });
+    const offline = createPairwiseChannelManagerV2(a, {
+      ...relay, async depositRelationshipMailboxEnvelope() { throw new Error('offline'); },
+    });
+    await expect(offline.sendDisclosure(id, 'synthetic', 'general')).rejects.toThrow('offline');
+    a.upsertPairwiseChannel({ ...sender.getByChannelId(id)!, disclosureDispatched: undefined });
+    expect(sender.cancelAndClose(id)).toBe('unknown');
+    expect(receiver.receiveDirect(id, sender.getByChannelId(id)!.pendingOutbound!)).toBe(false);
+    expect(receiver.listMessages(id)).toHaveLength(0);
+  });
+});
+
+it('prevents stale snapshots from undoing withdrawal and recovers after exit without close', async () => {
+  const { sender, id } = await pair();
+  const data = mkdtempSync(join(tmpdir(), 'withdrawal-'));
+  const password = 'synthetic-password';
+  const file = join(data, DB_FILENAME);
+  const identity = await createIdentityManager(join(data, IDENTITY_FILENAME)).create(password);
+  const key = deriveStoreKey(identity);
+  const client = createRelayClient({
+    relayUrl: 'ws://127.0.0.1:9090', assertDirectExchangeAllowed() { throw new Error('offline'); },
+  });
+  const cli = fileURLToPath(new URL('../cli.ts', import.meta.url));
+  const run = (...args: string[]) => spawnSync(process.execPath, ['--import', 'tsx', ...args], {
+    encoding: 'utf8', env: { ...process.env, RESONANCE_DATA_DIR: data }, timeout: 10000,
+  });
+  const cancel = () => run(cli, 'channel', id, '--password', password, '--cancel-and-close',
+    '--ice', 'nonexistent', '--relay', 'invalid');
+  const store = await openStoreAsync(file, key);
+  try {
+    store.upsertPairwiseChannel(sender.getByChannelId(id)!);
+    const manager = createPairwiseChannelManagerV2(store, client);
+    await expect(manager.sendDisclosure(id, 'synthetic', 'general')).rejects.toThrow('offline');
+    await expect(openStoreAsync(file, key)).rejects.toThrow('already open');
+    expect(cancel().status).toBe(1);
+    store.close({ persist: false });
+    // Exit immediately after cancellation, leaving ownership recovery to the next process.
+    const result = run('--input-type=module', '-e', `
+      import { openStoreAsync, createRelayClient, createPairwiseChannelManagerV2,
+        createIdentityManager, getDbPath, deriveStoreKey } from '@resonance/node';
+      const identity = await createIdentityManager().load('synthetic-password');
+      const store = await openStoreAsync(getDbPath(), deriveStoreKey(identity));
+      const manager = createPairwiseChannelManagerV2(store, createRelayClient({ relayUrl: 'ws://127.0.0.1:9090' }));
+      process.exit(manager.cancelAndClose(process.argv[1]) === 'not-sent' ? 0 : 1);
+    `, id);
+    expect(result.status).toBe(0);
+    const reopened = await openStoreAsync(file, key);
+    try {
+      const current = createPairwiseChannelManagerV2(reopened, client);
+      expect(current.getByChannelId(id)?.pendingOutbound?.kind).toBe('channel-close');
+      expect(current.listMessages(id).map(m => m.kind)).toEqual(['close']);
+    } finally { reopened.close({ persist: false }); }
+    const retried = cancel();
+    expect(retried.status).toBe(0);
+    expect(retried.stdout.includes('before dispatch')).toBe(true);
+    expect(retried.stdout.includes('synthetic')).toBe(false);
+  } finally {
+    store.close();
+    client.disconnect();
+    rmSync(data, { force: true, recursive: true });
+  }
+}, 20000);
+
+it('refreshes only an expired cancellation close after a long offline interval', async () => {
+  const { id, a, relay, deposit, receiver, kb } = await pair();
+  vi.useFakeTimers();
+  const manager = createPairwiseChannelManagerV2(a, relay);
+  deposit.mockRejectedValueOnce(new Error('unconfirmed'));
+  await expect(manager.sendDisclosure(id, 'synthetic', 'general')).rejects.toThrow('unconfirmed');
+  expect(manager.cancelAndClose(id)).toBe('unknown');
+  const expired = manager.getByChannelId(id)!.pendingOutbound!;
+  vi.setSystemTime(expired.expiresAt + 1);
+  await manager.close(id);
+  expect(deposit).toHaveBeenCalledTimes(2);
+  const close = decryptChannelOperationV2(deposit.mock.calls[1][2], kb);
+  expect(close.kind).toBe('channel-close');
+  expect(close.sequence).toBe(expired.sequence);
+  expect(close.expiresAt).toBeGreaterThan(Date.now());
+  expect(receiver.receiveDirect(id, close)).toBe(true);
+  expect(manager.listMessages(id).map(m => m.kind)).toEqual(['close']);
 });

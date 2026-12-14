@@ -30,6 +30,7 @@ import {
 import { acceptHybridOffer, finishHybridOffer, generateHybridOfferKeys, supportsHybridChannel } from './hybrid-channel.js';
 import { openDirectChannel, type DirectChannel, type DirectPath } from './direct-channel.js';
 import { readIce, type IceConfig } from './ice-signaling.js';
+import { cancelAttempts, guardsDispatch, trackAttempt } from './relationship-dispatch.js';
 import type { RelayClient } from './relay-client.js';
 import type {
   LocalStore,
@@ -38,6 +39,12 @@ import type {
   StoredPairwiseMessage,
   StoredPublication,
 } from './store.js';
+
+function nextSequence(last: number, operation: ChannelOperationV2): boolean {
+  return operation.sequence === last + 1
+    || (operation.kind === 'channel-close' && Object.hasOwn(operation, 'cancelledSequence')
+      && operation.cancelledSequence === last + 1);
+}
 
 class RejectedConsent extends Error {}
 class DeferredConsent extends Error {}
@@ -76,6 +83,8 @@ export interface PairwiseChannelManagerV2 {
     text: string,
     level: ChannelContentV2['level'],
   ): Promise<StoredPairwiseMessage>;
+  /** Local only. Returns the prior disclosure outcome, never a remote recall guarantee. */
+  cancelAndClose(channelId: string): 'not-sent' | 'unknown';
   close(channelId: string): Promise<StoredPairwiseChannel>;
   getByMatchId(matchId: string): StoredPairwiseChannel | null;
   getByChannelId(channelId: string): StoredPairwiseChannel | null;
@@ -305,7 +314,33 @@ export function createPairwiseChannelManagerV2(
     return true;
   }
 
+  function queueClose(channel: StoredPairwiseChannel): StoredPairwiseChannel {
+    const { channelId, partnerRelationshipId, pendingOutbound: previous } = channel;
+    if (!channelId || !partnerRelationshipId) throw new Error('Missing established channel');
+    const createdAt = Date.now();
+    // A provably unsent slot can carry an ordinary close. Never reuse a
+    // possibly dispatched sequence. Sign its omission into the next close.
+    const sequence = previous && (previous.kind === 'channel-close' || channel.cancelledDisclosure === 'not-sent')
+      ? previous.sequence : channel.nextOutboundSequence;
+    const operation = createChannelCloseOperationV2(
+      channelId, partnerRelationshipId, sequence, channel.localKeys, createdAt, undefined,
+      !!channel.offer.hybrid, channel.cancelledDisclosure === 'unknown' ? sequence - 1 : undefined,
+    );
+    const closing: StoredPairwiseChannel = {
+      ...channel, status: channel.status === 'closed' ? 'closed' : 'closing',
+      nextOutboundSequence: sequence + 1, disclosureDispatched: undefined,
+      pendingOutbound: operation, updatedAt: new Date(createdAt).toISOString(),
+    };
+    store.commitPairwiseOutbound(closing, {
+      messageId: operation.messageId, channelId, direction: 'sent', sequence,
+      kind: 'close', content: null, createdAt: closing.updatedAt,
+    }, previous?.messageId);
+    return closing;
+  }
+
   async function flushPending(channel: StoredPairwiseChannel): Promise<StoredPairwiseChannel> {
+    if (channel.cancelledDisclosure && channel.pendingOutbound?.kind === 'channel-close'
+      && channel.pendingOutbound.expiresAt <= Date.now()) channel = queueClose(channel);
     const pending = channel.pendingOutbound;
     if (!pending) return channel;
     const existing = sending.get(pending.messageId);
@@ -315,32 +350,56 @@ export function createPairwiseChannelManagerV2(
       throw new Error('Pairwise channel is missing its partner mailbox or key');
     }
     const link = direct.get(pending.channelId);
-    const delivery = transport.deliver(pending,
-      deadline => relayClient.depositRelationshipMailboxEnvelope(
-        partnerRelationshipId, channel.localKeys, encryptChannelOperationV2(pending, partnerMailbox), deadline,
-      )).then(async () => {
-        // A peer may have sent a disclosure or close while the receipt was in flight.
-        const current = store.getPairwiseChannelByMatchId(channel.matchId)!;
-        if (current.pendingOutbound?.messageId !== pending.messageId) return current;
-        const sent: StoredPairwiseChannel = {
-          ...current,
-          status: pending.kind === 'channel-close' ? 'closed' : current.status,
-          pendingOutbound: null,
-          updatedAt: new Date().toISOString(),
-        };
-        store.upsertPairwiseChannel(sent);
-        if (link && pending.kind === 'channel-close' && direct.get(pending.channelId) === link) {
-          // A simultaneous peer close can arrive after our ACK. Keep the receiver
-          // alive for the original ICE retry window, even when the CLI exits.
-          if (transport.getQuality(pending.channelId)?.lastMode === 'direct') await delay(4000);
-          if (direct.get(pending.channelId) === link) disconnectDirect(pending.channelId);
-          return store.getPairwiseChannelByMatchId(channel.matchId)!;
+    const attempt = trackAttempt(store, pending.messageId);
+    let recorded = false;
+    const dispatch = {
+      signal: attempt.signal,
+      beforeSend() {
+        attempt.signal.throwIfAborted();
+        const current = store.getPairwiseChannelByMatchId(channel.matchId);
+        if (current?.pendingOutbound?.messageId !== pending.messageId) throw new Error('Operation superseded');
+        // A failed snapshot write may have updated only the in-memory DB.
+        // Require a successful write before the first handoff of this attempt.
+        if (pending.kind === 'channel-message' && !recorded) {
+          store.upsertPairwiseChannel({ ...current, disclosureDispatched: true });
+          recorded = true;
         }
-        return sent;
-      });
+      },
+    };
+    const delivery = transport.deliver(pending, deadline => {
+      const envelope = encryptChannelOperationV2(pending, partnerMailbox);
+      if (!guardsDispatch(relayClient.depositRelationshipMailboxEnvelope)) dispatch.beforeSend();
+      return relayClient.depositRelationshipMailboxEnvelope(
+        partnerRelationshipId, channel.localKeys, envelope, deadline, dispatch,
+      );
+    }, dispatch).then(async () => {
+      attempt.signal.throwIfAborted();
+      // A peer may have sent a disclosure or close while the receipt was in flight.
+      const current = store.getPairwiseChannelByMatchId(channel.matchId)!;
+      if (current.pendingOutbound?.messageId !== pending.messageId) return current;
+      const sent: StoredPairwiseChannel = {
+        ...current,
+        status: pending.kind === 'channel-close' ? 'closed' : current.status,
+        pendingOutbound: null,
+        disclosureDispatched: undefined,
+        updatedAt: new Date().toISOString(),
+      };
+      store.upsertPairwiseChannel(sent);
+      if (link && pending.kind === 'channel-close' && direct.get(pending.channelId) === link) {
+        // A simultaneous peer close can arrive after our ACK. Keep the receiver
+        // alive for the original ICE retry window, even when the CLI exits.
+        if (transport.getQuality(pending.channelId)?.lastMode === 'direct') await delay(4000);
+        if (direct.get(pending.channelId) === link) disconnectDirect(pending.channelId);
+        return store.getPairwiseChannelByMatchId(channel.matchId)!;
+      }
+      return sent;
+    });
     sending.set(pending.messageId, delivery);
     try { return await delivery; }
-    finally { sending.delete(pending.messageId); }
+    finally {
+      sending.delete(pending.messageId);
+      attempt.release();
+    }
   }
 
   function commitIncoming(
@@ -348,7 +407,7 @@ export function createPairwiseChannelManagerV2(
   ) {
     // Both transports enter synchronously after authentication and duplicate checks.
     // Only an in-order peer close can still commit once local consent ends.
-    const next = operation.sequence === channel.lastInboundSequence + 1;
+    const next = nextSequence(channel.lastInboundSequence, operation);
     if (channel.status === 'closing' || channel.status === 'closed') {
       if (operation.kind !== 'channel-close' || !allowSimultaneousClose || !next) return 'discard';
     } else if (channel.status !== 'active' || !next) {
@@ -413,7 +472,12 @@ export function createPairwiseChannelManagerV2(
           acknowledgements.push(envelope.envelopeId);
         }
       }
-      incoming.sort((a, b) => a.operation.sequence - b.operation.sequence);
+      // If the original and its authenticated cancellation arrive together,
+      // process the close first. Foreign or expired closes still fail below.
+      const firstSlot = (op: ChannelOperationV2) =>
+        op.kind === 'channel-close' ? op.cancelledSequence ?? op.sequence : op.sequence;
+      incoming.sort(({ operation: a }, { operation: b }) =>
+        firstSlot(a) - firstSlot(b) || b.sequence - a.sequence);
       for (const { envelope, operation } of incoming) {
         if (store.hasMailboxReceipt(envelope.envelopeId)) {
           acknowledgements.push(envelope.envelopeId);
@@ -642,6 +706,7 @@ export function createPairwiseChannelManagerV2(
 
     async sendDisclosure(channelId, text, level): Promise<StoredPairwiseMessage> {
       let channel = channelById(channelId);
+      if (channel.cancelledDisclosure) throw new Error('Pairwise channel is not active');
       if (channel.pendingOutbound) {
         await flushPending(channel);
         channel = channelById(channelId);
@@ -676,11 +741,27 @@ export function createPairwiseChannelManagerV2(
         ...channel,
         nextOutboundSequence: channel.nextOutboundSequence + 1,
         pendingOutbound: operation,
+        disclosureDispatched: false,
         updatedAt: new Date().toISOString(),
       };
       store.commitPairwiseOutbound(channel, message);
       await flushPending(channel);
       return message;
+    },
+
+    cancelAndClose(channelId) {
+      const channel = channelById(channelId);
+      if (channel.cancelledDisclosure) {
+        // Retry persistence if a previous snapshot write failed after SQLite committed.
+        store.upsertPairwiseChannel(channel);
+        return channel.cancelledDisclosure;
+      }
+      if (channel.pendingOutbound?.kind !== 'channel-message') throw new Error('No pending disclosure');
+      const outcome = channel.disclosureDispatched === false ? 'not-sent' : 'unknown';
+      queueClose({ ...channel, cancelledDisclosure: outcome });
+      cancelAttempts(store, channel.pendingOutbound.messageId);
+      disconnectDirect(channelId);
+      return outcome;
     },
 
     async close(channelId): Promise<StoredPairwiseChannel> {
@@ -694,34 +775,7 @@ export function createPairwiseChannelManagerV2(
       if (channel.status !== 'active' || !channel.partnerRelationshipId) {
         throw new Error('Pairwise channel is not active');
       }
-      const createdAt = Date.now();
-      const operation: ChannelOperationV2 = createChannelCloseOperationV2(
-        channelId,
-        channel.partnerRelationshipId,
-        channel.nextOutboundSequence,
-        channel.localKeys,
-        createdAt,
-        undefined,
-        !!channel.offer.hybrid,
-      );
-      const message: StoredPairwiseMessage = {
-        messageId: operation.messageId,
-        channelId,
-        direction: 'sent',
-        sequence: operation.sequence,
-        kind: 'close',
-        content: null,
-        createdAt: new Date(createdAt).toISOString(),
-      };
-      channel = {
-        ...channel,
-        status: 'closing',
-        nextOutboundSequence: channel.nextOutboundSequence + 1,
-        pendingOutbound: operation,
-        updatedAt: new Date().toISOString(),
-      };
-      store.commitPairwiseOutbound(channel, message);
-      return flushPending(channel);
+      return flushPending(queueClose(channel));
     },
 
     getByMatchId(matchId: string): StoredPairwiseChannel | null {

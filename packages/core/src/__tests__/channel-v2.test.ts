@@ -110,3 +110,17 @@ describe('protocol v2 relationship mailboxes', () => {
       .toBe(false);
   });
 });
+
+it.each([false, true])('binds only the immediately preceding cancellation to the close proof (hybrid=%s)', hybrid => {
+  const keys = generateRelationshipKeyMaterial();
+  const peer = generateRelationshipKeyMaterial().relationshipId;
+  const close = (slot: number) => createChannelCloseOperationV2(CHANNEL_ID, peer, 3, keys, NOW, NOW + 1000, hybrid, slot);
+  const signed = close(2);
+  expect(verifyChannelOperationV2(signed)).toBe(true);
+  const { cancelledSequence, ...stripped } = signed;
+  expect(cancelledSequence).toBe(2);
+  expect(verifyChannelOperationV2(stripped)).toBe(false);
+  expect(verifyChannelOperationV2({ ...signed, cancelledSequence: 0 })).toBe(false);
+  expect(() => close(1)).toThrow('Invalid channel close');
+  expect(() => createChannelCloseOperationV2(CHANNEL_ID, peer, 0, keys, NOW, NOW + 1000, hybrid, -1)).toThrow();
+});

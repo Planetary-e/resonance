@@ -6,11 +6,13 @@
  * Protocol v2 sends only the signed fingerprint record.
  */
 
+import { acquireLocalStateLock, canonicalLocalStatePath } from '@resonance/core/local-state';
+import { cancelAttempts } from './relationship-dispatch.js';
 import { pendingKemKey, supportsHybridChannel } from './hybrid-channel.js';
 import { validatePublicationRelays, type PublicationRelay } from './publication-relays.js';
 import initSqlJs from 'sql.js';
 import { openNativeMemoryStoreDatabase, type LocalStoreDatabase } from './local-store-database.js';
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import {
   secretboxEncrypt,
   secretboxDecrypt,
@@ -145,6 +147,9 @@ export interface StoredPairwiseChannel {
   nextOutboundSequence: number;
   lastInboundSequence: number;
   pendingOutbound: ChannelOperationV2 | null;
+  /** Absent on legacy records. Only an explicit false proves no dispatch. */
+  disclosureDispatched?: boolean;
+  cancelledDisclosure?: 'not-sent' | 'unknown';
   offer: ConsentOfferV2;
   accept: ConsentAcceptV2 | null;
   createdAt: string;
@@ -184,7 +189,7 @@ export interface LocalStore {
   insertPairwiseMessage(message: StoredPairwiseMessage): boolean;
   hasReceivedPairwiseMessage(channelId: string, messageId: string): boolean;
   listPairwiseMessages(channelId: string): StoredPairwiseMessage[];
-  commitPairwiseOutbound(channel: StoredPairwiseChannel, message: StoredPairwiseMessage): void;
+  commitPairwiseOutbound(channel: StoredPairwiseChannel, message: StoredPairwiseMessage, replaceId?: string): void;
   commitPairwiseInbound(
     channel: StoredPairwiseChannel,
     message: StoredPairwiseMessage,
@@ -464,6 +469,21 @@ export function openStore(dbPath: string, encryptionKey: Uint8Array): LocalStore
 }
 
 export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array): Promise<LocalStore> {
+  // Both backends write complete snapshots. A second live snapshot could
+  // otherwise retry an operation or overwrite an already committed withdrawal.
+  if (dbPath === ':memory:') return openOwnedStore(dbPath, encryptionKey);
+  const path = canonicalLocalStatePath(dbPath);
+  const release = acquireLocalStateLock(path);
+  try {
+    if (existsSync(path) && statSync(path).nlink !== 1) throw new Error('Expected a single-link store');
+    return await openOwnedStore(path, encryptionKey, release);
+  } catch (error) {
+    release();
+    throw error;
+  }
+}
+
+async function openOwnedStore(dbPath: string, encryptionKey: Uint8Array, release?: () => void): Promise<LocalStore> {
   const readSnapshot = () => dbPath !== ':memory:' && existsSync(dbPath) ? readFileSync(dbPath) : undefined;
   let db: LocalStoreDatabase;
   if (process.env.RESONANCE_EXPERIMENTAL_NATIVE_LOCAL_STORE === '1') {
@@ -661,6 +681,8 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
       nextOutboundSequence: parsed.nextOutboundSequence,
       lastInboundSequence: parsed.lastInboundSequence,
       pendingOutbound: parsed.pendingOutbound,
+      disclosureDispatched: parsed.disclosureDispatched,
+      cancelledDisclosure: parsed.cancelledDisclosure,
       offer: parsed.offer,
       accept: parsed.accept,
       createdAt: parsed.createdAt,
@@ -695,6 +717,11 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
       || channel.nextOutboundSequence < 0
       || !Number.isSafeInteger(channel.lastInboundSequence)
       || channel.lastInboundSequence < -1
+      || (channel.disclosureDispatched !== undefined
+        && (typeof channel.disclosureDispatched !== 'boolean' || channel.pendingOutbound?.kind !== 'channel-message'))
+      || (channel.cancelledDisclosure !== undefined
+        && (!['not-sent', 'unknown'].includes(channel.cancelledDisclosure)
+          || !['closing', 'closed'].includes(channel.status) || channel.pendingOutbound?.kind === 'channel-message'))
       || (channel.pendingOutbound !== null && !verifyChannelOperationV2(channel.pendingOutbound))
       || typeof channel.createdAt !== 'string'
       || typeof channel.updatedAt !== 'string') {
@@ -822,7 +849,8 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
     );
   }
 
-  return {
+  let closed = false;
+  const store: LocalStore = {
     insertItem(input: CreateItemInput): void {
       const textEnc = encryptField(decodeUTF8(input.rawText), key);
       const embEnc = encryptField(float32ToBytes(input.embedding), key);
@@ -1065,17 +1093,21 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
       ).map(decryptPairwiseMessageRow);
     },
 
-    commitPairwiseOutbound(channel, message): void {
+    commitPairwiseOutbound(channel, message, replaceId): void {
       db.run('BEGIN');
       try {
+        if (replaceId) {
+          db.run("DELETE FROM pairwise_messages WHERE channel_id = ? AND direction = 'sent' AND message_id = ?",
+            [message.channelId, replaceId]);
+        }
         writePairwiseMessage(message);
         writePairwiseChannel(channel);
         db.run('COMMIT');
-        persist();
       } catch (error) {
         db.run('ROLLBACK');
         throw error;
       }
+      persist();
     },
 
     commitPairwiseInbound(channel, message, envelopeId, mailboxId): void {
@@ -1179,8 +1211,15 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
     },
 
     close({ persist: saveSnapshot = true } = {}): void {
-      if (saveSnapshot) persist();
-      db.close();
+      if (closed) return;
+      closed = true;
+      try {
+        cancelAttempts(store);
+        if (saveSnapshot) persist();
+      } finally {
+        try { db.close(); } finally { release?.(); }
+      }
     },
   };
+  return store;
 }

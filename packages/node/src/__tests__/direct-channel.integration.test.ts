@@ -286,7 +286,7 @@ it('transfers a large dual-signed disclosure over a hybrid direct channel', asyn
 }, 35000);
 
 it.each(['field-udp', 'field-fallback', 'field-mailbox'])('runs two connectivity observers (%s)', exerciseTransport, 50_000);
-it.each(['udp', 'turn', 'fallback', 'offline', 'negotiation', 'revoked', 'cli', 'cli-fallback'])(
+it.each(['udp', 'turn', 'fallback', 'offline', 'negotiation', 'revoked', 'cancel', 'cli', 'cli-fallback'])(
   'handles v2 transport after consent (%s)', exerciseTransport, 35_000);
 
 async function exerciseTransport(scenario: string) {
@@ -407,6 +407,22 @@ async function exerciseTransport(scenario: string) {
     if (path === 'turn') {
       expect(traversal.stats.forwarded).toBeGreaterThan(0);
       expect(traversal.stats.leaked).toBe(false);
+      if (scenario === 'cancel') {
+        traversal.stats.dropAcks = true;
+        const withdraw = createPairwiseChannelManagerV2(a.store, a.client);
+        let outcome: string | undefined;
+        received.mockImplementationOnce(() => { outcome = withdraw.cancelAndClose(id); });
+        await expect(a.manager.sendDisclosure(id, 'synthetic', 'general')).rejects.toMatchObject({ outcome: 'unknown' });
+        expect(outcome).toBe('unknown');
+        expect(server.getStats().mailbox_envelopes).toBe(0);
+        await withdraw.close(id);
+        expect(server.getStats().mailbox_envelopes).toBe(1);
+        await b.manager.syncMailboxes();
+        expect(b.manager.listMessages(id).filter(m => m.direction === 'received').map(m => m.sequence)).toEqual([0, 1, 2]);
+        expect(b.manager.getByChannelId(id)?.status).toBe('closed');
+        expect(server.getStats().mailbox_envelopes).toBe(0);
+        return;
+      }
       if (scenario === 'revoked') {
         traversal.stats.dropAcks = true;
         // Revoke between the first committed delivery and the one-second retry.
