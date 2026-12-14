@@ -5,23 +5,30 @@ import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import {
   createChannelCloseOperationV2, createConsentAcceptV2, createConsentOfferV2, createPublicationRecord, encryptRelationshipMessage,
+  generateSigningKeyPair, hybridPublicKey,
   deriveSharedSecret, generatePublicationKeyMaterial, verifyConsentAcceptV2, verifyConsentOfferV2,
 } from '@resonance/core';
-import { createRelayServer } from '@resonance/relay';
+import { createRelayServer, loadOrCreateRelayIdentity } from '@resonance/relay';
+import { attest, releaseTask, type PeerPin } from './fixtures/verified-first-contact.js';
 import * as hybridChannel from '../hybrid-channel.js';
 import { createPairwiseChannelManagerV2 } from '../pairwise-channel-v2.js';
 import { createRelayClient, type RelayClient } from '../relay-client.js';
 import { openStoreAsync } from '../store.js';
 
-async function pair() {
+async function pair(hybridResponses = false) {
   const dir = mkdtempSync(join(tmpdir(), 'pairwise-recovery-'));
+  const persistDir = join(dir, 'relay');
   const server = (port: number) => createRelayServer({
-    host: '127.0.0.1', port, persistDir: join(dir, 'relay'),
+    host: '127.0.0.1', port, persistDir, hybridResponses,
   });
+  const identity = hybridResponses && loadOrCreateRelayIdentity(persistDir);
+  const pin = identity && { did: identity.did, mlDsa65: hybridPublicKey(identity) };
+  if (identity) identity.secretKey.fill(0);
   let relay = server(0);
   await relay.start();
   const port = relay.getListeningPort()!;
-  const client = createRelayClient({ relayUrl: 'ws://127.0.0.1:' + port });
+  const relayUrl = 'ws://127.0.0.1:' + port;
+  const client = createRelayClient({ relayUrl, hybridResponsePins: pin ? new Map([[relayUrl, pin]]) : undefined });
   const cleanups: (() => void)[] = [];
   onTestFinished(async () => {
     client.disconnect();
@@ -259,6 +266,99 @@ it('recovers hybrid consent across lost deposits and sends disclosures to an upd
   await bob.manager().syncMailboxes();
   expect(bob.manager().getByMatchId(match)?.status).toBe('closed');
 }, 20000);
+
+it('first contact: verifies a fresh external relationship proof before release, including after recovery', async () => {
+  requireHybrid();
+  const { alice, bob, match } = await pair(true);
+  const sender = alice.manager();
+  const receiver = bob.manager();
+  await sender.initiate(match);
+  await receiver.syncMailboxes();
+  await sender.syncMailboxes();
+  const id = sender.getByMatchId(match)!.channelId!;
+  expect(sender.getByChannelId(id)?.status).toBe('active');
+  expect(receiver.getByChannelId(id)?.status).toBe('active');
+
+  const pins = new Map<string, PeerPin>();
+  const key = generateSigningKeyPair();
+  const replacement = generateSigningKeyPair();
+  const prove = vi.fn(async (challenge: string) => attest(receiver, id, key, challenge));
+  const send = vi.spyOn(sender, 'sendDisclosure');
+  await expect(releaseTask(sender, id, pins, prove, 'blocked')).rejects.toThrow('Missing peer binding');
+  expect(prove).not.toHaveBeenCalled();
+
+  // Simulate independent enrollment of Bob's disposable public pair.
+  const pin = { ed25519: key.publicKey, mlDsa65: hybridPublicKey(key) };
+  pins.set(id, { ...pin, mlDsa65: hybridPublicKey(replacement) });
+  await expect(releaseTask(sender, id, pins, prove, 'blocked')).rejects.toThrow('verification failed');
+  pins.set(id, pin);
+  await expect(releaseTask(sender, id, pins, async nonce => attest(receiver, id, replacement, nonce), 'blocked'))
+    .rejects.toThrow('verification failed');
+  await expect(releaseTask(sender, id, pins, async nonce => attest(sender, id, key, nonce), 'reflected'))
+    .rejects.toThrow('verification failed');
+  // Even the right signer and role cannot authorize a different transcript.
+  const other = await pair();
+  await other.alice.manager().initiate(other.match);
+  const otherPeer = other.bob.manager();
+  await otherPeer.syncMailboxes();
+  const otherId = otherPeer.getByMatchId(other.match)!.channelId!;
+  await expect(releaseTask(sender, id, pins, async nonce => attest(otherPeer, otherId, key, nonce), 'misbound'))
+    .rejects.toThrow('verification failed');
+  const request = new AbortController();
+  await expect(releaseTask(sender, id, pins, async nonce => {
+    request.abort(new Error('expired'));
+    return prove(nonce);
+  }, 'late', request.signal)).rejects.toThrow('expired');
+  await expect(releaseTask(sender, id, pins, async nonce => {
+    pins.delete(id);
+    return prove(nonce);
+  }, 'revoked')).rejects.toThrow('verification failed');
+  expect(send).not.toHaveBeenCalled();
+  expect(sender.getByChannelId(id)).toMatchObject({ nextOutboundSequence: 0, pendingOutbound: null });
+
+  pins.set(id, { ...pin });
+  await releaseTask(sender, id, pins, prove, 'one');
+  const previous = await prove.mock.results.at(-1)!.value;
+  await receiver.syncMailboxes();
+  expect(receiver.listMessages(id)).toMatchObject([{ content: { text: 'one' } }]);
+
+  // Even restoring exactly the same encrypted channel keys does not grant approval.
+  pins.clear();
+  await alice.reopen();
+  await bob.reopen();
+  const restored = alice.manager();
+  const peer = bob.manager();
+  expect(restored.getByChannelId(id)?.status).toBe('active');
+  const replay = async () => previous;
+  await expect(releaseTask(restored, id, pins, replay, 'blocked')).rejects.toThrow('Missing peer binding');
+  pins.set(id, { ed25519: key.publicKey, mlDsa65: hybridPublicKey(key) });
+  await expect(releaseTask(restored, id, pins, replay, 'replay')).rejects.toThrow('verification failed');
+  expect(restored.getByChannelId(id)).toMatchObject({ nextOutboundSequence: 1, pendingOutbound: null });
+  pins.set(id, { ed25519: replacement.publicKey, mlDsa65: hybridPublicKey(replacement) });
+  await releaseTask(restored, id, pins, async nonce => attest(peer, id, replacement, nonce), 'two');
+  await peer.syncMailboxes();
+  expect(peer.listMessages(id).map(message => message.content?.text)).toEqual(['one', 'two']);
+}, 20000);
+
+it('first contact: refuses an established classical channel reopened under strict policy', async () => {
+  vi.stubEnv('RESONANCE_CHANNEL_PQ', undefined);
+  onTestFinished(() => { vi.unstubAllEnvs(); });
+  const { alice, bob, match } = await pair();
+  await alice.manager().initiate(match);
+  await bob.manager().syncMailboxes();
+  await alice.manager().syncMailboxes();
+  await alice.reopen();
+  vi.stubEnv('RESONANCE_CHANNEL_PQ', 'require-hybrid');
+  const strict = alice.manager();
+  const id = strict.getByMatchId(match)!.channelId!;
+  expect(strict.getByChannelId(id)?.status).toBe('active');
+  const key = generateSigningKeyPair();
+  const pins = new Map([[id, { ed25519: key.publicKey, mlDsa65: hybridPublicKey(key) }]]);
+  const prove = vi.fn(async () => { throw new Error('unexpected challenge'); });
+  await expect(releaseTask(strict, id, pins, prove, 'blocked')).rejects.toThrow('active hybrid');
+  expect(prove).not.toHaveBeenCalled();
+  expect(strict.listMessages(id)).toEqual([]);
+}, 15000);
 
 it('rejects a signed but incorrect KEM ciphertext or transcript before committing the channel', async () => {
   const { alice, bob, match } = await pair();
