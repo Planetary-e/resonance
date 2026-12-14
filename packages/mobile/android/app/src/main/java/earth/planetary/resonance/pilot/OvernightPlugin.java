@@ -20,7 +20,7 @@ public class OvernightPlugin extends Plugin {
             try {
                 String endpoint = call.getString("endpoint");
                 String key = call.getString("key");
-                OvernightEnrollment store = new OvernightEnrollment(getContext());
+                DeviceSecret store = DeviceSecret.overnight(getContext());
                 JobScheduler scheduler = getContext().getSystemService(JobScheduler.class);
                 scheduler.cancel(JOB);
                 OvernightJob.interrupt();

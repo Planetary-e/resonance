@@ -10,7 +10,7 @@ android {
 dependencies {
     implementation project(':capacitor-app')
     implementation project(':capacitor-network')
-    implementation project(':capacitor-secure-storage-plugin')
+    implementation project(':capacitor-push-notifications')
 
 }
 

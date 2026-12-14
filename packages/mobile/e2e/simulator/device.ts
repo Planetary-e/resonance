@@ -4,7 +4,7 @@ import { openVault } from '../../src/vault';
 import { makePost, recover, connect } from '../../src/exchange';
 
 async function run() {
-  const { role, relay, evidence } = await fetch('/scenario.json').then(r => r.json());
+  const { role, relay, evidence, push } = await fetch('/scenario.json').then(r => r.json());
   let volunteerId: string | undefined;
   let publicationId: string | undefined;
   const report = async (result: string, matchId?: string) => {
@@ -27,7 +27,7 @@ async function run() {
     }
     if (volunteer) runVolunteer(relay, volunteer, () => {}, 0);
     publicationId = post.record.publicationId;
-    await recover(post, vault.save);
+    await recover(post, vault.save, push);
     const match = post.matches[0];
     if (match && !match.connected && (role === 'offer' || match.incoming)) {
       await connect(post, match, vault.save);
