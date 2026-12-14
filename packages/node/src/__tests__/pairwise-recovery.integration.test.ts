@@ -591,6 +591,89 @@ it('defers hybrid offers and acceptances on unsupported runtimes until upgrade',
   expect(alice.manager().getByMatchId(match)?.sharedKey).toEqual(bob.manager().getByMatchId(match)?.sharedKey);
 }, 15000);
 
+it.each([false, true])('distinguishes withdrawal from normal close after reconnect (hybrid=%s)', async hybrid => {
+  for (const cancel of [false, true]) {
+    const { alice, bob, match, client } = await pair(hybrid);
+    if (hybrid) requireHybrid();
+    await alice.manager().initiate(match);
+    await bob.manager().syncMailboxes();
+    await alice.manager().syncMailboxes();
+    const { channelId, localKeys } = alice.manager().getByMatchId(match)!;
+    const id = channelId!;
+    const peer = bob.manager().getByMatchId(match)!.localKeys;
+    const count = async () => (await client.fetchRelationshipMailbox(peer)).envelopes.length;
+    const deny = vi.fn(() => { throw new Error('offline'); });
+    const denied = createRelayClient({ relayUrl: 'ws://127.0.0.1:9090', assertDirectExchangeAllowed: deny });
+    const offline = alice.manager({ depositRelationshipMailboxEnvelope: denied.depositRelationshipMailboxEnvelope });
+    await expect(offline.sendDisclosure(id, 'synthetic', 'general')).rejects.toThrow('offline');
+    await expect(offline.close(id)).rejects.toThrow('offline');
+    expect(await count()).toBe(0);
+    deny.mockClear();
+    if (cancel) expect(offline.cancelAndClose(id)).toBe('not-sent');
+    expect(deny).not.toHaveBeenCalled();
+    denied.disconnect();
+    await alice.reopen();
+    const resumed = alice.manager();
+    if (cancel) expect(resumed.cancelAndClose(id)).toBe('not-sent');
+    await resumed.syncMailboxes({ publicationIds: [], relationshipIds: [localKeys.relationshipId], receiveOnly: true });
+    expect(await count()).toBe(0);
+    await resumed.syncMailboxes();
+    await resumed.close(id);
+    expect(await count()).toBe(cancel ? 1 : 2);
+    await bob.manager().syncMailboxes();
+    expect(bob.manager().listMessages(id).map(m => m.kind)).toEqual(cancel ? ['close'] : ['disclosure', 'close']);
+    expect(bob.manager().getByChannelId(id)?.status).toBe('closed');
+    expect(await count()).toBe(0);
+  }
+}, 20000);
+
+it.each([false, true])('keeps lost relay receipt uncertain after restart (hybrid=%s)', async hybrid => {
+  const { alice, bob, match, client } = await pair(hybrid);
+  if (hybrid) requireHybrid();
+  await alice.manager().initiate(match);
+  await bob.manager().syncMailboxes();
+  await alice.manager().syncMailboxes();
+  const id = alice.manager().getByMatchId(match)!.channelId!;
+  const lost = alice.manager({
+    async depositRelationshipMailboxEnvelope(...args) {
+      await client.depositRelationshipMailboxEnvelope(...args);
+      throw new Error('receipt lost');
+    },
+  });
+  await expect(lost.sendDisclosure(id, 'synthetic', 'general')).rejects.toThrow('receipt lost');
+  await alice.reopen();
+  const peer = bob.manager().getByMatchId(match)!.localKeys;
+  const count = async () => (await client.fetchRelationshipMailbox(peer)).envelopes.length;
+  expect(await count()).toBe(1);
+  expect(alice.manager().cancelAndClose(id)).toBe('unknown');
+  expect(await count()).toBe(1);
+  await alice.reopen();
+  const resumed = alice.manager();
+  expect(resumed.cancelAndClose(id)).toBe('unknown');
+  await resumed.close(id);
+  expect(await count()).toBe(2);
+  await bob.manager().syncMailboxes();
+  expect(bob.manager().listMessages(id).map(m => m.kind)).toEqual(['close']);
+  expect(bob.manager().getByChannelId(id)?.lastInboundSequence).toBe(1);
+  expect(await count()).toBe(0);
+}, 20000);
+
+it('aborts a connecting relay before its socket can hand off the disclosure', async () => {
+  const { alice, bob, match, client } = await pair();
+  await alice.manager().initiate(match);
+  await bob.manager().syncMailboxes();
+  await alice.manager().syncMailboxes();
+  const id = alice.manager().getByMatchId(match)!.channelId!;
+  const pending = alice.manager().sendDisclosure(id, 'synthetic', 'general');
+  expect(alice.manager().cancelAndClose(id)).toBe('not-sent');
+  await expect(pending).rejects.toThrow('cancelled');
+  const peer = bob.manager().getByMatchId(match)!.localKeys;
+  expect((await client.fetchRelationshipMailbox(peer)).envelopes.length).toBe(0);
+  await alice.manager().close(id);
+  await bob.manager().syncMailboxes();
+  expect(bob.manager().listMessages(id).map(m => m.kind)).toEqual(['close']);
+}, 15000);
+
 it.each([false, true])('preserves automatic consent with receiveOnly (hybrid=%s)', async hybrid => {
   if (hybrid) requireHybrid();
   const { alice, bob, match } = await pair(hybrid);

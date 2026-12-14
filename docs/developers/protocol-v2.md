@@ -211,6 +211,54 @@ only that address for peer candidates.
   retries after one second. A four-second close window allows a simultaneous
   close to arrive late.
 
+### Withdrawing a pending disclosure
+
+Before reconnecting or starting normal sync, run the following command on
+the sender's profile. It exits without opening ICE or contacting a relay.
+
+```sh
+npm run resonance -- channel <channelId> --cancel-and-close
+```
+
+In Node, call `manager.cancelAndClose(channelId)` synchronously. A successful
+return means local withdrawal is durable. It replaces that pending disclosure
+and its sent-history row with a signed, content-free close in one transaction.
+It stops live attempts and prevents new disclosures. Repeating the call
+returns the saved outcome. With no pending disclosure or previous withdrawal
+it throws. Ordinary `close()` and normal sync retain their existing retry
+policy for owners who choose to continue. After withdrawal, either sends only
+the queued close. A receive-only sync leaves it queued.
+
+| Result | What the sender knows |
+| --- | --- |
+| `not-sent` | No handoff of the disclosure was attempted. The close occupies the unused slot. |
+| `unknown` | A handoff might have occurred. A missing receipt, a legacy pending record or an opaque transport cannot prove non-delivery. |
+
+The built-in relay clients persist possible dispatch immediately before
+socket handoff. Direct and opaque adapters count as possible delivery on
+handoff to the adapter. A later refusal cannot reset that fact. Custom
+transports must honor cancellation and stop their own retransmissions.
+Already handed-off copies may still arrive. The operation cannot recall a
+copy or erase peer history, backups or storage remnants.
+
+**Sequence contract for [#70](https://github.com/Planetary-e/resonance/issues/70).**
+When slot N may already have been delivered, sign a close at N+1 with
+`cancelledSequence: N`. Both the message ID and the selected suite's
+signatures cover this field. Only a close can carry it. After authentication,
+the receiver may commit this close when it expects N or N+1. It advances
+the watermark to N+1 without fabricating a receipt for N. In a single page
+the close takes priority over N. Other gaps still wait. A close queued
+locally beyond its own lifetime can be re-signed at the same sequence on
+sync. This never renews disclosure content. A future expiry policy can use
+the same one-slot rule for a purged operation. Multiple missing slots need
+separate evidence. Older peers reject the extended close, so uncertain
+withdrawal requires an upgraded receiver for terminal progress.
+
+Both snapshot backends require exclusive access to a file-backed profile on
+one host. Use the existing manager in a live process, or stop that process
+before using the CLI. A second opener fails while the first holds ownership.
+Do not run an older writer concurrently or restore a pre-withdrawal backup.
+
 ### Automatic fallback and quality
 
 After explicit ICE opt-in, failed negotiation selects the configured encrypted

@@ -65,6 +65,8 @@ export interface ChannelMessageOperationV2 extends ChannelOperationCommonV2 {
 
 export interface ChannelCloseOperationV2 extends ChannelOperationCommonV2 {
   kind: 'channel-close';
+  /** Authorizes skipping only the immediately preceding, possibly dispatched slot. */
+  cancelledSequence?: number;
   signature: string;
 }
 
@@ -154,11 +156,13 @@ export function createChannelCloseOperationV2(
   createdAt = Date.now(),
   expiresAt = createdAt + 7 * 24 * 60 * 60 * 1000,
   hybrid = false,
+  cancelledSequence?: number,
 ): ChannelCloseOperationV2 {
   assertRelationshipKeys(keys);
   const bodyWithoutId = {
     version: PROTOCOL_V2_VERSION,
     kind: 'channel-close' as const,
+    ...(cancelledSequence === undefined ? {} : { cancelledSequence }),
     channelId,
     senderRelationshipId: keys.relationshipId,
     senderRelationshipKey: encodeBase64(keys.signingKeyPair.publicKey),
@@ -448,11 +452,14 @@ function isChannelMessageBody(value: unknown): value is Omit<ChannelMessageOpera
 function isChannelCloseBody(value: unknown): value is Omit<ChannelCloseOperationV2, 'signature'> {
   return isObject(value)
     && hasOnlyKeys(value, [
+      ...(Object.hasOwn(value, 'cancelledSequence') ? ['cancelledSequence'] : []),
       'channelId', 'createdAt', 'expiresAt', 'kind', 'messageId', 'recipientRelationshipId',
       'senderRelationshipId', 'senderRelationshipKey', 'sequence', 'version',
     ])
     && value.kind === 'channel-close'
     && isCommonChannelBody(value)
+    && (!Object.hasOwn(value, 'cancelledSequence') || (typeof value.sequence === 'number'
+      && value.sequence > 0 && value.cancelledSequence === value.sequence - 1))
     && hasCorrectMessageId(value);
 }
 

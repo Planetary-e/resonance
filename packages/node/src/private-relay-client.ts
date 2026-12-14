@@ -1,3 +1,4 @@
+import { guardedDeposit } from './relationship-dispatch.js';
 import type { EntryContactTicket, PrivateContact, PublicationEntryFanout } from './publication-entry-fanout.js';
 import type { PublicationDispatchStep } from './experimental-publication-dispatch-plan.js';
 import type { ExperimentalPublicationContactScope } from './experimental-publication-contact-scope.js';
@@ -472,7 +473,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     throw lastError instanceof Error ? lastError : new Error('No independent two-relay route is available');
   }
 
-  async function sendTo(destinationUrl: string, makeRaw: PrivateRequestBuilder, operation: PrivateOperation, signal: AbortSignal, valid = () => {}, accountDelivery = true): Promise<Message> {
+  async function sendTo(destinationUrl: string, makeRaw: PrivateRequestBuilder, operation: PrivateOperation, signal: AbortSignal, valid = () => {}, accountDelivery = true, beforeSend?: () => void): Promise<Message> {
     valid();
     const { entry, destination } = await discoverRoute(destinationUrl, operation, signal);
     proofReservations.get(operation)?.(MAX_PRIVATE_FRAME_BYTES);
@@ -540,6 +541,7 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
             if (entryTickets.has(operation)) assertEntryChallengeCurrent(entry);
             if (settled) return;
           }
+          beforeSend?.();
           diagnostics.sent(requestRaw, plaintext.byteLength, encryption, innerCosts);
           // Once handed to the socket, failure cannot prove non-delivery.
           sent = true;
@@ -587,14 +589,14 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
     });
   }
 
-  function firstReply(operation: PrivateOperation, makeRaw: (url: string, signal: AbortSignal) => ReturnType<PrivateRequestBuilder>, valid = () => {}, destinationValid: (url: string) => void = () => {}): Promise<Message> {
+  function firstReply(operation: PrivateOperation, makeRaw: (url: string, signal: AbortSignal) => ReturnType<PrivateRequestBuilder>, valid = () => {}, destinationValid: (url: string) => void = () => {}, beforeSend?: () => void): Promise<Message> {
     return scheduler.schedule(async signal => {
       let lastError: unknown;
       let unknownOutcome: PrivateOperationError | undefined;
       for (const url of destinations) {
         operation.check(signal);
         valid();
-        try { return await sendTo(url, () => makeRaw(url, signal), operation, signal, () => { valid(); destinationValid(url); }); }
+        try { return await sendTo(url, () => makeRaw(url, signal), operation, signal, () => { valid(); destinationValid(url); }, true, beforeSend); }
         catch (error) {
           const scope = contactScopes.get(operation);
           if (scope) throw error;
@@ -1227,16 +1229,17 @@ export function createPrivateRelayClient(config: RelayClientConfig): ClientHeldR
         return { envelopes: [...envelopes.values()].sort((a, b) => a.envelopeId.localeCompare(b.envelopeId)) };
       });
     },
-    async depositRelationshipMailboxEnvelope(recipientRelationshipId, keys, envelope) {
+    depositRelationshipMailboxEnvelope: guardedDeposit(async (recipientRelationshipId, keys, envelope, _deadline, dispatch) => {
       return runOperation(async operation => {
         const request = createRelationshipMailboxDepositV2(recipientRelationshipId, keys, envelope);
         const reply = await firstReply(operation, (url, signal) => admittedRequest(url, 'mailbox-deposit', request,
-          cap => serializeRelationshipMailboxDepositFrameV2(createRelationshipMailboxDepositFrameV2(request, cap)), operation, signal));
+          cap => serializeRelationshipMailboxDepositFrameV2(createRelationshipMailboxDepositFrameV2(request, cap)), operation, signal),
+        undefined, undefined, dispatch?.beforeSend);
         const ack = expectedAck(reply, request.requestId);
         operation.check();
         return ack;
-      });
-    },
+      }, { signal: dispatch?.signal });
+    }),
     async acknowledgeRelationshipMailbox(keys, envelopeIds) {
       return runOperation(async operation => {
         const requests = mailboxAcknowledgementBatches(envelopeIds).map(ids => createRelationshipMailboxRequestV2('ack', keys, ids));
