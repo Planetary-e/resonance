@@ -8,6 +8,8 @@ export {
   type CreateItemInput,
   type StoredPublication,
   type StoredMailboxMatch,
+  type InvitationPolicy,
+  type StoredInvitation,
   type LocalMatchNotification,
   type StoredPairwiseChannel,
   type StoredPairwiseMessage,
@@ -50,6 +52,8 @@ export {
   createPairwiseChannelManagerV2,
   type PairwiseChannelManagerV2,
   type PairwiseChannelSyncResult,
+  type MailboxSyncScope,
+  type PendingInvitation,
 } from './pairwise-channel-v2.js';
 export type { PairwiseDirectTransportV2, PairwiseTransportQuality } from './pairwise-transport-v2.js';
 export {

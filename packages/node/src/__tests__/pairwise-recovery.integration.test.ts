@@ -4,24 +4,31 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import {
-  createChannelCloseOperationV2, createConsentAcceptV2, createConsentOfferV2, createPublicationRecord, encryptRelationshipMessage,
-  deriveSharedSecret, generatePublicationKeyMaterial, verifyConsentAcceptV2, verifyConsentOfferV2,
+  createChannelCloseOperationV2, createConsentAcceptV2, createConsentOfferV2, createPublicationRecord, createPublicationTombstone, encryptRelationshipMessage,
+  deriveSharedSecret, generatePublicationKeyMaterial, hybridPublicKey, verifyConsentAcceptV2, verifyConsentOfferV2,
 } from '@resonance/core';
-import { createRelayServer } from '@resonance/relay';
+import { createRelayServer, loadOrCreateRelayIdentity } from '@resonance/relay';
 import * as hybridChannel from '../hybrid-channel.js';
 import { createPairwiseChannelManagerV2 } from '../pairwise-channel-v2.js';
 import { createRelayClient, type RelayClient } from '../relay-client.js';
 import { openStoreAsync } from '../store.js';
 
-async function pair() {
+async function pair(hybridResponses = false) {
   const dir = mkdtempSync(join(tmpdir(), 'pairwise-recovery-'));
   const server = (port: number) => createRelayServer({
-    host: '127.0.0.1', port, persistDir: join(dir, 'relay'),
+    host: '127.0.0.1', port, persistDir: join(dir, 'relay'), hybridResponses,
   });
   let relay = server(0);
   await relay.start();
   const port = relay.getListeningPort()!;
-  const client = createRelayClient({ relayUrl: 'ws://127.0.0.1:' + port });
+  const relayUrl = 'ws://127.0.0.1:' + port;
+  const hybridResponsePins = hybridResponses ? new Map<string, { did: string; mlDsa65: string }>() : undefined;
+  if (hybridResponsePins) {
+    const identity = loadOrCreateRelayIdentity(join(dir, 'relay'));
+    hybridResponsePins.set(relayUrl, { did: identity.did, mlDsa65: hybridPublicKey(identity) });
+    identity.secretKey.fill(0);
+  }
+  const client = createRelayClient({ relayUrl, hybridResponsePins });
   const cleanups: (() => void)[] = [];
   onTestFinished(async () => {
     client.disconnect();
@@ -29,9 +36,9 @@ async function pair() {
     await relay.stop({ graceful: false });
     rmSync(dir, { recursive: true, force: true });
   });
-  async function peer(type: 'offer' | 'need') {
+  async function peer(type: 'offer' | 'need', name: string = type) {
     const key = randomBytes(32);
-    const open = () => openStoreAsync(join(dir, type + '.db'), key);
+    const open = () => openStoreAsync(join(dir, name + '.db'), key);
     let store = await open();
     cleanups.push(() => store.close());
     const keys = generatePublicationKeyMaterial();
@@ -45,7 +52,9 @@ async function pair() {
     await client.submitPublicationOperation(record);
     return {
       record, keys,
-      database: () => readFileSync(join(dir, type + '.db')),
+      withdraw: () => store.setPublicationTombstone(type,
+        createPublicationTombstone(record, 'withdrawn', keys.signingKeyPair, Date.now())),
+      database: () => readFileSync(join(dir, name + '.db')),
       direct: () => createPairwiseChannelManagerV2(store, { ...client, allowsDirectChannels: true },
         () => ({ async send() {}, stop() {} })),
       manager: (overrides?: Partial<RelayClient>) => createPairwiseChannelManagerV2(store, { ...client, ...overrides }),
@@ -60,7 +69,7 @@ async function pair() {
   await alice.manager().syncMailboxes();
   await bob.manager().syncMailboxes();
   return {
-    alice, bob, client, match: alice.matchId(),
+    alice, bob, client, peer, match: alice.matchId(),
     restart: async () => {
       await relay.stop({ graceful: false });
       relay = server(port);
@@ -399,4 +408,174 @@ it('defers hybrid offers and acceptances on unsupported runtimes until upgrade',
   await alice.reopen();
   expect((await alice.manager().syncMailboxes()).channelsActivated).toBe(1);
   expect(alice.manager().getByMatchId(match)?.sharedKey).toEqual(bob.manager().getByMatchId(match)?.sharedKey);
+}, 15000);
+
+it.each([false, true])('preserves automatic consent with receiveOnly (hybrid=%s)', async hybrid => {
+  if (hybrid) requireHybrid();
+  const { alice, bob, match } = await pair(hybrid);
+  await alice.manager().initiate(match);
+  await bob.manager().syncMailboxes({ publicationIds: [], relationshipIds: [] });
+  expect(bob.manager().list()).toHaveLength(0);
+  await bob.manager().syncMailboxes({ ...bob.publication, receiveOnly: true });
+  await alice.manager().syncMailboxes(alice.publication);
+  for (const peer of [alice, bob]) {
+    expect(peer.manager().getByMatchId(match)?.status).toBe('active');
+    expect(!!peer.manager().getByMatchId(match)?.offer.hybrid).toBe(hybrid);
+  }
+}, 15000);
+
+it.each([false, true])('reviews two matches independently across ACK loss and restart (hybrid=%s)', async hybrid => {
+  if (hybrid) requireHybrid();
+  const { alice, bob, client, match, peer, restart } = await pair(hybrid);
+  const carol = await peer('offer', 'carol');
+  await carol.manager().syncMailboxes();
+  const other = carol.matchId();
+  const publicationId = bob.record.publicationId;
+  bob.manager().setInvitationPolicy(publicationId, 'review');
+  await bob.reopen();
+  const first = await alice.manager().initiate(match);
+  const second = await carol.manager().initiate(other);
+  const scope = { ...bob.publication, receiveOnly: true };
+  const depositMailboxEnvelope = vi.fn(client.depositMailboxEnvelope);
+  const interrupted = bob.manager({
+    depositMailboxEnvelope,
+    async acknowledgeMailbox() { throw new Error('ACK interrupted'); },
+  });
+  await expect(interrupted.syncMailboxes(scope)).rejects.toThrow('ACK interrupted');
+  expect(interrupted.list()).toEqual([]);
+  expect(bob.database().includes(first.offer.senderRelationshipKey)).toBe(false);
+  await bob.reopen();
+  await restart();
+  const manager = bob.manager({ depositMailboxEnvelope });
+  expect(manager.getInvitationPolicy(publicationId)).toBe('review');
+  expect(await manager.syncMailboxes(scope)).toMatchObject({ messagesProcessed: 0, channelsActivated: 0 });
+  expect(manager.listPendingInvitations(alice.record.publicationId)).toEqual([]);
+  const pending = manager.listPendingInvitations(publicationId);
+  expect(pending).toHaveLength(2);
+  expect(pending).toContainEqual(expect.objectContaining({ matchId: match, offerId: first.offer.messageId, hybrid }));
+  expect(pending).toContainEqual(expect.objectContaining({ matchId: other, offerId: second.offer.messageId, hybrid }));
+  expect(manager.list()).toEqual([]);
+  await expect(manager.initiate(match)).rejects.toThrow('acceptInvitation');
+  await expect(manager.acceptInvitation(match, second.offer.messageId)).rejects.toThrow('pending invitation');
+  expect(() => manager.declineInvitation(other, first.offer.messageId)).toThrow('pending invitation');
+  expect(depositMailboxEnvelope).not.toHaveBeenCalled();
+  const channel = await manager.acceptInvitation(match, first.offer.messageId);
+  expect(channel.status).toBe('active');
+  expect(manager.listMessages(channel.channelId!)).toEqual([]);
+  expect(manager.getTransportQuality(channel.channelId!)).toBeNull();
+  expect(() => manager.cancelPending(match)).toThrow('No pending');
+  expect(manager.listPendingInvitations(publicationId)).toMatchObject([{ matchId: other }]);
+  manager.declineInvitation(other, second.offer.messageId);
+  expect(manager.listPendingInvitations(publicationId)).toEqual([]);
+  expect(depositMailboxEnvelope).toHaveBeenCalledTimes(1);
+  expect(bob.notifications()).toEqual([]);
+  await bob.reopen();
+  await alice.manager().syncMailboxes(alice.publication);
+  await carol.manager().syncMailboxes(carol.publication);
+  expect(alice.manager().getByMatchId(match)?.sharedKey).toEqual(channel.sharedKey);
+  expect(carol.manager().getByMatchId(other)?.status).toBe('offer-sent');
+
+  // A fresh signed message ID must also hit the refusal barrier, even in automatic mode.
+  const replacement = createConsentOfferV2(other, carol.record, bob.record, carol.keys, second.localKeys,
+    Date.now(), second.offer.expiresAt, second.offer.hybrid?.publicKey);
+  expect(replacement.messageId).not.toBe(second.offer.messageId);
+  const replay = bob.manager({ depositMailboxEnvelope, async fetchMailbox() {
+    return { notices: [], envelopes: [], relationshipMessages: [second.offer, replacement] };
+  } });
+  replay.setInvitationPolicy(publicationId, 'automatic');
+  expect((await replay.syncMailboxes(scope)).channelsActivated).toBe(0);
+  await expect(replay.initiate(other)).rejects.toThrow('declined');
+  await expect(replay.acceptInvitation(other, second.offer.messageId)).rejects.toThrow('pending invitation');
+  expect(depositMailboxEnvelope).toHaveBeenCalledTimes(1);
+  expect(replay.list()).toMatchObject([{ matchId: match, status: 'active' }]);
+}, 20000);
+
+it.each([false, true])('cancels before activation despite late receipts and replies (hybrid=%s)', async hybrid => {
+  if (hybrid) requireHybrid();
+  const { alice, bob, match, client } = await pair(hybrid);
+  const sender = alice.manager({ async depositMailboxEnvelope(...args) {
+    const receipt = await client.depositMailboxEnvelope(...args);
+    alice.manager().cancelPending(match);
+    return receipt;
+  } });
+  await expect(sender.initiate(match)).rejects.toThrow('cancelled');
+  await alice.reopen();
+  const manager = bob.manager({ async depositMailboxEnvelope(...args) {
+    const receipt = await client.depositMailboxEnvelope(...args);
+    bob.manager().cancelPending(match);
+    return receipt;
+  } });
+  manager.setInvitationPolicy(bob.record.publicationId, 'review');
+  await manager.syncMailboxes(bob.publication);
+  const [invitation] = manager.listPendingInvitations(bob.record.publicationId);
+  await expect(manager.acceptInvitation(match, invitation.offerId)).rejects.toThrow('cancelled');
+  await bob.reopen();
+  expect((await client.fetchMailbox(alice.record, alice.keys)).relationshipMessages).toHaveLength(1);
+  expect((await alice.manager().syncMailboxes()).channelsActivated).toBe(0);
+  for (const peer of [alice, bob]) {
+    expect(peer.manager().list()).toEqual([]);
+    await expect(peer.manager().initiate(match)).rejects.toThrow('cancelled');
+  }
+}, 15000);
+
+it.each(['expiry', 'withdrawal', 'peer withdrawal'])('rejects reviewed offers after %s', async reason => {
+  const { alice, bob, match, client } = await pair();
+  const { offer } = await alice.manager().initiate(match);
+  const depositMailboxEnvelope = vi.fn(client.depositMailboxEnvelope);
+  const manager = bob.manager({ depositMailboxEnvelope });
+  manager.setInvitationPolicy(bob.record.publicationId, 'review');
+  await manager.syncMailboxes(bob.publication);
+  if (reason === 'peer withdrawal') {
+    await client.submitPublicationOperation(createPublicationTombstone(
+      alice.record, 'withdrawn', alice.keys.signingKeyPair, Date.now()));
+    await expect(manager.acceptInvitation(match, offer.messageId)).rejects.toThrow('unknown_recipient_mailbox');
+    expect(manager.getByMatchId(match)?.status).toBe('accept-pending');
+    manager.cancelPending(match);
+  } else {
+    if (reason === 'expiry') {
+      const now = vi.spyOn(Date, 'now').mockReturnValue(offer.expiresAt);
+      onTestFinished(() => { now.mockRestore(); });
+    } else bob.withdraw();
+    await expect(manager.acceptInvitation(match, offer.messageId)).rejects.toThrow(/expired|unavailable/);
+    expect(depositMailboxEnvelope).not.toHaveBeenCalled();
+  }
+  expect(manager.listPendingInvitations(bob.record.publicationId)).toEqual([]);
+  expect(manager.list()).toEqual([]);
+}, 15000);
+
+it('keeps the approved hybrid acceptance recoverable after the offer was acknowledged', async () => {
+  requireHybrid();
+  const { alice, bob, match, client } = await pair(true);
+  const { offer } = await alice.manager().initiate(match);
+  const interrupted = bob.manager({ async depositMailboxEnvelope(...args) {
+    await client.depositMailboxEnvelope(...args);
+    throw new Error('receipt lost');
+  } });
+  interrupted.setInvitationPolicy(bob.record.publicationId, 'review');
+  await interrupted.syncMailboxes(bob.publication);
+  expect((await client.fetchMailbox(bob.record, bob.keys)).envelopes).toEqual([]);
+  await expect(interrupted.acceptInvitation(match, offer.messageId)).rejects.toThrow('receipt lost');
+  const pending = interrupted.getByMatchId(match)!;
+  expect(pending.status).toBe('accept-pending');
+  await bob.reopen();
+  const manager = bob.manager();
+  expect(manager.listPendingInvitations(bob.record.publicationId)).toEqual([]);
+  const active = await manager.initiate(match);
+  expect(active.status).toBe('active');
+  expect(active.accept).toEqual(pending.accept);
+  await alice.manager().syncMailboxes(alice.publication);
+  expect(alice.manager().getByMatchId(match)?.sharedKey).toEqual(active.sharedKey);
+}, 15000);
+
+it('checks the current hybrid policy before approving a stored classical offer', async () => {
+  const { alice, bob, match } = await pair();
+  const { offer } = await alice.manager().initiate(match);
+  bob.manager().setInvitationPolicy(bob.record.publicationId, 'review');
+  await bob.manager().syncMailboxes(bob.publication);
+  await bob.reopen();
+  requireHybrid();
+  const strict = bob.manager();
+  await expect(strict.acceptInvitation(match, offer.messageId)).rejects.toThrow('hybrid policy');
+  expect(strict.list()).toEqual([]);
+  strict.declineInvitation(match, offer.messageId);
 }, 15000);

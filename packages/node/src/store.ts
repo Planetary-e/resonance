@@ -127,6 +127,11 @@ export interface LocalMatchNotification {
   status: 'pending' | 'handled' | 'unavailable' | PublicationTombstone['reason'];
 }
 
+export type InvitationPolicy = 'automatic' | 'review';
+export type StoredInvitation =
+  | { status: 'pending'; offer: ConsentOfferV2 }
+  | { status: 'declined' | 'cancelled' };
+
 export interface StoredPairwiseChannel {
   channelId: string | null;
   matchId: string;
@@ -178,6 +183,11 @@ export interface LocalStore {
   insertMailboxMatch(itemId: string, notice: Message<MatchNoticePayload>): boolean;
   listMailboxMatches(): StoredMailboxMatch[];
   listMatchNotifications(options?: { all?: boolean }): LocalMatchNotification[];
+  setInvitationPolicy(publicationId: string, policy: InvitationPolicy): void;
+  getInvitationPolicy(publicationId: string): InvitationPolicy;
+  getInvitation(matchId: string): StoredInvitation | null;
+  saveInvitation(offer: ConsentOfferV2): void;
+  refuseInvitation(matchId: string, reason: 'declined' | 'cancelled'): void;
   upsertPairwiseChannel(channel: StoredPairwiseChannel): void;
   getPairwiseChannelByMatchId(matchId: string): StoredPairwiseChannel | null;
   listPairwiseChannels(): StoredPairwiseChannel[];
@@ -368,7 +378,7 @@ function migrate(db: LocalStoreDatabase): void {
 
   const versionRow = queryOne(db, 'SELECT version FROM schema_version LIMIT 1');
   const version = Number(versionRow?.version ?? 0);
-  if (version > 6) throw new Error(`Database schema version ${version} is newer than this client supports`);
+  if (version > 7) throw new Error(`Database schema version ${version} is newer than this client supports`);
 
   if (version < 2) {
     db.run('BEGIN');
@@ -424,6 +434,29 @@ function migrate(db: LocalStoreDatabase): void {
       db.run('ALTER TABLE publication_secrets ADD COLUMN relays_encrypted BLOB');
       db.run('ALTER TABLE publication_secrets ADD COLUMN relays_nonce BLOB');
       db.run('UPDATE schema_version SET version = 6');
+      db.run('COMMIT');
+    } catch (error) {
+      db.run('ROLLBACK');
+      throw error;
+    }
+  }
+  if (version < 7) {
+    db.run('BEGIN');
+    try {
+      db.run(`
+        CREATE TABLE IF NOT EXISTS invitation_review (
+          publication_id TEXT PRIMARY KEY
+        );
+        CREATE TABLE IF NOT EXISTS pairwise_invitations (
+          match_id TEXT PRIMARY KEY,
+          refusal TEXT CHECK(refusal IN ('declined', 'cancelled')),
+          offer_encrypted BLOB,
+          offer_nonce BLOB,
+          CHECK ((refusal IS NULL AND offer_encrypted IS NOT NULL AND offer_nonce IS NOT NULL)
+            OR (refusal IS NOT NULL AND offer_encrypted IS NULL AND offer_nonce IS NULL))
+        );
+        UPDATE schema_version SET version = 7;
+      `);
       db.run('COMMIT');
     } catch (error) {
       db.run('ROLLBACK');
@@ -777,6 +810,9 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
   }
 
   function writePairwiseChannel(channel: StoredPairwiseChannel): void {
+    if (queryOne(db, 'SELECT 1 FROM pairwise_invitations WHERE match_id = ? AND refusal IS NOT NULL', [channel.matchId])) {
+      throw new Error('Cannot reopen refused consent');
+    }
     const state = encryptPairwiseChannel(channel);
     db.run(
       `INSERT INTO pairwise_channels (
@@ -1008,8 +1044,9 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
       }));
       const now = Date.now();
       const notifications: LocalMatchNotification[] = [];
-      const rows = queryAll(db, `SELECT m.*, c.match_id AS handled
+      const rows = queryAll(db, `SELECT m.*, COALESCE(c.match_id, i.refusal) AS handled
         FROM mailbox_matches m LEFT JOIN pairwise_channels c ON c.match_id = m.match_id
+        LEFT JOIN pairwise_invitations i ON i.match_id = m.match_id
         ORDER BY m.created_at DESC, m.rowid DESC`);
       for (const row of rows) {
         const match = decryptMailboxMatchRow(row);
@@ -1029,8 +1066,79 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
       return notifications;
     },
 
+    setInvitationPolicy(publicationId, policy) {
+      if (!queryOne(db, 'SELECT 1 FROM publication_secrets WHERE publication_id = ?', [publicationId])) {
+        throw new Error('Unknown local publication');
+      }
+      if (policy === 'review') db.run('INSERT OR IGNORE INTO invitation_review VALUES (?)', [publicationId]);
+      else if (policy === 'automatic') db.run('DELETE FROM invitation_review WHERE publication_id = ?', [publicationId]);
+      else throw new Error('Invalid invitation policy');
+      persist();
+    },
+
+    getInvitationPolicy(publicationId) {
+      return queryOne(db, 'SELECT 1 FROM invitation_review WHERE publication_id = ?', [publicationId])
+        ? 'review' : 'automatic';
+    },
+
+    getInvitation(matchId) {
+      const row = queryOne(db, 'SELECT * FROM pairwise_invitations WHERE match_id = ?', [matchId]);
+      if (!row) return null;
+      if (row.refusal) return { status: row.refusal };
+      const offer = JSON.parse(encodeUTF8(decryptField(row.offer_encrypted, row.offer_nonce, key)));
+      if (!verifyConsentOfferV2(offer) || offer.matchId !== matchId) throw new Error('Invalid stored invitation');
+      return { status: 'pending', offer };
+    },
+
+    saveInvitation(offer) {
+      if (!verifyConsentOfferV2(offer)) throw new Error('Invalid consent offer');
+      if (queryOne(db, 'SELECT 1 FROM pairwise_channels WHERE match_id = ?', [offer.matchId])) {
+        throw new Error('Consent already started');
+      }
+      const state = encryptField(decodeUTF8(JSON.stringify(offer)), key);
+      db.run(`INSERT INTO pairwise_invitations (match_id, offer_encrypted, offer_nonce) VALUES (?, ?, ?)
+        ON CONFLICT(match_id) DO UPDATE SET offer_encrypted = excluded.offer_encrypted,
+          offer_nonce = excluded.offer_nonce WHERE refusal IS NULL`,
+        [offer.matchId, state.encrypted, state.nonce]);
+      persist();
+    },
+
+    refuseInvitation(matchId, reason) {
+      const row = queryOne(db, 'SELECT * FROM pairwise_channels WHERE match_id = ?', [matchId]);
+      if (reason === 'cancelled') {
+        if (!row || !['offer-pending', 'offer-sent', 'accept-pending'].includes(decryptPairwiseChannelRow(row).status)) {
+          throw new Error('No pending consent to cancel');
+        }
+      } else if (row || !queryOne(db,
+        'SELECT 1 FROM pairwise_invitations WHERE match_id = ? AND refusal IS NULL', [matchId])) {
+        throw new Error('No pending invitation to decline');
+      }
+      // Remove pending key material and leave a match-wide barrier in the same snapshot.
+      db.run('BEGIN');
+      try {
+        db.run(`INSERT OR REPLACE INTO pairwise_invitations (match_id, refusal) VALUES (?, ?)`,
+          [matchId, reason]);
+        db.run('DELETE FROM pairwise_channels WHERE match_id = ?', [matchId]);
+        db.run('COMMIT');
+      } catch (error) {
+        db.run('ROLLBACK');
+        throw error;
+      }
+      persist();
+    },
+
     upsertPairwiseChannel(channel: StoredPairwiseChannel): void {
-      writePairwiseChannel(channel);
+      db.run('BEGIN');
+      try {
+        writePairwiseChannel(channel);
+        if (channel.status === 'accept-pending') {
+          db.run('DELETE FROM pairwise_invitations WHERE match_id = ? AND refusal IS NULL', [channel.matchId]);
+        }
+        db.run('COMMIT');
+      } catch (error) {
+        db.run('ROLLBACK');
+        throw error;
+      }
       persist();
     },
 

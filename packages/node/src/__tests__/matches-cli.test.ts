@@ -17,7 +17,7 @@ import { DB_FILENAME, deriveStoreKey, IDENTITY_FILENAME } from '../config.js';
 import { createIdentityManager } from '../identity.js';
 import { openStoreAsync } from '../store.js';
 
-it.each([5, 6])('reviews pending and historical notices offline across CLI restarts without rewriting schema v%i', async version => {
+it.each([5, 6, 7])('reviews pending and historical notices offline across CLI restarts without rewriting schema v%i', async version => {
   const dir = mkdtempSync(join(tmpdir(), 'resonance-matches-'));
   onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
   const password = 'test-password';
@@ -51,14 +51,15 @@ it.each([5, 6])('reviews pending and historical notices offline across CLI resta
   const withdrawn = addNotice('withdrawn', base.expiresAt, true);
   const pending = addNotice('pending', base.expiresAt);
   const url = 'wss://private-history.example/';
-  if (version === 6) store.setPublicationRelays('pending', [{ url, publish: 'acknowledged' }]);
+  if (version >= 6) store.setPublicationRelays('pending', [{ url, publish: 'acknowledged' }]);
   store.close();
-  if (version === 5) {
+  if (version < 7) {
     // Reconstruct the previous schema with the same signed notices and tombstone.
     const SQL = await initSqlJs();
     const db = new SQL.Database(readFileSync(path));
     try {
-      db.run(`ALTER TABLE publication_secrets DROP COLUMN relays_encrypted;
+      db.run('DROP TABLE invitation_review; DROP TABLE pairwise_invitations; UPDATE schema_version SET version=6');
+      if (version === 5) db.run(`ALTER TABLE publication_secrets DROP COLUMN relays_encrypted;
         ALTER TABLE publication_secrets DROP COLUMN relays_nonce;
         UPDATE schema_version SET version=5`);
       writeFileSync(path, db.export());
