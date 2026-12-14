@@ -504,18 +504,22 @@ describe('protocol v2 node-to-relay flow', () => {
     expect(bobClient.isConnected()).toBe(false);
     expect(server.getStats().mailbox_envelopes).toBe(0);
 
+    const channelId = aliceChannel.channelId!;
     const offlineAlice = createPairwiseChannelManagerV2(aliceStore, {
       ...aliceClient,
       async depositRelationshipMailboxEnvelope() {
         throw new Error('simulated network failure after local commit');
       },
-    });
+    }, id => id === channelId ? {
+      async send() { throw new Error('peer unreachable'); }, stop() {},
+    } : undefined);
     await expect(offlineAlice.sendDisclosure(
       aliceChannel.channelId!,
       'I can bring the repair tools on Saturday.',
       'specific',
     )).rejects.toThrow('simulated network failure');
     expect(offlineAlice.getByMatchId(matchId)?.pendingOutbound?.kind).toBe('channel-message');
+    expect(offlineAlice.getTransportQuality(channelId)).toMatchObject({ directFailures: 1, relayFailures: 1 });
     expect(offlineAlice.listMessages(aliceChannel.channelId!)).toHaveLength(1);
     expect(server.getStats().mailbox_envelopes).toBe(0);
 
@@ -546,6 +550,35 @@ describe('protocol v2 node-to-relay flow', () => {
     ]);
     expect(server.getStats().mailbox_envelopes).toBe(0);
 
+    // Both transports use the very same signed operations, store and sequence space.
+    const directBob = createPairwiseChannelManagerV2(bobStore, bobClient, id => id === channelId ? {
+      async send(operation) {
+        if (!aliceChannels.receiveDirect(id, operation)) throw new Error('unconfirmed');
+      },
+      stop() {},
+    } : undefined);
+    let loseReceipt = false;
+    aliceChannels = createPairwiseChannelManagerV2(aliceStore, aliceClient, id => id === channelId ? {
+      async send(operation) {
+        if (!directBob.receiveDirect(id, operation)) throw new Error('unconfirmed');
+        if (loseReceipt) throw new Error('peer committed but acknowledgement lost');
+      },
+      stop() {},
+    } : undefined);
+    await aliceChannels.sendDisclosure(channelId, 'Sent without storage at the relay', 'general');
+    expect(aliceChannels.getTransportQuality(channelId)?.lastMode).toBe('direct');
+    expect(server.getStats().mailbox_envelopes).toBe(0);
+    loseReceipt = true;
+    const ambiguous = await aliceChannels.sendDisclosure(channelId, 'Deliver once', 'general');
+    expect(aliceChannels.getTransportQuality(channelId)).toMatchObject({
+      lastMode: 'relay-bridged', directAttempts: 2, directFailures: 1,
+    });
+    expect(server.getStats().mailbox_envelopes).toBe(1);
+    expect((await directBob.syncMailboxes()).channelOperationsProcessed).toBe(0);
+    expect(server.getStats().mailbox_envelopes).toBe(0);
+    expect(directBob.listMessages(channelId).map(m => m.sequence)).toEqual([0, 1, 2]);
+    expect(directBob.listMessages(channelId)[2].messageId).toBe(ambiguous.messageId);
+
     const closedByBob = await bobChannels.close(bobChannel.channelId!);
     expect(closedByBob.status).toBe('closed');
     expect(server.getStats().mailbox_envelopes).toBe(1);
@@ -554,6 +587,8 @@ describe('protocol v2 node-to-relay flow', () => {
     expect(aliceChannels.getByMatchId(matchId)?.status).toBe('closed');
     expect(aliceChannels.listMessages(aliceChannel.channelId!)).toEqual([
       expect.objectContaining({ direction: 'sent', sequence: 0, kind: 'disclosure' }),
+      expect.objectContaining({ direction: 'sent', sequence: 1, kind: 'disclosure' }),
+      expect.objectContaining({ direction: 'sent', sequence: 2, kind: 'disclosure' }),
       expect.objectContaining({ direction: 'received', sequence: 0, kind: 'close' }),
     ]);
     expect(aliceClient.isConnected()).toBe(false);

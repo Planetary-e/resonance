@@ -188,6 +188,8 @@ export interface RelayClientEvents {
 }
 
 export interface RelayClient {
+  /** Private routes never permit releasing an address to a peer. */
+  readonly allowsDirectChannels?: true;
   /** Private-only public metadata query; no personal identifier or capability. */
   queryAdmissionPolicy?(context: AdmissionPolicyObservers): Promise<WalletPolicyObservation>;
   fetchAdmissionPolicySuccessor?(context: AdmissionPolicyObservers, previous: import('@resonance/core/admission-policy-freshness').AdmissionPolicyHead): Promise<import('@resonance/core/admission-policy-advance').AdmissionPolicyAdvance>;
@@ -216,6 +218,8 @@ export interface RelayClient {
     recipientRelationshipId: string,
     keys: RelationshipKeyMaterial,
     envelope: EncryptedMailboxEnvelope,
+    /** Monotonic deadline shared with any preceding peer attempt. */
+    deadline?: number,
   ): Promise<AckPayload>;
   /** Returns the final batch's real receipt only after every batch meets the existing destination success rules. */
   acknowledgeRelationshipMailbox(
@@ -495,6 +499,12 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
   }
 
   return {
+    get allowsDirectChannels() {
+      if (closed) return undefined;
+      try { config.assertDirectExchangeAllowed?.(); }
+      catch { return undefined; }
+      return true as const;
+    },
     connect(): Promise<void> {
       return Promise.reject(new Error('Legacy relay authentication is unavailable; use protocol v2 operations'));
     },
@@ -608,9 +618,10 @@ export function createRelayClient(config: RelayClientConfig): ClientHeldRelayCli
       return { envelopes: [...envelopes.values()].sort((a, b) => a.envelopeId.localeCompare(b.envelopeId)) };
     },
 
-    async depositRelationshipMailboxEnvelope(recipientRelationshipId, keys, envelope): Promise<AckPayload> {
+    async depositRelationshipMailboxEnvelope(recipientRelationshipId, keys, envelope, until = Infinity): Promise<AckPayload> {
       const request = createRelationshipMailboxDepositV2(recipientRelationshipId, keys, envelope);
-      let lastError: unknown; const deadline = directDeadline();
+      if (Number.isNaN(until)) throw new OperationTimeout();
+      let lastError: unknown; const deadline = Math.min(directDeadline(), until);
       for (const url of allUrls) {
         try { return await sendRelationshipMailboxDepositToUrl(url, request, deadline); } catch (error) { lastError = rememberFailure(error); }
       }

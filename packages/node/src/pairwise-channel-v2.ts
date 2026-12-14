@@ -14,6 +14,7 @@ import {
   encryptChannelOperationV2,
   encryptRelationshipMessage,
   generateRelationshipKeyMaterial,
+  verifyChannelOperationV2,
   type ConsentAcceptV2,
   type ConsentOfferV2,
   type ChannelContentV2,
@@ -21,6 +22,10 @@ import {
   type PublicationMailboxRecipient,
   type RelationshipMessageV2,
 } from '@resonance/core';
+import {
+  createPairwiseTransport,
+  type PairwiseDirectTransportV2, type PairwiseTransportQuality,
+} from './pairwise-transport-v2.js';
 import type { RelayClient } from './relay-client.js';
 import type {
   LocalStore,
@@ -42,6 +47,9 @@ export interface MailboxSyncScope {
   relationshipIds: readonly string[];
 }
 export interface PairwiseChannelManagerV2 {
+  /** True authorizes an authenticated peer ACK after durable delivery. */
+  receiveDirect(channelId: string, operation: ChannelOperationV2): boolean;
+  getTransportQuality(channelId: string): PairwiseTransportQuality | null;
   initiate(matchId: string): Promise<StoredPairwiseChannel>;
   syncMailboxes(scope?: MailboxSyncScope): Promise<PairwiseChannelSyncResult>;
   sendDisclosure(
@@ -59,7 +67,16 @@ export interface PairwiseChannelManagerV2 {
 export function createPairwiseChannelManagerV2(
   store: LocalStore,
   relayClient: RelayClient,
+  /** Resolve only a previously authorized peer link. Never triggers discovery. */
+  directFor?: (channelId: string) => PairwiseDirectTransportV2 | undefined,
 ): PairwiseChannelManagerV2 {
+  function permittedLink(channelId: string) {
+    if (!directFor || relayClient.allowsDirectChannels !== true) return undefined;
+    return directFor(channelId);
+  }
+  const transport = createPairwiseTransport(permittedLink);
+  const sending = new Map<string, Promise<StoredPairwiseChannel>>();
+
   function channelById(channelId: string): StoredPairwiseChannel {
     const channel = store.listPairwiseChannels().find((candidate) => candidate.channelId === channelId);
     if (!channel) throw new Error(`No protocol v2 channel found for ${channelId}`);
@@ -220,34 +237,77 @@ export function createPairwiseChannelManagerV2(
   }
 
   async function flushPending(channel: StoredPairwiseChannel): Promise<StoredPairwiseChannel> {
-    if (!channel.pendingOutbound) return channel;
-    if (!channel.partnerMailbox || !channel.partnerRelationshipId) {
-      throw new Error('Pairwise channel is missing its partner mailbox');
+    const pending = channel.pendingOutbound;
+    if (!pending) return channel;
+    const existing = sending.get(pending.messageId);
+    if (existing) return existing;
+    const { partnerMailbox, partnerRelationshipId, partnerRelationshipKey } = channel;
+    if (!partnerMailbox || !partnerRelationshipId || !partnerRelationshipKey) {
+      throw new Error('Pairwise channel is missing its partner mailbox or key');
     }
-    const envelope = encryptChannelOperationV2(channel.pendingOutbound, channel.partnerMailbox);
-    await relayClient.depositRelationshipMailboxEnvelope(
-      channel.partnerRelationshipId,
-      channel.localKeys,
-      envelope,
-    );
-    const sent = {
-      ...channel,
-      status: channel.pendingOutbound.kind === 'channel-close' ? 'closed' as const : channel.status,
-      pendingOutbound: null,
-      updatedAt: new Date().toISOString(),
+    const delivery = transport.deliver(pending,
+      deadline => relayClient.depositRelationshipMailboxEnvelope(
+        partnerRelationshipId, channel.localKeys, encryptChannelOperationV2(pending, partnerMailbox), deadline,
+      )).then(() => {
+        // A peer may have sent a disclosure or close while the receipt was in flight.
+        const current = store.getPairwiseChannelByMatchId(channel.matchId)!;
+        if (current.pendingOutbound?.messageId !== pending.messageId) return current;
+        const sent: StoredPairwiseChannel = {
+          ...current,
+          status: pending.kind === 'channel-close' ? 'closed' : current.status,
+          pendingOutbound: null,
+          updatedAt: new Date().toISOString(),
+        };
+        store.upsertPairwiseChannel(sent);
+        return sent;
+      });
+    sending.set(pending.messageId, delivery);
+    try { return await delivery; }
+    finally { sending.delete(pending.messageId); }
+  }
+
+  function applyInbound(
+    channel: StoredPairwiseChannel,
+    operation: ChannelOperationV2,
+    envelopeId: string,
+  ): 'foreign' | 'expired' | 'duplicate' | 'gap' | 'accepted' {
+    if (operation.channelId !== channel.channelId
+      || operation.senderRelationshipId !== channel.partnerRelationshipId
+      || operation.senderRelationshipKey !== channel.partnerRelationshipKey
+      || operation.recipientRelationshipId !== channel.localKeys.relationshipId) return 'foreign';
+    if (operation.expiresAt <= Date.now()) return 'expired';
+    if (operation.sequence <= channel.lastInboundSequence) return 'duplicate';
+    if (operation.sequence !== channel.lastInboundSequence + 1) return 'gap';
+
+    const message: StoredPairwiseMessage = {
+      messageId: operation.messageId,
+      channelId: operation.channelId,
+      direction: 'received',
+      sequence: operation.sequence,
+      kind: operation.kind === 'channel-message' ? 'disclosure' : 'close',
+      content: operation.kind === 'channel-message' ? decryptChannelContentV2(operation, channel.sharedKey!) : null,
+      createdAt: new Date(operation.createdAt).toISOString(),
     };
-    store.upsertPairwiseChannel(sent);
-    return sent;
+    store.commitPairwiseInbound({
+      ...channel,
+      status: operation.kind === 'channel-close' ? 'closed' : channel.status,
+      lastInboundSequence: operation.sequence,
+      updatedAt: new Date().toISOString(),
+    }, message, envelopeId, channel.localKeys.mailboxId);
+    return 'accepted';
   }
 
   async function syncRelationshipMailboxes(scope?: MailboxSyncScope): Promise<number> {
     let processed = 0;
     for (const listed of store.listPairwiseChannels()) {
       if (scope && !scope.relationshipIds.includes(listed.localKeys.relationshipId)) continue;
-      let channel = listed.pendingOutbound ? await flushPending(listed) : listed;
+      let channel = store.getPairwiseChannelByMatchId(listed.matchId)!;
+      if (channel.pendingOutbound) channel = await flushPending(channel);
       if (!channel.channelId || !channel.partnerRelationshipId || !channel.partnerRelationshipKey
         || !channel.sharedKey || channel.status === 'offer-sent') continue;
       const inbox = await relayClient.fetchRelationshipMailbox(channel.localKeys);
+      // A direct delivery may have advanced the watermark during the fetch.
+      channel = store.getPairwiseChannelByMatchId(channel.matchId)!;
       const acknowledgements: string[] = [];
       const incoming: Array<{ envelope: (typeof inbox.envelopes)[number]; operation: ChannelOperationV2 }> = [];
       for (const envelope of inbox.envelopes) {
@@ -265,59 +325,15 @@ export function createPairwiseChannelManagerV2(
           acknowledgements.push(envelope.envelopeId);
           continue;
         }
-        if (operation.channelId !== channel.channelId
-          || operation.senderRelationshipId !== channel.partnerRelationshipId
-          || operation.senderRelationshipKey !== channel.partnerRelationshipKey
-          || operation.recipientRelationshipId !== channel.localKeys.relationshipId) {
-          store.recordMailboxReceipt(envelope.envelopeId, channel.localKeys.mailboxId, 'foreign-channel-operation');
-          acknowledgements.push(envelope.envelopeId);
-          continue;
-        }
-        if (operation.expiresAt <= Date.now()) {
-          store.recordMailboxReceipt(envelope.envelopeId, channel.localKeys.mailboxId, 'expired-channel-operation');
-          acknowledgements.push(envelope.envelopeId);
-          continue;
-        }
-        if (operation.sequence <= channel.lastInboundSequence) {
-          store.recordMailboxReceipt(envelope.envelopeId, channel.localKeys.mailboxId, 'duplicate-channel-operation');
-          acknowledgements.push(envelope.envelopeId);
-          continue;
-        }
-        if (operation.sequence !== channel.lastInboundSequence + 1) continue;
-
-        let message: StoredPairwiseMessage;
-        if (operation.kind === 'channel-message') {
-          const content = decryptChannelContentV2(operation, channel.sharedKey!);
-          message = {
-            messageId: operation.messageId,
-            channelId: operation.channelId,
-            direction: 'received',
-            sequence: operation.sequence,
-            kind: 'disclosure',
-            content,
-            createdAt: new Date(operation.createdAt).toISOString(),
-          };
+        const result = applyInbound(channel, operation, envelope.envelopeId);
+        if (result === 'gap') continue;
+        if (result === 'accepted') {
+          channel = store.getPairwiseChannelByMatchId(channel.matchId)!;
+          processed++;
         } else {
-          message = {
-            messageId: operation.messageId,
-            channelId: operation.channelId,
-            direction: 'received',
-            sequence: operation.sequence,
-            kind: 'close',
-            content: null,
-            createdAt: new Date(operation.createdAt).toISOString(),
-          };
+          store.recordMailboxReceipt(envelope.envelopeId, channel.localKeys.mailboxId, `${result}-channel-operation`);
         }
-        // Persist content and the sequence watermark before acknowledging the relay.
-        channel = {
-          ...channel,
-          status: operation.kind === 'channel-close' ? 'closed' : channel.status,
-          lastInboundSequence: operation.sequence,
-          updatedAt: new Date().toISOString(),
-        };
-        store.commitPairwiseInbound(channel, message, envelope.envelopeId, channel.localKeys.mailboxId);
         acknowledgements.push(envelope.envelopeId);
-        processed++;
       }
       if (acknowledgements.length > 0) {
         await relayClient.acknowledgeRelationshipMailbox(channel.localKeys, acknowledgements);
@@ -327,6 +343,21 @@ export function createPairwiseChannelManagerV2(
   }
 
   return {
+    getTransportQuality: transport.getQuality,
+
+    receiveDirect(channelId, operation) {
+      if (!permittedLink(channelId) || !verifyChannelOperationV2(operation)) return false;
+      const channel = channelById(channelId);
+      if (!channel.sharedKey) return false;
+      // A committed close also needs to survive a lost receipt. Authenticate the
+      // exact signed operation, never acknowledge a sequence number alone.
+      if (channel.status !== 'active' && operation.sequence > channel.lastInboundSequence) return false;
+      const envelopeId = createMailboxEnvelopeId(operation.messageId, channel.localKeys.mailboxId);
+      const result = applyInbound(channel, operation, envelopeId);
+      return result === 'accepted' || (result === 'duplicate'
+        && store.hasReceivedPairwiseMessage(channelId, operation.messageId));
+    },
+
     async initiate(matchId: string): Promise<StoredPairwiseChannel> {
       const match = findMatch(matchId);
       const publication = publicationForMatch(match);
@@ -422,7 +453,12 @@ export function createPairwiseChannelManagerV2(
     },
 
     async sendDisclosure(channelId, text, level): Promise<StoredPairwiseMessage> {
-      let channel = await flushPending(channelById(channelId));
+      let channel = channelById(channelId);
+      if (channel.pendingOutbound) {
+        await flushPending(channel);
+        channel = channelById(channelId);
+        if (channel.pendingOutbound) throw new Error('Pairwise send already in progress');
+      }
       if (channel.status !== 'active' || !channel.sharedKey || !channel.partnerRelationshipId) {
         throw new Error('Pairwise channel is not active');
       }
@@ -458,7 +494,12 @@ export function createPairwiseChannelManagerV2(
     },
 
     async close(channelId): Promise<StoredPairwiseChannel> {
-      let channel = await flushPending(channelById(channelId));
+      let channel = channelById(channelId);
+      if (channel.pendingOutbound) {
+        await flushPending(channel);
+        channel = channelById(channelId);
+        if (channel.pendingOutbound) throw new Error('Pairwise send already in progress');
+      }
       if (channel.status === 'closed') return channel;
       if (channel.status !== 'active' || !channel.partnerRelationshipId) {
         throw new Error('Pairwise channel is not active');
