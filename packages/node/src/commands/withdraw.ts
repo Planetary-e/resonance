@@ -1,5 +1,6 @@
 /** Withdraw a protocol v2 publication with its publication-scoped key. */
 
+import { log } from '../cli-logger.js';
 import { createInterface } from 'node:readline';
 import { createPublicationTombstone } from '@resonance/core';
 import { deriveStoreKey, getDbPath } from '../config.js';
@@ -21,7 +22,7 @@ export async function withdrawCommand(
 ): Promise<void> {
   const manager = createIdentityManager();
   if (!manager.exists()) {
-    console.error('No identity found. Run "resonance init" first.');
+    log('identity_missing');
     process.exitCode = 1;
     return;
   }
@@ -32,7 +33,7 @@ export async function withdrawCommand(
   try {
     const publication = store.getPublicationForItem(itemId);
     if (!publication) {
-      console.error(`No protocol v2 publication found for item ${itemId}.`);
+      log('publication_missing');
       process.exitCode = 1;
       return;
     }
@@ -50,13 +51,13 @@ export async function withdrawCommand(
     const pending = relays.filter(r => r.withdraw !== 'acknowledged').length;
     printPublicationRelays(relays, true);
     if (pending) {
-      console.error(`Withdrawal stored locally. Awaiting acknowledgement from ${pending} relay(s).`);
+      log('withdrawal_failed');
       process.exitCode = 1;
     } else {
       console.log('All tracked relays acknowledged withdrawal.');
     }
-  } catch (error) {
-    console.error(`Withdrawal failed: ${String(error)}`);
+  } catch {
+    log('withdrawal_failed');
     process.exitCode = 1;
   } finally {
     store.close();

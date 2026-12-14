@@ -43,8 +43,14 @@ it.each(commands)('$name releases native sessions when initialization or inferen
 
 it.each(commands)('$name releases the model before relay I/O and disconnects after failure', async ({ run, name }) => {
   (name === 'search' ? mocks.search : mocks.submit).mockImplementationOnce(async () => {
-    expect(EmbeddingEngine.prototype.dispose).toHaveBeenCalledTimes(1); throw new Error('offline');
+    expect(EmbeddingEngine.prototype.dispose).toHaveBeenCalledTimes(1); throw new Error('offline: private relay detail');
   });
   await run('A valid description'); expect(mocks.disconnect).toHaveBeenCalledTimes(1);
+  const calls = vi.mocked(console.error).mock.calls;
+  expect(calls).toHaveLength(1);
+  expect(JSON.parse(calls[0][0])).toMatchObject(name === 'publish'
+    ? { level: 'warn', event: 'publication_local' }
+    : { level: 'error', event: 'search_failed' });
+  expect(calls[0][0]).not.toContain('private relay detail');
   if (name === 'publish') { expect(mocks.insertPublication).toHaveBeenCalledTimes(1); expect(mocks.close).toHaveBeenCalledTimes(1); }
 });

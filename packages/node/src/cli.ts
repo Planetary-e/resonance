@@ -4,7 +4,9 @@
  * Planetary Resonance CLI — Privacy-preserving P2P matching.
  */
 
-import { Command } from 'commander';
+import { Command, CommanderError, Option } from 'commander';
+import { EmbeddingInputError } from '@resonance/core';
+import { closeLogging, log, logLevels, startLogging } from './cli-logger.js';
 import { initCommand } from './commands/init.js';
 import { publishCommand } from './commands/publish.js';
 import { searchCommand } from './commands/search.js';
@@ -25,7 +27,24 @@ function collectRelay(url: string, previous: string[] = []): string[] {
 program
   .name('resonance')
   .description('Planetary Resonance — Privacy-preserving P2P matching')
-  .version('0.2.2');
+  .version('0.2.2')
+  .addOption(new Option('--log-level <level>', 'Minimum diagnostic severity').choices(logLevels).default('info'))
+  .option('--log-dir <directory>', 'Also write rotating JSON logs in a dedicated private directory')
+  // Commander errors can echo arbitrary arguments. Keep help, suppress the raw error.
+  .configureOutput({ outputError: () => {} })
+  .exitOverride()
+  .hook('preAction', (root, action) => {
+    const { logLevel, logDir } = root.opts();
+    try {
+      startLogging(action.name(), logLevel, logDir);
+    } catch {
+      root.error('Cannot open diagnostics', { code: 'cli.logOpenFailed' });
+    }
+    log('command_started');
+  })
+  .hook('postAction', () => {
+    if (!process.exitCode) log('command_completed');
+  });
 
 program
   .command('init')
@@ -82,7 +101,8 @@ program
 
 program
   .command('matches')
-  .description('List match notifications')
+  .description('List pending match notifications stored locally')
+  .option('--all', 'Include handled and inactive matches from local history')
   .option('--password <password>', 'Password to unlock identity')
   .action(matchesCommand);
 
@@ -109,4 +129,18 @@ program
   .option('--relays', 'Show publication and withdrawal acknowledgements by local item and relay')
   .action(statusCommand);
 
-program.parse();
+try {
+  await program.parseAsync();
+} catch (error) {
+  if (error instanceof CommanderError) {
+    process.exitCode = error.exitCode;
+    if (error.code === 'cli.logOpenFailed') log('log_open_failed');
+    else if (error.code === 'commander.invalidArgument') log('invalid_level');
+    else if (error.exitCode) log('invalid_arguments');
+  } else {
+    process.exitCode = 1;
+    log(error instanceof EmbeddingInputError ? 'invalid_text' : 'command_failed');
+  }
+} finally {
+  closeLogging();
+}

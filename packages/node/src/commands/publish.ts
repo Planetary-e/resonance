@@ -2,6 +2,7 @@
  * resonance publish — Embed text, store locally, and publish a signed record to selected relays.
  */
 
+import { log } from '../cli-logger.js';
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import {
@@ -46,12 +47,12 @@ export async function publishCommand(
   const privacyLevel = (options.privacy ?? 'medium') as PrivacyLevel;
 
   if (!['need', 'offer'].includes(itemType)) {
-    console.error(`Invalid type "${itemType}". Must be "need" or "offer".`);
+    log('invalid_type');
     process.exitCode = 1;
     return;
   }
   if (!['low', 'medium', 'high'].includes(privacyLevel)) {
-    console.error(`Invalid privacy level "${privacyLevel}". Must be "low", "medium", or "high".`);
+    log('invalid_privacy');
     process.exitCode = 1;
     return;
   }
@@ -60,7 +61,7 @@ export async function publishCommand(
   const urls = options.localOnly ? [] : publicationUrls(options.relay);
   const mgr = createIdentityManager();
   if (!mgr.exists()) {
-    console.error('No identity found. Run "resonance init" first.');
+    log('identity_missing');
     process.exitCode = 1;
     return;
   }
@@ -119,7 +120,10 @@ export async function publishCommand(
     if (confirmed) store.updateItemStatus(id, 'published');
     console.log(`  Status:   ${confirmed ? 'published' : 'local'} (${confirmed}/${relays.length} acknowledged)`);
     printPublicationRelays(relays, false);
-    if (confirmed < relays.length) process.exitCode = 1;
+    if (confirmed < relays.length) {
+      log(confirmed ? 'publication_partial' : 'publication_local');
+      process.exitCode = 1;
+    }
   } finally {
     store.close();
   }

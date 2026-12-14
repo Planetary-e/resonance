@@ -642,3 +642,34 @@ One GPT-6 executor, effort setting unavailable. The first fixture run hit
 the sandbox loopback restriction and a short test passphrase. A later test
 needed a type guard for the CLI parser. Both corrections passed locally.
 Shared weekly usage ended at 8% (+2 percentage points across the account).
+
+## 2026-12-14 — #7, local CLI match history
+
+At `origin/development` (`8e38db60`), v2 already persists one encrypted notice
+per publication pair before acknowledgement. The CLI lists every row and rejects
+`matches --all`. For K1's duplicate-notification invariant, check that the default
+view contains pending notices and that `--all` includes the same notices plus
+handled, expired and withdrawn matches exactly once after restart. Fail on
+missing or repeated matches, disclosure of private data or a database rewrite
+during review. Use the existing store and local fixtures with focused CLI tests
+and a composed node regression. No new retained data, relay calls for listing,
+transport changes (#13/#14), budget changes, campaigns or KPI qualification.
+Account quota was unavailable at entry.
+
+Candidate `94d2ac7cfb3d7bd10f2b41bdf636a188993fe5b5` passed on macOS arm64,
+Node 24.19.0 and Vitest 4.1.11. The CLI test passed in isolation and the
+composed run passed 33/33 tests. The v2 integration followed consent through
+restart and channel close on a loopback relay. History also excluded matches
+later identified as local. Both views left the database modification time
+unchanged. TypeScript and CLI help passed.
+
+```sh
+node_modules/.bin/tsc -b packages/node --pretty false
+npm run resonance -- matches --help
+node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/{matches-cli,store,store-matches,store-publications,integration}.test.ts
+```
+
+Codex (GPT-6) ran the checks directly. The first focused and composed runs
+passed. Local review limited signature verification to matched publications.
+No independent protocol review or release qualification was attempted. Effort
+setting, usage and exit quota were unavailable.

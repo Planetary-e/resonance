@@ -3,6 +3,7 @@
  * to v0.1 items.
  */
 
+import { log } from '../cli-logger.js';
 import {
   chmodSync,
   copyFileSync,
@@ -55,7 +56,7 @@ export async function upgradeV2Command(options: {
 }): Promise<void> {
   const manager = createIdentityManager();
   if (!manager.exists() || !existsSync(getDbPath())) {
-    console.error('No complete local state found. Run "resonance init" first.');
+    log('state_missing');
     process.exitCode = 1;
     return;
   }
@@ -91,9 +92,10 @@ export async function upgradeV2Command(options: {
     console.log(`  Withdrawn skipped:  ${report.withdrawnSkipped}`);
 
     if (report.errors.length > 0) {
-      console.error('\nItems requiring retry:');
+      log('upgrade_incomplete');
+      console.log('\nItems requiring retry:');
       for (const error of report.errors) {
-        console.error(`  ${error.itemId}: ${error.message}`);
+        console.log(`  ${error.itemId}`);
       }
       process.exitCode = 1;
     }

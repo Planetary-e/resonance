@@ -2,7 +2,6 @@ import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Command } from 'commander';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
@@ -51,7 +50,7 @@ async function saved() {
   try {
     const [item] = store.listItems();
     return { item, publication: store.getPublicationForItem(item.id)!, relays: store.getPublicationRelays(item.id) };
-  } finally { store.close(); }
+  } finally { store.close({ persist: false }); }
 }
 
 async function endpoint(reply: (socket: WebSocket, operation: PublicationOperation) => void) {
@@ -86,14 +85,13 @@ it('commits to two independent v2 relays and withdraws from both after reopening
     close.push(() => server.stop());
   }
   const urls = servers.map(server => `ws://127.0.0.1:${server.getListeningPort()}/`);
-  // Exercise the real CLI declarations without parsing the test runner's argv.
-  const parse = vi.spyOn(Command.prototype, 'parse').mockReturnThis();
-  await import('../cli.js');
-  const program = parse.mock.instances[0];
-  parse.mockRestore();
-  if (!(program instanceof Command)) throw new Error('Missing CLI program');
-  await program.parseAsync(['publish', '--password', password, '--relay', urls[0], '--relay', urls[1], original],
-    { from: 'user' });
+  // The CLI awaits parseAsync at module entry, including logging hooks and cleanup.
+  const argv = process.argv;
+  try {
+    process.argv = [process.execPath, 'resonance', 'publish', '--password', password,
+      '--relay', urls[0], '--relay', urls[1], original];
+    await import('../cli.js');
+  } finally { process.argv = argv; }
   const { item, publication, relays } = await saved();
   expect(relays).toEqual(urls.map(url => ({ url, publish: 'acknowledged' })));
   expect(item.status).toBe('published');
@@ -144,6 +142,8 @@ it('sends one identical signed record concurrently, deduplicates URLs and tracks
   expect(item.status).toBe('published');
   expect(process.exitCode).toBe(1);
   expect(EmbeddingEngine.prototype.embedForMatching).toHaveBeenCalledTimes(1);
+  const diagnostics = vi.mocked(console.error).mock.calls;
+  expect(JSON.parse(diagnostics[0][0])).toMatchObject({ event: 'publication_partial', level: 'warn' });
   for (const peer of [first, second, lost]) {
     expect(peer.frames).toEqual([createPublicationOperationFrame(publication.record)]);
     expect(readFileSync(getDbPath()).includes(peer.url)).toBe(false);
@@ -157,6 +157,10 @@ it('sends one identical signed record concurrently, deduplicates URLs and tracks
   expect(output).not.toContain(original);
 
   await withdrawCommand(item.id, { password, relay: second.url });
+  expect(JSON.parse(diagnostics[1][0])).toMatchObject({ event: 'withdrawal_failed', level: 'error' });
+  for (const secret of [original, item.id, first.url, second.url, lost.url, publication.publicationId]) {
+    expect(JSON.stringify(diagnostics)).not.toContain(secret);
+  }
   expect((await saved()).relays.map(r => r.withdraw)).toEqual([undefined, 'acknowledged', undefined]);
   process.exitCode = initialExitCode;
   await withdrawCommand(item.id, { password });

@@ -54,6 +54,6 @@ export async function statusCommand(options: { password?: string; relays?: boole
       printPublicationRelays(relays, item.status === 'withdrawn');
     }
   } finally {
-    store.close();
+    store.close({ persist: false });
   }
 }
