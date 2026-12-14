@@ -12,7 +12,8 @@ import { pendingKemKey, supportsHybridChannel } from './hybrid-channel.js';
 import { validatePublicationRelays, type PublicationRelay } from './publication-relays.js';
 import initSqlJs from 'sql.js';
 import { openNativeMemoryStoreDatabase, type LocalStoreDatabase } from './local-store-database.js';
-import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import { discardInterruptedSnapshots, publishStoreSnapshot } from './store-snapshot.js';
 import {
   secretboxEncrypt,
   secretboxDecrypt,
@@ -25,6 +26,9 @@ import {
   type Message,
   type ConsentOfferV2,
   type ConsentAcceptV2,
+  isApplicationContentV2,
+  isApplicationProtocolV2,
+  type ApplicationContentV2,
   type ChannelContentV2,
   type ChannelOperationV2,
   type PublicationKeyMaterial,
@@ -134,7 +138,25 @@ export type StoredInvitation =
   | { status: 'pending'; offer: ConsentOfferV2 }
   | { status: 'declined' | 'cancelled' };
 
+export interface ApplicationPolicyV2 {
+  protocol: string;
+  version: number;
+  retention: 'handoff' | 'history';
+}
+
+export interface StoredApplicationMessageV2 extends ApplicationContentV2 {
+  channelId: string;
+  messageId: string;
+  direction: 'sent' | 'received';
+  sequence: number;
+  expiresAt: number;
+  retention: ApplicationPolicyV2['retention'];
+}
+
+export const MAX_APPLICATION_HANDOFFS_V2 = 8;
+
 export interface StoredPairwiseChannel {
+  application?: ApplicationPolicyV2;
   channelId: string | null;
   matchId: string;
   localPublicationId: string;
@@ -201,6 +223,11 @@ export interface LocalStore {
   insertPairwiseMessage(message: StoredPairwiseMessage): boolean;
   hasReceivedPairwiseMessage(channelId: string, messageId: string): boolean;
   listPairwiseMessages(channelId: string): StoredPairwiseMessage[];
+  listApplicationMessages(channelId: string): StoredApplicationMessageV2[];
+  removeApplicationMessage(channelId: string, messageId: string): boolean;
+  commitApplication(
+    channel: StoredPairwiseChannel, message: StoredApplicationMessageV2 | null, inboundEnvelopeId?: string,
+  ): boolean;
   commitPairwiseOutbound(channel: StoredPairwiseChannel, message: StoredPairwiseMessage, replaceId?: string): void;
   commitPairwiseInbound(
     channel: StoredPairwiseChannel,
@@ -385,7 +412,7 @@ function migrate(db: LocalStoreDatabase): void {
 
   const versionRow = queryOne(db, 'SELECT version FROM schema_version LIMIT 1');
   const version = Number(versionRow?.version ?? 0);
-  if (version > 7) throw new Error(`Database schema version ${version} is newer than this client supports`);
+  if (version > 8) throw new Error(`Database schema version ${version} is newer than this client supports`);
 
   if (version < 2) {
     db.run('BEGIN');
@@ -470,6 +497,26 @@ function migrate(db: LocalStoreDatabase): void {
       throw error;
     }
   }
+  if (version < 8) {
+    db.run('BEGIN');
+    try {
+      db.run(`
+        CREATE TABLE IF NOT EXISTS application_messages (
+          message_id TEXT PRIMARY KEY,
+          channel_id TEXT NOT NULL,
+          handoff_expiry INTEGER,
+          encrypted BLOB NOT NULL,
+          nonce BLOB NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_application_channel ON application_messages(channel_id, handoff_expiry);
+        UPDATE schema_version SET version = 8;
+      `);
+      db.run('COMMIT');
+    } catch (error) {
+      db.run('ROLLBACK');
+      throw error;
+    }
+  }
 }
 
 // --- Query helpers ---
@@ -511,6 +558,7 @@ export async function openStoreAsync(dbPath: string, encryptionKey: Uint8Array):
   const release = acquireLocalStateLock(path);
   try {
     if (existsSync(path) && statSync(path).nlink !== 1) throw new Error('Expected a single-link store');
+    discardInterruptedSnapshots(path);
     return await openOwnedStore(path, encryptionKey, release);
   } catch (error) {
     release();
@@ -528,7 +576,10 @@ async function openOwnedStore(dbPath: string, encryptionKey: Uint8Array, release
     db = new SQL.Database(readSnapshot()); // Preserve the default read-after-initialization ordering.
   }
 
-  try { db.run('PRAGMA foreign_keys = ON'); migrate(db); }
+  // sql.js reopens the database on export. Restore secure deletion there too,
+  // so released handoffs and replaced pending operations leave no free-page copy.
+  function enableSecureDelete() { db.run('PRAGMA secure_delete = ON'); }
+  try { db.run('PRAGMA foreign_keys = ON'); enableSecureDelete(); migrate(db); }
   catch (error) { db.close(); throw error; }
 
   const key = encryptionKey;
@@ -536,8 +587,16 @@ async function openOwnedStore(dbPath: string, encryptionKey: Uint8Array, release
 
   function persist(): void {
     if (!filePath) return;
-    const data = db.export();
-    writeFileSync(filePath, Buffer.from(data));
+    try {
+      const data = db.export();
+      enableSecureDelete();
+      publishStoreSnapshot(filePath, data);
+    } catch (error) {
+      // SQLite may have committed in memory only. Never ACK a replay from
+      // uncertain state or write it from close(). Reopen the last snapshot.
+      store.close({ persist: false });
+      throw error;
+    }
   }
 
   function decryptRow(row: Record<string, any>): StoredItem {
@@ -716,6 +775,7 @@ async function openOwnedStore(dbPath: string, encryptionKey: Uint8Array, release
       nextOutboundSequence: parsed.nextOutboundSequence,
       lastInboundSequence: parsed.lastInboundSequence,
       pendingOutbound: parsed.pendingOutbound,
+      ...(parsed.application === undefined ? {} : { application: parsed.application }),
       lastDisclosure: parsed.lastDisclosure,
       disclosureDispatched: parsed.disclosureDispatched,
       cancelledDisclosure: parsed.cancelledDisclosure,
@@ -764,6 +824,9 @@ async function openOwnedStore(dbPath: string, encryptionKey: Uint8Array, release
       || (channel.cancelledDisclosure !== undefined
         && (!['not-sent', 'unknown'].includes(channel.cancelledDisclosure)
           || !['closing', 'closed'].includes(channel.status) || channel.pendingOutbound?.kind === 'channel-message'))
+      || (channel.application !== undefined && (!channel.application
+        || !isApplicationProtocolV2(channel.application.protocol, channel.application.version)
+        || !['handoff', 'history'].includes(channel.application.retention)))
       || (channel.pendingOutbound !== null && !verifyChannelOperationV2(channel.pendingOutbound))
       || typeof channel.createdAt !== 'string'
       || typeof channel.updatedAt !== 'string') {
@@ -887,6 +950,11 @@ async function openOwnedStore(dbPath: string, encryptionKey: Uint8Array, release
     return db.getRowsModified() > 0;
   }
 
+  function purgeExpiredHandoffs(channelId: string): void {
+    db.run('DELETE FROM application_messages WHERE channel_id = ? AND handoff_expiry <= ?', [channelId, Date.now()]);
+    if (db.getRowsModified()) persist();
+  }
+
   function writeMailboxReceipt(envelopeId: string, mailboxId: string, payloadType: string): void {
     db.run(
       'INSERT OR IGNORE INTO mailbox_receipts (envelope_id, mailbox_id, payload_type) VALUES (?, ?, ?)',
@@ -973,11 +1041,11 @@ async function openOwnedStore(dbPath: string, encryptionKey: Uint8Array, release
         // also clears a misleading v0.1 "published" status during upgrade.
         db.run("UPDATE items SET status = 'local', updated_at = datetime('now') WHERE id = ?", [itemId]);
         db.run('COMMIT');
-        persist();
       } catch (error) {
         db.run('ROLLBACK');
         throw error;
       }
+      persist();
     },
 
     getPublicationRelays(itemId: string): PublicationRelay[] {
@@ -1210,6 +1278,63 @@ async function openOwnedStore(dbPath: string, encryptionKey: Uint8Array, release
       ).map(decryptPairwiseMessageRow);
     },
 
+    listApplicationMessages(channelId) {
+      purgeExpiredHandoffs(channelId);
+      return queryAll(db, 'SELECT * FROM application_messages WHERE channel_id = ? ORDER BY rowid', [channelId])
+        .map(row => {
+          const message: StoredApplicationMessageV2 = JSON.parse(encodeUTF8(decryptField(row.encrypted, row.nonce, key)));
+          if (message.channelId !== channelId || message.messageId !== row.message_id
+            || (message.retention === 'handoff' ? message.expiresAt : null) !== row.handoff_expiry) {
+            throw new Error('Stored application message index mismatch');
+          }
+          return message;
+        });
+    },
+
+    removeApplicationMessage(channelId, messageId) {
+      db.run('DELETE FROM application_messages WHERE channel_id = ? AND message_id = ?', [channelId, messageId]);
+      const removed = db.getRowsModified() > 0;
+      if (removed) persist();
+      return removed;
+    },
+
+    commitApplication(channel, message, inboundEnvelopeId) {
+      const channelId = channel.channelId;
+      if (!channelId || (!message && !inboundEnvelopeId)) throw new Error('Invalid application commit');
+      if (message) {
+        const { kind, protocol, version, payload } = message;
+        if (!isApplicationContentV2({ kind, protocol, version, payload }) || channelId !== message.channelId
+          || channel.application?.protocol !== protocol || channel.application.version !== version
+          || channel.application.retention !== message.retention
+          || message.direction !== (inboundEnvelopeId ? 'received' : 'sent')) {
+          throw new Error('Invalid application message');
+        }
+        if (message.retention === 'handoff') {
+          purgeExpiredHandoffs(channelId);
+          if (!inboundEnvelopeId || message.expiresAt <= Date.now() || Number(queryOne(db,
+            'SELECT COUNT(*) AS n FROM application_messages WHERE channel_id = ? AND handoff_expiry IS NOT NULL',
+            [channelId])?.n) >= MAX_APPLICATION_HANDOFFS_V2) return false;
+        }
+      }
+      db.run('BEGIN');
+      try {
+        if (message) {
+          const { encrypted, nonce } = encryptField(decodeUTF8(JSON.stringify(message)), key);
+          db.run('INSERT INTO application_messages (message_id, channel_id, handoff_expiry, encrypted, nonce) VALUES (?, ?, ?, ?, ?)',
+            [message.messageId, channelId, message.retention === 'handoff' ? message.expiresAt : null, encrypted, nonce]);
+        }
+        writePairwiseChannel(channel);
+        if (inboundEnvelopeId) writeMailboxReceipt(inboundEnvelopeId, channel.localKeys.mailboxId,
+          message ? 'application-operation' : 'denied-application-operation');
+        db.run('COMMIT');
+      } catch (error) {
+        db.run('ROLLBACK');
+        throw error;
+      }
+      persist();
+      return true;
+    },
+
     commitPairwiseOutbound(channel, message, replaceId): void {
       db.run('BEGIN');
       try {
@@ -1234,11 +1359,11 @@ async function openOwnedStore(dbPath: string, encryptionKey: Uint8Array, release
         writePairwiseChannel(channel);
         writeMailboxReceipt(envelopeId, mailboxId, 'channel-operation');
         db.run('COMMIT');
-        persist();
       } catch (error) {
         db.run('ROLLBACK');
         throw error;
       }
+      persist();
     },
 
     hasMailboxReceipt(envelopeId: string, payloadType?: string): boolean {

@@ -381,6 +381,11 @@ export {
 export {
   RELATIONSHIP_MAILBOX_REQUEST_FRAME_TYPE,
   RELATIONSHIP_MAILBOX_DEPOSIT_FRAME_TYPE,
+  MAX_APPLICATION_BYTES_V2,
+  type ApplicationContentV2,
+  isApplicationProtocolV2,
+  isApplicationContentV2,
+  decryptChannelPayloadV2,
   type ChannelContentV2,
   type ChannelMessageOperationV2,
   type ChannelCloseOperationV2,

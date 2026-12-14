@@ -296,3 +296,14 @@ percentage points across the account. Per-task cost is unavailable.
 ```sh
 ./node_modules/.bin/vitest run --maxWorkers=1 packages/node/src/__tests__/{pairwise-recovery.integration,pairwise-transport-v2}.test.ts packages/core/src/__tests__/channel-v2.test.ts
 ```
+
+## #72 application retention check
+
+The scope and failure criteria are recorded in [the application contract](../developers/application-messages.md).
+On 89004dc2, Node 24.19.0 and two disposable profiles, a loopback control
+found one synthetic disclosure in the receiver's history after close and
+reopen. Preserve this disclosure behavior. Exercise K1/K6 locally with
+encrypted, explicitly enabled application messages in both directions and
+verify that handoff removal leaves only transport state. No background
+workload or change to the transport budget. Account quota unavailable at
+entry. The desktop reports GPT-6.3 Astra high for this session.

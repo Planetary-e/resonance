@@ -37,6 +37,8 @@ jobs:
           packages/core/src/__tests__/channel-v2.test.ts
           packages/core/src/__tests__/relay-replication.test.ts
           packages/node/src/__tests__/pairwise-recovery.integration.test.ts
+          packages/node/src/__tests__/application-messages.integration.test.ts
+          packages/node/src/__tests__/store-snapshot.integration.test.ts
           packages/node/src/__tests__/hybrid-responses.integration.test.ts
           packages/relay/src/__tests__/replica-storage.integration.test.ts
           packages/relay/src/__tests__/reverse-replica-response-validation.test.ts
