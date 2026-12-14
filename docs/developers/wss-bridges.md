@@ -22,6 +22,32 @@ A reachable desktop service behind an operator-configured TLS proxy can publish 
 
 Discovery, directory signatures and transport encryption are independent of storage authority. A bridge announcement provides zero storage receipts. Existing posts retain their storage identity when routes change. A phone volunteering background replica storage continues to use its charging, Wi-Fi and scheduling settings. The public bridge role requires a reachable endpoint.
 
+## Daily entry rotation
+
+The mobile pilot uses the configured introduction or a recently verified contact
+for first use. After an authenticated exchange, the phone saves a fresh random
+32-byte seed per post, the UTC day and the actual entry identity in the encrypted
+post. Older posts acquire this state on their next successful exchange.
+
+On the first use in a later UTC day, the client excludes the previous identity
+and sorts the remaining distinct known bridge identities. The sr25519 VRF
+uses the context `resonance/mobile/bridge-rotation/v1` and UTF-8 JSON
+`[day, previousIdentity, sortedIdentities]`. The client verifies the proof
+locally and reduces the SHA-512 hash of the 32-byte output point modulo the
+candidate count. Multiple URLs for one identity give it one chance in the draw.
+The proof, public key and seed stay off the wire. Publishing them could link
+visits. This verifies a choice for a given local key and roster. It cannot
+prove roster completeness, operator independence or honest key generation.
+
+Candidates still need a signed, current directory and a route to the requested
+storage identity. If the chosen bridge fails, the client can try other contacts,
+including the prior bridge. It records the successful path. With no known
+alternative it can keep using the sole entry. Clock rollback does not trigger a
+fresh draw. No timer wakes the phone. A vault write failure stops the exchange
+before any further bridge or replica attempts. The original storage service
+can still correlate activity on its post, and bridges can correlate addresses
+and timing across visits.
+
 ## Reproduce the app-protocol check
 
 With Node 24, locked root dependencies and OpenSSL installed, run the following from the repository root in a disposable test directory for certificates.
@@ -50,3 +76,46 @@ After an owner fetches a public publication mailbox over a registered bridge, th
 The bridge can become a storage controller for public publication operations when its community has invited successor capacity. It receives the signed public operation, uses normal journaled placement, and forwards it over authenticated links to other eligible homes in the same sponsor family. The data handled in this role includes the public matching fingerprint and publication mailbox address. The bridge lists a new serving identity after a signed storage receipt. Private groups, relationship synchronization and forwarded searches are excluded from the automatically learned outbound bridge role. A new client supplies its own matching publication and receives the match in its own mailbox.
 
 Run `generation-turnover.mjs` with the certificate environment shown above. The test starts four new storage identities after the old publication has three signed receipts. They receive only the shared invitation. Before stopping the original storage controller the test checks successor receipts. A new mobile client process must recover the exact pre-turnover publication through matching, and its own new publication must receive independent successor receipts. Public bridge infrastructure still requires an initial reachable endpoint and community enrollment.
+
+## Issue #12 experiment record · 14 December 2026
+
+K6 observer privacy, mobile WSS entry selection on development `8e38db60`.
+The last successful bridge currently gets first priority indefinitely, even
+after its cached catalog expires. Desktop private RPCs already draw fresh entries.
+Test whether the first exchange in a new UTC day can take a different authenticated
+bridge to the **same** storage identity while both bridges are healthy.
+
+- Require a verifiable local draw bound to the day and eligible identities,
+  rejection of altered proofs, and no preference for an alias of the previous
+  relay over another available identity. Keep first-contact invitations, exact
+  retries, signed challenge/response checks and the bounded encrypted fallback.
+- Exercise day boundaries, restart, single entry, live WSS routing, outage and
+  consent. Stop on a pin bypass, direct downgrade, persistent selection of the
+  old healthy entry despite a usable alternative, or exposure of selection
+  material on the wire. Retain the 16-contact and existing time limits. Add no
+  idle traffic, background job, or public identifier.
+- Exclude storage migration, network-wide relay election, ICE (#13), direct
+  versus bridged selection (#14), and changes to desktop sampling or DEC-026.
+  No K6 or production qualification. One bounded implementation from 09:25 UTC.
+  Account quota and historical effort unavailable.
+
+### Local results
+
+Candidate `e7ad9cfee07dd7d8ed99523be2ddc08bdd1af4a9`, macOS, Node
+24.19.0, 14 December 2026. All checks passed with local socket access.
+
+| Check | Observation |
+| --- | --- |
+| `node_modules/.bin/vitest run --maxWorkers=1 packages/mobile/src/__tests__` | 23 tests in seven files, including tampered VRF proofs, changed key and roster, day gaps, aliases and encrypted state restoration. |
+| `node_modules/.bin/tsc --noEmit -p packages/mobile/tsconfig.json` | Passed. |
+| Vite `build({build:{write:false}})` from `packages/mobile` | 12 outputs in memory. Skips model copying and native packaging. |
+| `app-bridges.mjs` as above | A → B → A with both bridges live, aging only the saved day. Observed the actual socket destinations. Simulated vault failure stopped after one challenge and one request despite a replica hint. Original target, founder outage, restart, invitation and mutual consent checks passed. |
+| `app-replica-hours.mjs` as above | Four recovered matches with origin offline. No match accepted when the final replica went offline. |
+
+A GPT-6 Astra reviewer at high effort accepted the local selection design on
+first static review. One executor correction made vault failures terminal
+across replica reads and removed preference order from the public contact
+cache. Follow-up review accepted it. The executor's precise model settings
+and account counters were unavailable at entry and exit (09:25–09:34 UTC).
+No physical device, independent-network or observer-resistance result is
+claimed.
