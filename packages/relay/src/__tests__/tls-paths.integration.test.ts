@@ -3,8 +3,9 @@ import { fork } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 
-async function run(mode: string) {
+async function run(mode: string, policy = 'prefer-hybrid') {
   const env: NodeJS.ProcessEnv = { ...process.env, NODE_EXTRA_CA_CERTS: fileURLToPath(new URL('./fixtures/tls/test-ca.crt', import.meta.url)) };
+  env.RESONANCE_RELAY_TLS = policy;
   delete env.NODE_TLS_REJECT_UNAUTHORIZED;
   const child = fork(new URL('./fixtures/tls-paths.mjs', import.meta.url), [mode], { env,
     execArgv: ['--import', 'tsx'], stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
@@ -25,8 +26,8 @@ it('enforces TLS trust, hostname and certificate dates on twelve implemented tra
   }
 }, 30000);
 
-it('completes private publish/search/mailbox entirely over WSS and preserves work after certificate/key renewal and restart', async () => {
-  const result = await run('route');
+it.each(['prefer-hybrid', 'require-hybrid'])('completes private publish/search/mailbox and renewal over WSS (%s)', async policy => {
+  const result = await run('route', policy);
   expect(result.ack).toBe('ok'); expect(result.before).toEqual([result.publicationId]); expect(result.after).toEqual([result.publicationId]);
   expect(result.matched).toBe('ok'); expect(result.envelopes).toHaveLength(1); expect(result.notices).toHaveLength(1);
   expect(result.retainedEnvelopes).toEqual(result.envelopes); expect(result.retainedNotices).toEqual(result.notices);
@@ -39,4 +40,20 @@ it.each(['proxy-valid', 'proxy-invalid'])('revalidates the certificate between d
   expect(result.stored).toBe(mode === 'proxy-valid' ? 1 : 0);
   expect(result.ack).toBe(mode === 'proxy-valid' ? 'ok' : null);
   if (mode === 'proxy-valid') expect(result.error).toBeNull(); else expect(result.error).toBeTypeOf('string');
+}, 30000);
+
+it('prefers hybrid TLS with compatible peers and accepts classical peers during migration', async () => {
+  expect(await run('exchange')).toEqual({
+    negotiated: ['TLSv1.3', 'X25519MLKEM768'],
+    legacyClient: ['TLSv1.3', 'X25519'],
+    legacyServer: ['TLSv1.3', 'X25519'],
+  });
+}, 30000);
+
+it('requires hybrid key exchange on both sides and rejects cleartext in strict mode', async () => {
+  expect(await run('exchange', 'require-hybrid')).toEqual({
+    negotiated: ['TLSv1.3', 'X25519MLKEM768'],
+    legacyClient: null,
+    legacyServer: null,
+  });
 }, 30000);

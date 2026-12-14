@@ -185,6 +185,13 @@ The five-target placement goal remains conditional on enough eligible volunteers
 
 ## Planned
 
+### Post-quantum migration
+
+- [x] Prefer [hybrid TLS 1.3](docs/developers/hybrid-tls.md) on shared Node relay paths and support explicit hybrid-only deployments.
+- [ ] Verify native mobile and proxy negotiation across mixed-version peers and measure handshake, latency and energy costs.
+- [ ] Review and version hybrid end-to-end establishment for private envelopes, offline mailboxes and consented channels, including downgrade and recovery tests.
+- [ ] Migrate identities, signed records and receipts with continuity proofs and historical verification. Evaluate VRF and admission dependencies separately.
+
 ### v0.4 — Private Transport and Anonymous Admission
 
 Execution now follows the [replacement roadmap](docs/developers/v0.4-execution-roadmap.md).

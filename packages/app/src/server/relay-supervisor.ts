@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { assertSecureRelayTransportEndpoint, bridgeOrigin } from '@resonance/core';
+import { assertSecureRelayTransportEndpoint, bridgeOrigin, requireHybridRelayTls } from '@resonance/core';
 import { assertNoStorageReservationContext } from '@resonance/core/storage-reservations';
 import { reserveOperatorAtomicOutput, writeOperatorTextAtomic, readRelayStorageSnapshot, assertStoppedRelayStorageOwner } from '@resonance/relay';
 import { readPolicyObserverConfigurationFile } from '../../../relay/src/policy-observer-config.js';
@@ -147,6 +147,7 @@ export function relayServiceEnvironment(options: RelayServiceOptions): Record<st
   return {
     RELAY_PORT: String(options.port),
     RELAY_HOST: '127.0.0.1',
+    RESONANCE_RELAY_TLS: requireHybridRelayTls ? 'require-hybrid' : 'prefer-hybrid',
     RELAY_DATA_DIR: join(options.dataDir, 'relay-data'),
     RELAY_DIAGNOSTICS_DIRECTORY: join(options.dataDir, 'relay-diagnostics'),
     RELAY_CONTACTS: options.contacts.filter(contact => !bridgeOrigin(contact)).join(','),
