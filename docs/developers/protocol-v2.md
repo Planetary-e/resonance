@@ -134,6 +134,9 @@ the encrypted local state and the relay's durable journal survive.
 
 ## Pairwise Messaging
 
+The Node API supports [opt-in application messages](application-messages.md)
+with independent endpoint retention policies and a bounded encrypted handoff.
+
 Each consent message also carries a fresh relationship mailbox ID and X25519 public key inside the publication-mailbox ciphertext. The relationship mailbox is separate from both publication mailboxes. Once consent completes, neither publication identifier nor publication mailbox appears in channel traffic.
 
 Every disclosure and close operation contains the channel ID, sender and recipient relationship IDs, a sender-local monotonic sequence, creation and expiry times, and an Ed25519 relationship signature. Disclosure contents are encrypted with the X25519 shared channel secret. The complete signed operation is then encrypted again to the recipient's relationship mailbox with a fresh ephemeral X25519 key. The outer relay envelope reveals only the relationship mailbox, expiry, size, and deterministic envelope ID; it hides the channel ID, sequence, operation kind, and disclosure contents.

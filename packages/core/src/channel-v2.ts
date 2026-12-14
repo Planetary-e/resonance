@@ -36,6 +36,16 @@ const CHANNEL_OPERATION_SIGNATURE_DOMAIN = 'resonance:discovery:v2:channel-opera
 const RELATIONSHIP_MAILBOX_REQUEST_SIGNATURE_DOMAIN = 'resonance:discovery:v2:relationship-mailbox-request';
 const RELATIONSHIP_MAILBOX_DEPOSIT_SIGNATURE_DOMAIN = 'resonance:discovery:v2:relationship-mailbox-deposit';
 
+export const MAX_APPLICATION_BYTES_V2 = 8192;
+
+export interface ApplicationContentV2 {
+  kind: 'application';
+  protocol: string;
+  version: number;
+  /** Canonical base64. Only the opted-in application interprets these bytes. */
+  payload: string;
+}
+
 export interface ChannelContentV2 {
   kind: 'disclosure';
   text: string;
@@ -122,7 +132,7 @@ export function createChannelMessageOperationV2(
   channelId: string,
   recipientRelationshipId: string,
   sequence: number,
-  content: ChannelContentV2,
+  content: ChannelContentV2 | ApplicationContentV2,
   sharedKey: Uint8Array,
   keys: RelationshipKeyMaterial,
   createdAt = Date.now(),
@@ -130,9 +140,14 @@ export function createChannelMessageOperationV2(
   hybrid = false,
   cancelAfter?: number,
 ): ChannelMessageOperationV2 {
-  if (!isChannelContent(content) || sharedKey.length !== 32) throw new Error('Invalid channel message input');
+  if ((!isChannelContent(content) && !isApplicationContentV2(content)) || sharedKey.length !== 32) throw new Error('Invalid channel message input');
   assertRelationshipKeys(keys);
-  const encrypted = secretboxEncrypt(decodeUTF8(JSON.stringify(content)), sharedKey);
+  // Encode the validated fields only. An inherited toJSON must not turn
+  // an opaque message into a disclosure (or append unbounded input).
+  const bodyContent = content.kind === 'application'
+    ? { kind: content.kind, protocol: content.protocol, version: content.version, payload: content.payload }
+    : content;
+  const encrypted = secretboxEncrypt(decodeUTF8(JSON.stringify(bodyContent)), sharedKey);
   const bodyWithoutId = {
     version: PROTOCOL_V2_VERSION,
     kind: 'channel-message' as const,
@@ -205,6 +220,16 @@ export function decryptChannelContentV2(
   operation: ChannelMessageOperationV2,
   sharedKey: Uint8Array,
 ): ChannelContentV2 {
+  const content = decryptChannelPayloadV2(operation, sharedKey);
+  if (content?.kind !== 'disclosure') throw new Error('Channel message content is invalid');
+  return content;
+}
+
+/** Unknown authenticated plaintext is never interpreted as a disclosure. */
+export function decryptChannelPayloadV2(
+  operation: ChannelMessageOperationV2,
+  sharedKey: Uint8Array,
+): ChannelContentV2 | ApplicationContentV2 | null {
   if (!verifyChannelOperationV2(operation) || sharedKey.length !== 32) {
     throw new Error('Invalid channel message operation');
   }
@@ -215,11 +240,8 @@ export function decryptChannelContentV2(
   );
   if (!plaintext) throw new Error('Channel message decryption failed');
   let content: unknown;
-  try { content = JSON.parse(encodeUTF8(plaintext)); } catch {
-    throw new Error('Channel message plaintext is invalid');
-  }
-  if (!isChannelContent(content)) throw new Error('Channel message content is invalid');
-  return content;
+  try { content = JSON.parse(encodeUTF8(plaintext)); } catch { return null; }
+  return isChannelContent(content) || isApplicationContentV2(content) ? content : null;
 }
 
 export function encryptChannelOperationV2(
@@ -490,6 +512,23 @@ function isCommonChannelBody(value: Record<string, unknown>): boolean {
 function hasCorrectMessageId(value: Record<string, unknown>): boolean {
   const { messageId, ...body } = value;
   return messageId === derivedId('msg', `resonance:discovery:v2:channel-message-id\n${canonicalize(body)}`);
+}
+
+export function isApplicationProtocolV2(protocol: unknown, version: unknown): boolean {
+  return typeof protocol === 'string' && /^[a-z][a-z0-9.-]{0,63}$/.test(protocol)
+    && typeof version === 'number' && Number.isInteger(version) && version >= 1 && version <= 65535;
+}
+
+export function isApplicationContentV2(value: unknown): value is ApplicationContentV2 {
+  if (!isObject(value) || !hasOnlyKeys(value, ['kind', 'protocol', 'version', 'payload'])
+    || value.kind !== 'application' || !isApplicationProtocolV2(value.protocol, value.version)
+    || typeof value.payload !== 'string' || value.payload.length > 4 * Math.ceil(MAX_APPLICATION_BYTES_V2 / 3)) {
+    return false;
+  }
+  try {
+    const bytes = decodeBase64(value.payload);
+    return bytes.length > 0 && bytes.length <= MAX_APPLICATION_BYTES_V2 && encodeBase64(bytes) === value.payload;
+  } catch { return false; }
 }
 
 function isChannelContent(value: unknown): value is ChannelContentV2 {
