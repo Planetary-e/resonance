@@ -8,6 +8,10 @@ Integrate verified fixes into `development` in dependency order. Check the
 merged result against the issue and close it as completed only when all
 acceptance criteria have evidence and CI is green. Keep partial issues open.
 Archive finished fix chats after confirming integration and preserving work.
+Check mission fit before starting work. Keep exactly one [managed status
+label](docs/developers/issue-lifecycle.md#github-status-labels) on each open
+issue. Update it at every transition and reconcile it on every check. Preserve
+other labels, remove managed labels on closure and verify changes on GitHub.
 
 > **DEC-026 follow-up:** Independent review accepted the bounded socket-stream
 > instrumentation correction. The transport forecast remains NO-GO pending
