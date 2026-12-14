@@ -615,6 +615,18 @@ K1,K4,K7	structured-artifact	checkout	a016ce45ff15dc28c33794ed8ba315e0ef34349b	5
 K1,K4,K7	report-or-notes	checkout	01ae588cfc4190632f11f58da88ff735adacd3d4	53bec64f66e0e0360dd0fa0d4232a39e019b49df	docs/handover/2026-12-05/dec026-content-dispatch-admission/README.md
 K1,K4,K7	structured-artifact	checkout	72dc7f2b3ed19602205d53e8e8a9aaf6dc62262c	53bec64f66e0e0360dd0fa0d4232a39e019b49df	docs/handover/2026-12-05/dec026-content-dispatch-admission/receipt.json
 K1,K5	driver-or-support	checkout	8f3b6ed7778984325fabff2237b706d09acffb89	53bec64f66e0e0360dd0fa0d4232a39e019b49df	packages/eval/src/benchmarks/embedding-latency.ts
+K1,K5,K6,K8	driver-or-support	checkout	a1e4f030006cde9467dc027db2d0405126661cc9	2d6bd41b66aef9debc6f4be24d642dbc4985349e	eval-corpus/connectivity/Dockerfile
+K1,K5,K6,K8	driver-or-support	checkout	44231a077976745e687ce31221306262262c6b2c	2d6bd41b66aef9debc6f4be24d642dbc4985349e	eval-corpus/connectivity/peer.ts
+K1,K5,K6,K8	driver-or-support	checkout	44fd209e3a6db05a04b04f37db8e74a503c887fb	2d6bd41b66aef9debc6f4be24d642dbc4985349e	eval-corpus/connectivity/relay.ts
+K1,K5,K6,K8	driver-or-support	checkout	39edb2660b266019fa3f2a79febe702cb17fe1f6	2d6bd41b66aef9debc6f4be24d642dbc4985349e	eval-corpus/connectivity/run.py
+K1,K5,K6,K8	test	checkout	e77cafc7b1dd5c7c6e17f07c908cbd79572bf25e	2d6bd41b66aef9debc6f4be24d642dbc4985349e	eval-corpus/connectivity/test_lab.py
+K1,K6,K8	report-or-notes	checkout	ae88659ba4718819c3214a768d252407b8adb0ae	2d6bd41b66aef9debc6f4be24d642dbc4985349e	docs/evals/v06-connectivity-2026-12-14.md
+K1,K6,K8	structured-artifact	checkout	9fc2f87de954dad179552c052497b79de1fd7414	2d6bd41b66aef9debc6f4be24d642dbc4985349e	docs/evals/v06-connectivity-lab-2026-12-14.jsonl
+K1,K6,K8	report-or-notes	checkout	504766dd4f4157ee7b8146ff7d2ca42a314b93c3	2d6bd41b66aef9debc6f4be24d642dbc4985349e	docs/evals/v06-connectivity-lab-2026-12-14.md
+K1,K6,K8	structured-artifact	checkout	0a63734bb9ca534f24f955c21d0a1250a3214c3b	2d6bd41b66aef9debc6f4be24d642dbc4985349e	docs/evals/v06-connectivity-lab-before-2026-12-14.jsonl
+K1,K6,K8	structured-artifact	checkout	6815c44f8c961f87b3fc61e24b09a9d083986eea	2d6bd41b66aef9debc6f4be24d642dbc4985349e	docs/evals/v06-connectivity-lab-repeat-2026-12-14.jsonl
+K1,K6,K8	structured-artifact	checkout	93e8a8d710aaa820eb5777f04281c7a67dce665a	2d6bd41b66aef9debc6f4be24d642dbc4985349e	docs/evals/v06-connectivity-loopback-2026-12-14.jsonl
+K1,K6,K8	driver-or-support	checkout	b0c4469735cd02dabef964c07a757ab5d56bdd3c	2d6bd41b66aef9debc6f4be24d642dbc4985349e	packages/node/scripts/connectivity.ts
 K1,K7	structured-artifact	checkout	8c77d05ef6444143deebce823f095f17337311f1	53bec64f66e0e0360dd0fa0d4232a39e019b49df	delivery/results/client-held-local-resource-burst8-final-three-run-receipt.json
 K1,K7	structured-artifact	checkout	581820c532dbe924e9911a1577f519c51ee0ae9b	53bec64f66e0e0360dd0fa0d4232a39e019b49df	delivery/results/client-held-local-resource-burst8-run-1.json
 K1,K7	structured-artifact	history	6e06f1f8858c8b2a385270ac66d7424801bfe429	c69b7501a3db79db7d9395508c281f44ebc13a70	delivery/results/client-held-local-resource-burst8-run-1.json
@@ -5083,6 +5095,7 @@ shared	test	checkout	0785dc57309d17e8c0dce4b5fdb480b5c9bb984d	53bec64f66e0e0360d
 shared	test	history	1d7bac9cdd208148ed5c7bdee9118baaf472471c	5e5250c4600210fcb4e1ecb02ae7afb8ddef9e15	packages/node/src/__tests__/discovery-accounting.test.ts
 shared	test	checkout	c49fb435696e3d746684c69e6ff5e003a2929e1b	53bec64f66e0e0360dd0fa0d4232a39e019b49df	packages/node/src/__tests__/encrypted-local-state.test.ts
 shared	test	history	ed8b49b6c2289a763f8d2585af94f7a09da4b145	389aff5dcd607d1da65e2873c21a34ad74db1e64	packages/node/src/__tests__/encrypted-local-state.test.ts
+shared	test	checkout	9d63ff202fd9107e1a346afacc4915647753caad	2d6bd41b66aef9debc6f4be24d642dbc4985349e	packages/node/src/__tests__/ice-signaling.test.ts
 shared	test	checkout	f76c5e872c90c555fd1d43a4469d0e8c9dc068e9	53bec64f66e0e0360dd0fa0d4232a39e019b49df	packages/node/src/__tests__/identity-file.test.ts
 shared	test	history	11f571011297b76951a7ee002d36cd574a752032	e3630849e3be0fee30ee39676afd63bbb8b15809	packages/node/src/__tests__/identity.test.ts
 shared	test	checkout	692bb7ee94df0542f90a25f9389511d82c597693	53bec64f66e0e0360dd0fa0d4232a39e019b49df	packages/node/src/__tests__/identity.test.ts
